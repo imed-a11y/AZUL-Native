@@ -9,27 +9,56 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -q AZUL-Native-Starter.zip
+        run: |
+          test -f AZUL-Native-Starter.zip
+          unzip -q AZUL-Native-Starter.zip -d extracted
 
-      - uses: actions/setup-java@v4
+      - name: Find project directory
+        run: |
+          APP_FILE=$(find extracted -type f \( \
+            -path '*/android/app/build.gradle' -o \
+            -path '*/android/app/build.gradle.kts' \
+          \) -print -quit)
+
+          if [ -z "$APP_FILE" ]; then
+            echo "Android project not found in ZIP"
+            find extracted -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR="${APP_FILE%/android/app/*}"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Found project: $PROJECT_DIR"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Build APK
-        working-directory: AZUL-Native-Starter
-        run: gradle :android:app:assembleDebug
+        run: |
+          gradle -p "$PROJECT_DIR" :android:app:assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Prepare APK
+        run: |
+          mkdir -p output
+          cp "$PROJECT_DIR/android/app/build/outputs/apk/debug/app-debug.apk" output/AZUL.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: AZUL-APK
-          path: AZUL-Native-Starter/android/app/build/outputs/apk/debug/app-debug.apk
-
+          path: output/AZUL.apk
+          if-no-files-found: error
