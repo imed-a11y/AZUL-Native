@@ -3397,37 +3397,19 @@
                 `;
 
                 wrapper.appendChild(card);
-                if (isTop) {
-                    attachPhysicsDrag(card);
-                    if (profile.photos.length > 1) {
-                        const warmImage = new Image();
-                        warmImage.decoding = 'async';
-                        warmImage.src = profile.photos[1];
-                    }
-                }
+                if (isTop) attachPhysicsDrag(card);
             });
         }
 
         function cycleCardPhoto(delta, event) {
-            if (event) event.stopPropagation();
-
-            const card = document.getElementById('active-profile-card');
-            const profileId = card?.dataset.profileId;
-            const profile = appState.profiles.find(p => String(p.id) === String(profileId));
-
-            if (!profile || !Array.isArray(profile.photos) || profile.photos.length <= 1) return;
+            event.stopPropagation();
+            const available = getFilteredProfiles();
+            const profile = available[0];
+            if (!profile || profile.photos.length <= 1) return;
 
             currentPhotoIndex = (currentPhotoIndex + delta + profile.photos.length) % profile.photos.length;
-
             const imgEl = document.getElementById('active-card-photo');
             if (imgEl) imgEl.src = profile.photos[currentPhotoIndex];
-
-            const nextIndex = (currentPhotoIndex + 1) % profile.photos.length;
-            if (nextIndex !== currentPhotoIndex) {
-                const warmImage = new Image();
-                warmImage.decoding = 'async';
-                warmImage.src = profile.photos[nextIndex];
-            }
 
             profile.photos.forEach((_, idx) => {
                 const bar = document.getElementById(`story-bar-${idx}`);
