@@ -7,7 +7,7 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
 
@@ -95,7 +95,10 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
-  const result = await pool.query('SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1', [req.user.id]);
+  const result = await pool.query(`SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    COALESCE((SELECT json_agg(json_build_object('id',ph.id,'url',ph.public_url,'position',ph.position,'isPrimary',ph.is_primary) ORDER BY ph.position,ph.created_at)
+      FROM profile_photos ph WHERE ph.user_id=u.id), '[]'::json) AS photos
+    FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1`, [req.user.id]);
   res.json({ user: result.rows[0] });
 }));
 
@@ -108,6 +111,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     own.latitude !== null && own.longitude !== null;
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+       COALESCE((SELECT json_agg(ph.public_url ORDER BY ph.position,ph.created_at) FROM profile_photos ph WHERE ph.user_id=u.id), CASE WHEN p.avatar_url IS NULL THEN '[]'::json ELSE json_build_array(p.avatar_url) END) AS photos,
        p.latitude,p.longitude,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
          THEN 6371 * 2 * ASIN(SQRT(
@@ -267,17 +271,108 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
   res.status(201).json({ success: true, action: parsed.data.action });
 }));
 
-// Issue a short-lived direct-to-Spaces upload URL; image bytes never pass through the API server.
+// Cloud photo album. Upload bytes go directly to Spaces; the API stores verified metadata only after upload.
+const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
+const PHOTO_MAX_COUNT = 10;
+const photoTypes = ['image/jpeg','image/png','image/webp'];
+const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
+
+app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(`SELECT id,public_url AS url,position,is_primary AS "isPrimary",content_type AS "contentType",byte_size AS "byteSize",created_at
+    FROM profile_photos WHERE user_id=$1 ORDER BY position,created_at`, [req.user.id]);
+  res.json({ photos: result.rows });
+}));
+
 app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
   if (!spaces || !process.env.SPACES_BUCKET || !process.env.SPACES_CDN_BASE)
     return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
-  const parsed = z.object({ contentType: z.enum(['image/jpeg','image/png','image/webp']), size: z.number().int().positive().max(12 * 1024 * 1024) }).safeParse(req.body);
+  const parsed = z.object({ contentType: z.enum(photoTypes), size: z.number().int().positive().max(PHOTO_MAX_BYTES) }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_IMAGE' });
+  const count = await pool.query('SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1', [req.user.id]);
+  if (count.rows[0].n >= PHOTO_MAX_COUNT) return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
   const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[parsed.data.contentType];
   const key = `users/${req.user.id}/${crypto.randomUUID()}.${ext}`;
   const command = new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: key, ContentType: parsed.data.contentType, ACL: 'public-read' });
   const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
-  res.json({ uploadUrl, publicUrl: `${process.env.SPACES_CDN_BASE.replace(/\/$/,'')}/${key}`, key, expiresIn: 300 });
+  res.json({ uploadUrl, publicUrl: `${cdnBase()}/${key}`, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
+}));
+
+app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET || !process.env.SPACES_CDN_BASE) return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({ key: z.string().min(1).max(500), contentType: z.enum(photoTypes), size: z.number().int().positive().max(PHOTO_MAX_BYTES) }).strict().safeParse(req.body);
+  if (!parsed.success || !parsed.data.key.startsWith(`users/${req.user.id}/`)) return res.status(400).json({ error: 'INVALID_PHOTO_UPLOAD' });
+  const head = await spaces.send(new HeadObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key }));
+  if (!head.ContentLength || head.ContentLength > PHOTO_MAX_BYTES || head.ContentLength !== parsed.data.size || head.ContentType !== parsed.data.contentType)
+    return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [req.user.id]);
+    const count = await client.query('SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1', [req.user.id]);
+    if (count.rows[0].n >= PHOTO_MAX_COUNT) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT }); }
+    const primary = true;
+    await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
+    const inserted = await client.query(`INSERT INTO profile_photos(user_id,object_key,public_url,content_type,byte_size,position,is_primary)
+      VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,public_url AS url,position,is_primary AS "isPrimary"`,
+      [req.user.id, parsed.data.key, `${cdnBase()}/${parsed.data.key}`, head.ContentType, head.ContentLength, count.rows[0].n, primary]);
+    if (primary) await client.query('UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1', [req.user.id, `${cdnBase()}/${parsed.data.key}`]);
+    await client.query('COMMIT');
+    res.status(201).json({ photo: inserted.rows[0] });
+  } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
+}));
+
+app.patch('/api/me/photos/:photoId/primary', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.photoId).success) return res.status(400).json({ error: 'INVALID_PHOTO_ID' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const chosen = await client.query('SELECT id,public_url FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE', [req.params.photoId, req.user.id]);
+    if (!chosen.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'PHOTO_NOT_FOUND' }); }
+    await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
+    await client.query('UPDATE profile_photos SET is_primary=true WHERE id=$1', [req.params.photoId]);
+    await client.query('UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1', [req.user.id, chosen.rows[0].public_url]);
+    await client.query('COMMIT'); res.json({ success: true, avatarUrl: chosen.rows[0].public_url });
+  } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
+}));
+
+app.patch('/api/me/photos/reorder', auth, asyncRoute(async (req, res) => {
+  const parsed = z.object({ photoIds: z.array(z.string().uuid()).min(1).max(PHOTO_MAX_COUNT) }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_PHOTO_ORDER' });
+  const existing = await pool.query('SELECT id FROM profile_photos WHERE user_id=$1 AND id=ANY($2::uuid[])', [req.user.id, parsed.data.photoIds]);
+  if (existing.rowCount !== parsed.data.photoIds.length) return res.status(400).json({ error: 'INVALID_PHOTO_ORDER' });
+  const client = await pool.connect();
+  try { await client.query('BEGIN'); for (let i=0;i<parsed.data.photoIds.length;i++) await client.query('UPDATE profile_photos SET position=$3 WHERE user_id=$1 AND id=$2',[req.user.id,parsed.data.photoIds[i],i]); await client.query('COMMIT'); }
+  catch(e){ await client.query('ROLLBACK'); throw e; } finally { client.release(); }
+  res.json({ success: true });
+}));
+
+app.delete('/api/me/photos/:photoId', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.photoId).success) return res.status(400).json({ error: 'INVALID_PHOTO_ID' });
+  const client = await pool.connect();
+  let removed;
+  try {
+    await client.query('BEGIN');
+    const found = await client.query('SELECT id,object_key,is_primary FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE', [req.params.photoId, req.user.id]);
+    if (!found.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'PHOTO_NOT_FOUND' }); }
+    removed = found.rows[0];
+    await client.query('DELETE FROM profile_photos WHERE id=$1 AND user_id=$2', [req.params.photoId, req.user.id]);
+    const remaining = await client.query('SELECT id,public_url FROM profile_photos WHERE user_id=$1 ORDER BY position,created_at', [req.user.id]);
+    if (remaining.rowCount) {
+      await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
+      await client.query('UPDATE profile_photos SET is_primary=true,position=0 WHERE id=$1', [remaining.rows[0].id]);
+      await client.query('UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1', [req.user.id, remaining.rows[0].public_url]);
+      for (let i=1;i<remaining.rows.length;i++) await client.query('UPDATE profile_photos SET position=$2 WHERE id=$1',[remaining.rows[i].id,i]);
+    } else {
+      await client.query('UPDATE profiles SET avatar_url=NULL,updated_at=now() WHERE user_id=$1', [req.user.id]);
+    }
+    await client.query('COMMIT');
+  } catch(e){ await client.query('ROLLBACK'); throw e; } finally { client.release(); }
+  // Legacy avatar placeholders are database references, not Spaces object keys.
+  if (spaces && removed.object_key && !removed.object_key.startsWith('legacy:')) {
+    try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: removed.object_key })); }
+    catch (e) { console.error('Spaces photo delete failed:', e.message); }
+  }
+  res.json({ success: true });
 }));
 
 

@@ -769,7 +769,6 @@
   @media(max-width:380px){#view-explore .explore-history-card > img,#view-explore .explore-history-avatar-placeholder{height:160px}}
 </style>
 
-
 <!-- AZUL MOBILE PERFORMANCE PATCH -->
 <style>
 @media (max-width: 768px) {
@@ -814,7 +813,6 @@
   }
 }
 </style>
-
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -2522,9 +2520,17 @@
                         <p class="text-[10px] text-neutral-500 mt-0.5">اختر صورة واضحة من جهازك وسيتم حفظها تلقائياً</p>
                         <label class="inline-flex items-center gap-1.5 mt-2 px-3.5 py-1.5 rounded-full bg-AzulRoyal text-white text-[11px] font-extrabold cursor-pointer">
                             <i class="fa-solid fa-camera"></i> رفع صورة جديدة
-                            <input type="file" accept="image/*" onchange="handleAvatarUpload(event)" class="hidden">
+                            <input type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="handleAvatarUpload(event)" class="hidden">
                         </label>
                     </div>
+                </div>
+                <div class="mb-4 rounded-2xl border border-purple-100 bg-purple-50/60 p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <b class="text-xs text-AzulRoyal">ألبوم صورك</b>
+                        <span id="azul-photo-count" class="text-[10px] text-neutral-500">0 / 10</span>
+                    </div>
+                    <div id="azul-photo-album" class="grid grid-cols-4 gap-2"></div>
+                    <p class="text-[10px] text-neutral-500 mt-2">يمكنك إضافة حتى 10 صور أصلية دون ضغط أو تغيير الجودة. اختر صورة لتكون الرئيسية أو احذفها.</p>
                 </div>
 
                 <div class="space-y-3">
@@ -2981,6 +2987,10 @@
         function syncAllUIFromState() {
             syncUserProfileUI();
             renderDiscoveryCards();
+            renderExploreGrid();
+            renderChatSection();
+            renderJamaaFeed();
+            updateJamaaProgress();
             updateGoldUI();
             switchMainTab(appState.activeTab || 'marriage');
             if (appState.boostSecondsRemaining > 0) {
@@ -3078,7 +3088,9 @@
             appState.userProfile.name = u.full_name || '';
             appState.userProfile.bio = u.bio || '';
             appState.userProfile.avatar = u.avatar_url || '';
+            appState.userProfile.photos = u.photos || [];
             appState.isAuthenticated = true;
+            try { await loadPhotoAlbum(); } catch (e) { console.warn('Photo album unavailable:', e.message); }
         }
 
         function logoutUser() {
@@ -3144,14 +3156,6 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
-            if (tabName === 'explore' && typeof renderExploreGrid === 'function') {
-                renderExploreGrid();
-            } else if (tabName === 'chat' && typeof renderChatSection === 'function') {
-                renderChatSection();
-            } else if (tabName === 'jamaa' && typeof renderJamaaFeed === 'function') {
-                renderJamaaFeed();
-                if (typeof updateJamaaProgress === 'function') updateJamaaProgress();
-            }
         }
 
         // --- LOCATION & DISTANCE SEARCH ---
@@ -3239,55 +3243,32 @@
             if(panel&&!panel.classList.contains('hidden'))renderCountryPicker(document.getElementById('country-picker-search')?.value||'');
         }
 
-        const azulProfileDistanceCache = new WeakMap();
-
-        function getCachedAzulDistance(profile) {
-            return azulProfileDistanceCache.has(profile)
-                ? azulProfileDistanceCache.get(profile)
-                : getProfileDistanceKm(profile);
-        }
-
         function getFilteredProfiles() {
             const f = appState.filters;
             const radius = Number(f.distanceKm || 0);
-            const hasLocation = !!window.azulCurrentLocation;
-            const results = [];
-
-            for (const p of appState.profiles) {
-                if (appState.swipedIds.includes(p.id)) continue;
-                if (p.age > Number(f.maxAge)) continue;
-
+            return appState.profiles.filter(p => {
+                if (appState.swipedIds.includes(p.id)) return false;
+                if (p.age > Number(f.maxAge)) return false;
                 if (f.city !== 'all') {
                     const countryOption = document.querySelector(`#filter-city-select option[value="${f.city}"]`);
                     const names = [countryOption?.dataset.nameAr, countryOption?.dataset.nameEn, f.city]
                         .filter(Boolean).map(v => String(v).toLocaleLowerCase());
-
                     const profileLocation = [p.country, p.countryCode, p.city, p.location]
                         .filter(Boolean).join(' ').toLocaleLowerCase();
-
-                    if (!names.some(name => profileLocation.includes(name))) continue;
+                    if (!names.some(name => profileLocation.includes(name))) return false;
                 }
-
-                if (f.religion !== 'all' && !p.religion.includes(f.religion)) continue;
-                if (f.verifiedOnly && !p.verified) continue;
-
-                // احسب المسافة مرة واحدة فقط لكل ملف.
-                const km = (hasLocation || radius > 0) ? getProfileDistanceKm(p) : null;
-                azulProfileDistanceCache.set(p, km);
-                if (radius > 0 && (km === null || km > radius)) continue;
-
-                results.push({ profile: p, distance: km });
-            }
-
-            if (hasLocation) {
-                results.sort((a, b) => {
-                    if (a.distance === null) return b.distance === null ? 0 : 1;
-                    if (b.distance === null) return -1;
-                    return a.distance - b.distance;
-                });
-            }
-
-            return results.map(item => item.profile);
+                if (f.religion !== 'all' && !p.religion.includes(f.religion)) return false;
+                if (f.verifiedOnly && !p.verified) return false;
+                const km = getProfileDistanceKm(p);
+                if (radius > 0 && (km === null || km > radius)) return false;
+                return true;
+            }).sort((a,b) => {
+                if (!window.azulCurrentLocation) return 0;
+                const da = getProfileDistanceKm(a), db = getProfileDistanceKm(b);
+                if (da === null) return 1;
+                if (db === null) return -1;
+                return da - db;
+            });
         }
 
         function renderDiscoveryCards() {
@@ -3346,7 +3327,7 @@
                     <div class="absolute top-[68px] inset-x-3.5 flex justify-between items-center z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px))">
                         <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full flex items-center gap-1.5 border border-white/15 shadow-lg">
                             <i class="fa-solid fa-location-dot text-AzulSoftLilac"></i>
-                            ${azulT(formatAzulDistance(getCachedAzulDistance(profile), profile))}
+                            ${azulT(formatAzulDistance(getProfileDistanceKm(profile), profile))}
                             ${profile.online ? '<span class="w-2 h-2 rounded-full glow-green-dot animate-pulse ms-1" title="متصل الآن"></span>' : ''}
                         </span>
                         <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full border border-white/15">
@@ -3397,53 +3378,30 @@
                 `;
 
                 wrapper.appendChild(card);
-            if (isTop) { window.__azulActivePhotoProfile = profile; attachPhysicsDrag(card); }
+                if (isTop) attachPhysicsDrag(card);
             });
         }
 
         function cycleCardPhoto(delta, event) {
-    if (event) event.stopPropagation();
-    const profile = window.__azulActivePhotoProfile;
-    if (!profile || !Array.isArray(profile.photos) || profile.photos.length <= 1) return;
+            event.stopPropagation();
+            const available = getFilteredProfiles();
+            const profile = available[0];
+            if (!profile || profile.photos.length <= 1) return;
 
-    currentPhotoIndex = (currentPhotoIndex + delta + profile.photos.length) % profile.photos.length;
-    const img = document.getElementById('active-card-photo');
-    const src = profile.photos[currentPhotoIndex];
-    if (img && img.getAttribute('src') !== src) img.src = src;
+            currentPhotoIndex = (currentPhotoIndex + delta + profile.photos.length) % profile.photos.length;
+            const imgEl = document.getElementById('active-card-photo');
+            if (imgEl) imgEl.src = profile.photos[currentPhotoIndex];
 
-    const nextSrc = profile.photos[(currentPhotoIndex + 1) % profile.photos.length];
-    if (nextSrc && nextSrc !== src &&
-        (!window.__azulPhotoPreload || window.__azulPhotoPreload.src !== nextSrc)) {
-        const preload = new Image();
-        preload.decoding = 'async';
-        preload.src = nextSrc;
-        window.__azulPhotoPreload = preload;
-    }
+            profile.photos.forEach((_, idx) => {
+                const bar = document.getElementById(`story-bar-${idx}`);
+                if (bar) bar.style.width = idx <= currentPhotoIndex ? '100%' : '0%';
+            });
+        }
 
-    profile.photos.forEach((_, idx) => {
-        const bar = document.getElementById(`story-bar-${idx}`);
-        if (bar) bar.style.width = idx <= currentPhotoIndex ? '100%' : '0%';
-    });
-}
-
-function attachPhysicsDrag(card) {
-            let startX = 0, startY = 0, currentX = 0;
-            let isDragging = false, rafId = null, pendingPoint = null;
+        function attachPhysicsDrag(card) {
+            let startX = 0, startY = 0, currentX = 0, isDragging = false;
             const likeStamp = card.querySelector('#stamp-like');
             const passStamp = card.querySelector('#stamp-pass');
-
-            const cleanup = () => {
-                card.removeEventListener('mousedown', onStart);
-                window.removeEventListener('mousemove', onMove);
-                window.removeEventListener('mouseup', onEnd);
-                card.removeEventListener('touchstart', onStart);
-                card.removeEventListener('touchmove', onMove);
-                card.removeEventListener('touchend', onEnd);
-                card.removeEventListener('touchcancel', onEnd);
-                if (rafId) cancelAnimationFrame(rafId);
-                rafId = null;
-                pendingPoint = null;
-            };
 
             const onStart = (e) => {
                 if (e.target.closest('button')) return;
@@ -3452,47 +3410,42 @@ function attachPhysicsDrag(card) {
                 const point = e.touches ? e.touches[0] : e;
                 startX = point.clientX;
                 startY = point.clientY;
-                currentX = 0;
-            };
-
-            const applyMove = () => {
-                rafId = null;
-                if (!isDragging || !pendingPoint) return;
-                currentX = pendingPoint.clientX - startX;
-                const currentY = (pendingPoint.clientY - startY) * 0.25;
-                card.style.transform =
-                    `translate3d(${currentX}px, ${currentY}px, 0) rotate(${currentX * 0.055}deg)`;
-                const ratio = Math.min(1, Math.abs(currentX) / 110);
-                if (likeStamp) likeStamp.style.opacity = currentX > 15 ? ratio : 0;
-                if (passStamp) passStamp.style.opacity = currentX < -15 ? ratio : 0;
             };
 
             const onMove = (e) => {
                 if (!isDragging) return;
-                pendingPoint = e.touches ? e.touches[0] : e;
-                if (!rafId) rafId = requestAnimationFrame(applyMove);
+                const point = e.touches ? e.touches[0] : e;
+                currentX = point.clientX - startX;
+                const currentY = (point.clientY - startY) * 0.25;
+                card.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${currentX * 0.055}deg)`;
+
+                const ratio = Math.min(1, Math.abs(currentX) / 110);
+                if (currentX > 15) {
+                    likeStamp.style.opacity = ratio;
+                    passStamp.style.opacity = 0;
+                } else if (currentX < -15) {
+                    passStamp.style.opacity = ratio;
+                    likeStamp.style.opacity = 0;
+                } else {
+                    likeStamp.style.opacity = 0;
+                    passStamp.style.opacity = 0;
+                }
             };
 
             const onEnd = () => {
                 if (!isDragging) return;
                 isDragging = false;
-                if (rafId) cancelAnimationFrame(rafId);
-                rafId = null;
-                pendingPoint = null;
-
-                const direction = currentX > 105 ? 'right' :
-                                  currentX < -105 ? 'left' : null;
-                currentX = 0;
-
-                if (direction) {
-                    cleanup();
-                    triggerSwipeAction(direction);
+                if (currentX > 105) {
+                    triggerSwipeAction('right');
+                } else if (currentX < -105) {
+                    triggerSwipeAction('left');
                 } else {
                     card.classList.add('card-snap-back');
                     card.style.transform = '';
-                    if (likeStamp) likeStamp.style.opacity = 0;
-                    if (passStamp) passStamp.style.opacity = 0;
+                    likeStamp.style.opacity = 0;
+                    passStamp.style.opacity = 0;
                 }
+                currentX = 0;
             };
 
             card.addEventListener('mousedown', onStart);
@@ -3501,7 +3454,6 @@ function attachPhysicsDrag(card) {
             card.addEventListener('touchstart', onStart, { passive: true });
             card.addEventListener('touchmove', onMove, { passive: true });
             card.addEventListener('touchend', onEnd);
-            card.addEventListener('touchcancel', onEnd);
         }
 
         function triggerSwipeAction(direction, customComplimentText = null) {
@@ -3533,7 +3485,7 @@ function attachPhysicsDrag(card) {
                     if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
                     saveState();
                     renderDiscoveryCards();
-
+                    renderExploreGrid();
                     triggerMatchCelebration(currentProfile, customComplimentText);
                 } else {
                     if (!appState.passedProfiles.includes(currentProfile.id)) {
@@ -3541,7 +3493,7 @@ function attachPhysicsDrag(card) {
                     }
                     saveState();
                     renderDiscoveryCards();
-
+                    renderExploreGrid();
                 }
             }, 340);
         }
@@ -3564,7 +3516,7 @@ function attachPhysicsDrag(card) {
                             <h2 class="text-3xl font-black"><span data-azul-name-source="${encodeURIComponent(profile.name||'')}">${azulName(profile.name)}</span>، ${profile.age}</h2>
                             <i class="fa-solid fa-circle-check text-AzulSoftLilac text-xl"></i>
                         </div>
-                        <p class="text-xs text-neutral-200 mt-1">${azulT(profile.job)} • ${azulT(profile.city)} (${azulT(formatAzulDistance(getCachedAzulDistance(profile), profile))})</p>
+                        <p class="text-xs text-neutral-200 mt-1">${azulT(profile.job)} • ${azulT(profile.city)} (${azulT(formatAzulDistance(getProfileDistanceKm(profile)))})</p>
                     </div>
                 </div>
 
@@ -3738,10 +3690,6 @@ function attachPhysicsDrag(card) {
             if (typeof confetti === 'function') {
                 confetti({
                     particleCount: 90,
-                startVelocity: 24,
-                decay: 0.90,
-                ticks: 35,
-                scalar: 0.65,
                     spread: 75,
                     origin: { y: 0.6 },
                     colors: ['#7C3AED', '#7C3AED', '#7C3AED', '#FFFFFF']
@@ -3919,13 +3867,6 @@ function attachPhysicsDrag(card) {
             renderExploreGrid();
         }
 
-        const exploreVisibleLimits = Object.create(null);
-
-        function showMoreExploreSection(key) {
-            exploreVisibleLimits[key] = (exploreVisibleLimits[key] || 12) + 12;
-            renderExploreGrid();
-        }
-
         function renderExploreGrid() {
             const host = document.getElementById('explore-sections');
             if (!host) return;
@@ -3967,7 +3908,7 @@ function attachPhysicsDrag(card) {
             host.innerHTML = exploreSectionsConfig.map(section => {
                 const people = exploreCountablePeople(section.key);
                 const locked = !isGold && (section.vip || section.key === 'recent');
-                const visiblePeople = people.slice(0, exploreVisibleLimits[section.key] || 12);
+                const visiblePeople = people.slice(0, 24);
                 const countLabel = String(people.length);
                 let emptyText = 'لا توجد ملفات في هذا القسم حالياً.';
                 if (section.key === 'liked') emptyText = 'لا توجد إعجابات جديدة حالياً.';
@@ -4007,7 +3948,6 @@ function attachPhysicsDrag(card) {
                     </div>
                     ${lockNote}
                     <div class="explore-shelf">${cards}</div>
-                    ${people.length > visiblePeople.length ? `<button type="button" onclick="showMoreExploreSection('${section.key}')" class="w-full mt-3 py-3 rounded-2xl bg-AzulTint text-AzulRoyal text-xs font-black">عرض المزيد (${people.length - visiblePeople.length})</button>` : ''}
                 </section>`;
             }).join('');
 
@@ -4338,25 +4278,11 @@ function attachPhysicsDrag(card) {
 
         // --- JAMAA COMMUNITY ---
         let currentJamaaFilter = 'foryou';
-        let jamaaVisiblePostCount = 10;
-        let lastRenderedJamaaFilter = null;
-
-        function showMoreJamaaPosts() {
-            jamaaVisiblePostCount += 10;
-            renderJamaaFeed();
-        }
 
         function renderJamaaFeed() {
             const feed = document.getElementById('jamaa-feed');
             let posts = appState.jamaaPosts;
             if (currentJamaaFilter === 'polls') posts = posts.filter(p => !!p.poll);
-
-            if (lastRenderedJamaaFilter !== currentJamaaFilter) {
-                jamaaVisiblePostCount = 10;
-                lastRenderedJamaaFilter = currentJamaaFilter;
-            }
-            const totalJamaaPosts = posts.length;
-            posts = posts.slice(0, jamaaVisiblePostCount);
 
             feed.innerHTML = posts.map(post => {
                 const isLiked = appState.likedPostIds.includes(post.id);
@@ -4430,9 +4356,7 @@ function attachPhysicsDrag(card) {
                         </div>
                     </article>
                 `;
-            }).join('') + (totalJamaaPosts > posts.length
-                ? `<button type="button" onclick="showMoreJamaaPosts()" class="w-full mt-3 py-3 rounded-2xl bg-AzulTint text-AzulRoyal text-xs font-black">عرض المزيد (${totalJamaaPosts - posts.length})</button>`
-                : '');
+            }).join('');
         }
 
         function voteJamaaPoll(postId, optId) {
@@ -4677,47 +4601,67 @@ function attachPhysicsDrag(card) {
 
         function openEditProfileModal() {
             document.getElementById('edit-profile-modal').classList.remove('hidden');
+            loadPhotoAlbum().catch(e => console.warn('Photo album unavailable:', e.message));
         }
 
         async function handleAvatarUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
             try {
                 if (!azulToken()) throw new Error('يرجى تسجيل الدخول أولاً');
-                if (!['image/jpeg','image/png','image/webp'].includes(file.type))
-                    throw new Error('صيغة الصورة غير مدعومة');
-                if (file.size > 12 * 1024 * 1024)
-                    throw new Error('حجم الصورة يجب ألا يتجاوز 12 ميغابايت');
+                for (const file of files) {
+                    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('صيغة الصورة غير مدعومة: ' + file.name);
+                    if (file.size > 12 * 1024 * 1024) throw new Error('حجم الصورة يجب ألا يتجاوز 12 ميغابايت: ' + file.name);
+                }
+                for (let i=0; i<files.length; i++) {
+                    const file = files[i];
+                    openToast(`جارٍ رفع الصورة ${i+1} من ${files.length} إلى التخزين السحابي...`);
+                    const signed = await azulApi('/api/me/photos/upload-url', {
+                        method: 'POST', body: JSON.stringify({contentType:file.type, size:file.size})
+                    });
+                    const uploaded = await fetch(signed.uploadUrl, {method:'PUT',headers:{'Content-Type':file.type},body:file});
+                    if (!uploaded.ok) throw new Error('فشل رفع الصورة إلى التخزين السحابي');
+                    await azulApi('/api/me/photos/complete', {
+                        method:'POST', body:JSON.stringify({key:signed.key,contentType:file.type,size:file.size})
+                    });
+                }
+                await loadPhotoAlbum();
+                openToast('تم حفظ الصور في ألبومك السحابي الأصلي 📸');
+            } catch (error) { openToast(error.message || 'تعذر رفع الصورة'); }
+            finally { event.target.value = ''; }
+        }
 
-                openToast('جارٍ رفع الصورة إلى الخادم...');
-                const signed = await azulApi('/api/me/photos/upload-url', {
-                    method: 'POST',
-                    body: JSON.stringify({contentType:file.type, size:file.size})
-                });
-
-                const uploaded = await fetch(signed.uploadUrl, {
-                    method: 'PUT',
-                    headers: {'Content-Type': file.type},
-                    body: file
-                });
-                if (!uploaded.ok) throw new Error('فشل رفع الصورة إلى التخزين السحابي');
-
-                const saved = await azulApi('/api/me/profile', {
-                    method: 'PATCH',
-                    body: JSON.stringify({avatarUrl:signed.publicUrl})
-                });
-
-                appState.userProfile.avatar = saved.profile.avatar_url || signed.publicUrl;
-                const preview = document.getElementById('edit-avatar-preview');
-                if (preview) preview.src = appState.userProfile.avatar;
+        async function loadPhotoAlbum() {
+            if (!azulToken()) return;
+            const result = await azulApi('/api/me/photos');
+            appState.userProfile.photos = result.photos || [];
+            const photos = appState.userProfile.photos;
+            const grid = document.getElementById('azul-photo-album');
+            const count = document.getElementById('azul-photo-count');
+            if (count) count.textContent = `${photos.length} / 10`;
+            if (grid) grid.innerHTML = photos.map(photo => `
+                <div class="relative aspect-square rounded-xl overflow-hidden bg-white border ${photo.isPrimary ? 'border-AzulRoyal ring-2 ring-purple-300' : 'border-purple-100'}">
+                    <img src="${photo.url}" alt="صورة من ألبومك" loading="lazy" class="w-full h-full object-cover">
+                    ${photo.isPrimary ? '<span class="absolute bottom-0 inset-x-0 text-center bg-AzulRoyal/90 text-white text-[9px] py-1">رئيسية</span>' : `<button type="button" onclick="setPrimaryPhoto('${photo.id}')" class="absolute bottom-1 inset-x-1 rounded-lg bg-white/90 text-AzulRoyal text-[9px] font-bold py-1">اجعلها رئيسية</button>`}
+                    <button type="button" onclick="deleteAlbumPhoto('${photo.id}')" aria-label="حذف الصورة" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/65 text-white text-xs">×</button>
+                </div>`).join('');
+            if (photos.length) {
+                const primary = photos.find(x => x.isPrimary) || photos[0];
+                appState.userProfile.avatar = primary.url;
+                const preview = document.getElementById('edit-avatar-preview'); if (preview) preview.src = primary.url;
                 syncUserProfileUI();
-                openToast('تم رفع صورتك وحفظها على الخادم بنجاح 📸');
-            } catch (error) {
-                openToast(error.message || 'تعذر رفع الصورة');
-            } finally {
-                event.target.value = '';
             }
+        }
+
+        async function setPrimaryPhoto(photoId) {
+            try { await azulApi(`/api/me/photos/${photoId}/primary`, {method:'PATCH'}); await loadPhotoAlbum(); openToast('تم تعيين الصورة الرئيسية 💜'); }
+            catch (e) { openToast(e.message || 'تعذر تغيير الصورة الرئيسية'); }
+        }
+
+        async function deleteAlbumPhoto(photoId) {
+            if (!confirm('هل تريد حذف هذه الصورة نهائياً؟')) return;
+            try { await azulApi(`/api/me/photos/${photoId}`, {method:'DELETE'}); await loadPhotoAlbum(); openToast('تم حذف الصورة'); }
+            catch (e) { openToast(e.message || 'تعذر حذف الصورة'); }
         }
 
         async function saveProfileEdits() {
@@ -4807,50 +4751,29 @@ function attachPhysicsDrag(card) {
           if (!appState.settings.azulAccount) appState.settings.azulAccount = {};
           return appState.settings.azulAccount;
         }
-        async function openAzulSettings() {
-    const panel = document.getElementById('azul-settings-screen');
-    if (!panel) return;
-    try {
-      const cloud = await azulApi('/api/me/settings');
-      appState.settings = appState.settings || {};
-      const saved = cloud.settings || {};
-      appState.settings.azulAccount = saved.azulAccount || saved;
-    } catch (error) {
-      openToast('Could not load settings from server');
-      return;
-    }
-    const data = azulSettingsData();
-    const profile = appState.userProfile || {};
-    const set = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=value || ''; };
-    set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
-    set('setting-dob', data.dob || 'May 26, 1993');
-    set('setting-gender', data.gender || 'Male');
-    set('setting-email', data.email || 'Add your email address');
-    set('setting-phone', data.phone || 'Add your phone number');
-    set('setting-language', data.language || 'English');
-    set('setting-passcode', data.passcodeEnabled ? 'Passcode is enabled' : 'For additional privacy, require a passcode every time you open the Azul app');
-    set('setting-chaperone', data.chaperone || 'Add a trusted person to receive copies of your chats');
-    set('setting-visibility', data.visibility || 'Choose who can see your profile');
-    const toggles = {notifications:'azul-setting-notifications', chatPreview:'azul-setting-preview', sharingLink:'azul-setting-sharing', blockSocialChat:'azul-setting-block-chat'};
-    Object.entries(toggles).forEach(([key,id])=>{ const el=document.getElementById(id); if(el) el.checked = data[key] !== undefined ? !!data[key] : (key==='notifications'||key==='chatPreview'); });
-    panel.classList.remove('hidden');
-    document.getElementById('azul-settings-editor').classList.add('hidden');
-    panel.scrollTop=0;
-  }
-  function closeAzulSettings() { document.getElementById('azul-settings-screen').classList.add('hidden'); }
-        async function saveAzulSettingsToggle(key, input) {
-    const data = azulSettingsData();
-    data[key] = input.checked;
-    appState.settings = appState.settings || {};
-    appState.settings.azulAccount = data;
-    try {
-      await azulApi('/api/me/settings', {method:'PUT', body:JSON.stringify({settings:data})});
-      saveState();
-    } catch(error) {
-      input.checked = !input.checked;
-      openToast('Could not save setting to server');
-    }
-  }
+        function openAzulSettings() {
+          const panel = document.getElementById('azul-settings-screen');
+          if (!panel) return;
+          const data = azulSettingsData();
+          const profile = appState.userProfile || {};
+          const set = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=value || ''; };
+          set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
+          set('setting-dob', data.dob || 'May 26, 1993');
+          set('setting-gender', data.gender || 'Male');
+          set('setting-email', data.email || 'Add your email address');
+          set('setting-phone', data.phone || 'Add your phone number');
+          set('setting-language', data.language || 'English');
+          set('setting-passcode', data.passcodeEnabled ? 'Passcode is enabled' : 'For additional privacy, require a passcode every time you open the Azul app');
+          set('setting-chaperone', data.chaperone || 'Add a trusted person to receive copies of your chats');
+          set('setting-visibility', data.visibility || 'Choose who can see your profile');
+          const toggles = {notifications:'azul-setting-notifications', chatPreview:'azul-setting-preview', sharingLink:'azul-setting-sharing', blockSocialChat:'azul-setting-block-chat'};
+          Object.entries(toggles).forEach(([key,id])=>{ const el=document.getElementById(id); if(el) el.checked = data[key] !== undefined ? !!data[key] : (key==='notifications'||key==='chatPreview'); });
+          panel.classList.remove('hidden');
+          document.getElementById('azul-settings-editor').classList.add('hidden');
+          panel.scrollTop=0;
+        }
+        function closeAzulSettings() { document.getElementById('azul-settings-screen').classList.add('hidden'); }
+        function saveAzulSettingsToggle(key, input) { const data=azulSettingsData(); data[key]=input.checked; saveState(); }
         let azulCurrentSettingEditor = null;
         function openAzulSettingEditor(key) {
           azulCurrentSettingEditor=key;
@@ -4874,28 +4797,13 @@ function attachPhysicsDrag(card) {
           document.getElementById('azul-settings-editor').classList.remove('hidden');
         }
         function closeAzulSettingEditor(){document.getElementById('azul-settings-editor').classList.add('hidden');}
-        async function saveAzulSettingEditor() {
-    const key=azulCurrentSettingEditor, field=document.getElementById('azul-editor-value');
-    if(!key || !field) return;
-    const data=azulSettingsData();
-    const previous=data[key];
-    data[key]=field.value;
-    if(key==='passcode') data.passcodeEnabled=!!field.value;
-    if(key==='firstName' && field.value.trim()) appState.userProfile.name=field.value.trim();
-    appState.settings = appState.settings || {};
-    appState.settings.azulAccount = data;
-    try {
-      await azulApi('/api/me/settings', {method:'PUT', body:JSON.stringify({settings:data})});
-      if(key==='firstName') syncUserProfileUI();
-      saveState();
-      closeAzulSettingEditor();
-      await openAzulSettings();
-      openToast('Settings saved');
-    } catch(error) {
-      data[key]=previous;
-      openToast('Could not save settings to server');
-    }
-  }
+        function saveAzulSettingEditor(){
+          const key=azulCurrentSettingEditor, field=document.getElementById('azul-editor-value'); if(!key||!field)return;
+          const data=azulSettingsData(); data[key]=field.value;
+          if(key==='passcode') data.passcodeEnabled=!!field.value;
+          if(key==='firstName' && field.value.trim()){appState.userProfile.name=field.value.trim();syncUserProfileUI();}
+          saveState(); closeAzulSettingEditor(); openAzulSettings(); openToast('Settings saved');
+        }
         function openAzulSettingAction(action){
           const messages={purchases:'Your purchases and subscriptions will appear here.',blocked:'You have no blocked profiles yet.',contacts:'Contact blocking can be managed after granting contact permission on your device.',account:'Choose an account action: take a break, restart your search, or delete your profile.'};
           if(action==='account'){
