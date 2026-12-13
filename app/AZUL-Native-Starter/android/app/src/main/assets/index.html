@@ -4677,29 +4677,50 @@
           if (!appState.settings.azulAccount) appState.settings.azulAccount = {};
           return appState.settings.azulAccount;
         }
-        function openAzulSettings() {
-          const panel = document.getElementById('azul-settings-screen');
-          if (!panel) return;
-          const data = azulSettingsData();
-          const profile = appState.userProfile || {};
-          const set = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=value || ''; };
-          set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
-          set('setting-dob', data.dob || 'May 26, 1993');
-          set('setting-gender', data.gender || 'Male');
-          set('setting-email', data.email || 'Add your email address');
-          set('setting-phone', data.phone || 'Add your phone number');
-          set('setting-language', data.language || 'English');
-          set('setting-passcode', data.passcodeEnabled ? 'Passcode is enabled' : 'For additional privacy, require a passcode every time you open the Azul app');
-          set('setting-chaperone', data.chaperone || 'Add a trusted person to receive copies of your chats');
-          set('setting-visibility', data.visibility || 'Choose who can see your profile');
-          const toggles = {notifications:'azul-setting-notifications', chatPreview:'azul-setting-preview', sharingLink:'azul-setting-sharing', blockSocialChat:'azul-setting-block-chat'};
-          Object.entries(toggles).forEach(([key,id])=>{ const el=document.getElementById(id); if(el) el.checked = data[key] !== undefined ? !!data[key] : (key==='notifications'||key==='chatPreview'); });
-          panel.classList.remove('hidden');
-          document.getElementById('azul-settings-editor').classList.add('hidden');
-          panel.scrollTop=0;
-        }
-        function closeAzulSettings() { document.getElementById('azul-settings-screen').classList.add('hidden'); }
-        function saveAzulSettingsToggle(key, input) { const data=azulSettingsData(); data[key]=input.checked; saveState(); }
+        async function openAzulSettings() {
+    const panel = document.getElementById('azul-settings-screen');
+    if (!panel) return;
+    try {
+      const cloud = await azulApi('/api/me/settings');
+      appState.settings = appState.settings || {};
+      const saved = cloud.settings || {};
+      appState.settings.azulAccount = saved.azulAccount || saved;
+    } catch (error) {
+      openToast('Could not load settings from server');
+      return;
+    }
+    const data = azulSettingsData();
+    const profile = appState.userProfile || {};
+    const set = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=value || ''; };
+    set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
+    set('setting-dob', data.dob || 'May 26, 1993');
+    set('setting-gender', data.gender || 'Male');
+    set('setting-email', data.email || 'Add your email address');
+    set('setting-phone', data.phone || 'Add your phone number');
+    set('setting-language', data.language || 'English');
+    set('setting-passcode', data.passcodeEnabled ? 'Passcode is enabled' : 'For additional privacy, require a passcode every time you open the Azul app');
+    set('setting-chaperone', data.chaperone || 'Add a trusted person to receive copies of your chats');
+    set('setting-visibility', data.visibility || 'Choose who can see your profile');
+    const toggles = {notifications:'azul-setting-notifications', chatPreview:'azul-setting-preview', sharingLink:'azul-setting-sharing', blockSocialChat:'azul-setting-block-chat'};
+    Object.entries(toggles).forEach(([key,id])=>{ const el=document.getElementById(id); if(el) el.checked = data[key] !== undefined ? !!data[key] : (key==='notifications'||key==='chatPreview'); });
+    panel.classList.remove('hidden');
+    document.getElementById('azul-settings-editor').classList.add('hidden');
+    panel.scrollTop=0;
+  }
+  function closeAzulSettings() { document.getElementById('azul-settings-screen').classList.add('hidden'); }
+        async function saveAzulSettingsToggle(key, input) {
+    const data = azulSettingsData();
+    data[key] = input.checked;
+    appState.settings = appState.settings || {};
+    appState.settings.azulAccount = data;
+    try {
+      await azulApi('/api/me/settings', {method:'PUT', body:JSON.stringify({settings:data})});
+      saveState();
+    } catch(error) {
+      input.checked = !input.checked;
+      openToast('Could not save setting to server');
+    }
+  }
         let azulCurrentSettingEditor = null;
         function openAzulSettingEditor(key) {
           azulCurrentSettingEditor=key;
@@ -4723,13 +4744,28 @@
           document.getElementById('azul-settings-editor').classList.remove('hidden');
         }
         function closeAzulSettingEditor(){document.getElementById('azul-settings-editor').classList.add('hidden');}
-        function saveAzulSettingEditor(){
-          const key=azulCurrentSettingEditor, field=document.getElementById('azul-editor-value'); if(!key||!field)return;
-          const data=azulSettingsData(); data[key]=field.value;
-          if(key==='passcode') data.passcodeEnabled=!!field.value;
-          if(key==='firstName' && field.value.trim()){appState.userProfile.name=field.value.trim();syncUserProfileUI();}
-          saveState(); closeAzulSettingEditor(); openAzulSettings(); openToast('Settings saved');
-        }
+        async function saveAzulSettingEditor() {
+    const key=azulCurrentSettingEditor, field=document.getElementById('azul-editor-value');
+    if(!key || !field) return;
+    const data=azulSettingsData();
+    const previous=data[key];
+    data[key]=field.value;
+    if(key==='passcode') data.passcodeEnabled=!!field.value;
+    if(key==='firstName' && field.value.trim()) appState.userProfile.name=field.value.trim();
+    appState.settings = appState.settings || {};
+    appState.settings.azulAccount = data;
+    try {
+      await azulApi('/api/me/settings', {method:'PUT', body:JSON.stringify({settings:data})});
+      if(key==='firstName') syncUserProfileUI();
+      saveState();
+      closeAzulSettingEditor();
+      await openAzulSettings();
+      openToast('Settings saved');
+    } catch(error) {
+      data[key]=previous;
+      openToast('Could not save settings to server');
+    }
+  }
         function openAzulSettingAction(action){
           const messages={purchases:'Your purchases and subscriptions will appear here.',blocked:'You have no blocked profiles yet.',contacts:'Contact blocking can be managed after granting contact permission on your device.',account:'Choose an account action: take a break, restart your search, or delete your profile.'};
           if(action==='account'){
