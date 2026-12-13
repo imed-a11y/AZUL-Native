@@ -769,6 +769,17 @@
   @media(max-width:380px){#view-explore .explore-history-card > img,#view-explore .explore-history-avatar-placeholder{height:160px}}
 </style>
 
+
+<!-- AZUL MOBILE PERFORMANCE PATCH -->
+<style>
+@media (max-width: 768px) {
+  [class*="backdrop-blur"],
+  #azul-language-fab {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
