@@ -769,6 +769,13 @@
   @media(max-width:380px){#view-explore .explore-history-card > img,#view-explore .explore-history-avatar-placeholder{height:160px}}
 </style>
 
+
+<style id="azul-perf-patch">
+  img { max-width: 100%; height: auto; }
+  [class*="card"], [class*="profile"], [class*="item"] { content-visibility: auto; contain-intrinsic-size: 1px 260px; }
+  .confetti, [class*="confetti"], [id*="confetti"] { pointer-events: none !important; }
+</style>
+
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -1332,7 +1339,7 @@
         <div id="auth-gate-screen" class="absolute inset-0 z-50 flex flex-col justify-between overflow-y-auto no-scrollbar bg-slate-900">
             <!-- Full-Bleed Romantic Couple Background Image -->
             <div class="fixed sm:absolute inset-0 z-0 pointer-events-none">
-                <img src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/342fd8ac11b7f4c8b63ec0fe2412073caa4ace58adccce2307751fa84ec70640.jpg" alt="Greek coastal town couple background" class="w-full h-full object-cover object-[52%_35%]">
+                <img src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/342fd8ac11b7f4c8b63ec0fe2412073caa4ace58adccce2307751fa84ec70640.jpg" alt="Greek coastal town couple background" class="w-full h-full object-cover object-[52%_35%]" loading="lazy" decoding="async">
                 <!-- Romantic warm-to-royal-blue atmospheric gradient for crystal-clear readability -->
                 <div class="absolute inset-0 bg-gradient-to-b from-[#4A1830]/65 via-[#6D2942]/45 to-[#4A1830]/85"></div>
                 <div class="absolute inset-0 bg-gradient-to-tr from-[#7C3AED]/35 via-transparent to-rose-400/20"></div>
@@ -1748,7 +1755,7 @@
 
                     <div class="azul-profile-head" dir="ltr">
                         <div class="azul-avatar-wrap">
-                            <img id="menu-user-avatar" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" alt="Profile photo">
+                            <img id="menu-user-avatar" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" alt="Profile photo" loading="lazy" decoding="async">
                             <span class="azul-avatar-check"><i class="fa-solid fa-check"></i></span>
                         </div>
                         <div class="azul-profile-info" dir="rtl">
@@ -1821,7 +1828,7 @@
             <button onclick="switchMainTab('menu')" id="nav-menu" class="nav-btn flex flex-col items-center justify-center gap-0 py-0 px-1 rounded-2xl text-neutral-400 transition active:scale-95">
                 <div class="nav-pill w-12 h-7 rounded-full flex items-center justify-center shrink-0 transition">
                     <div class="w-[24px] h-[24px] rounded-full overflow-hidden border-[1.8px] border-AzulViolet shrink-0 flex items-center justify-center bg-AzulTint">
-                        <img id="nav-user-avatar" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/dae47d68c7e568f1e69576d529baa0b4f84fa066a135d700d710fc122fce4a84.jpg" alt="القائمة" class="w-full h-full object-cover block">
+                        <img id="nav-user-avatar" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/dae47d68c7e568f1e69576d529baa0b4f84fa066a135d700d710fc122fce4a84.jpg" alt="القائمة" class="w-full h-full object-cover block" loading="lazy" decoding="async">
                     </div>
                 </div>
                 <span class="text-[10px] font-extrabold leading-none tracking-tight">القائمة</span>
@@ -1886,7 +1893,7 @@
                     <button onclick="closeLiveChat()" class="w-9 h-9 rounded-full hover:bg-neutral-100 flex items-center justify-center text-obsidian">
                         <i class="fa-solid fa-arrow-right"></i>
                     </button>
-                    <img id="chat-partner-avatar" src="" class="w-10 h-10 rounded-full object-cover border border-AzulViolet">
+                    <img id="chat-partner-avatar" src="" class="w-10 h-10 rounded-full object-cover border border-AzulViolet" loading="lazy" decoding="async">
                     <div>
                         <div class="flex items-center gap-1">
                             <h3 id="chat-partner-name" data-no-translate="1" class="text-sm font-black text-obsidian">خديجة</h3>
@@ -1960,11 +1967,11 @@
             <p id="match-subtitle" class="text-xs text-purple-200 mt-1.5 max-w-[270px]">أنت وياسمين أعجبتما ببعضكما البعض.</p>
 
             <div class="flex items-center justify-center my-7 relative">
-                <img id="match-my-img" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-2xl -ml-4">
+                <img id="match-my-img" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-2xl -ml-4" loading="lazy" decoding="async">
                 <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-AzulViolet to-AzulLavender text-white flex items-center justify-center text-lg shadow-xl z-10 border-2 border-white">
                     <i class="fa-solid fa-heart"></i>
                 </div>
-                <img id="match-partner-img" src="" class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-2xl -mr-4">
+                <img id="match-partner-img" src="" class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-2xl -mr-4" loading="lazy" decoding="async">
             </div>
 
             <div class="w-full max-w-[320px] space-y-2.5">
@@ -2470,7 +2477,7 @@
                 </div>
 
                 <div class="flex items-center gap-3.5 mb-4 p-3 rounded-2xl bg-AzulTint/70 border border-purple-100">
-                    <img id="edit-avatar-preview" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" class="w-16 h-16 rounded-full object-cover border-2 border-AzulViolet">
+                    <img id="edit-avatar-preview" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" class="w-16 h-16 rounded-full object-cover border-2 border-AzulViolet" loading="lazy" decoding="async">
                     <div class="flex-1">
                         <p class="text-xs font-black text-AzulRoyal">الصورة الشخصية الرئيسية</p>
                         <p class="text-[10px] text-neutral-500 mt-0.5">اختر صورة واضحة من جهازك وسيتم حفظها تلقائياً</p>
@@ -2536,7 +2543,7 @@
 
             <div class="relative">
                 <div class="w-36 h-36 rounded-full border-4 border-AzulSoftLilac/50 p-1.5 animate-pulse">
-                    <img id="call-partner-photo" src="" class="w-full h-full rounded-full object-cover">
+                    <img id="call-partner-photo" src="" class="w-full h-full rounded-full object-cover" loading="lazy" decoding="async">
                 </div>
             </div>
 
@@ -4924,5 +4931,22 @@
   window.azulPrepareImages = prepareImages;
 })();
 </script>
+
+<script id="azul-match-cleanup">
+(function() {
+  function clearMatchEffects() {
+    document.querySelectorAll('.confetti, [class*="confetti"], [id*="confetti"], canvas[class*="match"], canvas[id*="match"]').forEach(el => {
+      try { el.remove(); } catch(e) {}
+    });
+  }
+  document.addEventListener('click', function(e) {
+    const t = e.target && e.target.closest('button, [role="button"], .close, [class*="close"], [class*="modal"] button');
+    if (t) {
+      setTimeout(clearMatchEffects, 50);
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
