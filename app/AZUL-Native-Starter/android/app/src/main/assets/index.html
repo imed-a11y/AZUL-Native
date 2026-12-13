@@ -3358,29 +3358,45 @@
                 startY = point.clientY;
             };
 
-            const onMove = (e) => {
-                if (!isDragging) return;
-                const point = e.touches ? e.touches[0] : e;
-                currentX = point.clientX - startX;
-                const currentY = (point.clientY - startY) * 0.25;
-                card.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${currentX * 0.055}deg)`;
+            let rafId = null;
+            let pendingPoint = null;
 
-                const ratio = Math.min(1, Math.abs(currentX) / 110);
-                if (currentX > 15) {
-                    likeStamp.style.opacity = ratio;
-                    passStamp.style.opacity = 0;
-                } else if (currentX < -15) {
-                    passStamp.style.opacity = ratio;
-                    likeStamp.style.opacity = 0;
-                } else {
-                    likeStamp.style.opacity = 0;
-                    passStamp.style.opacity = 0;
-                }
+            const applyMove = () => {
+              rafId = null;
+              if (!isDragging || !pendingPoint) return;
+              currentX = pendingPoint.clientX - startX;
+              const currentY = (pendingPoint.clientY - startY) * 0.25;
+              card.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${currentX * 0.055}deg)`;
+
+              const ratio = Math.min(1, Math.abs(currentX) / 110);
+              if (currentX > 15) {
+                if (likeStamp) likeStamp.style.opacity = ratio;
+                if (passStamp) passStamp.style.opacity = 0;
+              } else if (currentX < -15) {
+                if (passStamp) passStamp.style.opacity = ratio;
+                if (likeStamp) likeStamp.style.opacity = 0;
+              } else {
+                if (likeStamp) likeStamp.style.opacity = 0;
+                if (passStamp) passStamp.style.opacity = 0;
+              }
+            };
+
+            const onMove = (e) => {
+              if (!isDragging) return;
+              pendingPoint = e.touches ? e.touches[0] : e;
+              if (!rafId && pendingPoint) {
+                rafId = requestAnimationFrame(applyMove);
+              }
             };
 
             const onEnd = () => {
-                if (!isDragging) return;
-                isDragging = false;
+              if (!isDragging) return;
+              isDragging = false;
+              if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+              }
+              pendingPoint = null;
                 if (currentX > 105) {
                     triggerSwipeAction('right');
                 } else if (currentX < -105) {
