@@ -3397,27 +3397,36 @@
                 `;
 
                 wrapper.appendChild(card);
-                if (isTop) attachPhysicsDrag(card);
+            if (isTop) { window.__azulActivePhotoProfile = profile; attachPhysicsDrag(card); }
             });
         }
 
         function cycleCardPhoto(delta, event) {
-            event.stopPropagation();
-            const available = getFilteredProfiles();
-            const profile = available[0];
-            if (!profile || profile.photos.length <= 1) return;
+    if (event) event.stopPropagation();
+    const profile = window.__azulActivePhotoProfile;
+    if (!profile || !Array.isArray(profile.photos) || profile.photos.length <= 1) return;
 
-            currentPhotoIndex = (currentPhotoIndex + delta + profile.photos.length) % profile.photos.length;
-            const imgEl = document.getElementById('active-card-photo');
-            if (imgEl) imgEl.src = profile.photos[currentPhotoIndex];
+    currentPhotoIndex = (currentPhotoIndex + delta + profile.photos.length) % profile.photos.length;
+    const img = document.getElementById('active-card-photo');
+    const src = profile.photos[currentPhotoIndex];
+    if (img && img.getAttribute('src') !== src) img.src = src;
 
-            profile.photos.forEach((_, idx) => {
-                const bar = document.getElementById(`story-bar-${idx}`);
-                if (bar) bar.style.width = idx <= currentPhotoIndex ? '100%' : '0%';
-            });
-        }
+    const nextSrc = profile.photos[(currentPhotoIndex + 1) % profile.photos.length];
+    if (nextSrc && nextSrc !== src &&
+        (!window.__azulPhotoPreload || window.__azulPhotoPreload.src !== nextSrc)) {
+        const preload = new Image();
+        preload.decoding = 'async';
+        preload.src = nextSrc;
+        window.__azulPhotoPreload = preload;
+    }
 
-        function attachPhysicsDrag(card) {
+    profile.photos.forEach((_, idx) => {
+        const bar = document.getElementById(`story-bar-${idx}`);
+        if (bar) bar.style.width = idx <= currentPhotoIndex ? '100%' : '0%';
+    });
+}
+
+function attachPhysicsDrag(card) {
             let startX = 0, startY = 0, currentX = 0;
             let isDragging = false, rafId = null, pendingPoint = null;
             const likeStamp = card.querySelector('#stamp-like');
