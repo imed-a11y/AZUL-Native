@@ -2946,10 +2946,6 @@
         function syncAllUIFromState() {
             syncUserProfileUI();
             renderDiscoveryCards();
-            renderExploreGrid();
-            renderChatSection();
-            renderJamaaFeed();
-            updateJamaaProgress();
             updateGoldUI();
             switchMainTab(appState.activeTab || 'marriage');
             if (appState.boostSecondsRemaining > 0) {
@@ -3113,7 +3109,14 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
-            if (tabName === 'explore' && typeof renderExploreGrid === 'function') renderExploreGrid();
+            if (tabName === 'explore' && typeof renderExploreGrid === 'function') {
+                renderExploreGrid();
+            } else if (tabName === 'chat' && typeof renderChatSection === 'function') {
+                renderChatSection();
+            } else if (tabName === 'jamaa' && typeof renderJamaaFeed === 'function') {
+                renderJamaaFeed();
+                if (typeof updateJamaaProgress === 'function') updateJamaaProgress();
+            }
         }
 
         // --- LOCATION & DISTANCE SEARCH ---
@@ -3845,6 +3848,13 @@
             renderExploreGrid();
         }
 
+        const exploreVisibleLimits = Object.create(null);
+
+        function showMoreExploreSection(key) {
+            exploreVisibleLimits[key] = (exploreVisibleLimits[key] || 12) + 12;
+            renderExploreGrid();
+        }
+
         function renderExploreGrid() {
             const host = document.getElementById('explore-sections');
             if (!host) return;
@@ -3886,7 +3896,7 @@
             host.innerHTML = exploreSectionsConfig.map(section => {
                 const people = exploreCountablePeople(section.key);
                 const locked = !isGold && (section.vip || section.key === 'recent');
-                const visiblePeople = people.slice(0, 24);
+                const visiblePeople = people.slice(0, exploreVisibleLimits[section.key] || 12);
                 const countLabel = String(people.length);
                 let emptyText = 'لا توجد ملفات في هذا القسم حالياً.';
                 if (section.key === 'liked') emptyText = 'لا توجد إعجابات جديدة حالياً.';
@@ -3926,6 +3936,7 @@
                     </div>
                     ${lockNote}
                     <div class="explore-shelf">${cards}</div>
+                    ${people.length > visiblePeople.length ? `<button type="button" onclick="showMoreExploreSection('${section.key}')" class="w-full mt-3 py-3 rounded-2xl bg-AzulTint text-AzulRoyal text-xs font-black">عرض المزيد (${people.length - visiblePeople.length})</button>` : ''}
                 </section>`;
             }).join('');
 
@@ -4256,11 +4267,25 @@
 
         // --- JAMAA COMMUNITY ---
         let currentJamaaFilter = 'foryou';
+        let jamaaVisiblePostCount = 10;
+        let lastRenderedJamaaFilter = null;
+
+        function showMoreJamaaPosts() {
+            jamaaVisiblePostCount += 10;
+            renderJamaaFeed();
+        }
 
         function renderJamaaFeed() {
             const feed = document.getElementById('jamaa-feed');
             let posts = appState.jamaaPosts;
             if (currentJamaaFilter === 'polls') posts = posts.filter(p => !!p.poll);
+
+            if (lastRenderedJamaaFilter !== currentJamaaFilter) {
+                jamaaVisiblePostCount = 10;
+                lastRenderedJamaaFilter = currentJamaaFilter;
+            }
+            const totalJamaaPosts = posts.length;
+            posts = posts.slice(0, jamaaVisiblePostCount);
 
             feed.innerHTML = posts.map(post => {
                 const isLiked = appState.likedPostIds.includes(post.id);
@@ -4334,7 +4359,9 @@
                         </div>
                     </article>
                 `;
-            }).join('');
+            }).join('') + (totalJamaaPosts > posts.length
+                ? `<button type="button" onclick="showMoreJamaaPosts()" class="w-full mt-3 py-3 rounded-2xl bg-AzulTint text-AzulRoyal text-xs font-black">عرض المزيد (${totalJamaaPosts - posts.length})</button>`
+                : '');
         }
 
         function voteJamaaPoll(postId, optId) {
