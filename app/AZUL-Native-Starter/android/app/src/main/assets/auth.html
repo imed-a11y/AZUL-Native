@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Azul - تسجيل الدخول وإنشاء حساب</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-matte-top: #37155c;
+      --bg-matte-bottom: #260d42;
+      --primary-purple: #6b21e8;
+      --primary-purple-hover: #5b18cf;
+      --card-surface: #ded8e6;
+      --input-surface: #eae6f0;
+      --text-primary: #2d233c;
+      --text-secondary: #5a4f6b;
+      --green-secure: #0ea572;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-matte-top) 0%, #301152 55%, var(--bg-matte-bottom) 100%);
+      color: #ffffff;
+    }
+
+    .screen-wrapper {
+      height: 100dvh;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 14px 18px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* الشريط العلوي */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    /* زر اللغة الدائري */
+    .lang-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .lang-btn:active {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* كبسولة الشعار العلوي (قصة حب تبدأ بجدية وأمان) */
+    .tagline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 12px;
+      font-weight: 600;
+      color: #f3eafd;
+    }
+
+    /* القلب المضغوط بنفس لون الخلفية المطفأة */
+    .embossed-heart {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.18)) drop-shadow(0 -1px 1px rgba(14, 4, 26, 0.7));
+    }
+
+    /* قسم الشعار والعنوان */
+    .hero-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 2px 0;
+    }
+
+    /* كبسولة الشعار المضغوط بدون ألوان */
+    .embossed-logo-pill {
+      width: 146px;
+      height: 44px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #2d104d 0%, #38165e 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 3px 7px rgba(13, 3, 24, 0.78),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.12),
+        0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .hero-subtitle {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.86);
+      line-height: 1.45;
+      max-width: 315px;
+    }
+
+    /* البطاقة الرئيسية */
+    .auth-card {
+      background: var(--card-surface);
+      border-radius: 28px;
+      padding: 16px 16px 15px;
+      box-shadow: 0 18px 38px rgba(14, 4, 26, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    /* أزرار التبديل (تسجيل الدخول / إنشاء حساب) */
+    .tabs-bar {
+      display: flex;
+      background: #e7e2ee;
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 13px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #5b506d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(90deg, #7c3aed 0%, #5b21b6 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(107, 33, 232, 0.35);
+    }
+
+    /* الحقول */
+    .field-block {
+      margin-bottom: 9px;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      padding: 0 4px;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #362a49;
+    }
+
+    .forgot-link {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6b21e8;
+      text-decoration: none;
+    }
+
+    .input-pill {
+      display: flex;
+      align-items: center;
+      background: var(--input-surface);
+      border-radius: 999px;
+      border: 1px solid rgba(107, 33, 232, 0.1);
+      height: 42px;
+      padding: 0 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-pill:focus-within {
+      border-color: #6b21e8;
+      background: #f4f1f8;
+      box-shadow: 0 0 0 3px rgba(107, 33, 232, 0.12);
+    }
+
+    .input-pill input {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: #231933;
+      padding: 0 8px;
+    }
+
+    .input-pill input::placeholder {
+      color: #847a96;
+      font-weight: 500;
+    }
+
+    .icon-slot {
+      color: #8b809e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .eye-toggle {
+      background: none;
+      border: none;
+      color: #8b809e;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 0;
+    }
+
+    /* صف الخيارات (تذكرني / أوافق على الشروط + اتصال مشفر) */
+    .options-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 2px 11px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .check-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #3f3254;
+      cursor: pointer;
+    }
+
+    .check-wrap input[type="checkbox"] {
+      accent-color: #6b21e8;
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .terms-highlight {
+      color: #6b21e8;
+    }
+
+    .secure-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #059669;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* الزر البنفسجي الرئيسي */
+    .primary-btn {
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #7c3aed 0%, #5b21b6 100%);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(107, 33, 232, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* الفاصل */
+    .divider-line {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      margin: 10px 0;
+      color: #685d7a;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .divider-line::before,
+    .divider-line::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid rgba(90, 78, 110, 0.18);
+    }
+
+    .divider-line span {
+      padding: 0 10px;
+    }
+
+    /* أزرار Google و Apple */
+    .social-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .social-btn {
+      height: 40px;
+      border-radius: 999px;
+      background: #f2eff7;
+      border: 1px solid rgba(107, 33, 232, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e152c;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .social-btn:active {
+      background: #e4deed;
+    }
+
+    /* التذييل السفلي */
+    .bottom-badges {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+      padding-top: 2px;
+    }
+
+    .badge-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sep-dot {
+      opacity: 0.45;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="screen-wrapper">
+    <!-- الشريط العلوي -->
+    <div class="top-bar">
+      <!-- كبسولة الشعار والقلب المضغوط على اليمين -->
+      <div class="tagline-pill">
+        <span>قصة حب تبدأ بجدية وأمان</span>
+        <span class="embossed-heart">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#311254">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </span>
+      </div>
+
+      <!-- زر اللغة الدائري على اليسار -->
+      <button type="button" class="lang-btn" aria-label="تغيير اللغة" onclick="toggleLanguage()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- الشعار المضغوط والعناوين -->
+    <div class="hero-header">
+      <div class="embossed-logo-pill">
+        <svg width="112" height="30" viewBox="0 0 220 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="debossText" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="1.2" stdDeviation="0.8" flood-color="#ffffff" flood-opacity="0.22"/>
+              <feDropShadow dx="0" dy="-1.2" stdDeviation="1" flood-color="#110321" flood-opacity="0.85"/>
+            </filter>
+          </defs>
+          <g filter="url(#debossText)">
+            <text x="20" y="42" fill="#2f1152" stroke="#220a3d" stroke-width="1.2" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="43" letter-spacing="2">AZUL</text>
+            <path d="M14 43C44 27 74 34 106 42C138 50 170 47 197 34C169 53 134 56 101 47C68 38 40 33 14 43Z" fill="#2b0f4a"/>
+          </g>
+        </svg>
+      </div>
+
+      <h1 class="hero-title" id="heroTitle">مرحباً بك في Azul</h1>
+      <p class="hero-subtitle" id="heroSubtitle">
+        حيث تلتقي القلوب الصادقة في مساحة راقية وموثّقة للزواج وبناء المستقبل
+      </p>
+    </div>
+
+    <!-- بطاقة المصادقة -->
+    <div class="auth-card">
+      <!-- أزرار التبديل -->
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn active" id="loginTab" onclick="setAuthMode('login')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+          <span>تسجيل الدخول</span>
+        </button>
+
+        <button type="button" class="tab-btn" id="registerTab" onclick="setAuthMode('register')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+          </svg>
+          <span>إنشاء حساب</span>
+        </button>
+      </div>
+
+      <!-- النموذج -->
+      <form id="authForm" onsubmit="submitAuthForm(event)">
+        <!-- الاسم الكامل (يظهر فقط في صفحة إنشاء حساب) -->
+        <div class="field-block hidden" id="nameFieldBlock">
+          <div class="field-header">
+            <label class="field-label" for="fullNameInput">الاسم الكامل</label>
+          </div>
+          <div class="input-pill">
+            <span class="icon-slot">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+              </svg>
+            </span>
+            <input type="text" id="fullNameInput" placeholder="أدخل اسمك الكامل" />
+          </div>
+        </div>
+
+        <!-- البريد الإلكتروني أو رقم الهاتف -->
+        <div class="field-block">
+          <div class="field-header">
+            <label class="field-label" for="identifierInput">البريد الإلكتروني أو رقم الهاتف</label>
+          </div>
+          <div class="input-pill">
+            <span class="icon-slot">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+            </span>
+            <input type="text" id="identifierInput" placeholder="iplatform353@gmail.com" dir="ltr" style="text-align: right;" required />
+          </div>
+        </div>
+
+        <!-- كلمة المرور -->
+        <div class="field-block">
+          <div class="field-header">
+            <label class="field-label" for="passwordInput">كلمة المرور</label>
+            <a href="#" class="forgot-link" id="forgotPassLink" onclick="event.preventDefault(); parent.postMessage({type:'azul-auth-forgot'}, '*')">نسيت كلمة المرور؟</a>
+          </div>
+          <div class="input-pill">
+            <span class="icon-slot">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+              </svg>
+            </span>
+            <input type="password" id="passwordInput" minlength="10" placeholder="••••••••••" dir="ltr" style="text-align: right;" required />
+            <button type="button" class="eye-toggle" onclick="togglePassVisibility()" aria-label="إظهار أو إخفاء كلمة المرور">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- خيارات التذكر / الموافقة على الشروط + اتصال مشفر -->
+        <div class="options-row">
+          <label class="check-wrap" id="rememberOption">
+            <input type="checkbox" checked />
+            <span>تذكر بيانات دخولي</span>
+          </label>
+
+          <label class="check-wrap hidden" id="termsOption">
+            <input type="checkbox" id="termsCheckbox" />
+            <span>أوافق على <span class="terms-highlight">شروط الاستخدام وسياسة الخصوصية</span></span>
+          </label>
+
+          <div class="secure-tag">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/>
+            </svg>
+            <span>اتصال مشفّر</span>
+          </div>
+        </div>
+
+        <!-- زر الإرسال الرئيسي -->
+        <button type="submit" class="primary-btn">
+          <span id="submitLabel">تسجيل الدخول</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+      </form>
+
+      <!-- فاصل الدخول السريع -->
+      <div class="divider-line">
+        <span id="dividerLabel">أو الدخول السريع</span>
+      </div>
+
+      <!-- أزرار Google و Apple -->
+      <div class="social-grid">
+        <button type="button" class="social-btn" onclick="handleSocialLogin('Google')">
+          <svg width="17" height="17" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Google</span>
+        </button>
+
+        <button type="button" class="social-btn" onclick="handleSocialLogin('Apple')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="#000000">
+            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+          </svg>
+          <span>Apple</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- الشريط السفلي -->
+    <div class="bottom-badges">
+      <div class="badge-item">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#7dd3fc">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>
+        </svg>
+        <span>حسابات موثّقة</span>
+      </div>
+
+      <span class="sep-dot">•</span>
+
+      <div class="badge-item">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="#bae6fd">
+          <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z"/>
+        </svg>
+        <span>خصوصية تامة</span>
+      </div>
+
+      <span class="sep-dot">•</span>
+
+      <div class="badge-item">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#e9d5ff" stroke-width="2">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+        </svg>
+        <span>دعم 24/7</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let authMode = 'login';
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isLogin = mode === 'login';
+
+      document.getElementById('loginTab').classList.toggle('active', isLogin);
+      document.getElementById('registerTab').classList.toggle('active', !isLogin);
+
+      document.getElementById('heroTitle').textContent = isLogin
+        ? 'مرحباً بك في Azul'
+        : 'إنشاء حساب جديد في Azul';
+
+      document.getElementById('heroSubtitle').textContent = isLogin
+        ? 'حيث تلتقي القلوب الصادقة في مساحة راقية وموثّقة للزواج وبناء المستقبل'
+        : 'ابدأ رحلتك للبحث عن شريك الحياة في مساحة راقية وموثّقة للزواج';
+
+      document.getElementById('nameFieldBlock').classList.toggle('hidden', isLogin);
+      document.getElementById('fullNameInput').required = !isLogin;
+
+      document.getElementById('identifierInput').placeholder = isLogin
+        ? 'iplatform353@gmail.com'
+        : 'مثال: iplatform353@gmail.com';
+
+      document.getElementById('forgotPassLink').classList.toggle('hidden', !isLogin);
+      document.getElementById('rememberOption').classList.toggle('hidden', !isLogin);
+      document.getElementById('termsOption').classList.toggle('hidden', isLogin);
+      document.getElementById('termsCheckbox').required = !isLogin;
+
+      document.getElementById('submitLabel').textContent = isLogin
+        ? 'تسجيل الدخول'
+        : 'إنشاء حساب';
+
+      document.getElementById('dividerLabel').textContent = isLogin
+        ? 'أو الدخول السريع'
+        : 'أو التسجيل السريع';
+    }
+
+    function togglePassVisibility() {
+      const pwd = document.getElementById('passwordInput');
+      pwd.type = pwd.type === 'password' ? 'text' : 'password';
+    }
+
+    function submitAuthForm(event) {
+      event.preventDefault();
+      parent.postMessage({
+        type: 'azul-auth-submit',
+        payload: {
+          mode: authMode,
+          fullName: document.getElementById('fullNameInput').value.trim(),
+          identifier: document.getElementById('identifierInput').value.trim(),
+          password: document.getElementById('passwordInput').value
+        }
+      }, '*');
+    }
+
+    function handleSocialLogin(provider) {
+      // اربط هنا تسجيل الدخول عبر Google أو Apple
+      parent.postMessage({type:'azul-auth-social', provider}, '*');
+    }
+
+    function toggleLanguage() {
+      // اربط هنا قائمة تغيير اللغة
+      parent.postMessage({type:'azul-auth-language'}, '*');
+    }
+  </script>
+</body>
+</html>

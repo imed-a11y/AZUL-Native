@@ -1399,218 +1399,14 @@
         <!-- ========================================================== -->
         <!-- AUTHENTICATION & REGISTRATION GATE (BLOCKS APP UNTIL AUTH) -->
         <!-- ========================================================== -->
-        <div id="auth-gate-screen" class="absolute inset-0 z-50 flex flex-col justify-between overflow-y-auto no-scrollbar bg-slate-900">
-            <!-- Full-Bleed Romantic Couple Background Image -->
-            <div class="fixed sm:absolute inset-0 z-0 pointer-events-none">
-                <img src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/342fd8ac11b7f4c8b63ec0fe2412073caa4ace58adccce2307751fa84ec70640.jpg" alt="Greek coastal town couple background" class="w-full h-full object-cover object-[52%_35%]">
-                <!-- Romantic warm-to-royal-blue atmospheric gradient for crystal-clear readability -->
-                <div class="absolute inset-0 bg-gradient-to-b from-[#4A1830]/65 via-[#6D2942]/45 to-[#4A1830]/85"></div>
-                <div class="absolute inset-0 bg-gradient-to-tr from-[#7C3AED]/35 via-transparent to-rose-400/20"></div>
-            </div>
+        <div id="auth-gate-screen" class="absolute inset-0 z-50 overflow-hidden bg-[#260d42]">
+    <iframe id="azul-auth-frame" src="auth.html"
+      title="AZUL Authentication"
+      style="display:block;width:100%;height:100%;border:0;"
+      allow="clipboard-read; clipboard-write"></iframe>
+</div>
 
-            <!-- Top Header Over Romantic Scene -->
-            <div class="relative z-10 pt-7 pb-10 px-6 text-white">
-                <!-- Top Row: Language Button + Verified Pill -->
-                <div class="flex items-center justify-between mb-5">
-                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[11px] font-extrabold text-white shadow-sm">
-                        <i class="fa-solid fa-heart text-rose-300"></i>
-                        <span>قصة حب تبدأ بجدية وأمان</span>
-                    </span>
-                    <button type="button" onclick="azulToggleLanguagePanel()" aria-label="Select language" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white flex items-center justify-center text-xs transition active:scale-90">
-                        <i class="fa-solid fa-globe"></i>
-                    </button>
-                </div>
-
-                <!-- Brand Logo + Headline -->
-                <div class="flex flex-col items-center text-center">
-                    <div class="drop-shadow-xl">
-                        <svg width="150" height="49" viewBox="0 0 468 152" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AZUL">
-                            <defs>
-                                <linearGradient id="azulPillSlim_gate_pro" x1="14" y1="76" x2="454" y2="76" gradientUnits="userSpaceOnUse">
-                                    <stop offset="0%" stop-color="#7C3AED"/>
-                                    <stop offset="50%" stop-color="#7C3AED"/>
-                                    <stop offset="100%" stop-color="#5B21B6"/>
-                                </linearGradient>
-                            </defs>
-                            <rect x="10" y="10" width="448" height="132" rx="66" fill="#7C3AED" stroke="url(#azulPillSlim_gate_pro)" stroke-width="9"/>
-                            <g transform="translate(236, 104) skewX(-11)">
-                                <text x="0" y="0" text-anchor="middle" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1" paint-order="stroke fill" font-family="'Arial', 'Helvetica Neue', 'Cairo', 'Tajawal', sans-serif" font-weight="800" font-style="italic" font-size="86" letter-spacing="3" textLength="328" lengthAdjust="spacingAndGlyphs">AZUL</text>
-                            </g>
-                            <path d="M74 96 C98 78, 134 84, 172 102 C214 122, 274 122, 330 90 C280 108, 220 107, 176 88 C138 72, 100 72, 74 96 Z" fill="#C4B5FD"/>
-                        </svg>
-                    </div>
-                    <h1 class="text-[23px] font-black tracking-tight mt-3.5 text-white drop-shadow">مرحباً بك في Azul</h1>
-                    <p class="text-xs text-white/90 mt-1 max-w-[290px] leading-relaxed font-semibold drop-shadow-sm">
-                        حيث تلتقي القلوب الصادقة في مساحة راقية وموثّقة للزواج وبناء المستقبل
-                    </p>
-                </div>
-            </div>
-
-            <!-- Elevated Frosted-White Auth Card Over Romantic Background -->
-            <div class="px-5 relative z-20 flex-1 flex flex-col justify-between pb-5">
-                <div class="bg-white/95 backdrop-blur-xl rounded-[30px] p-5 border border-white/80 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.45)]">
-                    <!-- Segmented Tab Switcher -->
-                    <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-[#F8F7FF] text-xs font-black mb-5">
-                        <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-xl bg-white text-[#7C3AED] shadow-sm transition-all flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-user-plus text-[11px]"></i>
-                            <span>إنشاء حساب</span>
-                        </button>
-                        <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-slate-500 hover:text-[#7C3AED] transition-all flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
-                            <span>تسجيل الدخول</span>
-                        </button>
-                    </div>
-
-                    <!-- REGISTER FORM -->
-                    <form id="auth-register-form" onsubmit="submitRegistration(event)" class="space-y-3.5">
-                        <!-- Gender Selector Cards -->
-                        <div>
-                            <label class="text-[11px] font-extrabold text-slate-600 block mb-1.5">أنا أبحث بصفتي</label>
-                            <input type="hidden" id="reg-gender" value="male">
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <button type="button" id="gender-card-male" onclick="selectAuthGender('male')" class="py-2.5 px-3 rounded-2xl border-2 border-[#7C3AED] bg-[#F8F7FF] text-[#7C3AED] font-black text-xs flex items-center justify-center gap-2 transition">
-                                    <i class="fa-solid fa-mars text-sm"></i>
-                                    <span>ذكر</span>
-                                </button>
-                                <button type="button" id="gender-card-female" onclick="selectAuthGender('female')" class="py-2.5 px-3 rounded-2xl border border-slate-200 bg-slate-50/80 text-slate-600 font-extrabold text-xs flex items-center justify-center gap-2 transition">
-                                    <i class="fa-solid fa-venus text-sm"></i>
-                                    <span>أنثى</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Name & Age -->
-                        <div class="grid grid-cols-3 gap-2.5">
-                            <div class="col-span-2">
-                                <label class="text-[11px] font-extrabold text-slate-600 block mb-1">الاسم الكامل</label>
-                                <div class="relative">
-                                    <i class="fa-regular fa-user absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                    <input id="reg-name" type="text" required placeholder="مثال: عماد" class="w-full pr-9 pl-3 py-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/90 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10 transition">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="text-[11px] font-extrabold text-slate-600 block mb-1">العمر</label>
-                                <input id="reg-age" type="number" min="18" max="75" required placeholder="27" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/90 text-xs font-bold text-center text-slate-800 focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10 transition">
-                            </div>
-                        </div>
-
-                        <!-- City -->
-                        <div>
-                            <label class="text-[11px] font-extrabold text-slate-600 block mb-1">المدينة / الدولة</label>
-                            <div class="relative">
-                                <i class="fa-solid fa-location-dot absolute right-3.5 top-1/2 -translate-y-1/2 text-[#7C3AED]/70 text-xs"></i>
-                                <input id="reg-city" type="text" required placeholder="الجزائر العاصمة" class="w-full pr-9 pl-3.5 py-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/90 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10 transition">
-                            </div>
-                        </div>
-
-                        <!-- Email / Phone -->
-                        <div>
-                            <label class="text-[11px] font-extrabold text-slate-600 block mb-1">البريد الإلكتروني أو رقم الهاتف</label>
-                            <div class="relative">
-                                <i class="fa-regular fa-envelope absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                <input id="reg-email" type="text" required placeholder="name@example.com أو 0550..." class="w-full pr-9 pl-3.5 py-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/90 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10 transition">
-                            </div>
-                        </div>
-
-                        <!-- Password with Toggle -->
-                        <div>
-                            <label class="text-[11px] font-extrabold text-slate-600 block mb-1">كلمة المرور</label>
-                            <div class="relative">
-                                <i class="fa-solid fa-lock absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                <input id="reg-password" type="password" minlength="10" required placeholder="••••••••" class="w-full pr-9 pl-10 py-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/90 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10 transition">
-                                <button type="button" onclick="togglePasswordVisibility('reg-password', this)" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#7C3AED] text-xs">
-                                    <i class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Terms -->
-                        <label class="flex items-start gap-2 pt-0.5 cursor-pointer">
-                            <input type="checkbox" required checked class="mt-0.5 w-4 h-4 accent-[#7C3AED] rounded shrink-0">
-                            <span class="text-[11px] font-bold text-slate-500 leading-snug">أوافق على شروط الاستخدام وأتعهد بالجدية والاحترام في Azul</span>
-                        </label>
-
-                        <!-- Submit Button -->
-                        <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#7C3AED] to-[#7C3AED] hover:brightness-105 text-white font-black text-sm shadow-[0_12px_24px_-6px_rgba(124,58,237,0.45)] active:scale-[0.98] transition flex items-center justify-center gap-2">
-                            <span>ابدأ رحلتك الآن</span>
-                            <i class="fa-solid fa-heart text-xs text-rose-200"></i>
-                        </button>
-                    </form>
-
-                    <!-- LOGIN FORM -->
-                    <form id="auth-login-form" onsubmit="submitLogin(event)" class="hidden space-y-4">
-                        <div>
-                            <label class="text-[11px] font-extrabold text-slate-600 block mb-1.5">البريد الإلكتروني أو رقم الهاتف</label>
-                            <div class="relative">
-                                <i class="fa-regular fa-envelope absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                <input id="login-email" type="text" required placeholder="أدخل بريدك أو رقم هاتفك" class="w-full pr-9 pl-3.5 py-3 rounded-2xl bg-slate-50/90 border border-slate-200/90 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10 transition">
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label class="text-[11px] font-extrabold text-slate-600">كلمة المرور</label>
-                                <button type="button" onclick="openToast('تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني 📩')" class="text-[11px] font-extrabold text-[#7C3AED] hover:underline">
-                                    نسيت كلمة المرور؟
-                                </button>
-                            </div>
-                            <div class="relative">
-                                <i class="fa-solid fa-lock absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                <input id="login-password" type="password" required placeholder="••••••••" class="w-full pr-9 pl-10 py-3 rounded-2xl bg-slate-50/90 border border-slate-200/90 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[#7C3AED] focus:ring-4 focus:ring-[#7C3AED]/10 transition">
-                                <button type="button" onclick="togglePasswordVisibility('login-password', this)" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#7C3AED] text-xs">
-                                    <i class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between text-[11px] font-bold text-slate-500">
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" checked class="w-4 h-4 accent-[#7C3AED] rounded">
-                                <span>تذكر بيانات دخولي</span>
-                            </label>
-                            <span class="text-emerald-600 flex items-center gap-1 font-extrabold">
-                                <i class="fa-solid fa-lock text-[10px]"></i> اتصال مشفّر
-                            </span>
-                        </div>
-
-                        <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#7C3AED] to-[#7C3AED] hover:brightness-105 text-white font-black text-sm shadow-[0_12px_24px_-6px_rgba(124,58,237,0.45)] active:scale-[0.98] transition flex items-center justify-center gap-2">
-                            <span>تسجيل الدخول</span>
-                            <i class="fa-solid fa-arrow-left text-xs"></i>
-                        </button>
-
-                        <!-- Quick Demo / Social Login Divider -->
-                        <div class="relative py-1 flex items-center justify-center">
-                            <div class="border-t border-slate-200 w-full"></div>
-                            <span class="bg-white/95 px-3 text-[10px] font-extrabold text-slate-400 shrink-0">أو الدخول السريع</span>
-                            <div class="border-t border-slate-200 w-full"></div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button" onclick="quickSocialAuth('Google')" class="py-2.5 px-3 rounded-2xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center gap-2 transition active:scale-95">
-                                <i class="fa-brands fa-google text-[#7C3AED]"></i>
-                                <span>Google</span>
-                            </button>
-                            <button type="button" onclick="quickSocialAuth('Apple')" class="py-2.5 px-3 rounded-2xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center gap-2 transition active:scale-95">
-                                <i class="fa-brands fa-apple text-slate-900 text-sm"></i>
-                                <span>Apple</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Trust & Security Badges Footer -->
-                <div class="mt-4 pt-1 flex items-center justify-center gap-4 text-[10px] font-extrabold text-white/90 drop-shadow">
-                    <span class="flex items-center gap-1"><i class="fa-solid fa-circle-check text-cyan-300"></i> حسابات موثّقة</span>
-                    <span class="text-white/40">•</span>
-                    <span class="flex items-center gap-1"><i class="fa-solid fa-user-shield text-cyan-300"></i> خصوصية تامة</span>
-                    <span class="text-white/40">•</span>
-                    <span class="flex items-center gap-1"><i class="fa-solid fa-headset text-cyan-300"></i> دعم 24/7</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- ========================================================== -->
-        <!-- MAIN TAB VIEWS CONTAINER (HIDDEN UNTIL AUTHENTICATED)      -->
+<!-- MAIN TAB VIEWS CONTAINER (HIDDEN UNTIL AUTHENTICATED)      -->
         <!-- ========================================================== -->
         <main id="authenticated-main" class="hidden flex-1 min-h-0 w-full flex-col relative overflow-hidden">
 
@@ -4988,5 +4784,76 @@
   window.azulPrepareImages = prepareImages;
 })();
 </script>
-</body>
+
+<script id="azul-auth-bridge">
+window.addEventListener('message', async function(event) {
+  const frame = document.getElementById('azul-auth-frame');
+  if (!frame || event.source !== frame.contentWindow) return;
+
+  const msg = event.data || {};
+
+  if (msg.type === 'azul-auth-language') {
+    azulToggleLanguagePanel();
+    return;
+  }
+
+  if (msg.type === 'azul-auth-social') {
+    quickSocialAuth(msg.provider);
+    return;
+  }
+
+  if (msg.type === 'azul-auth-forgot') {
+    openToast('استعادة كلمة المرور غير متاحة حالياً.');
+    return;
+  }
+
+  if (msg.type !== 'azul-auth-submit') return;
+
+  const data = msg.payload || {};
+  const email = String(data.identifier || '').trim();
+  const password = String(data.password || '');
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    openToast('يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.');
+    return;
+  }
+
+  if (data.mode === 'register' && String(data.fullName || '').trim().length < 2) {
+    openToast('يرجى إدخال الاسم الكامل.');
+    return;
+  }
+
+  try {
+    const registering = data.mode === 'register';
+    const result = await azulApi(
+      registering ? '/api/auth/register' : '/api/auth/login',
+      {
+        method: 'POST',
+        body: JSON.stringify(registering
+          ? {fullName: data.fullName.trim(), email, password, age: null, gender: null}
+          : {email, password})
+      }
+    );
+
+    sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
+    appState.isAuthenticated = true;
+
+    if (registering && result.user) {
+      appState.userProfile.name = result.user.full_name || data.fullName;
+    }
+
+    await loadCloudMe();
+    enforceAuthGate();
+    syncUserProfileUI();
+
+    openToast(registering
+      ? 'أهلاً بك في تطبيق Azul 💜'
+      : 'تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
+
+  } catch (error) {
+    openToast(error.message || 'تعذر إكمال العملية. حاول مرة أخرى.');
+  }
+});
+</script>
+\n</body>
 </html>

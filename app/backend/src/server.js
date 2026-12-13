@@ -58,8 +58,8 @@ const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254).transform(v => v.toLowerCase()),
   password: z.string().min(10).max(72),
-  age: z.number().int().min(18).max(100),
-  gender: z.enum(['male', 'female']),
+  age: z.number().int().min(18).max(100).optional().nullable(),
+  gender: z.enum(['male', 'female']).optional().nullable(),
   country: z.string().trim().min(2).max(80).optional(),
   city: z.string().trim().min(2).max(100).optional()
 });
