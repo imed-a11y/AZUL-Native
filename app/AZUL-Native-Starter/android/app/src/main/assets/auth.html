@@ -428,12 +428,12 @@
       <div class="embossed-logo-pill">
         <svg width="128" height="34" viewBox="0 0 220 58" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <filter id="debossText" x="-15%" y="-25%" width="130%" height="155%">
+            <filter id="debossText" x="-12%" y="-20%" width="124%" height="145%">
               <feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="blur"/>
-              <feOffset in="blur" dx="1.4" dy="2" result="darkOffset"/>
+              <feOffset in="blur" dx="1.2" dy="1.8" result="darkOffset"/>
               <feFlood flood-color="#10031f" flood-opacity="0.95" result="darkColor"/>
               <feComposite in="darkColor" in2="darkOffset" operator="in" result="darkShadow"/>
-              <feOffset in="blur" dx="-1.2" dy="-1.4" result="lightOffset"/>
+              <feOffset in="blur" dx="-1" dy="-1.2" result="lightOffset"/>
               <feFlood flood-color="#a47acb" flood-opacity="0.48" result="lightColor"/>
               <feComposite in="lightColor" in2="lightOffset" operator="in" result="lightShadow"/>
               <feMerge>
@@ -443,19 +443,18 @@
               </feMerge>
             </filter>
           </defs>
-          <g filter="url(#debossText)">
-            <path d="M17 43 L53 8 L72 8 L72 43 L56 43 L56 34 L39 34 L30 43 Z
-                     M52 25 L56 20 L56 25 Z"
-              fill="#2f1152" stroke="#220a3d" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="M86 8 L151 8 L148 19 L109 38 L143 38 L140 51 L75 51 L78 39 L117 20 L83 20 Z"
-              fill="#2f1152" stroke="#220a3d" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="M163 8 L181 8 L166 36 Q163 42 171 42 Q179 42 183 35 L198 8 L216 8 L198 43 Q189 54 168 54 Q143 54 150 35 Z"
-              fill="#2f1152" stroke="#220a3d" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="M198 8 L216 8 L198 38 L218 38 L213 51 L176 51 Z"
-              fill="#2f1152" stroke="#220a3d" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="M14 43 C44 27 74 34 106 42 C138 50 170 47 197 34 C169 53 134 56 101 47 C68 38 40 33 14 43 Z"
-              fill="#2b0f4a" stroke="#3b1b60" stroke-width="0.7"/>
+          <g filter="url(#debossText)" fill="#2f1152" stroke="#220a3d" stroke-width="1.1" stroke-linejoin="round">
+            <!-- A -->
+            <path fill-rule="evenodd" d="M8 44 L43 7 L62 7 L62 44 L46 44 L46 35 L29 35 L21 44 Z M34 25 L46 25 L46 17 Z"/>
+            <!-- Z -->
+            <path d="M70 7 L132 7 L129 18 L91 36 L124 36 L121 49 L59 49 L63 37 L101 19 L67 19 Z"/>
+            <!-- U -->
+            <path d="M139 7 L157 7 L145 34 Q142 42 152 42 Q161 42 166 33 L180 7 L198 7 L181 39 Q171 53 149 53 Q124 53 132 33 Z"/>
+            <!-- L -->
+            <path d="M190 7 L209 7 L195 36 L218 36 L213 49 L173 49 Z"/>
           </g>
+          <path d="M8 43 C38 27 67 33 99 42 C133 52 166 47 205 29 C178 52 143 57 99 47 C63 38 34 33 8 43 Z"
+            fill="#2b0f4a" stroke="#3b1b60" stroke-width="0.8" filter="url(#debossText)"/>
         </svg>
       </div>
 
