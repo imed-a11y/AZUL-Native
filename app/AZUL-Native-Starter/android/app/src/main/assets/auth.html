@@ -428,14 +428,29 @@
       <div class="embossed-logo-pill">
         <svg width="128" height="34" viewBox="0 0 220 58" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <filter id="debossText" x="-10%" y="-10%" width="120%" height="120%">
-              <feDropShadow dx="0" dy="1.2" stdDeviation="0.8" flood-color="#ffffff" flood-opacity="0.22"/>
-              <feDropShadow dx="0" dy="-1.2" stdDeviation="1" flood-color="#110321" flood-opacity="0.85"/>
+            <filter id="debossText" x="-15%" y="-20%" width="130%" height="145%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="blur"/>
+              <feOffset in="blur" dx="1.2" dy="2" result="darkOffset"/>
+              <feFlood flood-color="#10031f" flood-opacity="0.9" result="darkColor"/>
+              <feComposite in="darkColor" in2="darkOffset" operator="in" result="darkShadow"/>
+              <feOffset in="blur" dx="-1.1" dy="-1.2" result="lightOffset"/>
+              <feFlood flood-color="#a47acb" flood-opacity="0.48" result="lightColor"/>
+              <feComposite in="lightColor" in2="lightOffset" operator="in" result="lightShadow"/>
+              <feMerge>
+                <feMergeNode in="darkShadow"/>
+                <feMergeNode in="lightShadow"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
             </filter>
           </defs>
           <g filter="url(#debossText)">
-            <text x="20" y="42" fill="#2f1152" stroke="#220a3d" stroke-width="1.2" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="43" letter-spacing="2">AZUL</text>
-            <path d="M14 43C44 27 74 34 106 42C138 50 170 47 197 34C169 53 134 56 101 47C68 38 40 33 14 43Z" fill="#2b0f4a"/>
+            <text x="18" y="42" textLength="184" lengthAdjust="spacingAndGlyphs"
+              fill="#2f1152" stroke="#220a3d" stroke-width="1.1"
+              font-family="Arial Black, Arial, sans-serif" font-weight="900"
+              font-style="italic" font-size="47"
+              transform="skewX(-9)">AZUL</text>
+            <path d="M14 43C44 27 74 34 106 42C138 50 170 47 197 34C169 53 134 56 101 47C68 38 40 33 14 43Z"
+              fill="#2b0f4a" stroke="#3b1b60" stroke-width="0.7"/>
           </g>
         </svg>
       </div>
