@@ -3102,6 +3102,7 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
+            if (tabName === 'explore' && typeof renderExploreGrid === 'function') renderExploreGrid();
         }
 
         // --- LOCATION & DISTANCE SEARCH ---
@@ -3345,9 +3346,23 @@
         }
 
         function attachPhysicsDrag(card) {
-            let startX = 0, startY = 0, currentX = 0, isDragging = false;
+            let startX = 0, startY = 0, currentX = 0;
+            let isDragging = false, rafId = null, pendingPoint = null;
             const likeStamp = card.querySelector('#stamp-like');
             const passStamp = card.querySelector('#stamp-pass');
+
+            const cleanup = () => {
+                card.removeEventListener('mousedown', onStart);
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onEnd);
+                card.removeEventListener('touchstart', onStart);
+                card.removeEventListener('touchmove', onMove);
+                card.removeEventListener('touchend', onEnd);
+                card.removeEventListener('touchcancel', onEnd);
+                if (rafId) cancelAnimationFrame(rafId);
+                rafId = null;
+                pendingPoint = null;
+            };
 
             const onStart = (e) => {
                 if (e.target.closest('button')) return;
@@ -3356,58 +3371,47 @@
                 const point = e.touches ? e.touches[0] : e;
                 startX = point.clientX;
                 startY = point.clientY;
+                currentX = 0;
             };
 
-            let rafId = null;
-            let pendingPoint = null;
-
             const applyMove = () => {
-              rafId = null;
-              if (!isDragging || !pendingPoint) return;
-              currentX = pendingPoint.clientX - startX;
-              const currentY = (pendingPoint.clientY - startY) * 0.25;
-              card.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${currentX * 0.055}deg)`;
-
-              const ratio = Math.min(1, Math.abs(currentX) / 110);
-              if (currentX > 15) {
-                if (likeStamp) likeStamp.style.opacity = ratio;
-                if (passStamp) passStamp.style.opacity = 0;
-              } else if (currentX < -15) {
-                if (passStamp) passStamp.style.opacity = ratio;
-                if (likeStamp) likeStamp.style.opacity = 0;
-              } else {
-                if (likeStamp) likeStamp.style.opacity = 0;
-                if (passStamp) passStamp.style.opacity = 0;
-              }
+                rafId = null;
+                if (!isDragging || !pendingPoint) return;
+                currentX = pendingPoint.clientX - startX;
+                const currentY = (pendingPoint.clientY - startY) * 0.25;
+                card.style.transform =
+                    `translate3d(${currentX}px, ${currentY}px, 0) rotate(${currentX * 0.055}deg)`;
+                const ratio = Math.min(1, Math.abs(currentX) / 110);
+                if (likeStamp) likeStamp.style.opacity = currentX > 15 ? ratio : 0;
+                if (passStamp) passStamp.style.opacity = currentX < -15 ? ratio : 0;
             };
 
             const onMove = (e) => {
-              if (!isDragging) return;
-              pendingPoint = e.touches ? e.touches[0] : e;
-              if (!rafId && pendingPoint) {
-                rafId = requestAnimationFrame(applyMove);
-              }
+                if (!isDragging) return;
+                pendingPoint = e.touches ? e.touches[0] : e;
+                if (!rafId) rafId = requestAnimationFrame(applyMove);
             };
 
             const onEnd = () => {
-              if (!isDragging) return;
-              isDragging = false;
-              if (rafId) {
-                cancelAnimationFrame(rafId);
+                if (!isDragging) return;
+                isDragging = false;
+                if (rafId) cancelAnimationFrame(rafId);
                 rafId = null;
-              }
-              pendingPoint = null;
-                if (currentX > 105) {
-                    triggerSwipeAction('right');
-                } else if (currentX < -105) {
-                    triggerSwipeAction('left');
+                pendingPoint = null;
+
+                const direction = currentX > 105 ? 'right' :
+                                  currentX < -105 ? 'left' : null;
+                currentX = 0;
+
+                if (direction) {
+                    cleanup();
+                    triggerSwipeAction(direction);
                 } else {
                     card.classList.add('card-snap-back');
                     card.style.transform = '';
-                    likeStamp.style.opacity = 0;
-                    passStamp.style.opacity = 0;
+                    if (likeStamp) likeStamp.style.opacity = 0;
+                    if (passStamp) passStamp.style.opacity = 0;
                 }
-                currentX = 0;
             };
 
             card.addEventListener('mousedown', onStart);
@@ -3416,6 +3420,7 @@
             card.addEventListener('touchstart', onStart, { passive: true });
             card.addEventListener('touchmove', onMove, { passive: true });
             card.addEventListener('touchend', onEnd);
+            card.addEventListener('touchcancel', onEnd);
         }
 
         function triggerSwipeAction(direction, customComplimentText = null) {
@@ -3447,7 +3452,7 @@
                     if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
                     saveState();
                     renderDiscoveryCards();
-                    renderExploreGrid();
+
                     triggerMatchCelebration(currentProfile, customComplimentText);
                 } else {
                     if (!appState.passedProfiles.includes(currentProfile.id)) {
@@ -3455,7 +3460,7 @@
                     }
                     saveState();
                     renderDiscoveryCards();
-                    renderExploreGrid();
+
                 }
             }, 340);
         }
