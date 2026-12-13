@@ -780,6 +780,18 @@
   }
 }
 </style>
+
+<style>
+/* AZUL_MOBILE_CARD_BLUR_OPTIMIZATION */
+@media (max-width: 767px) {
+  .drag-card .glass-dark-4k,
+  .drag-card [class*="backdrop-blur"] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+</style>
+
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -3204,32 +3216,55 @@
             if(panel&&!panel.classList.contains('hidden'))renderCountryPicker(document.getElementById('country-picker-search')?.value||'');
         }
 
+        const azulProfileDistanceCache = new WeakMap();
+
+        function getCachedAzulDistance(profile) {
+            return azulProfileDistanceCache.has(profile)
+                ? azulProfileDistanceCache.get(profile)
+                : getProfileDistanceKm(profile);
+        }
+
         function getFilteredProfiles() {
             const f = appState.filters;
             const radius = Number(f.distanceKm || 0);
-            return appState.profiles.filter(p => {
-                if (appState.swipedIds.includes(p.id)) return false;
-                if (p.age > Number(f.maxAge)) return false;
+            const hasLocation = !!window.azulCurrentLocation;
+            const results = [];
+
+            for (const p of appState.profiles) {
+                if (appState.swipedIds.includes(p.id)) continue;
+                if (p.age > Number(f.maxAge)) continue;
+
                 if (f.city !== 'all') {
                     const countryOption = document.querySelector(`#filter-city-select option[value="${f.city}"]`);
                     const names = [countryOption?.dataset.nameAr, countryOption?.dataset.nameEn, f.city]
                         .filter(Boolean).map(v => String(v).toLocaleLowerCase());
+
                     const profileLocation = [p.country, p.countryCode, p.city, p.location]
                         .filter(Boolean).join(' ').toLocaleLowerCase();
-                    if (!names.some(name => profileLocation.includes(name))) return false;
+
+                    if (!names.some(name => profileLocation.includes(name))) continue;
                 }
-                if (f.religion !== 'all' && !p.religion.includes(f.religion)) return false;
-                if (f.verifiedOnly && !p.verified) return false;
-                const km = getProfileDistanceKm(p);
-                if (radius > 0 && (km === null || km > radius)) return false;
-                return true;
-            }).sort((a,b) => {
-                if (!window.azulCurrentLocation) return 0;
-                const da = getProfileDistanceKm(a), db = getProfileDistanceKm(b);
-                if (da === null) return 1;
-                if (db === null) return -1;
-                return da - db;
-            });
+
+                if (f.religion !== 'all' && !p.religion.includes(f.religion)) continue;
+                if (f.verifiedOnly && !p.verified) continue;
+
+                // احسب المسافة مرة واحدة فقط لكل ملف.
+                const km = (hasLocation || radius > 0) ? getProfileDistanceKm(p) : null;
+                azulProfileDistanceCache.set(p, km);
+                if (radius > 0 && (km === null || km > radius)) continue;
+
+                results.push({ profile: p, distance: km });
+            }
+
+            if (hasLocation) {
+                results.sort((a, b) => {
+                    if (a.distance === null) return b.distance === null ? 0 : 1;
+                    if (b.distance === null) return -1;
+                    return a.distance - b.distance;
+                });
+            }
+
+            return results.map(item => item.profile);
         }
 
         function renderDiscoveryCards() {
@@ -3288,7 +3323,7 @@
                     <div class="absolute top-[68px] inset-x-3.5 flex justify-between items-center z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px))">
                         <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full flex items-center gap-1.5 border border-white/15 shadow-lg">
                             <i class="fa-solid fa-location-dot text-AzulSoftLilac"></i>
-                            ${azulT(formatAzulDistance(getProfileDistanceKm(profile), profile))}
+                            ${azulT(formatAzulDistance(getCachedAzulDistance(profile), profile))}
                             ${profile.online ? '<span class="w-2 h-2 rounded-full glow-green-dot animate-pulse ms-1" title="متصل الآن"></span>' : ''}
                         </span>
                         <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full border border-white/15">
@@ -3497,7 +3532,7 @@
                             <h2 class="text-3xl font-black"><span data-azul-name-source="${encodeURIComponent(profile.name||'')}">${azulName(profile.name)}</span>، ${profile.age}</h2>
                             <i class="fa-solid fa-circle-check text-AzulSoftLilac text-xl"></i>
                         </div>
-                        <p class="text-xs text-neutral-200 mt-1">${azulT(profile.job)} • ${azulT(profile.city)} (${azulT(formatAzulDistance(getProfileDistanceKm(profile)))})</p>
+                        <p class="text-xs text-neutral-200 mt-1">${azulT(profile.job)} • ${azulT(profile.city)} (${azulT(formatAzulDistance(getCachedAzulDistance(profile), profile))})</p>
                     </div>
                 </div>
 
