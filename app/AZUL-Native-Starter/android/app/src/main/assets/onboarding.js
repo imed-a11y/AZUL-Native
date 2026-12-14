@@ -1,8 +1,10 @@
 (function () {
   const STEP_META = {
-    1: { counter: 'الخطوة 1 من 3', tag: 'البيانات الأساسية' },
-    2: { counter: 'الخطوة 2 من 3', tag: 'مواصفات شريك الحياة' },
-    3: { counter: 'الخطوة 3 من 3', tag: 'التحقق وتأكيد الجدية' }
+    1: { counter: 'الخطوة 1 من 5', tag: 'البيانات الأساسية' },
+    2: { counter: 'الخطوة 2 من 5', tag: 'معلومات شخصية' },
+    3: { counter: 'الخطوة 3 من 5', tag: 'تفضيلات الشريك' },
+    4: { counter: 'الخطوة 4 من 5', tag: 'نمط الحياة' },
+    5: { counter: 'الخطوة 5 من 5', tag: 'التحقق والجدية' }
   };
 
   let currentStep = 1;
@@ -57,7 +59,7 @@
   }
 
   function goToStep(step) {
-    currentStep = Math.min(3, Math.max(1, step));
+    currentStep = Math.min(5, Math.max(1, step));
     document.querySelectorAll('.azul-ob-step').forEach((el) => {
       el.classList.toggle('is-active', Number(el.dataset.step) === currentStep);
     });
@@ -227,6 +229,13 @@
 
     document.getElementById('ob-next-1')?.addEventListener('click', () => {
       collectFormValues();
+      goToStep(2);
+    });
+
+    document.getElementById('ob-prev-2')?.addEventListener('click', () => goToStep(1));
+
+    document.getElementById('ob-next-2')?.addEventListener('click', () => {
+      collectFormValues();
       if (!state.profession) {
         showToast('يرجى إدخال العمل أو المهنة');
         document.getElementById('ob-profession')?.focus();
@@ -236,21 +245,26 @@
         showToast('يرجى اختيار 3 اهتمامات على الأقل');
         return;
       }
-      goToStep(2);
+      goToStep(3);
     });
 
-    document.getElementById('ob-prev-2')?.addEventListener('click', () => goToStep(1));
+    document.getElementById('ob-prev-3')?.addEventListener('click', () => goToStep(2));
+    document.getElementById('ob-next-3')?.addEventListener('click', () => {
+      collectFormValues();
+      goToStep(4);
+    });
 
-    document.getElementById('ob-next-2')?.addEventListener('click', () => {
+    document.getElementById('ob-prev-4')?.addEventListener('click', () => goToStep(3));
+    document.getElementById('ob-next-4')?.addEventListener('click', () => {
       collectFormValues();
       if (state.partnerQualities.length < 3) {
         showToast('يرجى اختيار 3 صفات أساسية على الأقل');
         return;
       }
-      goToStep(3);
+      goToStep(5);
     });
 
-    document.getElementById('ob-prev-3')?.addEventListener('click', () => goToStep(2));
+    document.getElementById('ob-prev-5')?.addEventListener('click', () => goToStep(4));
 
     document.getElementById('ob-finish-btn')?.addEventListener('click', async () => {
       collectFormValues();
