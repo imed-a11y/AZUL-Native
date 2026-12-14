@@ -4846,21 +4846,31 @@ window.addEventListener('message', async function(event) {
       appState.userProfile.name = result.user.full_name || data.fullName;
     }
 
-    await loadCloudMe();
+    // Reveal the authenticated shell first. For new accounts, open onboarding
+    // immediately so a /api/me refresh failure cannot skip the required steps.
     enforceAuthGate();
-    syncUserProfileUI();
-
-    openToast(registering
-      ? 'أهلاً بك في تطبيق Azul 💜'
-      : 'تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
 
     if (registering) {
       if (typeof window.openAzulOnboarding === 'function') {
         window.openAzulOnboarding();
+        openToast('أهلاً بك في تطبيق Azul 💜');
       } else {
         console.error('AZUL onboarding script is not loaded');
         openToast('تعذر فتح استكمال الملف الشخصي. أعد المحاولة.');
       }
+    }
+
+    try {
+      await loadCloudMe();
+    } catch (profileError) {
+      console.warn('AZUL profile refresh failed after authentication:', profileError);
+      if (!registering) throw profileError;
+    }
+
+    syncUserProfileUI();
+
+    if (!registering) {
+      openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
     }
 
   } catch (error) {
