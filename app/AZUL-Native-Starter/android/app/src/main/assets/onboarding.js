@@ -173,8 +173,14 @@
           add.type = 'button';
           add.className = 'azul-photo-slot';
           add.dataset.photoAdd = String(index);
-          add.setAttribute('aria-label', `إضافة صورة ${index + 1}`);
+          add.setAttribute('aria-label', index === 0 ? 'إضافة الصورة الرئيسية' : `إضافة صورة ${index + 1}`);
           add.innerHTML = cameraSvg();
+          if (index === 0) {
+            const mainTag = document.createElement('span');
+            mainTag.className = 'azul-photo-main-label';
+            mainTag.textContent = 'Main';
+            add.appendChild(mainTag);
+          }
           wrap.appendChild(add);
         }
 
