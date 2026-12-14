@@ -23,7 +23,7 @@
     prefLocation: 'الجزائر (أو أي ولاية)',
     prefEducation: 'جامعي فما فوق',
     prefMarital: 'أعزب / لم يسبق له الزواج',
-    prefReligion: 'محافظ / معتدل',
+    religion: '',
     prefWork: 'لا مانع / شريك عامل',
     prefSmoking: 'غير مدخن',
     partnerQualities: ['الصدق والأمانة', 'الاحترام المتبادل', 'حب العائلة والترابط'],
@@ -208,7 +208,7 @@
     state.prefLocation = document.getElementById('ob-pref-location')?.value || state.prefLocation;
     state.prefEducation = document.getElementById('ob-pref-edu')?.value || state.prefEducation;
     state.prefMarital = document.getElementById('ob-pref-marital')?.value || state.prefMarital;
-    state.prefReligion = document.getElementById('ob-pref-religion')?.value || state.prefReligion;
+    state.religion = document.getElementById('ob-religion')?.value || '';
     state.prefWork = document.getElementById('ob-pref-work')?.value || state.prefWork;
     state.prefSmoking = document.getElementById('ob-pref-smoking')?.value || state.prefSmoking;
     state.partnerNotes = document.getElementById('ob-partner-notes')?.value.trim() || '';
@@ -320,7 +320,7 @@
           body: JSON.stringify({ key: selfieUpload.key, contentType: selfieType, size: selfieFile.size })
         });
 
-        const profilePayload = { bio: state.bio || '', city: state.city || '' };
+        const profilePayload = { bio: state.bio || '', city: state.city || '', religion: state.religion || '' };
         if (avatarUrl) profilePayload.avatarUrl = avatarUrl;
         await window.azulApi('/api/me/profile', {
           method: 'PATCH',

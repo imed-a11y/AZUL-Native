@@ -94,7 +94,7 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
-  const result = await pool.query('SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1', [req.user.id]);
+  const result = await pool.query('SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.religion,p.verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1', [req.user.id]);
   res.json({ user: result.rows[0] });
 }));
 
@@ -106,7 +106,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const hasLocation = Number.isFinite(Number(own.latitude)) && Number.isFinite(Number(own.longitude)) &&
     own.latitude !== null && own.longitude !== null;
   const result = await pool.query(
-    `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.religion,p.verified,
        p.latitude,p.longitude,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
          THEN 6371 * 2 * ASIN(SQRT(
@@ -150,13 +150,13 @@ app.delete('/api/me/location', auth, asyncRoute(async (req, res) => {
 }));
 
 app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
-  const schema = z.object({ bio: z.string().max(500).optional(), city: z.string().max(100).optional(), avatarUrl: z.string().url().max(1000).optional() }).strict();
+  const schema = z.object({ bio: z.string().max(500).optional(), city: z.string().max(100).optional(), avatarUrl: z.string().url().max(1000).optional(), religion: z.string().max(80).optional() }).strict();
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const { bio, city, avatarUrl } = parsed.data;
+  const { bio, city, avatarUrl, religion } = parsed.data;
   const result = await pool.query(
-    `UPDATE profiles SET bio=COALESCE($2,bio),city=COALESCE($3,city),avatar_url=COALESCE($4,avatar_url),updated_at=now()
-     WHERE user_id=$1 RETURNING user_id,bio,city,avatar_url,verified`, [req.user.id, bio ?? null, city ?? null, avatarUrl ?? null]);
+    `UPDATE profiles SET bio=COALESCE($2,bio),city=COALESCE($3,city),avatar_url=COALESCE($4,avatar_url),religion=COALESCE($5,religion),updated_at=now()
+     WHERE user_id=$1 RETURNING user_id,bio,city,avatar_url,religion,verified`, [req.user.id, bio ?? null, city ?? null, avatarUrl ?? null, religion ?? null]);
   res.json({ profile: result.rows[0] });
 }));
 
@@ -276,7 +276,7 @@ app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
   const key = `users/${req.user.id}/${crypto.randomUUID()}.${ext}`;
   const command = new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: key, ContentType: parsed.data.contentType, ACL: 'public-read' });
   const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
-  res.json({ uploadUrl, publicUrl: `${process.env.SPACES_CDN_BASE.replace(/\\/$/,'')}/${key}`, key, expiresIn: 300 });
+  res.json({ uploadUrl, publicUrl: `${process.env.SPACES_CDN_BASE.replace(/\/$/,'')}/${key}`, key, expiresIn: 300 });
 }));
 
 app.use((err, _req, res, _next) => {
