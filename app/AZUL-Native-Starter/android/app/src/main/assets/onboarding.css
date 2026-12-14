@@ -762,3 +762,15 @@ textarea:focus {
 .azul-ob-card .azul-ob-primary-btn {
   color: #FFFFFF;
 }
+
+/* Light purple for unselected buttons in all onboarding steps */
+.azul-ob-card .azul-ob-gender-btn:not(.is-selected) {
+  background: #E9D5FF;
+  border-color: #C084FC;
+  color: #4C1D95;
+}
+
+.azul-ob-card .azul-ob-gender-btn:not(.is-selected) .azul-ob-radio-dot {
+  border-color: #9333EA;
+  background: transparent;
+}
