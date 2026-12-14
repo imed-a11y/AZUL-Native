@@ -1,7 +1,7 @@
 :root {
   --azul-bg-deep: #150826;
   --azul-bg-mid: #230E3C;
-  --azul-card-bg: rgba(31, 14, 52, 0.86);
+  --azul-card-bg: #FFFFFF;
   --azul-field-bg: rgba(20, 8, 36, 0.72);
   --azul-border: rgba(167, 139, 250, 0.24);
   --azul-border-strong: rgba(167, 139, 250, 0.48);
@@ -181,7 +181,7 @@ html, body {
   line-height: 1.5;
 }
 
-/* Main Dark Glass Card */
+/* Main White Card */
 .azul-ob-card {
   background: var(--azul-card-bg);
   border: 1px solid var(--azul-border);
@@ -263,7 +263,7 @@ html, body {
   margin: 0 0 10px;
   font-size: 14.5px;
   font-weight: 800;
-  color: #FFFFFF;
+  color: #24133A;
 }
 
 /* Gender / Privacy Toggle */
@@ -734,4 +734,31 @@ textarea:focus {
 .azul-ob-toast.is-visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+/* White onboarding cards: readable text */
+.azul-ob-card {
+  --azul-text-muted: #5B476F;
+  --azul-text-dim: #756582;
+}
+
+.azul-ob-card .azul-ob-sec-title,
+.azul-ob-card .azul-ob-verify-title {
+  color: #24133A;
+}
+
+.azul-ob-card label,
+.azul-ob-card .azul-ob-photo-label,
+.azul-ob-card .azul-ob-gender-btn,
+.azul-ob-card .azul-ob-chip,
+.azul-ob-card .azul-ob-range-val,
+.azul-ob-card .azul-ob-pledge-item,
+.azul-ob-card .azul-ob-pledge-text {
+  color: #352346;
+}
+
+.azul-ob-card .azul-ob-gender-btn.is-selected,
+.azul-ob-card .azul-ob-chip.is-selected,
+.azul-ob-card .azul-ob-primary-btn {
+  color: #FFFFFF;
 }
