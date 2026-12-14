@@ -107,7 +107,6 @@ CREATE INDEX IF NOT EXISTS idx_posts_created ON community_posts(created_at DESC)
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS location_updated_at TIMESTAMPTZ;
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS religion VARCHAR(80);
 
 -- Index supports filtering users who have shared a location.
 CREATE INDEX IF NOT EXISTS idx_profiles_location ON profiles(latitude, longitude)
