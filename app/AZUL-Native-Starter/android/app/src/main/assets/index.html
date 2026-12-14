@@ -4607,11 +4607,8 @@
           const profile=appState.userProfile||{};
           const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:'1993-05-26',gender:'Male',email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
           const current=data[key] !== undefined ? data[key] : defaults[key];
-          const title=document.getElementById('azul-editor-title');
-          const host=document.getElementById('azul-editor-fields');
-          if(!title || !host) { console.error('AZUL settings editor elements are missing'); return; }
-          title.textContent=azulSettingLabels[key]||'Edit setting';
-          host.innerHTML='';
+          const title=document.getElementById('azul-editor-title'); title.textContent=azulSettingLabels[key]||'Edit setting';
+          const host=document.getElementById('azul-editor-fields'); host.innerHTML='';
           let field;
           if(key==='gender'||key==='language'||key==='visibility') {
             field=document.createElement('select'); field.className='azul-editor-input';
@@ -4849,17 +4846,9 @@ window.addEventListener('message', async function(event) {
       appState.userProfile.name = result.user.full_name || data.fullName;
     }
 
-    // Reveal the authenticated shell without allowing unrelated UI rendering
-    // errors to prevent onboarding for newly registered accounts.
-    const gate = document.getElementById('auth-gate-screen');
-    const mainEl = document.getElementById('authenticated-main');
-    const navEl = document.getElementById('authenticated-nav');
-    if (gate) gate.classList.add('hidden');
-    if (mainEl) {
-      mainEl.classList.remove('hidden');
-      mainEl.classList.add('flex');
-    }
-    if (navEl) navEl.classList.remove('hidden');
+    // Reveal the authenticated shell first. For new accounts, open onboarding
+    // immediately so a /api/me refresh failure cannot skip the required steps.
+    enforceAuthGate();
 
     if (registering) {
       if (typeof window.openAzulOnboarding === 'function') {
@@ -4869,9 +4858,6 @@ window.addEventListener('message', async function(event) {
         console.error('AZUL onboarding script is not loaded');
         openToast('تعذر فتح استكمال الملف الشخصي. أعد المحاولة.');
       }
-    } else {
-      try { syncAllUIFromState(); }
-      catch (uiError) { console.error('AZUL UI refresh failed:', uiError); }
     }
 
     try {
@@ -4924,11 +4910,13 @@ window.addEventListener('message', async function(event) {
 
       <!-- Step Indicator -->
       <div class="azul-ob-progress-wrap">
-        <div id="azul-ob-step-counter" class="azul-ob-step-counter">الخطوة 1 من 3</div>
+        <div id="azul-ob-step-counter" class="azul-ob-step-counter">الخطوة 1 من 5</div>
         <div class="azul-ob-bars" aria-hidden="true">
           <span class="azul-ob-bar is-active" data-bar="1"></span>
           <span class="azul-ob-bar" data-bar="2"></span>
           <span class="azul-ob-bar" data-bar="3"></span>
+          <span class="azul-ob-bar" data-bar="4"></span>
+          <span class="azul-ob-bar" data-bar="5"></span>
         </div>
         <div id="azul-ob-step-tag" class="azul-ob-step-tag">البيانات الأساسية</div>
       </div>
@@ -5009,6 +4997,22 @@ window.addEventListener('message', async function(event) {
               </div>
             </div>
           </div>
+          <div class="azul-ob-actions">
+            <button type="button" class="azul-ob-primary-btn" id="ob-next-1">
+              <span>متابعة</span><span class="arrow">←</span>
+            </button>
+          </div>
+        </div>
+        <div class="azul-ob-security-bar">🔒 بياناتك الأساسية تساعدنا على تقديم تجربة مناسبة</div>
+      </section>
+
+      <!-- STEP 2: تفاصيل الملف الشخصي -->
+      <section class="azul-ob-step" data-step="2">
+        <div class="azul-ob-hero">
+          <h1>أخبرنا المزيد عنك ✨</h1>
+          <p>أضف تفاصيل تساعد الآخرين على التعرف عليك بشكل أفضل</p>
+        </div>
+        <div class="azul-ob-card">
 
           <!-- Grid: Profession & Marital Status -->
           <div class="azul-ob-grid-2">
@@ -5060,8 +5064,9 @@ window.addEventListener('message', async function(event) {
             </div>
           </div>
 
-          <div class="azul-ob-actions">
-            <button type="button" class="azul-ob-primary-btn" id="ob-next-1">
+          <div class="azul-ob-actions azul-ob-actions-split">
+            <button type="button" class="azul-ob-secondary-btn" id="ob-prev-2">السابق</button>
+            <button type="button" class="azul-ob-primary-btn" id="ob-next-2">
               <span>حفظ ومتابعة</span>
               <span class="arrow">←</span>
             </button>
@@ -5072,8 +5077,8 @@ window.addEventListener('message', async function(event) {
         <div class="azul-ob-security-bar">🔒 جميع بياناتك مشفرة ومحمية وفق شروط الخصوصية</div>
       </section>
 
-      <!-- STEP 2: مواصفات شريك الحياة -->
-      <section class="azul-ob-step" data-step="2">
+      <!-- STEP 3: مواصفات شريك الحياة -->
+      <section class="azul-ob-step" data-step="3">
         <div class="azul-ob-hero">
           <h1>ما الذي تبحث عنه في شريك حياتك؟ 💍</h1>
           <p>حدّد المعايير والصفات التي تهمك لتسهيل المطابقة الدقيقة</p>
@@ -5142,7 +5147,23 @@ window.addEventListener('message', async function(event) {
               </div>
             </div>
           </div>
+          <div class="azul-ob-actions azul-ob-actions-split">
+            <button type="button" class="azul-ob-secondary-btn" id="ob-prev-3">السابق</button>
+            <button type="button" class="azul-ob-primary-btn" id="ob-next-3">
+              <span>حفظ ومتابعة</span><span class="arrow">←</span>
+            </button>
+          </div>
+        </div>
+        <div class="azul-ob-security-bar">🔒 معاييرك تساعدنا في العثور على توافق أفضل</div>
+      </section>
 
+      <!-- STEP 4: نمط الحياة والصفات -->
+      <section class="azul-ob-step" data-step="4">
+        <div class="azul-ob-hero">
+          <h1>ما الصفات التي تهمك؟ 💜</h1>
+          <p>أكمل تفضيلاتك لتحديد نمط الحياة والتوافق</p>
+        </div>
+        <div class="azul-ob-card">
           <h2 class="azul-ob-sec-title" style="margin-top: 8px;">نمط الحياة والالتزام</h2>
 
           <!-- Religious Commitment -->
@@ -5212,20 +5233,18 @@ window.addEventListener('message', async function(event) {
           </div>
 
           <div class="azul-ob-actions azul-ob-actions-split">
-            <button type="button" class="azul-ob-secondary-btn" id="ob-prev-2">السابق</button>
-            <button type="button" class="azul-ob-primary-btn" id="ob-next-2">
-              <span>حفظ ومتابعة</span>
-              <span class="arrow">←</span>
+            <button type="button" class="azul-ob-secondary-btn" id="ob-prev-4">السابق</button>
+            <button type="button" class="azul-ob-primary-btn" id="ob-next-4">
+              <span>حفظ ومتابعة</span><span class="arrow">←</span>
             </button>
           </div>
           <div class="azul-ob-footnote">يمكنك تعديل هذه التفضيلات في أي وقت من الإعدادات</div>
         </div>
-
         <div class="azul-ob-security-bar">🔒 تفضيلاتك تساعدنا في اقتراح الشريك الأنسب بكل خصوصية</div>
       </section>
 
-      <!-- STEP 3: التحقق وتأكيد الجدية -->
-      <section class="azul-ob-step" data-step="3">
+      <!-- STEP 5: التحقق وتأكيد الجدية -->
+      <section class="azul-ob-step" data-step="5">
         <div class="azul-ob-hero">
           <h1>تأكيد الهوية وتفعيل حسابك 🛡️</h1>
           <p>خطوة أخيرة لتأمين ملفك وضمان جدية وموثوقية البحث عن شريك الحياة</p>
@@ -5323,7 +5342,7 @@ window.addEventListener('message', async function(event) {
           </div>
 
           <div class="azul-ob-actions azul-ob-actions-split">
-            <button type="button" class="azul-ob-secondary-btn" id="ob-prev-3">السابق</button>
+            <button type="button" class="azul-ob-secondary-btn" id="ob-prev-5">السابق</button>
             <button type="button" class="azul-ob-primary-btn" id="ob-finish-btn">
               <span>إتمام وتفعيل الحساب 🎉</span>
             </button>
