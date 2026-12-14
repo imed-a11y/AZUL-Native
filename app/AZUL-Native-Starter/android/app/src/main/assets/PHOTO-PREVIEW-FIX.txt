@@ -1,0 +1,6 @@
+AZUL photo preview fix
+Replace index.html and onboarding.css with these files.
+Keep onboarding.js and the assets folder unchanged.
+The selected onboarding photo is now previewed inside the round photo frame using object-fit: cover.
+The placeholder is hidden after selection and the camera badge remains compact above the photo.
+This patch handles local preview only; it does not change or claim to implement cloud upload/persistence.

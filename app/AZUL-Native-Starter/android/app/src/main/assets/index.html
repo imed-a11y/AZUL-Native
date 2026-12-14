@@ -5198,6 +5198,63 @@ window.addEventListener('message', async function(event) {
 <!-- Toast -->
 <div aria-live="polite" class="azul-ob-toast" id="azul-ob-toast" role="status"></div>
 </div>
+
+<script id="azul-onboarding-photo-preview-fix">
+(function () {
+  const input = document.getElementById('ob-photo-input');
+  const preview = document.getElementById('ob-photo-img');
+  const box = document.getElementById('ob-photo-preview-box');
+  const placeholder = document.getElementById('ob-photo-placeholder');
+  if (!input || !preview || !box || !placeholder || input.dataset.previewFixBound === '1') return;
+
+  input.dataset.previewFixBound = '1';
+  let activePreviewUrl = null;
+
+  input.addEventListener('change', function () {
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    if (!file.type || !file.type.startsWith('image/')) {
+      input.value = '';
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      input.value = '';
+      if (typeof window.openToast === 'function') {
+        window.openToast('حجم الصورة يجب ألا يتجاوز 12 ميغابايت.');
+      }
+      return;
+    }
+
+    if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
+    activePreviewUrl = URL.createObjectURL(file);
+
+    preview.onload = function () {
+      preview.hidden = false;
+      placeholder.hidden = true;
+      box.classList.add('has-photo');
+      window.azulOnboardingPhotoFile = file;
+    };
+
+    preview.onerror = function () {
+      preview.hidden = true;
+      placeholder.hidden = false;
+      box.classList.remove('has-photo');
+      window.azulOnboardingPhotoFile = null;
+      if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
+      activePreviewUrl = null;
+      input.value = '';
+    };
+
+    preview.src = activePreviewUrl;
+  });
+
+  window.addEventListener('beforeunload', function () {
+    if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
+  });
+})();
+</script>
+
 <script src="onboarding.js"></script>
 </body>
 </html>

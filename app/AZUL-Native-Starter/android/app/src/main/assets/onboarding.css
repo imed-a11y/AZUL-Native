@@ -968,3 +968,50 @@ textarea:focus {
   }
 }
 
+
+/* AZUL PHOTO PREVIEW FIX — keep selected photos circular and remove the placeholder. */
+.azul-ob-root [data-step="1"] .azul-ob-photo-circle {
+  isolation: isolate;
+}
+
+.azul-ob-root [data-step="1"] #ob-photo-img {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  border-radius: 50% !important;
+  z-index: 1;
+}
+
+.azul-ob-root [data-step="1"] #ob-photo-preview-box.has-photo {
+  background: #E9D5FF;
+}
+
+.azul-ob-root [data-step="1"] #ob-photo-preview-box.has-photo #ob-photo-placeholder {
+  display: none !important;
+}
+
+.azul-ob-root [data-step="1"] #ob-photo-preview-box:not(.has-photo) #ob-photo-img {
+  display: none !important;
+}
+
+/* Keep the camera badge compact and above the circular photo. */
+.azul-ob-root [data-step="1"] .azul-ob-photo-camera-badge {
+  width: 42px !important;
+  height: 42px !important;
+  top: -2px !important;
+  left: -2px !important;
+  z-index: 4 !important;
+}
+
+.azul-ob-root [data-step="1"] .azul-ob-photo-camera-badge svg {
+  width: 24px;
+  height: 24px;
+}
