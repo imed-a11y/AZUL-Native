@@ -3103,6 +3103,10 @@
 
         function renderDiscoveryCards() {
             const wrapper = document.getElementById('cards-wrapper');
+            if (!wrapper) {
+                console.error('AZUL: cards-wrapper element is missing');
+                return;
+            }
             wrapper.innerHTML = '';
             currentPhotoIndex = 0;
 
