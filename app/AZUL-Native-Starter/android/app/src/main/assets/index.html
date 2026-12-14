@@ -840,6 +840,7 @@
 </style>
 
 <style>/* AZUL FIX: prevent horizontal screen overflow */ html,body{max-width:100%;overflow-x:hidden;}</style>
+  <link rel="stylesheet" href="onboarding.css">
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -2464,6 +2465,7 @@
             if (!response.ok) throw new Error(data.error || 'تعذر الاتصال بالخادم');
             return data;
         }
+        window.azulApi = azulApi;
         const STORAGE_KEY = 'Azul_APP_STATE_V8_NEW_PROFILES';
 
         const defaultState = {
@@ -2888,6 +2890,7 @@
                 await loadCloudMe();
                 enforceAuthGate(); syncUserProfileUI();
                 openToast(`أهلاً بك يا ${name} في تطبيق Azul 💜`);
+                window.openAzulOnboarding();
             } catch (error) { openToast(error.message || 'تعذر إنشاء الحساب'); }
         }
 
@@ -4856,5 +4859,452 @@ window.addEventListener('message', async function(event) {
   }
 });
 </script>
+<div id="azul-onboarding-overlay" class="azul-ob-root is-hidden" dir="rtl" role="dialog" aria-modal="true" aria-label="استكمال الملف الشخصي">
+    <div class="azul-ob-bg-glow"></div>
+
+    <div class="azul-ob-shell">
+      <!-- Top Bar -->
+      <header class="azul-ob-header">
+        <button type="button" id="azul-ob-top-back" class="azul-ob-icon-btn" aria-label="رجوع">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+          </svg>
+        </button>
+
+        <!-- AZUL SVG Logo -->
+        <div class="azul-ob-logo" aria-label="AZUL">
+          <svg width="150" height="48" viewBox="0 0 468 152" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="azulObWaveGrad" x1="14" y1="76" x2="454" y2="76" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8B5CF6"/>
+                <stop offset="50%" stop-color="#7C3AED"/>
+                <stop offset="100%" stop-color="#4C1D95"/>
+              </linearGradient>
+            </defs>
+            <text x="234" y="96" text-anchor="middle" fill="#FFFFFF" font-family="Cairo, sans-serif" font-weight="800" font-style="italic" font-size="88" letter-spacing="8">AZUL</text>
+            <path d="M36 105C120 75 215 126 330 100C382 88 418 76 436 72C402 95 342 122 252 117C168 112 96 92 36 105Z" fill="url(#azulObWaveGrad)"/>
+          </svg>
+        </div>
+
+        <div class="azul-ob-header-spacer"></div>
+      </header>
+
+      <!-- Step Indicator -->
+      <div class="azul-ob-progress-wrap">
+        <div id="azul-ob-step-counter" class="azul-ob-step-counter">الخطوة 1 من 3</div>
+        <div class="azul-ob-bars" aria-hidden="true">
+          <span class="azul-ob-bar is-active" data-bar="1"></span>
+          <span class="azul-ob-bar" data-bar="2"></span>
+          <span class="azul-ob-bar" data-bar="3"></span>
+        </div>
+        <div id="azul-ob-step-tag" class="azul-ob-step-tag">البيانات الأساسية</div>
+      </div>
+
+      <!-- STEP 1: البيانات الأساسية -->
+      <section class="azul-ob-step is-active" data-step="1">
+        <div class="azul-ob-hero">
+          <h1>لنكمل بناء ملفك الشخصي ✨</h1>
+          <p>أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك</p>
+        </div>
+
+        <div class="azul-ob-card">
+          <!-- Photo Upload -->
+          <div class="azul-ob-photo-zone">
+            <label for="ob-photo-input" class="azul-ob-photo-circle" id="ob-photo-preview-box">
+              <input type="file" id="ob-photo-input" accept="image/*" hidden />
+              <img id="ob-photo-img" alt="الصورة الشخصية" hidden />
+              <div id="ob-photo-placeholder" class="azul-ob-photo-placeholder">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <rect x="3" y="3" width="18" height="18" rx="3"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <path d="m21 15-5-5L5 21"/>
+                </svg>
+                <span>+ إضافة صورة</span>
+              </div>
+              <span class="azul-ob-cam-badge" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                  <circle cx="12" cy="13" r="3"/>
+                </svg>
+              </span>
+            </label>
+            <div class="azul-ob-photo-hint">تزيد الصورة الواضحة من فرص التوافق بنسبة 85%</div>
+          </div>
+
+          <h2 class="azul-ob-sec-title">البيانات الأساسية</h2>
+
+          <!-- Gender Toggle -->
+          <div class="azul-ob-gender-grid" role="radiogroup" aria-label="الجنس">
+            <button type="button" class="azul-ob-gender-btn is-selected" data-gender="male">
+              <span class="azul-ob-gender-main">👨🏻 ذكر</span>
+              <span class="azul-ob-radio-dot">✓</span>
+            </button>
+            <button type="button" class="azul-ob-gender-btn" data-gender="female">
+              <span class="azul-ob-gender-main">🧕🏻 أنثى</span>
+              <span class="azul-ob-radio-dot"></span>
+            </button>
+          </div>
+
+          <!-- Grid: City & Age -->
+          <div class="azul-ob-grid-2">
+            <div class="azul-ob-field">
+              <label for="ob-city">البلد والمدينة</label>
+              <div class="azul-ob-select-wrap">
+                <span class="azul-ob-field-ico">📍</span>
+                <select id="ob-city">
+                  <option value="الجزائر، العاصمة" selected>الجزائر، العاصمة</option>
+                  <option value="وهران، الجزائر">وهران، الجزائر</option>
+                  <option value="قسنطينة، الجزائر">قسنطينة، الجزائر</option>
+                  <option value="سطيف، الجزائر">سطيف، الجزائر</option>
+                  <option value="عنابة، الجزائر">عنابة، الجزائر</option>
+                  <option value="الرباط، المغرب">الرباط، المغرب</option>
+                  <option value="تونس، العاصمة">تونس، العاصمة</option>
+                  <option value="الرياض، السعودية">الرياض، السعودية</option>
+                  <option value="دبي، الإمارات">دبي، الإمارات</option>
+                  <option value="باريس، فرنسا">باريس، فرنسا</option>
+                </select>
+                <span class="azul-ob-chev">⌄</span>
+              </div>
+            </div>
+
+            <div class="azul-ob-field">
+              <label for="ob-age">العمر</label>
+              <div class="azul-ob-select-wrap">
+                <span class="azul-ob-field-ico">📅</span>
+                <select id="ob-age"></select>
+                <span class="azul-ob-chev">⌄</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grid: Profession & Marital Status -->
+          <div class="azul-ob-grid-2">
+            <div class="azul-ob-field">
+              <label for="ob-profession">العمل / المهنة</label>
+              <div class="azul-ob-input-wrap">
+                <span class="azul-ob-field-ico">💼</span>
+                <input type="text" id="ob-profession" placeholder="مثال: مهندس برمجيات" />
+              </div>
+            </div>
+
+            <div class="azul-ob-field">
+              <label for="ob-marital">الحالة الاجتماعية</label>
+              <div class="azul-ob-select-wrap">
+                <span class="azul-ob-field-ico">💍</span>
+                <select id="ob-marital">
+                  <option value="أعزب / لم يسبق لي الزواج" selected>أعزب / لم يسبق لي الزواج</option>
+                  <option value="مطلق / مطلقة بدون أطفال">مطلق / مطلقة بدون أطفال</option>
+                  <option value="مطلق / مطلقة مع أطفال">مطلق / مطلقة مع أطفال</option>
+                  <option value="أرمل / أرملة">أرمل / أرملة</option>
+                </select>
+                <span class="azul-ob-chev">⌄</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bio -->
+          <div class="azul-ob-field">
+            <label for="ob-bio">نبذة عنك</label>
+            <div class="azul-ob-sublabel">نبذة تعريفية قصيرة</div>
+            <textarea id="ob-bio" rows="3" maxlength="250" placeholder="اكتب نبذة عن شخصيتك وتطلعاتك لشريك الحياة... (مثال: إنسان طموح، محب للعائلة...)"></textarea>
+            <div class="azul-ob-char-count"><span id="ob-bio-count">0</span> / 250</div>
+          </div>
+
+          <!-- Interests -->
+          <div class="azul-ob-field">
+            <label>الاهتمامات والهوايات</label>
+            <div class="azul-ob-sublabel">اختر 3 اهتمامات على الأقل</div>
+            <div class="azul-ob-chips" id="ob-interests-chips">
+              <button type="button" class="azul-ob-chip is-selected" data-val="السفر">✈️ السفر <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip is-selected" data-val="القراءة">📚 القراءة <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip is-selected" data-val="العائلة">🏡 العائلة <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="الرياضة">🏃🏻 الرياضة <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="الطهي">🍳 الطهي <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="القهوة المختصة">☕ القهوة المختصة <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="التطوير الذاتي">🌱 التطوير الذاتي <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="العمل التطوعي">🤝 العمل التطوعي <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="الثقافة والفن">🎨 الثقافة والفن <span class="chk">✓</span></button>
+            </div>
+          </div>
+
+          <div class="azul-ob-actions">
+            <button type="button" class="azul-ob-primary-btn" id="ob-next-1">
+              <span>حفظ ومتابعة</span>
+              <span class="arrow">←</span>
+            </button>
+          </div>
+          <div class="azul-ob-footnote">يمكنك تعديل هذه البيانات لاحقاً من الإعدادات</div>
+        </div>
+
+        <div class="azul-ob-security-bar">🔒 جميع بياناتك مشفرة ومحمية وفق شروط الخصوصية</div>
+      </section>
+
+      <!-- STEP 2: مواصفات شريك الحياة -->
+      <section class="azul-ob-step" data-step="2">
+        <div class="azul-ob-hero">
+          <h1>ما الذي تبحث عنه في شريك حياتك؟ 💍</h1>
+          <p>حدّد المعايير والصفات التي تهمك لتسهيل المطابقة الدقيقة</p>
+        </div>
+
+        <div class="azul-ob-card">
+          <h2 class="azul-ob-sec-title">مواصفات شريك الحياة المنشود</h2>
+
+          <!-- Partner Age Range -->
+          <div class="azul-ob-field">
+            <div class="azul-ob-range-head">
+              <label>العمر المفضل للشريك</label>
+              <span id="ob-partner-age-label" class="azul-ob-range-val">22 - 32 سنة</span>
+            </div>
+            <div class="azul-ob-dual-range">
+              <div class="azul-ob-range-track"></div>
+              <div id="ob-range-fill" class="azul-ob-range-fill"></div>
+              <input type="range" id="ob-age-min" min="18" max="60" value="22" />
+              <input type="range" id="ob-age-max" min="18" max="60" value="32" />
+            </div>
+          </div>
+
+          <!-- Preferred Location -->
+          <div class="azul-ob-field">
+            <label for="ob-pref-location">مكان الإقامة المفضل</label>
+            <div class="azul-ob-select-wrap">
+              <span class="azul-ob-field-ico">📍</span>
+              <select id="ob-pref-location">
+                <option value="الجزائر (أو أي ولاية)" selected>الجزائر (أو أي ولاية)</option>
+                <option value="نفس المدينة فقط">نفس المدينة فقط</option>
+                <option value="داخل الوطن">داخل الوطن</option>
+                <option value="دول المغرب العربي">دول المغرب العربي</option>
+                <option value="أوروبا / المهجر">أوروبا / المهجر</option>
+                <option value="لا مانع من أي بلد">لا مانع من أي بلد</option>
+              </select>
+              <span class="azul-ob-chev">⌄</span>
+            </div>
+          </div>
+
+          <!-- Education & Marital Preference -->
+          <div class="azul-ob-grid-2">
+            <div class="azul-ob-field">
+              <label for="ob-pref-edu">المستوى التعليمي</label>
+              <div class="azul-ob-select-wrap">
+                <span class="azul-ob-field-ico">🎓</span>
+                <select id="ob-pref-edu">
+                  <option value="جامعي فما فوق" selected>جامعي فما فوق</option>
+                  <option value="دراسات عليا (ماستر / دكتوراه)">دراسات عليا (ماستر / دكتوراه)</option>
+                  <option value="ثانوي أو مهني">ثانوي أو مهني</option>
+                  <option value="لا يشترط مستوى محدد">لا يشترط مستوى محدد</option>
+                </select>
+                <span class="azul-ob-chev">⌄</span>
+              </div>
+            </div>
+
+            <div class="azul-ob-field">
+              <label for="ob-pref-marital">الحالة الاجتماعية المفضلة</label>
+              <div class="azul-ob-select-wrap">
+                <span class="azul-ob-field-ico">💍</span>
+                <select id="ob-pref-marital">
+                  <option value="أعزب / لم يسبق له الزواج" selected>أعزب / لم يسبق له الزواج</option>
+                  <option value="أعزب أو مطلق بدون أطفال">أعزب أو مطلق بدون أطفال</option>
+                  <option value="لا مانع">لا مانع</option>
+                </select>
+                <span class="azul-ob-chev">⌄</span>
+              </div>
+            </div>
+          </div>
+
+          <h2 class="azul-ob-sec-title" style="margin-top: 8px;">نمط الحياة والالتزام</h2>
+
+          <!-- Religious Commitment -->
+          <div class="azul-ob-field">
+            <label for="ob-pref-religion">الالتزام الديني</label>
+            <div class="azul-ob-select-wrap">
+              <span class="azul-ob-field-ico">🕌</span>
+              <select id="ob-pref-religion">
+                <option value="محافظ / معتدل" selected>محافظ / معتدل</option>
+                <option value="ملتزم جداً">ملتزم جداً</option>
+                <option value="معتدل ومنفتح">معتدل ومنفتح</option>
+              </select>
+              <span class="azul-ob-chev">⌄</span>
+            </div>
+          </div>
+
+          <!-- Work & Smoking -->
+          <div class="azul-ob-grid-2">
+            <div class="azul-ob-field">
+              <label for="ob-pref-work">عمل الشريك</label>
+              <div class="azul-ob-select-wrap">
+                <span class="azul-ob-field-ico">💼</span>
+                <select id="ob-pref-work">
+                  <option value="لا مانع / شريك عامل" selected>لا مانع / شريك عامل</option>
+                  <option value="يفضل أن يعمل">يفضل أن يعمل</option>
+                  <option value="يفضل التفرغ للأسرة">يفضل التفرغ للأسرة</option>
+                </select>
+                <span class="azul-ob-chev">⌄</span>
+              </div>
+            </div>
+
+            <div class="azul-ob-field">
+              <label for="ob-pref-smoking">التدخين</label>
+              <div class="azul-ob-select-wrap">
+                <span class="azul-ob-field-ico">🚭</span>
+                <select id="ob-pref-smoking">
+                  <option value="غير مدخن" selected>غير مدخن</option>
+                  <option value="لا مانع">لا مانع</option>
+                </select>
+                <span class="azul-ob-chev">⌄</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Qualities -->
+          <div class="azul-ob-field">
+            <label>الصفات الأكثر أهمية (اختر 3 صفات)</label>
+            <div class="azul-ob-sublabel">اختر 3 صفات أهمية على الأقل</div>
+            <div class="azul-ob-chips" id="ob-qualities-chips">
+              <button type="button" class="azul-ob-chip is-selected" data-val="الصدق والأمانة">🤝 الصدق والأمانة <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip is-selected" data-val="الاحترام المتبادل">❤️ الاحترام المتبادل <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip is-selected" data-val="حب العائلة والترابط">🏡 حب العائلة والترابط <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="التفاهم الفكري">🧠 التفاهم الفكري <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="الطموح والمسؤولية">🚀 الطموح والمسؤولية <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="الالتزام الديني">🕌 الالتزام الديني <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="البساطة والمرح">😊 البساطة والمرح <span class="chk">✓</span></button>
+              <button type="button" class="azul-ob-chip" data-val="الكرم والتقدير">🌟 الكرم والتقدير <span class="chk">✓</span></button>
+            </div>
+          </div>
+
+          <!-- Partner Extra Notes -->
+          <div class="azul-ob-field">
+            <label for="ob-partner-notes">كلمات إضافية عن شريك حياتك المنشود</label>
+            <div class="azul-ob-sublabel">صف شريك حياتك بكلماتك الخاصة</div>
+            <textarea id="ob-partner-notes" rows="3" maxlength="250" placeholder="ما هي الصفات أو الأخلاق التي تعتبرها جوهرية في شريك حياتك؟..."></textarea>
+            <div class="azul-ob-char-count"><span id="ob-notes-count">0</span> / 250</div>
+          </div>
+
+          <div class="azul-ob-actions azul-ob-actions-split">
+            <button type="button" class="azul-ob-secondary-btn" id="ob-prev-2">السابق</button>
+            <button type="button" class="azul-ob-primary-btn" id="ob-next-2">
+              <span>حفظ ومتابعة</span>
+              <span class="arrow">←</span>
+            </button>
+          </div>
+          <div class="azul-ob-footnote">يمكنك تعديل هذه التفضيلات في أي وقت من الإعدادات</div>
+        </div>
+
+        <div class="azul-ob-security-bar">🔒 تفضيلاتك تساعدنا في اقتراح الشريك الأنسب بكل خصوصية</div>
+      </section>
+
+      <!-- STEP 3: التحقق وتأكيد الجدية -->
+      <section class="azul-ob-step" data-step="3">
+        <div class="azul-ob-hero">
+          <h1>تأكيد الهوية وتفعيل حسابك 🛡️</h1>
+          <p>خطوة أخيرة لتأمين ملفك وضمان جدية وموثوقية البحث عن شريك الحياة</p>
+        </div>
+
+        <div class="azul-ob-card">
+          <h2 class="azul-ob-sec-title">التحقق من الهوية (شارة التوثيق)</h2>
+
+          <div class="azul-ob-verify-box" id="ob-verify-box">
+            <div class="azul-ob-verify-row">
+              <div class="azul-ob-verify-text">
+                <div class="azul-ob-verify-title">التقط صورة سيلفي حية للتوثيق 📸</div>
+                <div class="azul-ob-verify-desc">
+                  لمطابقة هويتك والحصول على شارة التوثيق الزرقاء ✅
+                  <br/>(لن تُنشر صورتك الشخصية للعامة)
+                </div>
+              </div>
+              <div class="azul-ob-face-frame" aria-hidden="true">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="1.6">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                  <circle cx="12" cy="10" r="3"/>
+                  <path d="M7 18c1.5-2.5 8.5-2.5 10 0"/>
+                </svg>
+              </div>
+            </div>
+
+            <input type="file" id="ob-selfie-input" accept="image/*" capture="user" hidden />
+            <button type="button" class="azul-ob-verify-btn" id="ob-start-verify">
+              <span>📷 بدء التحقق السريع ⚡</span>
+            </button>
+            <div id="ob-verify-status" class="azul-ob-verify-status" hidden>قيد المراجعة</div>
+          </div>
+
+          <h2 class="azul-ob-sec-title" style="margin-top: 10px;">خصوصية صور الملف الشخصي</h2>
+          <div class="azul-ob-sublabel">من يمكنه رؤية صورك؟</div>
+
+          <div class="azul-ob-gender-grid" role="radiogroup" aria-label="خصوصية الصور">
+            <button type="button" class="azul-ob-gender-btn" data-privacy="everyone">
+              <span class="azul-ob-gender-main">👁️ الجميع</span>
+              <span class="azul-ob-radio-dot"></span>
+            </button>
+            <button type="button" class="azul-ob-gender-btn is-selected" data-privacy="verified_only">
+              <span class="azul-ob-gender-main">🔒 الأعضاء الموثقون فقط</span>
+              <span class="azul-ob-radio-dot">✓</span>
+            </button>
+          </div>
+
+          <label class="azul-ob-checkbox-row">
+            <input type="checkbox" id="ob-blur-photos" />
+            <span>تعتيم الصور الشخصية (طلب إذن متبادل للرؤية)</span>
+          </label>
+
+          <h2 class="azul-ob-sec-title" style="margin-top: 10px;">الجدية وتوقعات الزواج</h2>
+
+          <div class="azul-ob-field">
+            <label for="ob-timeline">متى تأمل في إتمام الزواج؟</label>
+            <div class="azul-ob-select-wrap">
+              <span class="azul-ob-field-ico">💍</span>
+              <select id="ob-timeline">
+                <option value="خلال 6 أشهر إلى سنة" selected>خلال 6 أشهر إلى سنة</option>
+                <option value="في أقرب وقت (أقل من 6 أشهر)">في أقرب وقت (أقل من 6 أشهر)</option>
+                <option value="خلال سنة إلى سنتين">خلال سنة إلى سنتين</option>
+                <option value="بعد التعارف والتوافق الجاد">بعد التعارف والتوافق الجاد</option>
+              </select>
+              <span class="azul-ob-chev">⌄</span>
+            </div>
+          </div>
+
+          <div class="azul-ob-field">
+            <label for="ob-contact-pref">طريقة التواصل المفضلة</label>
+            <div class="azul-ob-select-wrap">
+              <span class="azul-ob-field-ico">🤝</span>
+              <select id="ob-contact-pref">
+                <option value="تواصل جاد (بوجود ولي أمر أو وسيط)" selected>تواصل جاد (بوجود ولي أمر أو وسيط)</option>
+                <option value="محادثة داخل التطبيق ثم تواصل عائلي">محادثة داخل التطبيق ثم تواصل عائلي</option>
+                <option value="تواصل مباشر عبر التطبيق بضوابط">تواصل مباشر عبر التطبيق بضوابط</option>
+              </select>
+              <span class="azul-ob-chev">⌄</span>
+            </div>
+          </div>
+
+          <h2 class="azul-ob-sec-title" style="margin-top: 10px;">ميثاق Azul للزواج الجاد</h2>
+          <div class="azul-ob-pledge-box">
+            <label class="azul-ob-pledge-item">
+              <input type="checkbox" id="ob-pledge-1" checked />
+              <span>أتعهد أمام الله بالجدية والنزاهة والبحث الصادق عن زواج شرعي جاد، والالتزام بآداب المجتمع وشروط الاستخدام.</span>
+            </label>
+            <label class="azul-ob-pledge-item">
+              <input type="checkbox" id="ob-pledge-2" checked />
+              <span>أوافق على ميثاق الجدية</span>
+            </label>
+          </div>
+
+          <div class="azul-ob-actions azul-ob-actions-split">
+            <button type="button" class="azul-ob-secondary-btn" id="ob-prev-3">السابق</button>
+            <button type="button" class="azul-ob-primary-btn" id="ob-finish-btn">
+              <span>إتمام وتفعيل الحساب 🎉</span>
+            </button>
+          </div>
+          <div class="azul-ob-footnote">بإتمام التسجيل، أنت توافق على شروط الاستخدام وسياسة الخصوصية</div>
+        </div>
+
+
+      </section>
+    </div>
+
+    <!-- Toast -->
+    <div id="azul-ob-toast" class="azul-ob-toast" role="status" aria-live="polite"></div>
+  </div>
+<script src="onboarding.js"></script>
 </body>
 </html>

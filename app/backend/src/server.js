@@ -321,6 +321,53 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
   } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
 }));
 
+
+// Private selfie verification uploads. Selfies are never public.
+app.post('/api/me/verification/selfie-upload-url', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET)
+    return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    contentType: z.enum(photoTypes),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_IMAGE' });
+  const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[parsed.data.contentType];
+  const key = `verification/${req.user.id}/${crypto.randomUUID()}.${ext}`;
+  const command = new PutObjectCommand({
+    Bucket: process.env.SPACES_BUCKET,
+    Key: key,
+    ContentType: parsed.data.contentType
+  });
+  const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
+  res.json({ uploadUrl, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
+}));
+
+app.post('/api/me/verification/selfie-complete', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET)
+    return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    key: z.string().min(1).max(500),
+    contentType: z.enum(photoTypes),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success || !parsed.data.key.startsWith(`verification/${req.user.id}/`))
+    return res.status(400).json({ error: 'INVALID_SELFIE_UPLOAD' });
+  const head = await spaces.send(new HeadObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
+  }));
+  if (head.ContentLength !== parsed.data.size || head.ContentType !== parsed.data.contentType)
+    return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
+  await pool.query(`
+    INSERT INTO profile_verifications(user_id,selfie_object_key,status,submitted_at)
+    VALUES($1,$2,'pending',now())
+    ON CONFLICT(user_id) DO UPDATE SET
+      selfie_object_key=EXCLUDED.selfie_object_key,
+      status='pending', submitted_at=now(),
+      reviewed_at=NULL, reviewed_by=NULL, review_note=NULL
+  `, [req.user.id, parsed.data.key]);
+  res.status(201).json({ success: true, status: 'pending' });
+}));
+
 app.patch('/api/me/photos/:photoId/primary', auth, asyncRoute(async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.photoId).success) return res.status(400).json({ error: 'INVALID_PHOTO_ID' });
   const client = await pool.connect();
