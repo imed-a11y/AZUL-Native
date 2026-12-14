@@ -1019,9 +1019,12 @@ textarea:focus {
 
 /* AZUL PROFILE PHOTO GALLERY — 2 to 5 photos, five fixed slots. */
 .azul-ob-root [data-step="1"] .azul-ob-photo-zone {
-  display: block;
-  width: 100%;
-  margin: 0 0 16px;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  margin: 0 0 16px !important;
 }
 .azul-ob-photo-heading {
   display: flex;
@@ -1374,4 +1377,53 @@ body.azul-photo-manager-open { overflow: hidden !important; }
   .azul-photo-manager .azul-photo-guidelines { gap: 7px; padding: 3px; }
   .azul-photo-manager .azul-photo-guidelines strong { font-size: 14px; }
   .azul-photo-manager .azul-photo-guidelines > span:last-child { font-size: 9px; }
+}
+
+
+
+/* V6 layout correction: preserve centered original onboarding photo control. */
+.azul-ob-root [data-step="1"] #ob-photo-placeholder[hidden],
+.azul-ob-root [data-step="1"] #ob-photo-img[hidden] {
+  display: none !important;
+}
+.azul-ob-root [data-step="1"] .azul-ob-photo-circle {
+  margin-inline: auto !important;
+  align-self: center !important;
+}
+
+/* Keep the separate gallery compact and consistently sized on phone screens. */
+.azul-photo-manager {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100dvh;
+}
+.azul-photo-manager *,
+.azul-photo-manager *::before,
+.azul-photo-manager *::after {
+  box-sizing: border-box;
+}
+.azul-photo-manager-header {
+  flex: 0 0 auto;
+  min-height: 76px;
+}
+.azul-photo-manager-body {
+  flex: 0 0 auto !important;
+}
+.azul-photo-manager .azul-photo-gallery {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-rows: auto;
+  align-items: stretch;
+}
+.azul-photo-manager .azul-photo-slot-wrap {
+  aspect-ratio: 0.78 !important;
+  min-height: 0;
+}
+.azul-photo-manager .azul-photo-guidelines {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.azul-photo-manager-footer {
+  margin-top: auto;
+  flex: 0 0 auto;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
 }
