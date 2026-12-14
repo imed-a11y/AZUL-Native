@@ -774,3 +774,57 @@ textarea:focus {
   border-color: #9333EA;
   background: transparent;
 }
+
+/* Light purple controls across all five onboarding steps */
+.azul-ob-card {
+  --azul-field-bg: #E9D5FF;
+}
+
+.azul-ob-card .azul-ob-select-wrap,
+.azul-ob-card .azul-ob-input-wrap,
+.azul-ob-card textarea {
+  background: #E9D5FF;
+  border-color: #C084FC;
+  color: #352346;
+}
+
+.azul-ob-card .azul-ob-select-wrap select,
+.azul-ob-card .azul-ob-input-wrap input {
+  color: #352346;
+}
+
+.azul-ob-card .azul-ob-select-wrap select option {
+  background: #E9D5FF;
+  color: #352346;
+}
+
+.azul-ob-card textarea::placeholder,
+.azul-ob-card input::placeholder {
+  color: #80669B;
+}
+
+.azul-ob-card .azul-ob-chip:not(.is-selected) {
+  background: #E9D5FF;
+  border-color: #C084FC;
+  color: #4C1D95;
+}
+
+.azul-ob-card .azul-ob-secondary-btn {
+  background: #E9D5FF;
+  border-color: #C084FC;
+  color: #4C1D95;
+}
+
+/* Light purple for remaining secondary controls */
+.azul-ob-card .azul-ob-verify-btn,
+.azul-ob-card .azul-ob-secondary-btn {
+  background: #E9D5FF;
+  border: 1px solid #C084FC;
+  color: #4C1D95;
+}
+
+.azul-ob-card .azul-ob-verify-btn:hover,
+.azul-ob-card .azul-ob-secondary-btn:hover {
+  background: #D8B4FE;
+  color: #3B0764;
+}
