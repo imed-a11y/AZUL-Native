@@ -2805,7 +2805,11 @@
                 mainEl.classList.remove('hidden');
                 mainEl.classList.add('flex');
                 navEl.classList.remove('hidden');
-                syncAllUIFromState();
+                try {
+                    syncAllUIFromState();
+                } catch (uiError) {
+                    console.error('AZUL UI refresh failed:', uiError);
+                }
             }
         }
 
