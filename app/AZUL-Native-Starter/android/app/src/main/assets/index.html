@@ -4934,22 +4934,23 @@ window.addEventListener('message', async function(event) {
 <img src="./01-add-photo.png" alt="إضافة صورة" style="width:46px;height:46px;object-fit:contain;">
 <span>+ إضافة صورة</span>
 </div>
+<span class="azul-ob-photo-camera-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
 </label>
 <div class="azul-ob-photo-hint">تزيد الصورة الواضحة من فرص التوافق بنسبة 85%</div>
 </div><div aria-label="الجنس" class="azul-ob-gender-grid" role="radiogroup">
 <button class="azul-ob-gender-btn is-selected" data-gender="male" type="button">
-<span class="azul-ob-gender-main"><img src="./13-gender-male.png" alt="ذكر" style="width:28px;height:28px;object-fit:contain;border-radius:50%;"> ذكر</span>
+<span class="azul-ob-gender-main"><img src="./13-gender-male.png" alt="" aria-hidden="true"><span class="azul-ob-gender-label">ذكر</span></span>
 <span class="azul-ob-radio-dot">✓</span>
 </button>
 <button class="azul-ob-gender-btn" data-gender="female" type="button">
-<span class="azul-ob-gender-main"><img src="./14-gender-female.png" alt="أنثى" style="width:28px;height:28px;object-fit:contain;border-radius:50%;"> أنثى</span>
+<span class="azul-ob-gender-main"><img src="./14-gender-female.png" alt="" aria-hidden="true"><span class="azul-ob-gender-label">أنثى</span></span>
 <span class="azul-ob-radio-dot"></span>
 </button>
 </div><div class="azul-ob-grid-2">
 <div class="azul-ob-field">
-<label for="ob-city"><img src="./02-location-pin.png" alt="الموقع" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-left:6px;">البلد والمدينة</label>
-<div class="azul-ob-select-wrap">
-
+<label for="ob-city">البلد والمدينة</label>
+<div class="azul-ob-select-wrap azul-ob-icon-select">
+<img class="azul-ob-select-icon" src="./02-location-pin.png" alt="" aria-hidden="true">
 <select id="ob-city">
 <option selected="" value="الجزائر، العاصمة">الجزائر، العاصمة</option>
 <option value="وهران، الجزائر">وهران، الجزائر</option>
@@ -4966,14 +4967,14 @@ window.addEventListener('message', async function(event) {
 </div>
 </div>
 <div class="azul-ob-field">
-<label for="ob-age"><img src="./03-calendar-age.png" alt="العمر" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-left:6px;">العمر</label>
-<div class="azul-ob-select-wrap">
-
+<label for="ob-age">العمر</label>
+<div class="azul-ob-select-wrap azul-ob-icon-select">
+<img class="azul-ob-select-icon" src="./04-privacy-shield.png" alt="" aria-hidden="true">
 <select id="ob-age"></select>
 <span class="azul-ob-chev">⌄</span>
 </div>
 </div>
-</div><div class="azul-ob-footnote">يمكنك تعديل هذه البيانات لاحقاً من الإعدادات</div><div class="azul-ob-actions"><button class="azul-ob-primary-btn" id="ob-next-1" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div></div><div class="azul-ob-security-bar"><img src="./04-privacy-shield.png" alt="الخصوصية" style="width:22px;height:22px;object-fit:contain;flex-shrink:0;"> جميع بياناتك مشفرة ومحمية وفق شروط الخصوصية</div></section><section class="azul-ob-step" data-step="2"><div class="azul-ob-hero"><h1>معلوماتك الشخصية</h1><p>عرّف بنفسك وباهتماماتك لتسهيل التوافق</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">معلوماتك الشخصية</h2><div class="azul-ob-grid-2">
+</div><div class="azul-ob-footnote">يمكنك تعديل هذه البيانات لاحقاً من الإعدادات</div><div class="azul-ob-actions"><button class="azul-ob-primary-btn" id="ob-next-1" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div></div><div class="azul-ob-security-bar"><img src="./03-calendar-age.png" alt="الخصوصية" style="width:22px;height:22px;object-fit:contain;flex-shrink:0;"> جميع بياناتك مشفرة ومحمية وفق شروط الخصوصية</div></section><section class="azul-ob-step" data-step="2"><div class="azul-ob-hero"><h1>معلوماتك الشخصية</h1><p>عرّف بنفسك وباهتماماتك لتسهيل التوافق</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">معلوماتك الشخصية</h2><div class="azul-ob-grid-2">
 <div class="azul-ob-field">
 <label for="ob-profession"><img src="./06-work-briefcase.png" alt="العمل" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;margin-left:6px;">العمل / المهنة</label>
 <div class="azul-ob-input-wrap">
