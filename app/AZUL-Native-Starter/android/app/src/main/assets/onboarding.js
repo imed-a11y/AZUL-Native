@@ -285,62 +285,43 @@
         if (state.photoDataUrl) {
           const photoBlob = await fetch(state.photoDataUrl).then(r => r.blob());
           const contentType = photoBlob.type || 'image/jpeg';
-
           const upload = await window.azulApi('/api/me/photos/upload-url', {
             method: 'POST',
             body: JSON.stringify({ contentType, size: photoBlob.size })
           });
-
           const putResult = await fetch(upload.uploadUrl, {
             method: 'PUT',
             headers: { 'Content-Type': contentType },
             body: photoBlob
           });
           if (!putResult.ok) throw new Error('فشل رفع الصورة الشخصية');
-
           const completed = await window.azulApi('/api/me/photos/complete', {
             method: 'POST',
-            body: JSON.stringify({
-              key: upload.key,
-              contentType,
-              size: photoBlob.size
-            })
+            body: JSON.stringify({ key: upload.key, contentType, size: photoBlob.size })
           });
           avatarUrl = completed.photo?.url || upload.publicUrl || '';
         }
 
-        if (!selfieFile) {
-          throw new Error('يرجى اختيار صورة السيلفي لإتمام التحقق');
-        }
+        if (!selfieFile) throw new Error('يرجى اختيار صورة السيلفي لإتمام التحقق');
 
         const selfieType = selfieFile.type || 'image/jpeg';
         const selfieUpload = await window.azulApi('/api/me/verification/selfie-upload-url', {
           method: 'POST',
           body: JSON.stringify({ contentType: selfieType, size: selfieFile.size })
         });
-
         const selfiePut = await fetch(selfieUpload.uploadUrl, {
           method: 'PUT',
           headers: { 'Content-Type': selfieType },
           body: selfieFile
         });
         if (!selfiePut.ok) throw new Error('فشل رفع صورة السيلفي');
-
         await window.azulApi('/api/me/verification/selfie-complete', {
           method: 'POST',
-          body: JSON.stringify({
-            key: selfieUpload.key,
-            contentType: selfieType,
-            size: selfieFile.size
-          })
+          body: JSON.stringify({ key: selfieUpload.key, contentType: selfieType, size: selfieFile.size })
         });
 
-        const profilePayload = {
-          bio: state.bio || '',
-          city: state.city || ''
-        };
+        const profilePayload = { bio: state.bio || '', city: state.city || '' };
         if (avatarUrl) profilePayload.avatarUrl = avatarUrl;
-
         await window.azulApi('/api/me/profile', {
           method: 'PATCH',
           body: JSON.stringify(profilePayload)
@@ -350,7 +331,6 @@
         const savedState = { ...state };
         delete savedState.photoDataUrl;
         delete savedState.selfieVerified;
-
         const settings = {
           ...(existing.settings || {}),
           onboardingProfile: {
@@ -359,7 +339,6 @@
             selfieStatus: 'pending'
           }
         };
-
         await window.azulApi('/api/me/settings', {
           method: 'PUT',
           body: JSON.stringify({ settings })
@@ -367,13 +346,10 @@
 
         const selfieStatusElement = document.getElementById('ob-verify-status');
         if (selfieStatusElement) selfieStatusElement.hidden = false;
-
         window.dispatchEvent(new CustomEvent('azul:onboardingComplete', {
           detail: { ...savedState, avatarUrl }
         }));
-
         showToast('تم حفظ بياناتك بنجاح 🎉');
-
         if (typeof window.onAzulOnboardingComplete === 'function') {
           await window.onAzulOnboardingComplete({ ...savedState, avatarUrl });
         }
