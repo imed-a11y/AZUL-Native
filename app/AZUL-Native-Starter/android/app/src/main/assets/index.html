@@ -4927,31 +4927,24 @@ window.addEventListener('message', async function(event) {
 <div aria-hidden="true" class="azul-ob-bars"><span class="azul-ob-bar is-active" data-bar="1"></span><span class="azul-ob-bar" data-bar="2"></span><span class="azul-ob-bar" data-bar="3"></span><span class="azul-ob-bar" data-bar="4"></span><span class="azul-ob-bar" data-bar="5"></span></div>
 <div class="azul-ob-step-tag" id="azul-ob-step-tag">البيانات الأساسية</div>
 </div><section class="azul-ob-step is-active" data-step="1"><div class="azul-ob-hero"><h1>لنكمل بناء ملفك الشخصي ✨</h1><p>أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">البيانات الأساسية</h2>
+
 <div class="azul-ob-photo-zone">
-  <div class="azul-ob-photo-heading">
-    <strong>أضف صورك الشخصية</strong>
-    <span id="ob-photo-count">0 / 5</span>
-  </div>
-  <input id="ob-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
-  <div class="azul-photo-gallery" id="ob-photo-gallery" dir="ltr" aria-label="ألبوم الصور الشخصية">
-    <div class="azul-photo-slot-wrap">
-      <button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة الصورة الرئيسية">
-        <span class="azul-photo-main-label">رئيسية</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>
-        <span class="azul-photo-slot-caption">الصورة الرئيسية</span>
-      </button>
+  <div class="azul-ob-photo-circle" id="ob-photo-preview-box" role="button" tabindex="0"
+       aria-label="إضافة أو تعديل الصور الشخصية">
+    <img alt="الصورة الشخصية" hidden id="ob-photo-img"/>
+    <div class="azul-ob-photo-placeholder" id="ob-photo-placeholder"
+         style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5B21B6;font-weight:800">
+      <img src="./01-add-photo.png" alt="إضافة صورة" style="width:46px;height:46px;object-fit:contain;">
+      <span>+ إضافة صورة</span>
     </div>
-    <div class="azul-photo-slot-wrap"><button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة صورة ثانية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
-    <div class="azul-photo-slot-wrap"><button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة صورة ثالثة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
-    <div class="azul-photo-slot-wrap"><button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة صورة رابعة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
-    <div class="azul-photo-slot-wrap"><button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة صورة خامسة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
-    <div class="azul-photo-guidelines" dir="rtl">
-      <span class="azul-photo-guidelines-icon">i</span>
-      <strong>إرشادات الصور</strong>
-      <span>أضف صورتين على الأقل، ويمكنك إضافة 5 صور كحد أقصى.</span>
-    </div>
+    <span class="azul-ob-photo-camera-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/>
+        <circle cx="12" cy="13" r="3.5"/>
+      </svg>
+    </span>
   </div>
-  <div class="azul-ob-photo-hint" id="ob-photo-hint">اختر صورتين على الأقل لإكمال ملفك الشخصي (5 صور كحد أقصى).</div>
+  <div class="azul-ob-photo-hint">تزيد الصورة الواضحة من فرص التوافق بنسبة 85%</div>
 </div>
 
 <div aria-label="الجنس" class="azul-ob-gender-grid" role="radiogroup">
@@ -5217,5 +5210,25 @@ window.addEventListener('message', async function(event) {
 </div>
 
 <script src="onboarding.js"></script>
+
+<div class="azul-photo-manager" id="azul-photo-manager" aria-hidden="true">
+  <header class="azul-photo-manager-header">
+    <button type="button" class="azul-photo-manager-back" id="azul-photo-manager-back" aria-label="رجوع">‹</button>
+    <div>
+      <h2>الصور الشخصية</h2>
+      <p>أضف صورتين على الأقل، و5 صور كحد أقصى</p>
+    </div>
+    <span class="azul-photo-manager-count" id="ob-photo-count">0 / 5</span>
+  </header>
+  <input id="ob-photo-gallery-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+  <main class="azul-photo-manager-body">
+    <div class="azul-photo-gallery" id="ob-photo-gallery" dir="ltr"></div>
+    <p class="azul-photo-manager-hint" id="ob-photo-hint">اختر صورتين على الأقل للمتابعة.</p>
+  </main>
+  <footer class="azul-photo-manager-footer">
+    <button type="button" id="azul-photo-manager-save" class="azul-photo-manager-save">حفظ الصور ومتابعة</button>
+  </footer>
+</div>
+
 </body>
 </html>

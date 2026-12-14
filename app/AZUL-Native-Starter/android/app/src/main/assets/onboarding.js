@@ -76,43 +76,80 @@
   }
 
   function bindPhotoUpload() {
-    const input = document.getElementById('ob-photo-input');
+    const mainPreview = document.getElementById('ob-photo-preview-box');
+    const mainImage = document.getElementById('ob-photo-img');
+    const mainPlaceholder = document.getElementById('ob-photo-placeholder');
+    const manager = document.getElementById('azul-photo-manager');
     const gallery = document.getElementById('ob-photo-gallery');
+    const input = document.getElementById('ob-photo-gallery-input');
     const count = document.getElementById('ob-photo-count');
     const hint = document.getElementById('ob-photo-hint');
-    if (!input || !gallery) return;
+    const back = document.getElementById('azul-photo-manager-back');
+    const save = document.getElementById('azul-photo-manager-save');
+    if (!mainPreview || !manager || !gallery || !input) return;
 
     const MAX_PHOTOS = 5;
     const MAX_FILE_SIZE = 12 * 1024 * 1024;
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    let targetSlot = 0;
+
+    function openManager() {
+      renderGallery();
+      manager.classList.add('is-open');
+      manager.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('azul-photo-manager-open');
+    }
+
+    function closeManager() {
+      manager.classList.remove('is-open');
+      manager.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('azul-photo-manager-open');
+      updateMainPreview();
+    }
+
+    function updateMainPreview() {
+      const first = state.photoFiles[0];
+      if (first) {
+        mainImage.src = first.previewUrl;
+        mainImage.hidden = false;
+        mainPlaceholder.hidden = true;
+        mainPreview.classList.add('has-photo');
+      } else {
+        mainImage.removeAttribute('src');
+        mainImage.hidden = true;
+        mainPlaceholder.hidden = false;
+        mainPreview.classList.remove('has-photo');
+      }
+    }
+
+    function cameraSvg() {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+    }
 
     function renderGallery() {
-      const photos = state.photoFiles;
-      if (count) count.textContent = `${photos.length} / ${MAX_PHOTOS}`;
-
-      const guidelines = gallery.querySelector('.azul-photo-guidelines');
       gallery.innerHTML = '';
+      if (count) count.textContent = `${state.photoFiles.length} / ${MAX_PHOTOS}`;
 
       for (let index = 0; index < MAX_PHOTOS; index++) {
         const wrap = document.createElement('div');
         wrap.className = 'azul-photo-slot-wrap';
 
-        if (photos[index]) {
-          const item = photos[index];
-          const filled = document.createElement('div');
-          filled.className = 'azul-photo-slot is-filled';
+        if (state.photoFiles[index]) {
+          const photo = state.photoFiles[index];
+          const tile = document.createElement('div');
+          tile.className = 'azul-photo-slot is-filled';
 
           const image = document.createElement('img');
-          image.src = item.previewUrl;
-          image.alt = index === 0 ? 'الصورة الرئيسية' : `الصورة ${index + 1}`;
           image.className = 'azul-photo-preview-image';
-          filled.appendChild(image);
+          image.src = photo.previewUrl;
+          image.alt = index === 0 ? 'الصورة الرئيسية' : `الصورة ${index + 1}`;
+          tile.appendChild(image);
 
           if (index === 0) {
-            const main = document.createElement('span');
-            main.className = 'azul-photo-main-label';
-            main.textContent = 'رئيسية';
-            filled.appendChild(main);
+            const mainTag = document.createElement('span');
+            mainTag.className = 'azul-photo-main-label';
+            mainTag.textContent = 'Main';
+            tile.appendChild(mainTag);
           }
 
           const remove = document.createElement('button');
@@ -121,100 +158,120 @@
           remove.dataset.photoRemove = String(index);
           remove.setAttribute('aria-label', 'حذف الصورة');
           remove.textContent = '×';
-          filled.appendChild(remove);
-          wrap.appendChild(filled);
+          tile.appendChild(remove);
+
+          const replace = document.createElement('button');
+          replace.type = 'button';
+          replace.className = 'azul-photo-replace';
+          replace.dataset.photoReplace = String(index);
+          replace.textContent = 'تغيير';
+          tile.appendChild(replace);
+
+          wrap.appendChild(tile);
         } else {
           const add = document.createElement('button');
           add.type = 'button';
           add.className = 'azul-photo-slot';
-          add.dataset.photoAdd = 'true';
+          add.dataset.photoAdd = String(index);
           add.setAttribute('aria-label', `إضافة صورة ${index + 1}`);
-          if (index === 0) {
-            const main = document.createElement('span');
-            main.className = 'azul-photo-main-label';
-            main.textContent = 'رئيسية';
-            add.appendChild(main);
-            const caption = document.createElement('span');
-            caption.className = 'azul-photo-slot-caption';
-            caption.textContent = 'الصورة الرئيسية';
-            add.appendChild(caption);
-          }
-          add.insertAdjacentHTML('afterbegin',
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>'
-          );
+          add.innerHTML = cameraSvg();
           wrap.appendChild(add);
         }
-        gallery.appendChild(wrap);
 
-        if (index === 4 && guidelines) {
-          gallery.appendChild(guidelines);
-        }
+        gallery.appendChild(wrap);
       }
 
+      const guidelines = document.createElement('div');
+      guidelines.className = 'azul-photo-guidelines';
+      guidelines.dir = 'rtl';
+      guidelines.innerHTML = '<span class="azul-photo-guidelines-icon">i</span><strong>Photo<br>Guidelines</strong><span>أضف صورتين على الأقل، ويمكنك إضافة 5 صور كحد أقصى.</span>';
+      gallery.appendChild(guidelines);
+
       if (hint) {
-        hint.textContent = photos.length < 2
-          ? `أضف ${2 - photos.length} صورة أخرى على الأقل لإكمال ملفك الشخصي.`
-          : `ممتاز! أضفت ${photos.length} من 5 صور. يمكنك إضافة المزيد أو المتابعة.`;
+        hint.textContent = state.photoFiles.length < 2
+          ? `أضف ${2 - state.photoFiles.length} صورة أخرى على الأقل.`
+          : `تم اختيار ${state.photoFiles.length} صور. يمكنك إضافة المزيد حتى 5 صور.`;
       }
     }
 
+    function chooseAt(index) {
+      if (index >= MAX_PHOTOS) return;
+      if (index >= state.photoFiles.length && state.photoFiles.length >= MAX_PHOTOS) {
+        showToast('يمكنك إضافة 5 صور كحد أقصى');
+        return;
+      }
+      targetSlot = index;
+      input.value = '';
+      input.click();
+    }
+
+    mainPreview.addEventListener('click', openManager);
+    mainPreview.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openManager();
+      }
+    });
+
     gallery.addEventListener('click', (event) => {
-      const removeButton = event.target.closest('[data-photo-remove]');
-      if (removeButton) {
-        const index = Number(removeButton.dataset.photoRemove);
+      const remove = event.target.closest('[data-photo-remove]');
+      if (remove) {
+        const index = Number(remove.dataset.photoRemove);
         const removed = state.photoFiles.splice(index, 1)[0];
-        if (removed && removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+        if (removed?.previewUrl) URL.revokeObjectURL(removed.previewUrl);
         renderGallery();
         return;
       }
-      if (event.target.closest('[data-photo-add]')) {
-        if (state.photoFiles.length >= MAX_PHOTOS) {
-          showToast('يمكنك إضافة 5 صور كحد أقصى');
-          return;
-        }
-        input.click();
+
+      const replace = event.target.closest('[data-photo-replace]');
+      if (replace) {
+        chooseAt(Number(replace.dataset.photoReplace));
+        return;
       }
+
+      const add = event.target.closest('[data-photo-add]');
+      if (add) chooseAt(Number(add.dataset.photoAdd));
     });
 
     input.addEventListener('change', (event) => {
-      const selected = Array.from(event.target.files || []);
-      if (!selected.length) return;
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
 
-      const remaining = MAX_PHOTOS - state.photoFiles.length;
-      const accepted = [];
-
-      for (const file of selected) {
-        if (!allowedTypes.includes(file.type)) {
-          showToast('الصيغ المدعومة هي JPG وPNG وWEBP فقط');
-          continue;
-        }
-        if (file.size > MAX_FILE_SIZE) {
-          showToast(`حجم الصورة ${file.name} يتجاوز 12 ميغابايت`);
-          continue;
-        }
-        if (accepted.length < remaining) accepted.push(file);
+      if (!allowedTypes.includes(file.type)) {
+        showToast('الصيغ المدعومة هي JPG وPNG وWEBP فقط');
+        return;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        showToast('يجب ألا يتجاوز حجم الصورة 12 ميغابايت');
+        return;
       }
 
-      accepted.forEach((file) => {
-        state.photoFiles.push({
-          file,
-          previewUrl: URL.createObjectURL(file)
-        });
-      });
+      const previewUrl = URL.createObjectURL(file);
+      const previous = state.photoFiles[targetSlot];
+      if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
 
-      if (selected.length > remaining) {
-        showToast('الحد الأقصى هو 5 صور؛ تمت إضافة الصور المتاحة فقط');
-      } else if (accepted.length) {
-        showToast(`تم اختيار ${state.photoFiles.length} من 5 صور`);
-      }
-
-      input.value = '';
+      state.photoFiles[targetSlot] = { file, previewUrl, uploadedUrl: '' };
+      state.photoFiles = state.photoFiles.filter(Boolean);
       renderGallery();
     });
 
-    renderGallery();
-  }
+    back?.addEventListener('click', closeManager);
+    save?.addEventListener('click', () => {
+      if (state.photoFiles.length < 2) {
+        showToast('يرجى إضافة صورتين على الأقل');
+        return;
+      }
+      closeManager();
+      showToast('تم حفظ اختيار الصور');
+    });
 
+    manager.addEventListener('click', (event) => {
+      if (event.target === manager) closeManager();
+    });
+
+    renderGallery();
+    updateMainPreview();
+  }
 
   function bindToggleGroups() {
     document.querySelectorAll('[data-gender]').forEach((btn) => {

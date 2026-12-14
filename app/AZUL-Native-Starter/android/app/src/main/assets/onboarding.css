@@ -1185,3 +1185,193 @@ textarea:focus {
   .azul-photo-guidelines strong { font-size: 10px; }
   .azul-photo-guidelines > span:last-child { font-size: 8.5px; }
 }
+
+
+
+/* Separate photo-management screen: main onboarding page stays unchanged until camera is tapped. */
+.azul-photo-manager {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  display: none;
+  flex-direction: column;
+  overflow-y: auto;
+  background: #FFFFFF;
+  color: #171717;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+.azul-photo-manager.is-open { display: flex; }
+body.azul-photo-manager-open { overflow: hidden !important; }
+.azul-photo-manager-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 18px;
+}
+.azul-photo-manager-back {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #F3F4F6;
+  color: #171717;
+  font-size: 30px;
+  line-height: 1;
+}
+.azul-photo-manager-header > div { flex: 1; min-width: 0; }
+.azul-photo-manager-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.azul-photo-manager-header p {
+  margin: 4px 0 0;
+  color: #6B7280;
+  font-size: 12px;
+}
+.azul-photo-manager-count {
+  flex: 0 0 auto;
+  direction: ltr;
+  color: #6D28D9;
+  font-weight: 800;
+}
+.azul-photo-manager-body { width: 100%; margin: 0 auto; flex: 1; }
+.azul-photo-manager .azul-photo-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  direction: ltr;
+}
+.azul-photo-manager .azul-photo-slot-wrap {
+  min-width: 0;
+  aspect-ratio: .78;
+  position: relative;
+}
+.azul-photo-manager .azul-photo-slot,
+.azul-photo-manager .azul-photo-slot.is-filled {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px dashed #888888;
+  border-radius: 18px;
+  background: #FFFFFF;
+  color: #111111;
+}
+.azul-photo-manager .azul-photo-slot { cursor: pointer; }
+.azul-photo-manager .azul-photo-slot svg {
+  width: 46px;
+  height: 46px;
+  fill: none;
+  stroke: #111111;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.azul-photo-manager .azul-photo-slot.is-filled {
+  border: 0;
+  border-radius: 16px;
+  background: #F3F4F6;
+}
+.azul-photo-manager .azul-photo-preview-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.azul-photo-manager .azul-photo-main-label {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 8px 14px;
+  border-radius: 0 14px 0 0;
+  background: #000000;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 800;
+}
+.azul-photo-manager .azul-photo-remove {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 5;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0,0,0,.75);
+  color: #FFFFFF;
+  font-size: 21px;
+}
+.azul-photo-manager .azul-photo-replace {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  z-index: 5;
+  border: 0;
+  border-radius: 20px;
+  padding: 5px 10px;
+  background: rgba(0,0,0,.72);
+  color: #FFFFFF;
+  font-size: 11px;
+}
+.azul-photo-manager .azul-photo-guidelines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+  text-align: center;
+  color: #111111;
+}
+.azul-photo-manager .azul-photo-guidelines-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #111111;
+  border-radius: 50%;
+  font: 700 32px Arial, sans-serif;
+}
+.azul-photo-manager .azul-photo-guidelines strong {
+  font-size: 18px;
+  line-height: 1.45;
+}
+.azul-photo-manager .azul-photo-guidelines > span:last-child {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #555555;
+}
+.azul-photo-manager-hint {
+  margin: 12px 0;
+  text-align: center;
+  color: #6B7280;
+  font-size: 13px;
+}
+.azul-photo-manager-footer { padding-top: 10px; }
+.azul-photo-manager-save {
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #8B2BE2, #6524D8);
+  color: #FFFFFF;
+  font-size: 17px;
+  font-weight: 800;
+}
+@media (max-width: 380px) {
+  .azul-photo-manager .azul-photo-gallery { gap: 8px; }
+  .azul-photo-manager .azul-photo-slot svg { width: 36px; height: 36px; }
+  .azul-photo-manager .azul-photo-guidelines { gap: 7px; padding: 3px; }
+  .azul-photo-manager .azul-photo-guidelines strong { font-size: 14px; }
+  .azul-photo-manager .azul-photo-guidelines > span:last-child { font-size: 9px; }
+}
