@@ -1,9 +1,9 @@
 (function () {
   const STEP_META = {
     1: { counter: 'الخطوة 1 من 5', tag: 'البيانات الأساسية' },
-    2: { counter: 'الخطوة 2 من 5', tag: 'معلومات شخصية' },
-    3: { counter: 'الخطوة 3 من 5', tag: 'تفضيلات الشريك' },
-    4: { counter: 'الخطوة 4 من 5', tag: 'نمط الحياة' },
+    2: { counter: 'الخطوة 2 من 5', tag: 'معلوماتك الشخصية' },
+    3: { counter: 'الخطوة 3 من 5', tag: 'مواصفات شريك الحياة' },
+    4: { counter: 'الخطوة 4 من 5', tag: 'نمط الحياة والصفات' },
     5: { counter: 'الخطوة 5 من 5', tag: 'التحقق والجدية' }
   };
 
@@ -11,6 +11,8 @@
   let selfieFile = null;
   const state = {
     photoDataUrl: '',
+    photoFiles: [],
+    galleryPhotoUrls: [],
     gender: 'male',
     city: 'الجزائر، العاصمة',
     age: 26,
@@ -75,24 +77,144 @@
 
   function bindPhotoUpload() {
     const input = document.getElementById('ob-photo-input');
-    const img = document.getElementById('ob-photo-img');
-    const placeholder = document.getElementById('ob-photo-placeholder');
-    if (!input) return;
+    const gallery = document.getElementById('ob-photo-gallery');
+    const count = document.getElementById('ob-photo-count');
+    const hint = document.getElementById('ob-photo-hint');
+    if (!input || !gallery) return;
 
-    input.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.photoDataUrl = reader.result;
-        img.src = reader.result;
-        img.hidden = false;
-        placeholder.hidden = true;
-        showToast('تم رفع الصورة الشخصية بنجاح ✨');
-      };
-      reader.readAsDataURL(file);
+    const MAX_PHOTOS = 5;
+    const MAX_FILE_SIZE = 12 * 1024 * 1024;
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    function renderGallery() {
+      const photos = state.photoFiles;
+      if (count) count.textContent = `${photos.length} / ${MAX_PHOTOS}`;
+
+      const guidelines = gallery.querySelector('.azul-photo-guidelines');
+      gallery.innerHTML = '';
+
+      for (let index = 0; index < MAX_PHOTOS; index++) {
+        const wrap = document.createElement('div');
+        wrap.className = 'azul-photo-slot-wrap';
+
+        if (photos[index]) {
+          const item = photos[index];
+          const filled = document.createElement('div');
+          filled.className = 'azul-photo-slot is-filled';
+
+          const image = document.createElement('img');
+          image.src = item.previewUrl;
+          image.alt = index === 0 ? 'الصورة الرئيسية' : `الصورة ${index + 1}`;
+          image.className = 'azul-photo-preview-image';
+          filled.appendChild(image);
+
+          if (index === 0) {
+            const main = document.createElement('span');
+            main.className = 'azul-photo-main-label';
+            main.textContent = 'رئيسية';
+            filled.appendChild(main);
+          }
+
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'azul-photo-remove';
+          remove.dataset.photoRemove = String(index);
+          remove.setAttribute('aria-label', 'حذف الصورة');
+          remove.textContent = '×';
+          filled.appendChild(remove);
+          wrap.appendChild(filled);
+        } else {
+          const add = document.createElement('button');
+          add.type = 'button';
+          add.className = 'azul-photo-slot';
+          add.dataset.photoAdd = 'true';
+          add.setAttribute('aria-label', `إضافة صورة ${index + 1}`);
+          if (index === 0) {
+            const main = document.createElement('span');
+            main.className = 'azul-photo-main-label';
+            main.textContent = 'رئيسية';
+            add.appendChild(main);
+            const caption = document.createElement('span');
+            caption.className = 'azul-photo-slot-caption';
+            caption.textContent = 'الصورة الرئيسية';
+            add.appendChild(caption);
+          }
+          add.insertAdjacentHTML('afterbegin',
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+          );
+          wrap.appendChild(add);
+        }
+        gallery.appendChild(wrap);
+
+        if (index === 4 && guidelines) {
+          gallery.appendChild(guidelines);
+        }
+      }
+
+      if (hint) {
+        hint.textContent = photos.length < 2
+          ? `أضف ${2 - photos.length} صورة أخرى على الأقل لإكمال ملفك الشخصي.`
+          : `ممتاز! أضفت ${photos.length} من 5 صور. يمكنك إضافة المزيد أو المتابعة.`;
+      }
+    }
+
+    gallery.addEventListener('click', (event) => {
+      const removeButton = event.target.closest('[data-photo-remove]');
+      if (removeButton) {
+        const index = Number(removeButton.dataset.photoRemove);
+        const removed = state.photoFiles.splice(index, 1)[0];
+        if (removed && removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+        renderGallery();
+        return;
+      }
+      if (event.target.closest('[data-photo-add]')) {
+        if (state.photoFiles.length >= MAX_PHOTOS) {
+          showToast('يمكنك إضافة 5 صور كحد أقصى');
+          return;
+        }
+        input.click();
+      }
     });
+
+    input.addEventListener('change', (event) => {
+      const selected = Array.from(event.target.files || []);
+      if (!selected.length) return;
+
+      const remaining = MAX_PHOTOS - state.photoFiles.length;
+      const accepted = [];
+
+      for (const file of selected) {
+        if (!allowedTypes.includes(file.type)) {
+          showToast('الصيغ المدعومة هي JPG وPNG وWEBP فقط');
+          continue;
+        }
+        if (file.size > MAX_FILE_SIZE) {
+          showToast(`حجم الصورة ${file.name} يتجاوز 12 ميغابايت`);
+          continue;
+        }
+        if (accepted.length < remaining) accepted.push(file);
+      }
+
+      accepted.forEach((file) => {
+        state.photoFiles.push({
+          file,
+          previewUrl: URL.createObjectURL(file)
+        });
+      });
+
+      if (selected.length > remaining) {
+        showToast('الحد الأقصى هو 5 صور؛ تمت إضافة الصور المتاحة فقط');
+      } else if (accepted.length) {
+        showToast(`تم اختيار ${state.photoFiles.length} من 5 صور`);
+      }
+
+      input.value = '';
+      renderGallery();
+    });
+
+    renderGallery();
   }
+
 
   function bindToggleGroups() {
     document.querySelectorAll('[data-gender]').forEach((btn) => {
@@ -227,13 +349,18 @@
       if (currentStep > 1) goToStep(currentStep - 1);
     });
 
+    // Step 1: profile photos are mandatory (minimum 2, maximum 5).
     document.getElementById('ob-next-1')?.addEventListener('click', () => {
       collectFormValues();
+      if (state.photoFiles.length < 2 || state.photoFiles.length > 5) {
+        showToast('يرجى إضافة صورتين على الأقل وبحد أقصى 5 صور');
+        return;
+      }
       goToStep(2);
     });
 
+    // Step 2: personal information.
     document.getElementById('ob-prev-2')?.addEventListener('click', () => goToStep(1));
-
     document.getElementById('ob-next-2')?.addEventListener('click', () => {
       collectFormValues();
       if (!state.profession) {
@@ -248,12 +375,14 @@
       goToStep(3);
     });
 
+    // Step 3: partner preferences.
     document.getElementById('ob-prev-3')?.addEventListener('click', () => goToStep(2));
     document.getElementById('ob-next-3')?.addEventListener('click', () => {
       collectFormValues();
       goToStep(4);
     });
 
+    // Step 4: lifestyle and qualities.
     document.getElementById('ob-prev-4')?.addEventListener('click', () => goToStep(3));
     document.getElementById('ob-next-4')?.addEventListener('click', () => {
       collectFormValues();
@@ -264,10 +393,15 @@
       goToStep(5);
     });
 
+    // Step 5: verification and final save.
     document.getElementById('ob-prev-5')?.addEventListener('click', () => goToStep(4));
-
     document.getElementById('ob-finish-btn')?.addEventListener('click', async () => {
       collectFormValues();
+      if (state.photoFiles.length < 2 || state.photoFiles.length > 5) {
+        showToast('يجب إضافة صورتين على الأقل وبحد أقصى 5 صور');
+        goToStep(1);
+        return;
+      }
       if (!state.pledgeAccepted) {
         showToast('يرجى الموافقة على ميثاق الجدية لإتمام التسجيل');
         return;
@@ -281,47 +415,80 @@
           throw new Error('تعذر الاتصال بخادم AZUL');
         }
 
-        let avatarUrl = '';
-        if (state.photoDataUrl) {
-          const photoBlob = await fetch(state.photoDataUrl).then(r => r.blob());
-          const contentType = photoBlob.type || 'image/jpeg';
+        if (!selfieFile) {
+          throw new Error('يرجى اختيار صورة السيلفي لإتمام التحقق');
+        }
+
+        const galleryPhotoUrls = [];
+        for (let index = 0; index < state.photoFiles.length; index++) {
+          const photoItem = state.photoFiles[index];
+          if (photoItem.uploadedUrl) {
+            galleryPhotoUrls.push(photoItem.uploadedUrl);
+            continue;
+          }
+
+          const photoFile = photoItem.file;
+          const contentType = photoFile.type || 'image/jpeg';
+
           const upload = await window.azulApi('/api/me/photos/upload-url', {
             method: 'POST',
-            body: JSON.stringify({ contentType, size: photoBlob.size })
+            body: JSON.stringify({ contentType, size: photoFile.size })
           });
+
           const putResult = await fetch(upload.uploadUrl, {
             method: 'PUT',
             headers: { 'Content-Type': contentType },
-            body: photoBlob
+            body: photoFile
           });
-          if (!putResult.ok) throw new Error('فشل رفع الصورة الشخصية');
+          if (!putResult.ok) throw new Error(`فشل رفع الصورة ${index + 1}`);
+
           const completed = await window.azulApi('/api/me/photos/complete', {
             method: 'POST',
-            body: JSON.stringify({ key: upload.key, contentType, size: photoBlob.size })
+            body: JSON.stringify({
+              key: upload.key,
+              contentType,
+              size: photoFile.size
+            })
           });
-          avatarUrl = completed.photo?.url || upload.publicUrl || '';
+
+          const photoUrl = completed.photo?.url || upload.publicUrl || '';
+          if (!photoUrl) throw new Error(`لم يرجع الخادم رابط الصورة ${index + 1}`);
+          photoItem.uploadedUrl = photoUrl;
+          galleryPhotoUrls.push(photoUrl);
+          showToast(`تم رفع الصورة ${index + 1} من ${state.photoFiles.length}`);
         }
 
-        if (!selfieFile) throw new Error('يرجى اختيار صورة السيلفي لإتمام التحقق');
+        const avatarUrl = galleryPhotoUrls[0] || '';
+        state.galleryPhotoUrls = galleryPhotoUrls;
 
         const selfieType = selfieFile.type || 'image/jpeg';
         const selfieUpload = await window.azulApi('/api/me/verification/selfie-upload-url', {
           method: 'POST',
           body: JSON.stringify({ contentType: selfieType, size: selfieFile.size })
         });
+
         const selfiePut = await fetch(selfieUpload.uploadUrl, {
           method: 'PUT',
           headers: { 'Content-Type': selfieType },
           body: selfieFile
         });
         if (!selfiePut.ok) throw new Error('فشل رفع صورة السيلفي');
+
         await window.azulApi('/api/me/verification/selfie-complete', {
           method: 'POST',
-          body: JSON.stringify({ key: selfieUpload.key, contentType: selfieType, size: selfieFile.size })
+          body: JSON.stringify({
+            key: selfieUpload.key,
+            contentType: selfieType,
+            size: selfieFile.size
+          })
         });
 
-        const profilePayload = { bio: state.bio || '', city: state.city || '' };
+        const profilePayload = {
+          bio: state.bio || '',
+          city: state.city || ''
+        };
         if (avatarUrl) profilePayload.avatarUrl = avatarUrl;
+
         await window.azulApi('/api/me/profile', {
           method: 'PATCH',
           body: JSON.stringify(profilePayload)
@@ -330,15 +497,19 @@
         const existing = await window.azulApi('/api/me/settings');
         const savedState = { ...state };
         delete savedState.photoDataUrl;
+        delete savedState.photoFiles;
         delete savedState.selfieVerified;
+
         const settings = {
           ...(existing.settings || {}),
           onboardingProfile: {
             ...savedState,
+            galleryPhotoUrls,
             onboardingCompleted: true,
             selfieStatus: 'pending'
           }
         };
+
         await window.azulApi('/api/me/settings', {
           method: 'PUT',
           body: JSON.stringify({ settings })
@@ -346,12 +517,15 @@
 
         const selfieStatusElement = document.getElementById('ob-verify-status');
         if (selfieStatusElement) selfieStatusElement.hidden = false;
+
         window.dispatchEvent(new CustomEvent('azul:onboardingComplete', {
-          detail: { ...savedState, avatarUrl }
+          detail: { ...savedState, avatarUrl, galleryPhotoUrls }
         }));
-        showToast('تم حفظ بياناتك بنجاح 🎉');
+
+        showToast('تم حفظ بياناتك وصورك بنجاح 🎉');
+
         if (typeof window.onAzulOnboardingComplete === 'function') {
-          await window.onAzulOnboardingComplete({ ...savedState, avatarUrl });
+          await window.onAzulOnboardingComplete({ ...savedState, avatarUrl, galleryPhotoUrls });
         }
       } catch (error) {
         console.error('AZUL onboarding save failed:', error);

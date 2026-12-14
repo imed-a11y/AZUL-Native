@@ -4926,18 +4926,35 @@ window.addEventListener('message', async function(event) {
 <div class="azul-ob-step-counter" id="azul-ob-step-counter">الخطوة 1 من 5</div>
 <div aria-hidden="true" class="azul-ob-bars"><span class="azul-ob-bar is-active" data-bar="1"></span><span class="azul-ob-bar" data-bar="2"></span><span class="azul-ob-bar" data-bar="3"></span><span class="azul-ob-bar" data-bar="4"></span><span class="azul-ob-bar" data-bar="5"></span></div>
 <div class="azul-ob-step-tag" id="azul-ob-step-tag">البيانات الأساسية</div>
-</div><section class="azul-ob-step is-active" data-step="1"><div class="azul-ob-hero"><h1>لنكمل بناء ملفك الشخصي ✨</h1><p>أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">البيانات الأساسية</h2><div class="azul-ob-photo-zone">
-<label class="azul-ob-photo-circle" for="ob-photo-input" id="ob-photo-preview-box">
-<input accept="image/*" hidden="" id="ob-photo-input" type="file"/>
-<img alt="الصورة الشخصية" hidden="" id="ob-photo-img"/>
-<div class="azul-ob-photo-placeholder" id="ob-photo-placeholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5B21B6;font-weight:800">
-<img src="./01-add-photo.png" alt="إضافة صورة" style="width:46px;height:46px;object-fit:contain;">
-<span>+ إضافة صورة</span>
+</div><section class="azul-ob-step is-active" data-step="1"><div class="azul-ob-hero"><h1>لنكمل بناء ملفك الشخصي ✨</h1><p>أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">البيانات الأساسية</h2>
+<div class="azul-ob-photo-zone">
+  <div class="azul-ob-photo-heading">
+    <strong>أضف صورك الشخصية</strong>
+    <span id="ob-photo-count">0 / 5</span>
+  </div>
+  <input id="ob-photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+  <div class="azul-photo-gallery" id="ob-photo-gallery" dir="ltr" aria-label="ألبوم الصور الشخصية">
+    <div class="azul-photo-slot-wrap">
+      <button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة الصورة الرئيسية">
+        <span class="azul-photo-main-label">رئيسية</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span class="azul-photo-slot-caption">الصورة الرئيسية</span>
+      </button>
+    </div>
+    <div class="azul-photo-slot-wrap"><button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة صورة ثانية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
+    <div class="azul-photo-slot-wrap"><button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة صورة ثالثة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
+    <div class="azul-photo-slot-wrap"><button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة صورة رابعة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
+    <div class="azul-photo-slot-wrap"><button type="button" class="azul-photo-slot" data-photo-add aria-label="إضافة صورة خامسة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div>
+    <div class="azul-photo-guidelines" dir="rtl">
+      <span class="azul-photo-guidelines-icon">i</span>
+      <strong>إرشادات الصور</strong>
+      <span>أضف صورتين على الأقل، ويمكنك إضافة 5 صور كحد أقصى.</span>
+    </div>
+  </div>
+  <div class="azul-ob-photo-hint" id="ob-photo-hint">اختر صورتين على الأقل لإكمال ملفك الشخصي (5 صور كحد أقصى).</div>
 </div>
-<span class="azul-ob-photo-camera-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-</label>
-<div class="azul-ob-photo-hint">تزيد الصورة الواضحة من فرص التوافق بنسبة 85%</div>
-</div><div aria-label="الجنس" class="azul-ob-gender-grid" role="radiogroup">
+
+<div aria-label="الجنس" class="azul-ob-gender-grid" role="radiogroup">
 <button class="azul-ob-gender-btn is-selected" data-gender="male" type="button">
 <span class="azul-ob-gender-main"><img src="./13-gender-male.png" alt="" aria-hidden="true"><span class="azul-ob-gender-label">ذكر</span></span>
 <span class="azul-ob-radio-dot">✓</span>
@@ -5198,62 +5215,6 @@ window.addEventListener('message', async function(event) {
 <!-- Toast -->
 <div aria-live="polite" class="azul-ob-toast" id="azul-ob-toast" role="status"></div>
 </div>
-
-<script id="azul-onboarding-photo-preview-fix">
-(function () {
-  const input = document.getElementById('ob-photo-input');
-  const preview = document.getElementById('ob-photo-img');
-  const box = document.getElementById('ob-photo-preview-box');
-  const placeholder = document.getElementById('ob-photo-placeholder');
-  if (!input || !preview || !box || !placeholder || input.dataset.previewFixBound === '1') return;
-
-  input.dataset.previewFixBound = '1';
-  let activePreviewUrl = null;
-
-  input.addEventListener('change', function () {
-    const file = input.files && input.files[0];
-    if (!file) return;
-
-    if (!file.type || !file.type.startsWith('image/')) {
-      input.value = '';
-      return;
-    }
-    if (file.size > 12 * 1024 * 1024) {
-      input.value = '';
-      if (typeof window.openToast === 'function') {
-        window.openToast('حجم الصورة يجب ألا يتجاوز 12 ميغابايت.');
-      }
-      return;
-    }
-
-    if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
-    activePreviewUrl = URL.createObjectURL(file);
-
-    preview.onload = function () {
-      preview.hidden = false;
-      placeholder.hidden = true;
-      box.classList.add('has-photo');
-      window.azulOnboardingPhotoFile = file;
-    };
-
-    preview.onerror = function () {
-      preview.hidden = true;
-      placeholder.hidden = false;
-      box.classList.remove('has-photo');
-      window.azulOnboardingPhotoFile = null;
-      if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
-      activePreviewUrl = null;
-      input.value = '';
-    };
-
-    preview.src = activePreviewUrl;
-  });
-
-  window.addEventListener('beforeunload', function () {
-    if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
-  });
-})();
-</script>
 
 <script src="onboarding.js"></script>
 </body>
