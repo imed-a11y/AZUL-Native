@@ -4612,7 +4612,9 @@
           const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:'1993-05-26',gender:'Male',email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
           const current=data[key] !== undefined ? data[key] : defaults[key];
           const title=document.getElementById('azul-editor-title'); title.textContent=azulSettingLabels[key]||'Edit setting';
-          const host=document.getElementById('azul-editor-fields'); host.innerHTML='';
+          const host=document.getElementById('azul-editor-fields');
+if(!host){console.error('AZUL editor fields element is missing');return;}
+host.innerHTML='';
           let field;
           if(key==='gender'||key==='language'||key==='visibility') {
             field=document.createElement('select'); field.className='azul-editor-input';
