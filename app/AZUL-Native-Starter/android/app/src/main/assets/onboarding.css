@@ -27,7 +27,11 @@ html, body {
 }
 
 .azul-ob-root {
-  position: relative;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   min-height: 100vh;
   width: 100%;
   background: radial-gradient(circle at 50% 0%, #381463 0%, #1F0B36 45%, #120621 100%);
