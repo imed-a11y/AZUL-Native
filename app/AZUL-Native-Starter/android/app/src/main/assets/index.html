@@ -4607,8 +4607,11 @@
           const profile=appState.userProfile||{};
           const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:'1993-05-26',gender:'Male',email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
           const current=data[key] !== undefined ? data[key] : defaults[key];
-          const title=document.getElementById('azul-editor-title'); title.textContent=azulSettingLabels[key]||'Edit setting';
-          const host=document.getElementById('azul-editor-fields'); host.innerHTML='';
+          const title=document.getElementById('azul-editor-title');
+          const host=document.getElementById('azul-editor-fields');
+          if(!title || !host) { console.error('AZUL settings editor elements are missing'); return; }
+          title.textContent=azulSettingLabels[key]||'Edit setting';
+          host.innerHTML='';
           let field;
           if(key==='gender'||key==='language'||key==='visibility') {
             field=document.createElement('select'); field.className='azul-editor-input';
@@ -4846,9 +4849,17 @@ window.addEventListener('message', async function(event) {
       appState.userProfile.name = result.user.full_name || data.fullName;
     }
 
-    // Reveal the authenticated shell first. For new accounts, open onboarding
-    // immediately so a /api/me refresh failure cannot skip the required steps.
-    enforceAuthGate();
+    // Reveal the authenticated shell without allowing unrelated UI rendering
+    // errors to prevent onboarding for newly registered accounts.
+    const gate = document.getElementById('auth-gate-screen');
+    const mainEl = document.getElementById('authenticated-main');
+    const navEl = document.getElementById('authenticated-nav');
+    if (gate) gate.classList.add('hidden');
+    if (mainEl) {
+      mainEl.classList.remove('hidden');
+      mainEl.classList.add('flex');
+    }
+    if (navEl) navEl.classList.remove('hidden');
 
     if (registering) {
       if (typeof window.openAzulOnboarding === 'function') {
@@ -4858,6 +4869,9 @@ window.addEventListener('message', async function(event) {
         console.error('AZUL onboarding script is not loaded');
         openToast('تعذر فتح استكمال الملف الشخصي. أعد المحاولة.');
       }
+    } else {
+      try { syncAllUIFromState(); }
+      catch (uiError) { console.error('AZUL UI refresh failed:', uiError); }
     }
 
     try {
