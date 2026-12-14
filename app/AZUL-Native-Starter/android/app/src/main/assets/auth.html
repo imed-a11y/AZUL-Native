@@ -397,6 +397,17 @@
     }
   </style>
 <style>/* AZUL FIX: prevent horizontal screen overflow */ html,body{max-width:100%;overflow-x:hidden;}</style>
+
+<style id="AZUL_REGISTER_ONLY_FIX_V2">
+body.auth-register-mode .hero-header .embossed-logo-pill {
+    transform: translateY(10px);
+}
+body.auth-register-mode .hero-title {
+    font-size: 28px !important;
+    line-height: 1.25 !important;
+}
+</style>
+
 </head>
 <body>
 
@@ -601,6 +612,7 @@
     function setAuthMode(mode) {
       authMode = mode;
       const isLogin = mode === 'login';
+    document.body.classList.toggle('auth-register-mode', !isLogin);
 
       document.getElementById('loginTab').classList.toggle('active', isLogin);
       document.getElementById('registerTab').classList.toggle('active', !isLogin);
