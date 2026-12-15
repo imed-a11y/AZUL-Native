@@ -2096,7 +2096,10 @@ body.azul-ob-step-two-lock {
   transform: rotate(-45deg) translateY(-2px);
 }
 .azul-ob-picker-overlay {
-  position: fixed; inset: 0; z-index: 2147483000;
+  /* Pin to the original top edge. Do not use inset:0/bottom:0: Android's
+     keyboard-resized visual viewport would pull the bottom sheet upward. */
+  position: fixed; top: 0; right: 0; bottom: auto; left: 0;
+  z-index: 2147483000;
   height: var(--azul-picker-layout-height, 100vh);
   min-height: var(--azul-picker-layout-height, 100vh);
   max-height: var(--azul-picker-layout-height, 100vh);
@@ -2111,7 +2114,7 @@ body.azul-ob-step-two-lock {
 }
 .azul-ob-picker-sheet {
   position: relative; z-index: 1; width: min(100%, 480px);
-  max-height: min(68vh, calc(var(--azul-picker-layout-height, 100vh) - 28px));
+  max-height: min(var(--azul-picker-sheet-max-height, 68vh), calc(var(--azul-picker-layout-height, 100vh) - 28px));
   display: flex; flex-direction: column; overflow: hidden;
   border: 1px solid rgba(124, 58, 237, .2); border-radius: 24px;
   background: #FFFFFF; color: #21152D;
@@ -2139,7 +2142,7 @@ body.azul-ob-step-two-lock {
 .azul-ob-picker-use-custom { width: 100%; min-height: 44px; border: 0; border-radius: 13px; background: linear-gradient(100deg, #9634E8, #6727D8); color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 body.azul-ob-picker-open { overflow: hidden !important; }
 @media (max-height: 600px) {
-  .azul-ob-picker-sheet { max-height: calc(var(--azul-picker-layout-height, 100vh) - 16px); }
+  /* Compact option rows only. Keep the sheet's original measured height. */
   .azul-ob-picker-option { min-height: 40px; padding-top: 7px; padding-bottom: 7px; }
 }
 .azul-ob-root.is-step-two [data-step="2"] .azul-ob-input-wrap:has(#ob-profession)::after {
@@ -2629,4 +2632,164 @@ body.azul-ob-keyboard-lock {
 }
 .azul-ob-root [data-step="1"] .azul-ob-select-wrap:has(#ob-city-country.azul-ob-native-hidden) .azul-ob-picker-chevron {
   margin-inline-start: 4px;
+}
+
+/* V39 — picker sheet stays at its original screen position when the keyboard opens. */
+.azul-ob-picker-overlay, .azul-ob-picker-sheet { transform: none !important; }
+.azul-ob-picker-overlay { inset-block-end: auto !important; }
+
+/* V40 — Step 4 compact fixed layout, white controls, and matching previous button. */
+.azul-ob-root.is-step-four {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0 !important;
+  max-height: 100dvh;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: pan-x;
+  padding: max(18px, calc(env(safe-area-inset-top, 0px) + 5px)) 12px 7px !important;
+}
+body.azul-ob-step-four-lock {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+.azul-ob-root.is-step-four .azul-ob-header { margin-bottom: 2px; }
+.azul-ob-root.is-step-four .azul-ob-logo img {
+  width: 220px !important;
+  max-width: min(62vw, 220px) !important;
+}
+.azul-ob-root.is-step-four .azul-ob-progress-wrap { margin-bottom: 5px; }
+.azul-ob-root.is-step-four .azul-ob-step-counter { margin-bottom: 4px; font-size: 13px; }
+.azul-ob-root.is-step-four .azul-ob-bars { gap: 6px; margin-bottom: 5px; }
+.azul-ob-root.is-step-four .azul-ob-bar { height: 4px; }
+.azul-ob-root.is-step-four .azul-ob-step-tag { font-size: 14px; }
+.azul-ob-root.is-step-four .azul-ob-hero { margin-bottom: 6px; }
+.azul-ob-root.is-step-four .azul-ob-hero h1 { font-size: 21px; line-height: 1.15; margin-bottom: 2px; }
+.azul-ob-root.is-step-four .azul-ob-hero p { font-size: 12px; line-height: 1.25; }
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-card {
+  padding: 11px 12px 9px;
+  border-radius: 22px;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-sec-title {
+  font-size: 15px;
+  line-height: 1.2;
+  margin: 0 0 7px;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-field { min-width: 0; margin-bottom: 7px; }
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: end;
+  gap: 8px;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-field label {
+  color: #24152F;
+  font-size: 11.5px;
+  line-height: 1.2;
+  margin-bottom: 3px;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-select-wrap {
+  height: 38px;
+  min-height: 38px;
+  border-radius: 11px;
+  padding: 0 8px;
+  background: #FFFFFF !important;
+  border: 1.3px solid #B77BE0;
+  box-sizing: border-box;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-select-wrap select {
+  min-width: 0;
+  color: #24152F !important;
+  font-size: 11.5px;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-select-wrap select option {
+  background: #FFFFFF !important;
+  color: #24152F !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-sublabel {
+  font-size: 10px;
+  line-height: 1.15;
+  margin: 0 0 3px;
+}
+.azul-ob-root.is-step-four [data-step="4"] #ob-qualities-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 5px 6px;
+  width: 100%;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-chip {
+  width: 100%;
+  min-width: 0;
+  height: 31px;
+  min-height: 31px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10.5px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-chip:not(.is-selected) {
+  background: #FFFFFF !important;
+  border: 1.3px solid #B77BE0 !important;
+  color: #352346 !important;
+  box-shadow: none !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-chip.is-selected {
+  background: linear-gradient(135deg, #9333EA, #6D28D9) !important;
+  color: #FFFFFF !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] #ob-partner-notes {
+  height: 54px;
+  min-height: 54px;
+  max-height: 54px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  background: #FFFFFF !important;
+  border: 1.3px solid #B77BE0 !important;
+  color: #24152F !important;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.azul-ob-root.is-step-four [data-step="4"] #ob-partner-notes::placeholder { color: #80669B !important; }
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-char-count { font-size: 9px; margin-top: 1px; }
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-actions { margin-top: 7px; }
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-actions-split {
+  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
+  gap: 8px;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-primary-btn,
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-secondary-btn {
+  height: 40px;
+  min-height: 40px;
+  border-radius: 12px;
+  font-size: 12px;
+  padding: 0 7px;
+}
+.azul-ob-root.is-step-four [data-step="4"] #ob-prev-4 {
+  border: 0 !important;
+  background: linear-gradient(90deg, #9333EA 0%, #7C3AED 50%, #6D28D9 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-shadow: 0 8px 20px rgba(124,58,237,.28) !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] #ob-prev-4 .arrow { color:#FFFFFF; font-size:18px; line-height:1; }
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-security-bar {
+  display: none !important;
+}
+@media (max-height: 740px) {
+  .azul-ob-root.is-step-four { padding-top: max(14px, calc(env(safe-area-inset-top, 0px) + 3px)) !important; }
+  .azul-ob-root.is-step-four .azul-ob-logo img { width: 190px !important; max-width: min(56vw,190px) !important; }
+  .azul-ob-root.is-step-four .azul-ob-hero h1 { font-size: 18px; }
+  .azul-ob-root.is-step-four .azul-ob-hero p { font-size: 10.5px; }
+  .azul-ob-root.is-step-four [data-step="4"] .azul-ob-card { padding: 8px 10px 7px; }
+  .azul-ob-root.is-step-four [data-step="4"] .azul-ob-chip { height: 27px; min-height: 27px; font-size: 9.5px; }
+  .azul-ob-root.is-step-four [data-step="4"] #ob-partner-notes { height: 43px; min-height:43px; max-height:43px; }
+  .azul-ob-root.is-step-four [data-step="4"] .azul-ob-primary-btn,
+  .azul-ob-root.is-step-four [data-step="4"] .azul-ob-secondary-btn { height: 36px; min-height:36px; }
 }

@@ -209,10 +209,12 @@
     if (onboardingRoot) {
       onboardingRoot.classList.toggle('is-step-one', currentStep === 1);
       onboardingRoot.classList.toggle('is-step-two', currentStep === 2);
+      onboardingRoot.classList.toggle('is-step-four', currentStep === 4);
       onboardingRoot.scrollTop = 0;
     }
     document.body.classList.toggle('azul-ob-step-one-lock', currentStep === 1 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
     document.body.classList.toggle('azul-ob-step-two-lock', currentStep === 2 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
+    document.body.classList.toggle('azul-ob-step-four-lock', currentStep === 4 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
     if (counterEl) counterEl.textContent = STEP_META[currentStep].counter;
     if (tagEl) tagEl.textContent = STEP_META[currentStep].tag;
     // Keep the underlying registration page stationary; only reset the onboarding panel.
@@ -592,7 +594,7 @@
     state.prefLocation = document.getElementById('ob-pref-location')?.value || state.prefLocation;
     state.prefEducation = document.getElementById('ob-pref-edu')?.value || state.prefEducation;
     state.prefMarital = document.getElementById('ob-pref-marital')?.value || state.prefMarital;
-    state.prefReligion = document.getElementById('ob-pref-religion')?.value || state.prefReligion;
+    state.prefReligion = document.getElementById('ob-pref-religion')?.value || state.prefReligion || 'لا يشترط';
     state.prefWork = document.getElementById('ob-pref-work')?.value || state.prefWork;
     state.prefSmoking = document.getElementById('ob-pref-smoking')?.value || state.prefSmoking;
     state.partnerNotes = document.getElementById('ob-partner-notes')?.value.trim() || '';
@@ -804,10 +806,13 @@
       if (event.key === 'Escape' && !modal.hidden) closePicker();
     });
 
-    // Keep the picker at the exact same layout-viewport position when the
-    // Android/iOS keyboard opens. Do not resize/reposition it from visualViewport.
+    // Anchor the picker to the original screen-sized layout, not the shrinking
+    // visual viewport. Android may resize the visual viewport when the keyboard
+    // opens; the sheet must not jump upward or grow to fill that new viewport.
     const pickerLayoutHeight = Math.max(320, window.innerHeight || document.documentElement.clientHeight || 0);
     modal.style.setProperty('--azul-picker-layout-height', `${pickerLayoutHeight}px`);
+    modal.style.setProperty('--azul-picker-sheet-max-height', `${Math.round(pickerLayoutHeight * 0.68)}px`);
+    modal.style.setProperty('--azul-picker-safe-bottom', `${Math.max(14, window.innerHeight - (window.visualViewport?.height || window.innerHeight))}px`);
   }
   function bindNavigation() {
     document.getElementById('azul-ob-top-back')?.addEventListener('click', () => {
@@ -1064,6 +1069,7 @@
     if (root) root.classList.add('is-hidden');
     document.body.classList.remove('azul-ob-step-one-lock');
     document.body.classList.remove('azul-ob-step-two-lock');
+    document.body.classList.remove('azul-ob-step-four-lock');
   };
 
   document.addEventListener('DOMContentLoaded', () => {
