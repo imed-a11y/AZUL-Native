@@ -2793,3 +2793,193 @@ body.azul-ob-step-four-lock {
   .azul-ob-root.is-step-four [data-step="4"] .azul-ob-primary-btn,
   .azul-ob-root.is-step-four [data-step="4"] .azul-ob-secondary-btn { height: 36px; min-height:36px; }
 }
+
+/* V41 — Match Step 4 field and chip frame borders to Step 2 personal-information purple. */
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-select-wrap,
+.azul-ob-root.is-step-four [data-step="4"] #ob-partner-notes {
+  border: 1.5px solid #9333EA !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-chip:not(.is-selected) {
+  border: 1.5px solid #9333EA !important;
+}
+
+
+/* V42 — Step 4 header geometry matches the shared header on Steps 1–3 and 5. */
+.azul-ob-root.is-step-four .azul-ob-header {
+  margin-bottom: 2px !important;
+}
+.azul-ob-root.is-step-four .azul-ob-header .azul-ob-logo img {
+  display: block !important;
+  width: 276px !important;
+  max-width: min(74.4vw, 276px) !important;
+  max-height: 72px !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+.azul-ob-root.is-step-four .azul-ob-progress-wrap {
+  display: block !important;
+  width: 100% !important;
+  height: 86px !important;
+  min-height: 86px !important;
+  max-height: 86px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center !important;
+}
+.azul-ob-root.is-step-four .azul-ob-step-counter {
+  height: 24px !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  font-size: 14px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+}
+.azul-ob-root.is-step-four .azul-ob-bars {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: 5px !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+}
+.azul-ob-root.is-step-four .azul-ob-bar {
+  display: block !important;
+  height: 5px !important;
+  min-height: 5px !important;
+  border-radius: 999px !important;
+}
+.azul-ob-root.is-step-four .azul-ob-step-tag {
+  display: block !important;
+  height: 25px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 15px !important;
+  line-height: 25px !important;
+  font-weight: 800 !important;
+}
+@media (max-width: 380px) {
+  .azul-ob-root.is-step-four .azul-ob-header .azul-ob-logo img {
+    width: 252px !important;
+    max-width: min(72vw, 252px) !important;
+    max-height: 72px !important;
+  }
+}
+
+/* V43 — Step 4 navigation buttons match the size and filled style used on the previous steps. */
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-actions-split {
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr) !important;
+  direction: rtl !important;
+  gap: 8px !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] #ob-prev-4,
+.azul-ob-root.is-step-four [data-step="4"] #ob-next-4 {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(90deg, #9333EA 0%, #7C3AED 50%, #6D28D9 100%) !important;
+  color: #FFFFFF !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-shadow: 0 8px 20px rgba(124,58,237,.28) !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] #ob-prev-4 .arrow,
+.azul-ob-root.is-step-four [data-step="4"] #ob-next-4 .arrow {
+  color: #FFFFFF !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+}
+@media (max-height: 740px) {
+  .azul-ob-root.is-step-four [data-step="4"] #ob-prev-4,
+  .azul-ob-root.is-step-four [data-step="4"] #ob-next-4 {
+    height: 37px !important;
+    min-height: 37px !important;
+  }
+}
+
+
+/* V44 — Step 4 work and smoking fields use the same premium AZUL modal picker as earlier steps. */
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-select-wrap:has(#ob-pref-work),
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-select-wrap:has(#ob-pref-smoking) {
+  padding: 0 !important;
+  overflow: hidden;
+}
+.azul-ob-root.is-step-four [data-step="4"] #ob-pref-work.azul-ob-native-hidden,
+.azul-ob-root.is-step-four [data-step="4"] #ob-pref-smoking.azul-ob-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  inset-inline-start: 0 !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-picker-trigger {
+  min-height: 100% !important;
+  height: 100% !important;
+  padding: 0 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #24152F !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-picker-current {
+  text-align: right;
+}
+
+
+/* V45 — Restore the same privacy reassurance footer and shield used on the earlier onboarding pages. */
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-security-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin: 9px auto 0 !important;
+  padding: 0 5px !important;
+  color: #D8C4F3 !important;
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+  font-weight: 400 !important;
+  text-align: center !important;
+}
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-security-bar img {
+  display: block !important;
+  width: 38px !important;
+  height: 38px !important;
+  flex: 0 0 38px !important;
+  object-fit: contain !important;
+}
+@media (max-height: 740px) {
+  .azul-ob-root.is-step-four [data-step="4"] .azul-ob-security-bar {
+    font-size: 10.5px !important;
+    margin-top: 6px !important;
+  }
+}
+
+
+/* V48 — Preserve the picker sheet's original size and position with the keyboard open. */
+.azul-ob-picker-overlay {
+  height: var(--azul-picker-layout-height, 100vh) !important;
+  min-height: var(--azul-picker-layout-height, 100vh) !important;
+  max-height: var(--azul-picker-layout-height, 100vh) !important;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+}
+.azul-ob-picker-sheet {
+  height: min(var(--azul-picker-sheet-max-height, 68vh), calc(var(--azul-picker-layout-height, 100vh) - 28px)) !important;
+  max-height: min(var(--azul-picker-sheet-max-height, 68vh), calc(var(--azul-picker-layout-height, 100vh) - 28px)) !important;
+  flex: 0 0 auto !important;
+}
+.azul-ob-picker-list {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}

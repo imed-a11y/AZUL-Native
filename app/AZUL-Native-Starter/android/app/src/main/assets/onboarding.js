@@ -621,7 +621,7 @@
     const professionOptions = Array.from(document.querySelectorAll('#ob-profession-options option'))
       .map((option) => option.value).filter(Boolean);
     const professionWrap = professionInput.closest('.azul-ob-input-wrap');
-    const selectIds = ['ob-marital', 'ob-city-country', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital'];
+    const selectIds = ['ob-marital', 'ob-city-country', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital', 'ob-pref-work', 'ob-pref-smoking'];
     const selects = selectIds.map((id) => document.getElementById(id)).filter(Boolean);
     if (!professionWrap || !selects.length) return;
 
@@ -678,8 +678,17 @@
 
     function syncSelectLabel(select) {
       const trigger = triggers.get(select.id);
-      if (trigger) trigger.querySelector('.azul-ob-picker-current').textContent =
-        select.options[select.selectedIndex]?.textContent || 'اختر';
+      if (!trigger) return;
+      const fullLabel = select.options[select.selectedIndex]?.textContent || 'اختر';
+      // Keep country names complete in the picker list and stored select value,
+      // but show no more than the first two words in the compact field itself.
+      const isCountryField = select.id === 'ob-city-country' || select.id === 'ob-pref-location';
+      const fieldLabel = isCountryField
+        ? fullLabel.trim().split(/\s+/).slice(0, 2).join(' ')
+        : fullLabel;
+      trigger.querySelector('.azul-ob-picker-current').textContent = fieldLabel;
+      trigger.setAttribute('aria-label', fullLabel);
+      trigger.title = fullLabel;
     }
     selects.forEach(syncSelectLabel);
 
@@ -726,6 +735,9 @@
         }));
       }
       const filtered = entries.filter((item) => !q || item.search.toLocaleLowerCase().includes(q));
+      // Always bring the filtered matches to the top of the existing list.
+      // Keep the sheet dimensions and screen position unchanged while typing.
+      list.scrollTop = 0;
       filtered.forEach((item) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -769,7 +781,9 @@
       title.textContent = type === 'profession' ? 'اختر مهنتك' :
         type === 'country' ? (select?.id === 'ob-city-country' ? 'اختر الدولة' : 'اختر مكان الإقامة المفضل') :
         select?.id === 'ob-pref-edu' ? 'اختر المستوى التعليمي' :
-        select?.id === 'ob-pref-marital' ? 'اختر الحالة الاجتماعية المفضلة' : 'اختر الحالة الاجتماعية';
+        select?.id === 'ob-pref-marital' ? 'اختر الحالة الاجتماعية المفضلة' :
+        select?.id === 'ob-pref-work' ? 'اختر عمل الشريك' :
+        select?.id === 'ob-pref-smoking' ? 'اختر تفضيل التدخين' : 'اختر الحالة الاجتماعية';
       searchWrap.hidden = type !== 'profession' && type !== 'country';
       search.placeholder = type === 'country' ? 'ابحث عن الدولة بالعربية أو الإنجليزية' : 'ابحث عن مهنتك أو اكتبها';
       customWrap.hidden = type !== 'profession';
@@ -806,13 +820,14 @@
       if (event.key === 'Escape' && !modal.hidden) closePicker();
     });
 
-    // Anchor the picker to the original screen-sized layout, not the shrinking
-    // visual viewport. Android may resize the visual viewport when the keyboard
-    // opens; the sheet must not jump upward or grow to fill that new viewport.
+    // V48 — Keep the picker sheet at its original size and position even when
+    // the mobile keyboard opens. The keyboard may cover the lower portion;
+    // filtered search matches are reset to the top of the list so the requested
+    // country remains immediately visible without shrinking the sheet.
     const pickerLayoutHeight = Math.max(320, window.innerHeight || document.documentElement.clientHeight || 0);
     modal.style.setProperty('--azul-picker-layout-height', `${pickerLayoutHeight}px`);
     modal.style.setProperty('--azul-picker-sheet-max-height', `${Math.round(pickerLayoutHeight * 0.68)}px`);
-    modal.style.setProperty('--azul-picker-safe-bottom', `${Math.max(14, window.innerHeight - (window.visualViewport?.height || window.innerHeight))}px`);
+
   }
   function bindNavigation() {
     document.getElementById('azul-ob-top-back')?.addEventListener('click', () => {
