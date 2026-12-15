@@ -23,8 +23,8 @@
     partnerAgeMin: 22,
     partnerAgeMax: 32,
     prefLocation: 'الجزائر (أو أي ولاية)',
-    prefEducation: 'جامعي فما فوق',
-    prefMarital: 'أعزب / لم يسبق له الزواج',
+    prefEducation: 'لا يشترط مستوى محدد',
+    prefMarital: 'لا مانع',
     prefReligion: 'محافظ / معتدل',
     prefWork: 'لا مانع / شريك عامل',
     prefSmoking: 'غير مدخن',
@@ -45,6 +45,176 @@
     toast.classList.add('is-visible');
     clearTimeout(toast._timer);
     toast._timer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
+  }
+
+  function bindCitySearch() {
+    const picker = document.getElementById('ob-location-picker');
+    const search = document.getElementById('ob-city-search');
+    const valueInput = document.getElementById('ob-city');
+    const results = document.getElementById('ob-city-results');
+    const gps = document.getElementById('ob-city-gps');
+    const clear = document.getElementById('ob-city-clear');
+    const status = document.getElementById('ob-city-status');
+    if (!picker || !search || !valueInput || !results || !gps) return;
+
+    let debounceTimer = null;
+    let activeController = null;
+    let requestSequence = 0;
+
+    const setStatus = (message, kind = '') => {
+      status.textContent = message;
+      status.dataset.kind = kind;
+    };
+
+    const placeLabel = (properties = {}) => {
+      const city = properties.city || properties.town || properties.village ||
+        properties.municipality || properties.locality || properties.name ||
+        properties.county || properties.state || '';
+      const country = properties.country || '';
+      if (city && country && city.toLocaleLowerCase() !== country.toLocaleLowerCase()) return `${city}، ${country}`;
+      return city || country || '';
+    };
+
+    const choosePlace = (label) => {
+      if (!label) return;
+      search.value = label;
+      valueInput.value = label;
+      state.city = label;
+      results.replaceChildren();
+      results.hidden = true;
+      clear.hidden = false;
+      setStatus('تم اختيار الموقع بنجاح', 'success');
+      search.blur();
+    };
+
+    const renderResults = (features) => {
+      results.replaceChildren();
+      const seen = new Set();
+      const valid = (features || []).map((feature) => ({
+        label: placeLabel(feature.properties || {}),
+        detail: [feature.properties?.state, feature.properties?.country].filter(Boolean).join('، '),
+        coordinates: feature.geometry?.coordinates
+      })).filter(item => item.label && !seen.has(item.label) && seen.add(item.label));
+
+      if (!valid.length) {
+        results.hidden = false;
+        const empty = document.createElement('div');
+        empty.className = 'azul-ob-location-empty';
+        empty.textContent = 'لم نعثر على مكان مطابق. جرّب كتابة الاسم بشكل مختلف.';
+        results.appendChild(empty);
+        return;
+      }
+
+      valid.slice(0, 7).forEach((item) => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'azul-ob-location-option';
+        option.setAttribute('role', 'option');
+        const title = document.createElement('span');
+        title.className = 'azul-ob-location-option-title';
+        title.textContent = item.label;
+        const detail = document.createElement('small');
+        detail.textContent = item.detail;
+        option.append(title, detail);
+        option.addEventListener('click', () => choosePlace(item.label));
+        results.appendChild(option);
+      });
+      results.hidden = false;
+    };
+
+    const searchPlaces = async (query) => {
+      const sequence = ++requestSequence;
+      if (activeController) activeController.abort();
+      activeController = new AbortController();
+      setStatus('جارٍ البحث عن الأماكن…');
+      try {
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=7&lang=ar`;
+        const response = await fetch(url, { signal: activeController.signal, headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('geocoding_failed');
+        const data = await response.json();
+        if (sequence !== requestSequence) return;
+        renderResults(data.features || []);
+        setStatus('اختر المكان الصحيح من النتائج لإضافته.');
+      } catch (error) {
+        if (error.name === 'AbortError' || sequence !== requestSequence) return;
+        results.hidden = false;
+        results.replaceChildren();
+        const message = document.createElement('div');
+        message.className = 'azul-ob-location-empty';
+        message.textContent = 'تعذر البحث الآن. تحقق من اتصال الإنترنت وحاول مجدداً.';
+        results.appendChild(message);
+        setStatus('تعذر الاتصال بخدمة البحث', 'error');
+      }
+    };
+
+    search.addEventListener('input', () => {
+      const query = search.value.trim();
+      clear.hidden = !query;
+      valueInput.value = '';
+      state.city = '';
+      results.hidden = true;
+      if (debounceTimer) clearTimeout(debounceTimer);
+      if (query.length < 2) {
+        setStatus(query ? 'اكتب حرفاً إضافياً للبحث.' : '');
+        return;
+      }
+      debounceTimer = setTimeout(() => searchPlaces(query), 450);
+    });
+
+    search.addEventListener('focus', () => {
+      if (search.value.trim().length >= 2 && !valueInput.value) {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => searchPlaces(search.value.trim()), 80);
+      }
+    });
+
+    clear.addEventListener('click', () => {
+      search.value = '';
+      valueInput.value = '';
+      state.city = '';
+      clear.hidden = true;
+      results.hidden = true;
+      setStatus('اكتب اسم الدولة أو المدينة للبحث.');
+      search.focus();
+    });
+
+    gps.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        setStatus('ميزة تحديد الموقع غير مدعومة على هذا الجهاز.', 'error');
+        return;
+      }
+      gps.disabled = true;
+      setStatus('نطلب إذن الوصول إلى موقعك…');
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        try {
+          setStatus('جارٍ تحديد مدينتك وبلدك…');
+          const { latitude, longitude } = position.coords;
+          const url = `https://photon.komoot.io/reverse?lat=${latitude}&lon=${longitude}&lang=ar`;
+          const response = await fetch(url, { headers: { Accept: 'application/json' } });
+          if (!response.ok) throw new Error('reverse_failed');
+          const data = await response.json();
+          const feature = data.features?.[0];
+          const label = placeLabel(feature?.properties || {});
+          if (!label) throw new Error('no_place');
+          renderResults(feature ? [feature] : []);
+          setStatus(`تم العثور على ${label}. اضغط على النتيجة لتأكيد إضافتها.`, 'success');
+        } catch (error) {
+          setStatus('تعذر تحويل موقع GPS إلى اسم مدينة. ابحث عنها يدوياً.', 'error');
+        } finally {
+          gps.disabled = false;
+        }
+      }, (error) => {
+        const message = error.code === 1 ? 'لم تسمح بالوصول إلى الموقع. يمكنك البحث يدوياً.' :
+          error.code === 2 ? 'تعذر تحديد موقعك. حاول مجدداً أو ابحث يدوياً.' :
+          'انتهت مهلة تحديد الموقع. حاول مجدداً.';
+        setStatus(message, 'error');
+        gps.disabled = false;
+      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+    });
+
+    // Keep the preselected default location as the form value until the user changes it.
+    valueInput.value = search.value;
+    state.city = valueInput.value;
   }
 
   function populateAges() {
@@ -371,28 +541,56 @@
     const maxEl = document.getElementById('ob-age-max');
     const labelEl = document.getElementById('ob-partner-age-label');
     const fillEl = document.getElementById('ob-range-fill');
-    if (!minEl || !maxEl) return;
+    const rangeBox = minEl && minEl.closest('.azul-ob-dual-range');
+    if (!minEl || !maxEl || !rangeBox) return;
 
-    function updateRange() {
-      let minVal = Number(minEl.value);
-      let maxVal = Number(maxEl.value);
-      if (minVal > maxVal - 1) {
-        minVal = maxVal - 1;
-        minEl.value = minVal;
+    const MIN_AGE = 18;
+    const MAX_AGE = 70;
+    const THUMB_SIZE = 18;
+    const SIDE_INSET = 14;
+
+    // Keep both controls on the same 18–70 scale.
+    [minEl, maxEl].forEach((el) => {
+      el.min = String(MIN_AGE);
+      el.max = String(MAX_AGE);
+    });
+
+    function updateRange(changedEl) {
+      let minVal = Math.max(MIN_AGE, Math.min(MAX_AGE, Number(minEl.value)));
+      let maxVal = Math.max(MIN_AGE, Math.min(MAX_AGE, Number(maxEl.value)));
+
+      // Keep at least one year between the two handles.
+      if (minVal >= maxVal) {
+        if (changedEl === minEl) {
+          minVal = Math.max(MIN_AGE, maxVal - 1);
+          minEl.value = String(minVal);
+        } else {
+          maxVal = Math.min(MAX_AGE, minVal + 1);
+          maxEl.value = String(maxVal);
+        }
       }
+
       state.partnerAgeMin = minVal;
       state.partnerAgeMax = maxVal;
       if (labelEl) labelEl.textContent = `${minVal} - ${maxVal} سنة`;
+
       if (fillEl) {
-        const minPct = ((minVal - 18) / (60 - 18)) * 100;
-        const maxPct = ((maxVal - 18) / (60 - 18)) * 100;
-        fillEl.style.left = `calc(14px + ${(minPct / 100) * 100}% * 0.9)`;
-        fillEl.style.width = `${Math.max(4, maxPct - minPct)}%`;
+        const boxWidth = rangeBox.clientWidth;
+        const inputWidth = Math.max(0, boxWidth - SIDE_INSET * 2);
+        // Native range thumbs travel between the centers of their end positions.
+        const travel = Math.max(0, inputWidth - THUMB_SIZE);
+        const minPct = (minVal - MIN_AGE) / (MAX_AGE - MIN_AGE);
+        const maxPct = (maxVal - MIN_AGE) / (MAX_AGE - MIN_AGE);
+        const minCenter = SIDE_INSET + THUMB_SIZE / 2 + travel * minPct;
+        const maxCenter = SIDE_INSET + THUMB_SIZE / 2 + travel * maxPct;
+        fillEl.style.left = `${minCenter}px`;
+        fillEl.style.width = `${Math.max(0, maxCenter - minCenter)}px`;
       }
     }
 
-    minEl.addEventListener('input', updateRange);
-    maxEl.addEventListener('input', updateRange);
+    minEl.addEventListener('input', () => updateRange(minEl));
+    maxEl.addEventListener('input', () => updateRange(maxEl));
+    window.addEventListener('resize', () => updateRange());
     updateRange();
   }
 
@@ -441,11 +639,13 @@
     const maritalSelect = document.getElementById('ob-marital');
     if (!professionInput || !maritalSelect) return;
 
+    const countryOptions = [{"ar": "آيسلندا", "en": "Iceland"}, {"ar": "أذربيجان", "en": "Azerbaijan"}, {"ar": "أرمينيا", "en": "Armenia"}, {"ar": "أروبا", "en": "Aruba"}, {"ar": "أستراليا", "en": "Australia"}, {"ar": "أفغانستان", "en": "Afghanistan"}, {"ar": "ألبانيا", "en": "Albania"}, {"ar": "ألمانيا", "en": "Germany"}, {"ar": "أنتاركتيكا", "en": "Antarctica"}, {"ar": "أنتيغوا وبربودا", "en": "Antigua and Barbuda"}, {"ar": "أندورا", "en": "Andorra"}, {"ar": "أنغولا", "en": "Angola"}, {"ar": "أنغويلا", "en": "Anguilla"}, {"ar": "أورغواي", "en": "Uruguay"}, {"ar": "أوزبكستان", "en": "Uzbekistan"}, {"ar": "أوغندا", "en": "Uganda"}, {"ar": "أوكرانيا", "en": "Ukraine"}, {"ar": "أيرلندا", "en": "Ireland"}, {"ar": "إثيوبيا", "en": "Ethiopia"}, {"ar": "إريتريا", "en": "Eritrea"}, {"ar": "إسبانيا", "en": "Spain"}, {"ar": "إستونيا", "en": "Estonia"}, {"ar": "إسواتيني", "en": "Eswatini"}, {"ar": "إندونيسيا", "en": "Indonesia"}, {"ar": "إيران", "en": "Iran, Islamic Republic of"}, {"ar": "إيطاليا", "en": "Italy"}, {"ar": "الأرجنتين", "en": "Argentina"}, {"ar": "الأردن", "en": "Jordan"}, {"ar": "الأقاليم الجنوبية الفرنسية", "en": "French Southern Territories"}, {"ar": "الإقليم البريطاني في المحيط الهندي", "en": "British Indian Ocean Territory"}, {"ar": "الإكوادور", "en": "Ecuador"}, {"ar": "الإمارات العربية المتحدة", "en": "United Arab Emirates"}, {"ar": "البحرين", "en": "Bahrain"}, {"ar": "البرازيل", "en": "Brazil"}, {"ar": "البرتغال", "en": "Portugal"}, {"ar": "البوسنة والهرسك", "en": "Bosnia and Herzegovina"}, {"ar": "التشيك", "en": "Czechia"}, {"ar": "الجبل الأسود", "en": "Montenegro"}, {"ar": "الجزائر", "en": "Algeria"}, {"ar": "الدانمرك", "en": "Denmark"}, {"ar": "الرأس الأخضر", "en": "Cabo Verde"}, {"ar": "السلفادور", "en": "El Salvador"}, {"ar": "السنغال", "en": "Senegal"}, {"ar": "السودان", "en": "Sudan"}, {"ar": "السويد", "en": "Sweden"}, {"ar": "الصحراء الغربية", "en": "Western Sahara"}, {"ar": "الصومال", "en": "Somalia"}, {"ar": "الصين", "en": "China"}, {"ar": "العراق", "en": "Iraq"}, {"ar": "الغابون", "en": "Gabon"}, {"ar": "الفاتيكان", "en": "Holy See (Vatican City State)"}, {"ar": "الفلبين", "en": "Philippines"}, {"ar": "الكاميرون", "en": "Cameroon"}, {"ar": "الكونغو - برازافيل", "en": "Congo"}, {"ar": "الكونغو - كينشاسا", "en": "Congo, The Democratic Republic of the"}, {"ar": "الكويت", "en": "Kuwait"}, {"ar": "المغرب", "en": "Morocco"}, {"ar": "المكسيك", "en": "Mexico"}, {"ar": "المملكة العربية السعودية", "en": "Saudi Arabia"}, {"ar": "المملكة المتحدة", "en": "United Kingdom"}, {"ar": "النرويج", "en": "Norway"}, {"ar": "النمسا", "en": "Austria"}, {"ar": "النيجر", "en": "Niger"}, {"ar": "الهند", "en": "India"}, {"ar": "الولايات المتحدة", "en": "United States"}, {"ar": "اليابان", "en": "Japan"}, {"ar": "اليمن", "en": "Yemen"}, {"ar": "اليونان", "en": "Greece"}, {"ar": "بابوا غينيا الجديدة", "en": "Papua New Guinea"}, {"ar": "باراغواي", "en": "Paraguay"}, {"ar": "باكستان", "en": "Pakistan"}, {"ar": "بالاو", "en": "Palau"}, {"ar": "بربادوس", "en": "Barbados"}, {"ar": "برمودا", "en": "Bermuda"}, {"ar": "بروناي", "en": "Brunei Darussalam"}, {"ar": "بلجيكا", "en": "Belgium"}, {"ar": "بلغاريا", "en": "Bulgaria"}, {"ar": "بليز", "en": "Belize"}, {"ar": "بنغلاديش", "en": "Bangladesh"}, {"ar": "بنما", "en": "Panama"}, {"ar": "بنين", "en": "Benin"}, {"ar": "بوتان", "en": "Bhutan"}, {"ar": "بوتسوانا", "en": "Botswana"}, {"ar": "بورتوريكو", "en": "Puerto Rico"}, {"ar": "بوركينا فاسو", "en": "Burkina Faso"}, {"ar": "بوروندي", "en": "Burundi"}, {"ar": "بولندا", "en": "Poland"}, {"ar": "بوليفيا", "en": "Bolivia, Plurinational State of"}, {"ar": "بولينيزيا الفرنسية", "en": "French Polynesia"}, {"ar": "بيرو", "en": "Peru"}, {"ar": "بيلاروس", "en": "Belarus"}, {"ar": "تايلاند", "en": "Thailand"}, {"ar": "تايوان", "en": "Taiwan, Province of China"}, {"ar": "تركمانستان", "en": "Turkmenistan"}, {"ar": "تركيا", "en": "Türkiye"}, {"ar": "ترينيداد وتوباغو", "en": "Trinidad and Tobago"}, {"ar": "تشاد", "en": "Chad"}, {"ar": "تشيلي", "en": "Chile"}, {"ar": "تنزانيا", "en": "Tanzania, United Republic of"}, {"ar": "توغو", "en": "Togo"}, {"ar": "توفالو", "en": "Tuvalu"}, {"ar": "توكيلاو", "en": "Tokelau"}, {"ar": "تونس", "en": "Tunisia"}, {"ar": "تونغا", "en": "Tonga"}, {"ar": "تيمور - ليشتي", "en": "Timor-Leste"}, {"ar": "جامايكا", "en": "Jamaica"}, {"ar": "جبل طارق", "en": "Gibraltar"}, {"ar": "جزر آلاند", "en": "Åland Islands"}, {"ar": "جزر البهاما", "en": "Bahamas"}, {"ar": "جزر القمر", "en": "Comoros"}, {"ar": "جزر المارتينيك", "en": "Martinique"}, {"ar": "جزر المالديف", "en": "Maldives"}, {"ar": "جزر الولايات المتحدة النائية", "en": "United States Minor Outlying Islands"}, {"ar": "جزر بيتكيرن", "en": "Pitcairn"}, {"ar": "جزر توركس وكايكوس", "en": "Turks and Caicos Islands"}, {"ar": "جزر سليمان", "en": "Solomon Islands"}, {"ar": "جزر فارو", "en": "Faroe Islands"}, {"ar": "جزر فوكلاند", "en": "Falkland Islands (Malvinas)"}, {"ar": "جزر فيرجن الأمريكية", "en": "Virgin Islands, U.S."}, {"ar": "جزر فيرجن البريطانية", "en": "Virgin Islands, British"}, {"ar": "جزر كايمان", "en": "Cayman Islands"}, {"ar": "جزر كوك", "en": "Cook Islands"}, {"ar": "جزر كوكوس (كيلينغ)", "en": "Cocos (Keeling) Islands"}, {"ar": "جزر مارشال", "en": "Marshall Islands"}, {"ar": "جزر ماريانا الشمالية", "en": "Northern Mariana Islands"}, {"ar": "جزر والس وفوتونا", "en": "Wallis and Futuna"}, {"ar": "جزيرة بوفيه", "en": "Bouvet Island"}, {"ar": "جزيرة كريسماس", "en": "Christmas Island"}, {"ar": "جزيرة مان", "en": "Isle of Man"}, {"ar": "جزيرة نورفولك", "en": "Norfolk Island"}, {"ar": "جزيرة هيرد وجزر ماكدونالد", "en": "Heard Island and McDonald Islands"}, {"ar": "جمهورية أفريقيا الوسطى", "en": "Central African Republic"}, {"ar": "جمهورية الدومينيكان", "en": "Dominican Republic"}, {"ar": "جنوب أفريقيا", "en": "South Africa"}, {"ar": "جنوب السودان", "en": "South Sudan"}, {"ar": "جورجيا", "en": "Georgia"}, {"ar": "جورجيا الجنوبية وجزر ساندويتش الجنوبية", "en": "South Georgia and the South Sandwich Islands"}, {"ar": "جيبوتي", "en": "Djibouti"}, {"ar": "جيرسي", "en": "Jersey"}, {"ar": "دومينيكا", "en": "Dominica"}, {"ar": "رواندا", "en": "Rwanda"}, {"ar": "روسيا", "en": "Russian Federation"}, {"ar": "رومانيا", "en": "Romania"}, {"ar": "روينيون", "en": "Réunion"}, {"ar": "زامبيا", "en": "Zambia"}, {"ar": "زيمبابوي", "en": "Zimbabwe"}, {"ar": "ساحل العاج", "en": "Côte d'Ivoire"}, {"ar": "ساموا", "en": "Samoa"}, {"ar": "ساموا الأمريكية", "en": "American Samoa"}, {"ar": "سان بارتليمي", "en": "Saint Barthélemy"}, {"ar": "سان بيير ومكويلون", "en": "Saint Pierre and Miquelon"}, {"ar": "سان مارتن", "en": "Saint Martin (French part)"}, {"ar": "سان مارينو", "en": "San Marino"}, {"ar": "سانت فنسنت وجزر غرينادين", "en": "Saint Vincent and the Grenadines"}, {"ar": "سانت كيتس ونيفيس", "en": "Saint Kitts and Nevis"}, {"ar": "سانت لوسيا", "en": "Saint Lucia"}, {"ar": "سانت مارتن", "en": "Sint Maarten (Dutch part)"}, {"ar": "سانت هيلينا", "en": "Saint Helena, Ascension and Tristan da Cunha"}, {"ar": "ساو تومي وبرينسيبي", "en": "Sao Tome and Principe"}, {"ar": "سريلانكا", "en": "Sri Lanka"}, {"ar": "سفالبارد وجان ماين", "en": "Svalbard and Jan Mayen"}, {"ar": "سلوفاكيا", "en": "Slovakia"}, {"ar": "سلوفينيا", "en": "Slovenia"}, {"ar": "سنغافورة", "en": "Singapore"}, {"ar": "سوريا", "en": "Syrian Arab Republic"}, {"ar": "سورينام", "en": "Suriname"}, {"ar": "سويسرا", "en": "Switzerland"}, {"ar": "سيراليون", "en": "Sierra Leone"}, {"ar": "سيشل", "en": "Seychelles"}, {"ar": "صربيا", "en": "Serbia"}, {"ar": "طاجيكستان", "en": "Tajikistan"}, {"ar": "عُمان", "en": "Oman"}, {"ar": "غامبيا", "en": "Gambia"}, {"ar": "غانا", "en": "Ghana"}, {"ar": "غرينادا", "en": "Grenada"}, {"ar": "غرينلاند", "en": "Greenland"}, {"ar": "غواتيمالا", "en": "Guatemala"}, {"ar": "غوادلوب", "en": "Guadeloupe"}, {"ar": "غوام", "en": "Guam"}, {"ar": "غويانا الفرنسية", "en": "French Guiana"}, {"ar": "غيانا", "en": "Guyana"}, {"ar": "غيرنزي", "en": "Guernsey"}, {"ar": "غينيا", "en": "Guinea"}, {"ar": "غينيا الاستوائية", "en": "Equatorial Guinea"}, {"ar": "غينيا بيساو", "en": "Guinea-Bissau"}, {"ar": "فانواتو", "en": "Vanuatu"}, {"ar": "فرنسا", "en": "France"}, {"ar": "فلسطين", "en": "Palestine, State of"}, {"ar": "فنزويلا", "en": "Venezuela, Bolivarian Republic of"}, {"ar": "فنلندا", "en": "Finland"}, {"ar": "فيتنام", "en": "Viet Nam"}, {"ar": "فيجي", "en": "Fiji"}, {"ar": "قبرص", "en": "Cyprus"}, {"ar": "قطر", "en": "Qatar"}, {"ar": "قيرغيزستان", "en": "Kyrgyzstan"}, {"ar": "كازاخستان", "en": "Kazakhstan"}, {"ar": "كاليدونيا الجديدة", "en": "New Caledonia"}, {"ar": "كرواتيا", "en": "Croatia"}, {"ar": "كمبوديا", "en": "Cambodia"}, {"ar": "كندا", "en": "Canada"}, {"ar": "كوبا", "en": "Cuba"}, {"ar": "كوراساو", "en": "Curaçao"}, {"ar": "كوريا الجنوبية", "en": "Korea, Republic of"}, {"ar": "كوريا الشمالية", "en": "Korea, Democratic People's Republic of"}, {"ar": "كوستاريكا", "en": "Costa Rica"}, {"ar": "كولومبيا", "en": "Colombia"}, {"ar": "كيريباتي", "en": "Kiribati"}, {"ar": "كينيا", "en": "Kenya"}, {"ar": "لاتفيا", "en": "Latvia"}, {"ar": "لاوس", "en": "Lao People's Democratic Republic"}, {"ar": "لبنان", "en": "Lebanon"}, {"ar": "لوكسمبورغ", "en": "Luxembourg"}, {"ar": "ليبيا", "en": "Libya"}, {"ar": "ليبيريا", "en": "Liberia"}, {"ar": "ليتوانيا", "en": "Lithuania"}, {"ar": "ليختنشتاين", "en": "Liechtenstein"}, {"ar": "ليسوتو", "en": "Lesotho"}, {"ar": "مالطا", "en": "Malta"}, {"ar": "مالي", "en": "Mali"}, {"ar": "ماليزيا", "en": "Malaysia"}, {"ar": "مايوت", "en": "Mayotte"}, {"ar": "مدغشقر", "en": "Madagascar"}, {"ar": "مصر", "en": "Egypt"}, {"ar": "مقدونيا الشمالية", "en": "North Macedonia"}, {"ar": "ملاوي", "en": "Malawi"}, {"ar": "منطقة ماكاو الإدارية الخاصة", "en": "Macao"}, {"ar": "منغوليا", "en": "Mongolia"}, {"ar": "موريتانيا", "en": "Mauritania"}, {"ar": "موريشيوس", "en": "Mauritius"}, {"ar": "موزمبيق", "en": "Mozambique"}, {"ar": "مولدوفا", "en": "Moldova, Republic of"}, {"ar": "موناكو", "en": "Monaco"}, {"ar": "مونتسرات", "en": "Montserrat"}, {"ar": "ميانمار (بورما)", "en": "Myanmar"}, {"ar": "ميكرونيزيا", "en": "Micronesia, Federated States of"}, {"ar": "ناميبيا", "en": "Namibia"}, {"ar": "ناورو", "en": "Nauru"}, {"ar": "نيبال", "en": "Nepal"}, {"ar": "نيجيريا", "en": "Nigeria"}, {"ar": "نيكاراغوا", "en": "Nicaragua"}, {"ar": "نيوزيلندا", "en": "New Zealand"}, {"ar": "نيوي", "en": "Niue"}, {"ar": "هايتي", "en": "Haiti"}, {"ar": "هندوراس", "en": "Honduras"}, {"ar": "هنغاريا", "en": "Hungary"}, {"ar": "هولندا", "en": "Netherlands"}, {"ar": "هولندا الكاريبية", "en": "Bonaire, Sint Eustatius and Saba"}, {"ar": "هونغ كونغ الصينية (منطقة إدارية خاصة)", "en": "Hong Kong"}];
     const professionOptions = Array.from(document.querySelectorAll('#ob-profession-options option'))
       .map((option) => option.value).filter(Boolean);
     const professionWrap = professionInput.closest('.azul-ob-input-wrap');
-    const maritalWrap = maritalSelect.closest('.azul-ob-select-wrap');
-    if (!professionWrap || !maritalWrap) return;
+    const selectIds = ['ob-marital', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital'];
+    const selects = selectIds.map((id) => document.getElementById(id)).filter(Boolean);
+    if (!professionWrap || !selects.length) return;
 
     professionInput.readOnly = true;
     professionInput.setAttribute('aria-haspopup', 'dialog');
@@ -453,15 +653,23 @@
     professionInput.placeholder = 'اختر مهنتك أو اكتبها يدوياً';
     professionInput.classList.add('azul-ob-picker-value');
 
-    maritalSelect.tabIndex = -1;
-    maritalSelect.setAttribute('aria-hidden', 'true');
-    maritalSelect.classList.add('azul-ob-native-hidden');
-    const maritalTrigger = document.createElement('button');
-    maritalTrigger.type = 'button';
-    maritalTrigger.className = 'azul-ob-picker-trigger';
-    maritalTrigger.setAttribute('aria-haspopup', 'dialog');
-    maritalTrigger.innerHTML = '<span class="azul-ob-picker-current"></span><span class="azul-ob-picker-chevron" aria-hidden="true"></span>';
-    maritalWrap.insertBefore(maritalTrigger, maritalSelect);
+    const triggers = new Map();
+    selects.forEach((select) => {
+      const wrap = select.closest('.azul-ob-select-wrap');
+      if (!wrap) return;
+      select.tabIndex = -1;
+      select.setAttribute('aria-hidden', 'true');
+      select.classList.add('azul-ob-native-hidden');
+      const oldChevron = wrap.querySelector('.azul-ob-chev');
+      if (oldChevron) oldChevron.hidden = true;
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'azul-ob-picker-trigger';
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      trigger.innerHTML = '<span class="azul-ob-picker-current"></span><span class="azul-ob-picker-chevron" aria-hidden="true"></span>';
+      wrap.insertBefore(trigger, select);
+      triggers.set(select.id, trigger);
+    });
 
     const modal = document.createElement('div');
     modal.className = 'azul-ob-picker-overlay';
@@ -474,7 +682,7 @@
           <div><span class="azul-ob-picker-kicker">AZUL</span><h2 id="azul-ob-picker-title"></h2></div>
           <button type="button" class="azul-ob-picker-close" aria-label="إغلاق" data-picker-close>×</button>
         </div>
-        <div class="azul-ob-picker-search-wrap" hidden><span class="azul-ob-picker-search-icon">⌕</span><input class="azul-ob-picker-search" type="search" placeholder="ابحث عن مهنتك أو اكتبها" autocomplete="off" /></div>
+        <div class="azul-ob-picker-search-wrap" hidden><span class="azul-ob-picker-search-icon">⌕</span><input class="azul-ob-picker-search" type="search" placeholder="ابحث هنا..." autocomplete="off" /></div>
         <div class="azul-ob-picker-list" role="listbox"></div>
         <div class="azul-ob-picker-custom" hidden><button type="button" class="azul-ob-picker-use-custom">استخدام هذه المهنة</button></div>
       </section>`;
@@ -486,14 +694,16 @@
     const list = modal.querySelector('.azul-ob-picker-list');
     const customWrap = modal.querySelector('.azul-ob-picker-custom');
     const customButton = modal.querySelector('.azul-ob-picker-use-custom');
-    const maritalCurrent = maritalTrigger.querySelector('.azul-ob-picker-current');
     let activeType = '';
+    let activeSelect = null;
     let previousFocus = null;
 
-    function syncMaritalLabel() {
-      maritalCurrent.textContent = maritalSelect.options[maritalSelect.selectedIndex]?.textContent || 'اختر الحالة الاجتماعية';
+    function syncSelectLabel(select) {
+      const trigger = triggers.get(select.id);
+      if (trigger) trigger.querySelector('.azul-ob-picker-current').textContent =
+        select.options[select.selectedIndex]?.textContent || 'اختر';
     }
-    syncMaritalLabel();
+    selects.forEach(syncSelectLabel);
 
     function closePicker() {
       if (modal.hidden) return;
@@ -508,34 +718,62 @@
         professionInput.value = value;
         professionInput.dispatchEvent(new Event('input', { bubbles: true }));
         professionInput.dispatchEvent(new Event('change', { bubbles: true }));
-      } else {
-        maritalSelect.value = value;
-        maritalSelect.dispatchEvent(new Event('change', { bubbles: true }));
-        syncMaritalLabel();
+      } else if (activeSelect) {
+        let option = Array.from(activeSelect.options).find((item) => item.value === value);
+        if (!option) {
+          option = new Option(value, value, true, true);
+          activeSelect.add(option);
+        }
+        activeSelect.value = value;
+        activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        syncSelectLabel(activeSelect);
       }
       closePicker();
     }
 
     function renderOptions(query = '') {
-      const source = activeType === 'profession'
-        ? professionOptions
-        : Array.from(maritalSelect.options).map((option) => option.value);
       const q = query.trim().toLocaleLowerCase();
-      const filtered = source.filter((value) => !q || value.toLocaleLowerCase().includes(q));
       list.replaceChildren();
-      filtered.forEach((value) => {
+      let entries = [];
+      if (activeType === 'profession') {
+        entries = professionOptions.map((value) => ({ value, label: value, search: value }));
+      } else if (activeType === 'country') {
+        entries = [
+          { value: 'الجزائر (أو أي ولاية)', label: 'الجزائر (أو أي ولاية)', search: 'الجزائر الجزائرية algeria' },
+          { value: 'لا مانع من أي بلد', label: 'لا مانع من أي بلد', search: 'لا مانع من أي بلد any country anywhere' },
+          ...countryOptions.map((country) => ({
+            value: country.ar, label: country.ar, detail: country.en,
+            search: `${country.ar} ${country.en}`
+          }))
+        ];
+      } else {
+        entries = Array.from(activeSelect.options).map((option) => ({
+          value: option.value, label: option.textContent, search: `${option.value} ${option.textContent}`
+        }));
+      }
+      const filtered = entries.filter((item) => !q || item.search.toLocaleLowerCase().includes(q));
+      filtered.forEach((item) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'azul-ob-picker-option';
         button.setAttribute('role', 'option');
-        const label = activeType === 'marital'
-          ? (Array.from(maritalSelect.options).find((option) => option.value === value)?.textContent || value)
-          : value;
-        button.textContent = label;
-        const selected = activeType === 'profession' ? professionInput.value === value : maritalSelect.value === value;
+        const label = document.createElement('span');
+        label.textContent = item.label;
+        button.appendChild(label);
+        if (item.detail) {
+          const detail = document.createElement('small');
+          detail.textContent = item.detail;
+          detail.style.cssText = 'display:block;opacity:.58;font-size:11px;margin-top:2px;font-weight:500';
+          button.appendChild(detail);
+        }
+        const selected = activeType === 'profession'
+          ? professionInput.value === item.value
+          : activeType === 'country'
+            ? (activeSelect.value === item.value)
+            : activeSelect.value === item.value;
         button.setAttribute('aria-selected', selected ? 'true' : 'false');
         if (selected) button.classList.add('is-selected');
-        button.addEventListener('click', () => choose(value));
+        button.addEventListener('click', () => choose(item.value));
         list.appendChild(button);
       });
       if (!filtered.length) {
@@ -545,20 +783,26 @@
         list.appendChild(empty);
       }
       const customText = query.trim();
-      customWrap.hidden = activeType !== 'profession' || !customText || professionOptions.some((value) => value.toLocaleLowerCase() === customText.toLocaleLowerCase());
+      customWrap.hidden = activeType !== 'profession' || !customText ||
+        professionOptions.some((value) => value.toLocaleLowerCase() === customText.toLocaleLowerCase());
       customButton.textContent = customText ? `استخدام «${customText}»` : 'استخدام هذه المهنة';
     }
 
-    function openPicker(type, trigger) {
+    function openPicker(type, trigger, select = null) {
       activeType = type;
+      activeSelect = select;
       previousFocus = trigger;
-      title.textContent = type === 'profession' ? 'اختر مهنتك' : 'الحالة الاجتماعية';
-      searchWrap.hidden = type !== 'profession';
+      title.textContent = type === 'profession' ? 'اختر مهنتك' :
+        type === 'country' ? 'اختر مكان الإقامة المفضل' :
+        select?.id === 'ob-pref-edu' ? 'اختر المستوى التعليمي' :
+        select?.id === 'ob-pref-marital' ? 'اختر الحالة الاجتماعية المفضلة' : 'اختر الحالة الاجتماعية';
+      searchWrap.hidden = type !== 'profession' && type !== 'country';
+      search.placeholder = type === 'country' ? 'ابحث عن الدولة بالعربية أو الإنجليزية' : 'ابحث عن مهنتك أو اكتبها';
       customWrap.hidden = type !== 'profession';
       modal.hidden = false;
       document.body.classList.add('azul-ob-picker-open');
       renderOptions('');
-      if (type === 'profession') {
+      if (type === 'profession' || type === 'country') {
         requestAnimationFrame(() => search.focus({ preventScroll: true }));
       }
     }
@@ -569,7 +813,13 @@
         event.preventDefault(); openPicker('profession', professionInput);
       }
     });
-    maritalTrigger.addEventListener('click', () => openPicker('marital', maritalTrigger));
+    selects.forEach((select) => {
+      const trigger = triggers.get(select.id);
+      if (!trigger) return;
+      trigger.addEventListener('click', () => openPicker(
+        select.id === 'ob-pref-location' ? 'country' : 'select', trigger, select
+      ));
+    });
     search.addEventListener('input', () => renderOptions(search.value));
     customButton.addEventListener('click', () => {
       const value = search.value.trim();
@@ -582,7 +832,6 @@
       if (event.key === 'Escape' && !modal.hidden) closePicker();
     });
 
-    // Keep the picker above the Android keyboard instead of letting it stretch over the form.
     const visualViewport = window.visualViewport;
     const updateViewport = () => {
       if (!visualViewport) return;
@@ -596,7 +845,6 @@
       updateViewport();
     }
   }
-
   function bindNavigation() {
     document.getElementById('azul-ob-top-back')?.addEventListener('click', () => {
       if (currentStep > 1) goToStep(currentStep - 1);
@@ -807,13 +1055,14 @@
       const offsetTop = vv ? vv.offsetTop : 0;
       const keyboardLikely = !!(isEditable(document.activeElement) && window.innerHeight - height > 110);
       root.style.setProperty('--azul-visible-height', `${Math.max(240, height)}px`);
-      root.style.setProperty('--azul-visible-top', `${Math.max(0, offsetTop)}px`);
+      // Keep the onboarding surface anchored to the top; Android may pan visualViewport when the keyboard opens.
+      root.style.setProperty('--azul-visible-top', '0px');
 
       if (keyboardLikely && !keyboardOpen) {
         keyboardOpen = true;
         savedScrollTop = root.scrollTop;
         root.classList.add('is-keyboard-open');
-        document.body.classList.remove('azul-ob-step-one-lock', 'azul-ob-step-two-lock');
+        // Keep the document locked while typing so the page behind the onboarding overlay cannot move.
       } else if (!keyboardLikely && keyboardOpen) {
         keyboardOpen = false;
         root.classList.remove('is-keyboard-open');
@@ -873,6 +1122,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     populateAges();
+    bindCitySearch();
     bindPhotoUpload();
     bindToggleGroups();
     bindChips('ob-interests-chips', 'interests');
