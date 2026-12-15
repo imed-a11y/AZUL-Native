@@ -684,22 +684,47 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('لا يدعم هذا المتصفح تشغيل الكاميرا المباشرة. يمكنك فتح كاميرا الجهاز بدلاً من ذلك.');
         }
-        cameraStream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: { ideal: 'user' }, width: { ideal: 960 }, height: { ideal: 960 } }
-        });
+        // Prepare the video element before requesting the camera so the first-frame
+        // event cannot be missed on slower Android WebView devices.
+        video.autoplay = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
         video.controls = false;
         video.removeAttribute('controls');
         video.setAttribute('disablepictureinpicture', '');
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'user' },
+            width: { ideal: 960 },
+            height: { ideal: 960 },
+            frameRate: { ideal: 24, max: 30 }
+          }
+        });
+
+        const firstFrame = video.readyState >= 2 ? Promise.resolve() : new Promise((resolve, reject) => {
+          let settled = false;
+          const finish = (fn) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            video.removeEventListener('loadeddata', onReady);
+            video.removeEventListener('error', onError);
+            fn();
+          };
+          const onReady = () => finish(resolve);
+          const onError = () => finish(() => reject(new Error('تعذر بدء معاينة الكاميرا. أعد المحاولة.')));
+          const timer = setTimeout(() => finish(() => reject(new Error('تعذر بدء معاينة الكاميرا. أعد المحاولة.'))), 5000);
+          video.addEventListener('loadeddata', onReady, { once: true });
+          video.addEventListener('error', onError, { once: true });
+        });
         video.srcObject = cameraStream;
-        await video.play();
-        // Reveal the video only after the front camera has produced a real preview.
-        if (video.readyState < 2) {
-          await new Promise((resolve, reject) => {
-            const timer = setTimeout(() => reject(new Error('تعذر بدء معاينة الكاميرا. أعد المحاولة.')), 7000);
-            video.addEventListener('loadeddata', () => { clearTimeout(timer); resolve(); }, { once: true });
-          });
-        }
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+        await firstFrame;
         video.hidden = false;
         stage.classList.add('camera-live');
         message.textContent = 'ضع وجهك داخل الإطار';
@@ -731,20 +756,44 @@
         error.hidden = false;
         return;
       }
+      // Freeze the live frame immediately. The user sees the captured image at
+      // once while JPEG encoding runs asynchronously in the background.
+      video.pause();
+      capture.hidden = true;
+      stage.classList.remove('camera-live');
+      message.hidden = false;
+      message.textContent = 'تم التقاط الصورة، جارٍ تجهيزها…';
+      retake.hidden = true;
+      confirm.hidden = true;
+      error.hidden = true;
+
       const canvas = document.createElement('canvas');
-      const maxSide = 1440;
+      const maxSide = 1440; // Preserve the existing selfie resolution limit.
       const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
       canvas.width = Math.round(video.videoWidth * scale);
       canvas.height = Math.round(video.videoHeight * scale);
-      const ctx = canvas.getContext('2d');
-      // Mirror the preview so the saved selfie feels natural to the user.
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) {
+        error.textContent = 'تعذر تجهيز الصورة. حاول مرة أخرى.';
+        error.hidden = false;
+        capture.hidden = false;
+        message.textContent = 'ضع وجهك داخل الإطار';
+        video.play().catch(() => {});
+        stage.classList.add('camera-live');
+        return;
+      }
+      // Keep the same mirrored selfie output and JPEG quality as before.
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
       canvas.toBlob((blob) => {
+        stopCamera();
         if (!blob) {
           error.textContent = 'تعذر تجهيز الصورة. حاول مرة أخرى.';
           error.hidden = false;
+          message.hidden = true;
+          capture.hidden = false;
           return;
         }
         capturedBlob = blob;
@@ -753,13 +802,10 @@
         preview.src = capturedUrl;
         preview.hidden = false;
         video.hidden = true;
-        stage.classList.remove('camera-live');
         message.hidden = true;
-        capture.hidden = true;
         retake.hidden = false;
         confirm.hidden = false;
         error.hidden = true;
-        stopCamera();
       }, 'image/jpeg', 0.9);
     });
 
