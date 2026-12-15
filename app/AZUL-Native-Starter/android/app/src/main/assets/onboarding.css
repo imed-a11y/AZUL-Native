@@ -1689,3 +1689,13 @@ body.azul-photo-manager-open { overflow: hidden !important; }
 .azul-ob-header {
   scroll-margin-top: 12px;
 }
+
+
+/* V11 — use the exact official registration-page logo asset. */
+.azul-ob-logo img {
+  display: block;
+  width: 190px;
+  height: auto;
+  max-width: min(52vw, 190px);
+  object-fit: contain;
+}
