@@ -3,6 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=overlays-content">
+    <!-- Hide the login iframe immediately while restoring an existing session. -->
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('azul_session_token')) {
+                    document.documentElement.classList.add('azul-session-check');
+                }
+            } catch (_) {}
+        })();
+    </script>
+    <style>
+        html.azul-session-check #auth-gate-screen { display: none !important; }
+    </style>
     <title>Azul — تطبيق الزواج والتواصل الراقي</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -2796,6 +2809,7 @@
                     console.warn('AZUL session refresh failed:', error);
                     if (error && (error.status === 401 || error.status === 403)) {
                         localStorage.removeItem(AZUL_TOKEN_KEY);
+                        document.documentElement.classList.remove('azul-session-check');
                         appState.isAuthenticated = false;
                     } else {
                         // Keep the saved session during temporary network/server failures.
@@ -2956,6 +2970,7 @@
 
         function logoutUser() {
             localStorage.removeItem(AZUL_TOKEN_KEY);
+            document.documentElement.classList.remove('azul-session-check');
             appState.isAuthenticated = false;
             enforceAuthGate();
             openToast('تم تسجيل الخروج بنجاح');
