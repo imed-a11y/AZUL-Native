@@ -2930,6 +2930,21 @@
             try { await loadPhotoAlbum(); } catch (e) { console.warn('Photo album unavailable:', e.message); }
         }
 
+        window.onAzulOnboardingComplete = async function () {
+            try {
+                await loadCloudMe();
+                enforceAuthGate();
+                syncUserProfileUI();
+                switchMainTab('marriage');
+                const overlay = document.getElementById('azul-onboarding-overlay');
+                if (overlay) overlay.classList.add('is-hidden');
+                openToast('تم حفظ بياناتك بنجاح 🎉');
+            } catch (error) {
+                console.error('Onboarding refresh failed:', error);
+                openToast('تم التسجيل، لكن تعذر تحديث بيانات الحساب');
+            }
+        };
+
         function logoutUser() {
             sessionStorage.removeItem(AZUL_TOKEN_KEY);
             appState.isAuthenticated = false;
