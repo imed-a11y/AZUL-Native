@@ -4972,7 +4972,10 @@ window.addEventListener('message', async function(event) {
 <label for="ob-profession">العمل / المهنة</label>
 <div class="azul-ob-input-wrap">
 
-<input id="ob-profession" placeholder="مثال: مهندس برمجيات" type="text"/>
+<input id="ob-profession" list="ob-profession-options" placeholder="اختر مهنتك أو اكتبها يدوياً" type="text" autocomplete="off" aria-label="العمل أو المهنة"/>
+<datalist id="ob-profession-options">
+<option value="طالب / طالبة"></option><option value="موظف / موظفة"></option><option value="مهندس / مهندسة"></option><option value="مهندس برمجيات"></option><option value="طبيب / طبيبة"></option><option value="طبيب أسنان"></option><option value="ممرض / ممرضة"></option><option value="صيدلي / صيدلانية"></option><option value="أستاذ / أستاذة"></option><option value="معلم / معلمة"></option><option value="محامٍ / محامية"></option><option value="محاسب / محاسبة"></option><option value="مدير / مديرة"></option><option value="رائد أعمال"></option><option value="صاحب عمل"></option><option value="تاجر / تاجرة"></option><option value="موظف حكومي"></option><option value="موظف بنك"></option><option value="مصمم / مصممة"></option><option value="مبرمج / مبرمجة"></option><option value="تقني معلومات"></option><option value="مسوق / مسوقة"></option><option value="صحفي / صحفية"></option><option value="كاتب / كاتبة"></option><option value="مترجم / مترجمة"></option><option value="باحث / باحثة"></option><option value="مهندس معماري"></option><option value="مهندس مدني"></option><option value="فني / فنية"></option><option value="عامل / عاملة"></option><option value="حرفي / حرفية"></option><option value="كهربائي"></option><option value="ميكانيكي"></option><option value="سائق / سائقة"></option><option value="طيار / طيارة"></option><option value="عسكري / عسكرية"></option><option value="شرطي / شرطية"></option><option value="مزارع / مزارعة"></option><option value="طباخ / طباخة"></option><option value="صاحب مطعم أو مقهى"></option><option value="فنان / فنانة"></option><option value="مصور / مصورة"></option><option value="رياضي / رياضية"></option><option value="مدرب / مدربة"></option><option value="عمل حر"></option><option value="بدون عمل حالياً"></option><option value="متقاعد / متقاعدة"></option>
+</datalist>
 </div>
 </div>
 <div class="azul-ob-field">
@@ -4980,10 +4983,13 @@ window.addEventListener('message', async function(event) {
 <div class="azul-ob-select-wrap">
 
 <select id="ob-marital">
-<option selected="" value="أعزب / لم يسبق لي الزواج">أعزب / لم يسبق لي الزواج</option>
-<option value="مطلق / مطلقة بدون أطفال">مطلق / مطلقة بدون أطفال</option>
-<option value="مطلق / مطلقة مع أطفال">مطلق / مطلقة مع أطفال</option>
-<option value="أرمل / أرملة">أرمل / أرملة</option>
+<option selected="" value="أعزب / لم يسبق لي الزواج">أعزب / عزباء — لم يسبق لي الزواج</option>
+<option value="متزوج / متزوجة">متزوج / متزوجة</option>
+<option value="مطلق / مطلقة بدون أطفال">مطلق / مطلقة — بدون أطفال</option>
+<option value="مطلق / مطلقة مع أطفال">مطلق / مطلقة — مع أطفال</option>
+<option value="أرمل / أرملة بدون أطفال">أرمل / أرملة — بدون أطفال</option>
+<option value="أرمل / أرملة مع أطفال">أرمل / أرملة — مع أطفال</option>
+<option value="منفصل / منفصلة">منفصل / منفصلة</option>
 </select>
 <span class="azul-ob-chev">⌄</span>
 </div>
@@ -5007,7 +5013,7 @@ window.addEventListener('message', async function(event) {
 <button class="azul-ob-chip" data-val="العمل التطوعي" type="button">🤝 العمل التطوعي <span class="chk">✓</span></button>
 <button class="azul-ob-chip" data-val="الثقافة والفن" type="button">🎨 الثقافة والفن <span class="chk">✓</span></button>
 </div>
-</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-2" type="button"><span class="arrow">→</span><span>السابق</span></button><button class="azul-ob-primary-btn" id="ob-next-2" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div><div class="azul-ob-footnote">يمكنك تعديل معلوماتك لاحقاً من الإعدادات</div></div><div class="azul-ob-security-bar" aria-label="حماية معلوماتك"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" aria-hidden="true"><path d="M12 2.5 20 5.7v5.7c0 5.1-3.4 8.6-8 10.1-4.6-1.5-8-5-8-10.1V5.7l8-3.2Z" fill="#7C3AED" stroke="#C4A5FF" stroke-width="1.4"/><path d="M9.2 11V9.5a2.8 2.8 0 0 1 5.6 0V11m-6.3 0h7v5.1h-7V11Z" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>جميع معلوماتك مشفرة ومحفوظة وفق شروط الخصوصية</span></div></section><section class="azul-ob-step" data-step="3"><div class="azul-ob-hero"><h1>تفضيلات شريك الحياة</h1><p>حدّد العمر والموقع والمستوى التعليمي المناسب لك</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">مواصفات شريك الحياة</h2><div class="azul-ob-field">
+</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-2" type="button"><span class="arrow">→</span><span>السابق</span></button><button class="azul-ob-primary-btn" id="ob-next-2" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div><div class="azul-ob-footnote">يمكنك تعديل معلوماتك لاحقاً من الإعدادات</div></div><div class="azul-ob-security-bar" aria-label="حماية معلوماتك"><img src="./03-calendar-age.png" alt="الخصوصية" style="width:38px;height:38px;object-fit:contain;flex:0 0 38px;"><span>جميع معلوماتك مشفرة ومحفوظة وفق شروط الخصوصية</span></div></section><section class="azul-ob-step" data-step="3"><div class="azul-ob-hero"><h1>تفضيلات شريك الحياة</h1><p>حدّد العمر والموقع والمستوى التعليمي المناسب لك</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">مواصفات شريك الحياة</h2><div class="azul-ob-field">
 <div class="azul-ob-range-head">
 <label>العمر المفضل للشريك</label>
 <span class="azul-ob-range-val" id="ob-partner-age-label">22 - 32 سنة</span>
