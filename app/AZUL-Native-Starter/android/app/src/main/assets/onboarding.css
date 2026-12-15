@@ -1679,3 +1679,13 @@ body.azul-photo-manager-open { overflow: hidden !important; }
     height: 88px !important;
   }
 }
+
+
+
+/* V10 — keep onboarding content clear of the Android status bar. */
+.azul-ob-root {
+  padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 14px)) !important;
+}
+.azul-ob-header {
+  scroll-margin-top: 12px;
+}
