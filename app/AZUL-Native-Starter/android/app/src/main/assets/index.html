@@ -4994,7 +4994,24 @@ window.addEventListener('message', async function(event) {
 <div class="azul-ob-sublabel">نبذة تعريفية قصيرة</div>
 <textarea id="ob-bio" maxlength="250" placeholder="اكتب نبذة عن شخصيتك وتطلعاتك لشريك الحياة... (مثال: إنسان طموح، محب للعائلة...)" rows="3"></textarea>
 <div class="azul-ob-char-count"><span id="ob-bio-count">0</span> / 250</div>
-</div><div class="azul-ob-field">
+</div>
+<div class="azul-ob-grid-2 azul-ob-measurements">
+  <div class="azul-ob-field">
+    <label for="ob-height">📏 الطول</label>
+    <div class="azul-ob-input-wrap azul-ob-measurement-wrap">
+      <input id="ob-height" type="number" inputmode="numeric" min="100" max="250" step="1" placeholder="الطول (سم)" aria-label="الطول بالسنتيمتر">
+      <span class="azul-ob-measure-unit">سم</span>
+    </div>
+  </div>
+  <div class="azul-ob-field">
+    <label for="ob-weight">⚖️ الوزن</label>
+    <div class="azul-ob-input-wrap azul-ob-measurement-wrap">
+      <input id="ob-weight" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="الوزن (كغ)" aria-label="الوزن بالكيلوغرام">
+      <span class="azul-ob-measure-unit">كغ</span>
+    </div>
+  </div>
+</div>
+<div class="azul-ob-field">
 <label>الاهتمامات والهوايات</label>
 <div class="azul-ob-sublabel">اختر 3 اهتمامات على الأقل</div>
 <div class="azul-ob-chips" id="ob-interests-chips">
@@ -5121,19 +5138,7 @@ window.addEventListener('message', async function(event) {
 <span>📷 بدء التحقق السريع ⚡</span>
 </button>
 <div class="azul-ob-verify-status" hidden="" id="ob-verify-status">قيد المراجعة</div>
-</div><h2 class="azul-ob-sec-title" style="margin-top: 10px;">خصوصية صور الملف الشخصي</h2><div class="azul-ob-sublabel">من يمكنه رؤية صورك؟</div><div aria-label="خصوصية الصور" class="azul-ob-gender-grid" role="radiogroup">
-<button class="azul-ob-gender-btn" data-privacy="everyone" type="button">
-<span class="azul-ob-gender-main">👁️ الجميع</span>
-<span class="azul-ob-radio-dot"></span>
-</button>
-<button class="azul-ob-gender-btn is-selected" data-privacy="verified_only" type="button">
-<span class="azul-ob-gender-main">🔒 الأعضاء الموثقون فقط</span>
-<span class="azul-ob-radio-dot">✓</span>
-</button>
-</div><label class="azul-ob-checkbox-row">
-<input id="ob-blur-photos" type="checkbox"/>
-<span>تعتيم الصور الشخصية (طلب إذن متبادل للرؤية)</span>
-</label><h2 class="azul-ob-sec-title" style="margin-top: 10px;">الجدية وتوقعات الزواج</h2><div class="azul-ob-field">
+</div><h2 class="azul-ob-sec-title" style="margin-top: 8px;">الجدية وتوقعات الزواج</h2><div class="azul-ob-field">
 <label for="ob-timeline">متى تأمل في إتمام الزواج؟</label>
 <div class="azul-ob-select-wrap">
 
@@ -5145,27 +5150,12 @@ window.addEventListener('message', async function(event) {
 </select>
 <span class="azul-ob-chev">⌄</span>
 </div>
-</div><div class="azul-ob-field">
-<label for="ob-contact-pref">طريقة التواصل المفضلة</label>
-<div class="azul-ob-select-wrap">
-
-<select id="ob-contact-pref">
-<option selected="" value="تواصل جاد (بوجود ولي أمر أو وسيط)">تواصل جاد (بوجود ولي أمر أو وسيط)</option>
-<option value="محادثة داخل التطبيق ثم تواصل عائلي">محادثة داخل التطبيق ثم تواصل عائلي</option>
-<option value="تواصل مباشر عبر التطبيق بضوابط">تواصل مباشر عبر التطبيق بضوابط</option>
-</select>
-<span class="azul-ob-chev">⌄</span>
-</div>
-</div><h2 class="azul-ob-sec-title" style="margin-top: 10px;">ميثاق Azul للزواج الجاد</h2><div class="azul-ob-pledge-box">
-<label class="azul-ob-pledge-item">
-<input checked="" id="ob-pledge-1" type="checkbox"/>
-<span>أتعهد أمام الله بالجدية والنزاهة والبحث الصادق عن زواج شرعي جاد، والالتزام بآداب المجتمع وشروط الاستخدام.</span>
-</label>
+</div><h2 class="azul-ob-sec-title" style="margin-top: 8px;">ميثاق Azul للزواج الجاد</h2><div class="azul-ob-pledge-box">
 <label class="azul-ob-pledge-item">
 <input checked="" id="ob-pledge-2" type="checkbox"/>
 <span>أوافق على ميثاق الجدية</span>
 </label>
-</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-5" type="button"><span>السابق</span></button><button class="azul-ob-primary-btn" id="ob-finish-btn" type="button"><span>إتمام وتفعيل الحساب 🎉</span></button></div><div class="azul-ob-footnote">بإتمام التسجيل، أنت توافق على شروط الاستخدام وسياسة الخصوصية</div></div><div class="azul-ob-security-bar"><img src="./04-privacy-shield.png" alt="الخصوصية" class="azul-ob-security-icon"><span>صور التحقق خاصة وتستخدم لمراجعة الحساب</span></div></section>
+</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-5" type="button"><span>السابق</span><span class="arrow">→</span></button><button class="azul-ob-primary-btn" id="ob-finish-btn" type="button"><span>إتمام وتفعيل الحساب 🎉</span></button></div><div class="azul-ob-footnote">بإتمام التسجيل، أنت توافق على شروط الاستخدام وسياسة الخصوصية</div></div><div class="azul-ob-security-bar"><img src="./04-privacy-shield.png" alt="الخصوصية" class="azul-ob-security-icon"><span>صور التحقق خاصة وتستخدم لمراجعة الحساب</span></div></section>
 <!-- STEP 1: البيانات الأساسية -->
 
 <!-- STEP 2: مواصفات شريك الحياة -->

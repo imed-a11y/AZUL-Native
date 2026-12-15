@@ -19,6 +19,8 @@
     profession: '',
     maritalStatus: 'أعزب / لم يسبق لي الزواج',
     bio: '',
+    height: '',
+    weight: '',
     interests: ['السفر', 'القراءة', 'العائلة'],
     partnerAgeMin: 22,
     partnerAgeMax: 32,
@@ -210,11 +212,13 @@
       onboardingRoot.classList.toggle('is-step-one', currentStep === 1);
       onboardingRoot.classList.toggle('is-step-two', currentStep === 2);
       onboardingRoot.classList.toggle('is-step-four', currentStep === 4);
+      onboardingRoot.classList.toggle('is-step-five', currentStep === 5);
       onboardingRoot.scrollTop = 0;
     }
     document.body.classList.toggle('azul-ob-step-one-lock', currentStep === 1 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
     document.body.classList.toggle('azul-ob-step-two-lock', currentStep === 2 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
     document.body.classList.toggle('azul-ob-step-four-lock', currentStep === 4 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
+    document.body.classList.toggle('azul-ob-step-five-lock', currentStep === 5 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
     if (counterEl) counterEl.textContent = STEP_META[currentStep].counter;
     if (tagEl) tagEl.textContent = STEP_META[currentStep].tag;
     // Keep the underlying registration page stationary; only reset the onboarding panel.
@@ -493,6 +497,11 @@
       });
     }
 
+    const height = document.getElementById('ob-height');
+    const weight = document.getElementById('ob-weight');
+    if (height) height.addEventListener('input', () => { state.height = height.value; });
+    if (weight) weight.addEventListener('input', () => { state.weight = weight.value; });
+
     const notes = document.getElementById('ob-partner-notes');
     const notesCount = document.getElementById('ob-notes-count');
     if (notes && notesCount) {
@@ -590,6 +599,8 @@
     state.profession = document.getElementById('ob-profession')?.value.trim() || '';
     state.maritalStatus = document.getElementById('ob-marital')?.value || state.maritalStatus;
     state.bio = document.getElementById('ob-bio')?.value.trim() || '';
+    state.height = document.getElementById('ob-height')?.value || '';
+    state.weight = document.getElementById('ob-weight')?.value || '';
 
     state.prefLocation = document.getElementById('ob-pref-location')?.value || state.prefLocation;
     state.prefEducation = document.getElementById('ob-pref-edu')?.value || state.prefEducation;
@@ -599,13 +610,10 @@
     state.prefSmoking = document.getElementById('ob-pref-smoking')?.value || state.prefSmoking;
     state.partnerNotes = document.getElementById('ob-partner-notes')?.value.trim() || '';
 
-    state.blurPhotos = Boolean(document.getElementById('ob-blur-photos')?.checked);
+    state.blurPhotos = false;
     state.marriageTimeline = document.getElementById('ob-timeline')?.value || state.marriageTimeline;
-    state.contactPreference = document.getElementById('ob-contact-pref')?.value || state.contactPreference;
-    state.pledgeAccepted = Boolean(
-      document.getElementById('ob-pledge-1')?.checked &&
-      document.getElementById('ob-pledge-2')?.checked
-    );
+    state.contactPreference = '';
+    state.pledgeAccepted = Boolean(document.getElementById('ob-pledge-2')?.checked);
   }
 
 
@@ -621,7 +629,7 @@
     const professionOptions = Array.from(document.querySelectorAll('#ob-profession-options option'))
       .map((option) => option.value).filter(Boolean);
     const professionWrap = professionInput.closest('.azul-ob-input-wrap');
-    const selectIds = ['ob-marital', 'ob-city-country', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital', 'ob-pref-work', 'ob-pref-smoking'];
+    const selectIds = ['ob-marital', 'ob-age', 'ob-city-country', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital', 'ob-pref-work', 'ob-pref-smoking'];
     const selects = selectIds.map((id) => document.getElementById(id)).filter(Boolean);
     if (!professionWrap || !selects.length) return;
 
@@ -780,6 +788,7 @@
       previousFocus = trigger;
       title.textContent = type === 'profession' ? 'اختر مهنتك' :
         type === 'country' ? (select?.id === 'ob-city-country' ? 'اختر الدولة' : 'اختر مكان الإقامة المفضل') :
+        select?.id === 'ob-age' ? 'اختر العمر' :
         select?.id === 'ob-pref-edu' ? 'اختر المستوى التعليمي' :
         select?.id === 'ob-pref-marital' ? 'اختر الحالة الاجتماعية المفضلة' :
         select?.id === 'ob-pref-work' ? 'اختر عمل الشريك' :

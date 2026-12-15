@@ -2983,3 +2983,118 @@ body.azul-ob-step-four-lock {
   overscroll-behavior: contain !important;
   -webkit-overflow-scrolling: touch !important;
 }
+
+/* V49 — Step 5 simplified, fixed-height layout; remove optional privacy/contact fields and keep one pledge. */
+.azul-ob-root.is-step-five {
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: pan-x !important;
+  padding: max(18px, calc(env(safe-area-inset-top, 0px) + 5px)) 12px 6px !important;
+}
+body.azul-ob-step-five-lock { overflow: hidden !important; overscroll-behavior: none !important; }
+.azul-ob-root.is-step-five .azul-ob-header { margin: 0 0 2px !important; }
+.azul-ob-root.is-step-five .azul-ob-logo img {
+  width: 220px !important;
+  max-width: min(62vw, 220px) !important;
+  max-height: 62px !important;
+}
+.azul-ob-root.is-step-five .azul-ob-progress-wrap { margin: 0 0 5px !important; }
+.azul-ob-root.is-step-five .azul-ob-step-counter { margin: 0 0 4px !important; font-size: 13px !important; }
+.azul-ob-root.is-step-five .azul-ob-bars { gap: 6px !important; margin: 0 0 5px !important; }
+.azul-ob-root.is-step-five .azul-ob-bar { height: 4px !important; }
+.azul-ob-root.is-step-five .azul-ob-step-tag { font-size: 14px !important; }
+.azul-ob-root.is-step-five .azul-ob-hero { margin: 0 0 6px !important; }
+.azul-ob-root.is-step-five .azul-ob-hero h1 { font-size: 20px !important; line-height: 1.12 !important; margin: 0 0 2px !important; }
+.azul-ob-root.is-step-five .azul-ob-hero p { font-size: 11.5px !important; line-height: 1.2 !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-card {
+  padding: 10px 12px 9px !important;
+  border-radius: 22px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-sec-title {
+  color: #24152F !important;
+  font-size: 14px !important;
+  line-height: 1.15 !important;
+  margin: 0 0 5px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-box {
+  padding: 8px 10px !important;
+  margin: 0 0 7px !important;
+  border-radius: 13px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-row { gap: 7px !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-title { font-size: 11.5px !important; margin-bottom: 2px !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-desc { font-size: 9.5px !important; line-height: 1.25 !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-face-frame { width: 42px !important; height: 42px !important; border-radius: 10px !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-face-frame svg { width: 31px !important; height: 31px !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-btn {
+  height: 38px !important; min-height: 38px !important; margin-top: 6px !important;
+  padding: 4px 10px !important; border-radius: 11px !important; font-size: 11.5px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-status { margin-top: 3px !important; font-size: 10px !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-field { margin: 0 0 7px !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-field label {
+  display: block !important; color: #24152F !important; font-size: 11.5px !important;
+  line-height: 1.2 !important; margin: 0 0 3px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-select-wrap {
+  height: 38px !important; min-height: 38px !important; padding: 0 9px !important;
+  border: 1.5px solid #9333EA !important; border-radius: 11px !important; background: #FFFFFF !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-select-wrap select {
+  color: #24152F !important; font-size: 11.5px !important; min-width: 0 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-pledge-box {
+  padding: 7px 9px !important; margin: 0 0 7px !important; border-radius: 11px !important;
+  background: #FFFFFF !important; border: 1.5px solid #9333EA !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-pledge-item {
+  align-items: center !important; color: #24152F !important; font-size: 12px !important;
+  line-height: 1.25 !important; gap: 8px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-pledge-item input[type="checkbox"] {
+  width: 19px !important; height: 19px !important; accent-color: #8B35E8 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-actions-split {
+  display: grid !important; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr) !important;
+  direction: rtl !important; gap: 8px !important; margin-top: 7px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] #ob-prev-5,
+.azul-ob-root.is-step-five [data-step="5"] #ob-finish-btn {
+  width: 100% !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important;
+  padding: 0 8px !important; border: 0 !important; border-radius: 14px !important;
+  background: linear-gradient(90deg, #9333EA 0%, #7C3AED 50%, #6D28D9 100%) !important;
+  color: #FFFFFF !important; font-family: inherit !important; font-size: 12px !important;
+  font-weight: 800 !important; display: inline-flex !important; align-items: center !important;
+  justify-content: center !important; gap: 6px !important; box-shadow: 0 8px 18px rgba(124,58,237,.25) !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] #ob-prev-5 .arrow { color: #FFFFFF !important; font-size: 18px !important; }
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-footnote,
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-security-bar { display: none !important; }
+@media (max-height: 740px) {
+  .azul-ob-root.is-step-five { padding-top: max(13px, calc(env(safe-area-inset-top, 0px) + 3px)) !important; }
+  .azul-ob-root.is-step-five .azul-ob-logo img { width: 190px !important; max-width: min(56vw,190px) !important; }
+  .azul-ob-root.is-step-five .azul-ob-hero h1 { font-size: 18px !important; }
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-card { padding: 8px 10px 7px !important; }
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-box { padding: 6px 8px !important; margin-bottom: 5px !important; }
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-btn { height: 34px !important; min-height: 34px !important; }
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-field { margin-bottom: 5px !important; }
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-select-wrap { height: 34px !important; min-height: 34px !important; }
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-pledge-box { padding: 5px 8px !important; margin-bottom: 5px !important; }
+  .azul-ob-root.is-step-five [data-step="5"] #ob-prev-5,
+  .azul-ob-root.is-step-five [data-step="5"] #ob-finish-btn { height: 38px !important; min-height: 38px !important; }
+}
+
+/* Step 2: compact height and weight fields using the established Azul style. */
+.azul-ob-root [data-step="2"] .azul-ob-measurements { gap: 10px; margin-top: 2px; margin-bottom: 8px; }
+.azul-ob-root [data-step="2"] .azul-ob-measurements .azul-ob-field { min-width: 0; margin-bottom: 4px; }
+.azul-ob-root [data-step="2"] .azul-ob-measurements label { color: #2B1A3D; }
+.azul-ob-root [data-step="2"] .azul-ob-measurement-wrap { height: 44px; min-width: 0; background: #FFFFFF; border: 2px solid #9145C8; border-radius: 13px; padding: 0 10px; }
+.azul-ob-root [data-step="2"] .azul-ob-measurement-wrap input { min-width: 0; color: #2B1A3D; text-align: right; font-size: 13px; font-weight: 600; }
+.azul-ob-root [data-step="2"] .azul-ob-measurement-wrap input::placeholder { color: #8A8490; opacity: 1; }
+.azul-ob-root [data-step="2"] .azul-ob-measure-unit { flex: 0 0 auto; margin-inline-start: 6px; color: #7B3DB5; font-size: 11px; font-weight: 800; }
+.azul-ob-root [data-step="2"] #ob-interests-chips > .azul-ob-chip:nth-last-child(-n+3) { display: none !important; }
+@media (max-width: 380px) { .azul-ob-root [data-step="2"] .azul-ob-measurements { gap: 7px; } .azul-ob-root [data-step="2"] .azul-ob-measurement-wrap { padding-inline: 7px; } .azul-ob-root [data-step="2"] .azul-ob-measurement-wrap input { font-size: 11px; } }
