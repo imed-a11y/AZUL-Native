@@ -2097,9 +2097,12 @@ body.azul-ob-step-two-lock {
 }
 .azul-ob-picker-overlay {
   position: fixed; inset: 0; z-index: 2147483000;
+  height: var(--azul-picker-layout-height, 100vh);
+  min-height: var(--azul-picker-layout-height, 100vh);
+  max-height: var(--azul-picker-layout-height, 100vh);
   display: flex; align-items: flex-end; justify-content: center;
   padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
-  box-sizing: border-box;
+  box-sizing: border-box; overflow: hidden;
 }
 .azul-ob-picker-overlay[hidden] { display: none !important; }
 .azul-ob-picker-backdrop {
@@ -2108,14 +2111,13 @@ body.azul-ob-step-two-lock {
 }
 .azul-ob-picker-sheet {
   position: relative; z-index: 1; width: min(100%, 480px);
-  max-height: min(68vh, calc(var(--azul-picker-vh, 100dvh) - 28px));
-  max-height: min(68vh, calc(var(--azul-picker-vh, 100dvh) - 28px));
+  max-height: min(68vh, calc(var(--azul-picker-layout-height, 100vh) - 28px));
   display: flex; flex-direction: column; overflow: hidden;
   border: 1px solid rgba(124, 58, 237, .2); border-radius: 24px;
   background: #FFFFFF; color: #21152D;
   box-shadow: 0 18px 60px rgba(12, 4, 25, .32);
   padding: 10px 14px 14px;
-  margin-bottom: var(--azul-picker-keyboard-gap, 0px);
+  margin-bottom: 0;
 }
 .azul-ob-picker-handle { width: 42px; height: 4px; border-radius: 99px; background: #D9C9ED; margin: 1px auto 12px; flex: 0 0 auto; }
 .azul-ob-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 12px; }
@@ -2137,7 +2139,7 @@ body.azul-ob-step-two-lock {
 .azul-ob-picker-use-custom { width: 100%; min-height: 44px; border: 0; border-radius: 13px; background: linear-gradient(100deg, #9634E8, #6727D8); color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 body.azul-ob-picker-open { overflow: hidden !important; }
 @media (max-height: 600px) {
-  .azul-ob-picker-sheet { max-height: calc(var(--azul-picker-vh, 100dvh) - 16px); }
+  .azul-ob-picker-sheet { max-height: calc(var(--azul-picker-layout-height, 100vh) - 16px); }
   .azul-ob-picker-option { min-height: 40px; padding-top: 7px; padding-bottom: 7px; }
 }
 .azul-ob-root.is-step-two [data-step="2"] .azul-ob-input-wrap:has(#ob-profession)::after {
@@ -2613,4 +2615,18 @@ body.azul-ob-keyboard-lock {
   height: 100% !important;
   overflow: hidden !important;
   overscroll-behavior: none !important;
+}
+
+/* V37 — Step 1 uses the same searchable country-only picker as preferred residence. */
+.azul-ob-root [data-step="1"] .azul-ob-select-wrap:has(#ob-city-country.azul-ob-native-hidden) {
+  padding: 0 0 0 0 !important;
+}
+.azul-ob-root [data-step="1"] .azul-ob-select-wrap:has(#ob-city-country.azul-ob-native-hidden) .azul-ob-picker-trigger {
+  min-height: 48px;
+  padding: 0 42px 0 13px;
+  font-size: 14px;
+  background: transparent;
+}
+.azul-ob-root [data-step="1"] .azul-ob-select-wrap:has(#ob-city-country.azul-ob-native-hidden) .azul-ob-picker-chevron {
+  margin-inline-start: 4px;
 }

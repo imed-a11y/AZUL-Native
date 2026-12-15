@@ -4945,17 +4945,13 @@ window.addEventListener('message', async function(event) {
 </button>
 </div><div class="azul-ob-grid-2">
 <div class="azul-ob-field">
-<label for="ob-city">البلد والمدينة</label>
-<div class="azul-ob-location-picker" id="ob-location-picker">
-  <div class="azul-ob-location-input-wrap">
-    <img class="azul-ob-select-icon" src="./02-location-pin.png" alt="" aria-hidden="true">
-    <input id="ob-city-search" type="search" autocomplete="off" inputmode="search"
-      placeholder="اكتب الدولة أو المدينة" value="الجزائر، العاصمة" aria-label="ابحث عن البلد أو المدينة">
-    <button class="azul-ob-location-clear" id="ob-city-clear" type="button" aria-label="مسح البحث" hidden>×</button>
-  </div>
-  <input id="ob-city" type="hidden" value="الجزائر، العاصمة">
-  <div class="azul-ob-location-status" id="ob-city-status" aria-live="polite"></div>
-  <div class="azul-ob-location-results" id="ob-city-results" role="listbox" aria-label="نتائج البحث" hidden></div>
+<label for="ob-city-country">البلد</label>
+<div class="azul-ob-select-wrap azul-ob-icon-select">
+  <img class="azul-ob-select-icon" src="./02-location-pin.png" alt="" aria-hidden="true">
+  <select id="ob-city-country">
+    <option value="الجزائر" selected>الجزائر</option>
+  </select>
+  <span class="azul-ob-chev">⌄</span>
 </div>
 </div>
 <div class="azul-ob-field">
@@ -5028,12 +5024,7 @@ window.addEventListener('message', async function(event) {
 <div class="azul-ob-select-wrap">
 
 <select id="ob-pref-location">
-<option selected="" value="الجزائر (أو أي ولاية)">الجزائر (أو أي ولاية)</option>
-<option value="نفس المدينة فقط">نفس المدينة فقط</option>
-<option value="داخل الوطن">داخل الوطن</option>
-<option value="دول المغرب العربي">دول المغرب العربي</option>
-<option value="أوروبا / المهجر">أوروبا / المهجر</option>
-<option value="لا مانع من أي بلد">لا مانع من أي بلد</option>
+<option selected="" value="الجزائر">الجزائر</option>
 </select>
 <span class="azul-ob-chev">⌄</span>
 </div>

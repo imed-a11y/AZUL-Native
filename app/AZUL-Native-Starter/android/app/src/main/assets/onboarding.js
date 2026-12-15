@@ -14,7 +14,7 @@
     photoFiles: [],
     galleryPhotoUrls: [],
     gender: 'male',
-    city: 'الجزائر، العاصمة',
+    city: 'الجزائر',
     age: 26,
     profession: '',
     maritalStatus: 'أعزب / لم يسبق لي الزواج',
@@ -22,7 +22,7 @@
     interests: ['السفر', 'القراءة', 'العائلة'],
     partnerAgeMin: 22,
     partnerAgeMax: 32,
-    prefLocation: 'الجزائر (أو أي ولاية)',
+    prefLocation: 'الجزائر',
     prefEducation: 'لا يشترط مستوى محدد',
     prefMarital: 'لا مانع',
     prefReligion: 'محافظ / معتدل',
@@ -583,7 +583,7 @@
   }
 
   function collectFormValues() {
-    state.city = document.getElementById('ob-city')?.value || state.city;
+    state.city = document.getElementById('ob-city-country')?.value || state.city;
     state.age = Number(document.getElementById('ob-age')?.value || state.age);
     state.profession = document.getElementById('ob-profession')?.value.trim() || '';
     state.maritalStatus = document.getElementById('ob-marital')?.value || state.maritalStatus;
@@ -613,10 +613,13 @@
     if (!professionInput || !maritalSelect) return;
 
     const countryOptions = [{"ar": "آيسلندا", "en": "Iceland"}, {"ar": "أذربيجان", "en": "Azerbaijan"}, {"ar": "أرمينيا", "en": "Armenia"}, {"ar": "أروبا", "en": "Aruba"}, {"ar": "أستراليا", "en": "Australia"}, {"ar": "أفغانستان", "en": "Afghanistan"}, {"ar": "ألبانيا", "en": "Albania"}, {"ar": "ألمانيا", "en": "Germany"}, {"ar": "أنتاركتيكا", "en": "Antarctica"}, {"ar": "أنتيغوا وبربودا", "en": "Antigua and Barbuda"}, {"ar": "أندورا", "en": "Andorra"}, {"ar": "أنغولا", "en": "Angola"}, {"ar": "أنغويلا", "en": "Anguilla"}, {"ar": "أورغواي", "en": "Uruguay"}, {"ar": "أوزبكستان", "en": "Uzbekistan"}, {"ar": "أوغندا", "en": "Uganda"}, {"ar": "أوكرانيا", "en": "Ukraine"}, {"ar": "أيرلندا", "en": "Ireland"}, {"ar": "إثيوبيا", "en": "Ethiopia"}, {"ar": "إريتريا", "en": "Eritrea"}, {"ar": "إسبانيا", "en": "Spain"}, {"ar": "إستونيا", "en": "Estonia"}, {"ar": "إسواتيني", "en": "Eswatini"}, {"ar": "إندونيسيا", "en": "Indonesia"}, {"ar": "إيران", "en": "Iran, Islamic Republic of"}, {"ar": "إيطاليا", "en": "Italy"}, {"ar": "الأرجنتين", "en": "Argentina"}, {"ar": "الأردن", "en": "Jordan"}, {"ar": "الأقاليم الجنوبية الفرنسية", "en": "French Southern Territories"}, {"ar": "الإقليم البريطاني في المحيط الهندي", "en": "British Indian Ocean Territory"}, {"ar": "الإكوادور", "en": "Ecuador"}, {"ar": "الإمارات العربية المتحدة", "en": "United Arab Emirates"}, {"ar": "البحرين", "en": "Bahrain"}, {"ar": "البرازيل", "en": "Brazil"}, {"ar": "البرتغال", "en": "Portugal"}, {"ar": "البوسنة والهرسك", "en": "Bosnia and Herzegovina"}, {"ar": "التشيك", "en": "Czechia"}, {"ar": "الجبل الأسود", "en": "Montenegro"}, {"ar": "الجزائر", "en": "Algeria"}, {"ar": "الدانمرك", "en": "Denmark"}, {"ar": "الرأس الأخضر", "en": "Cabo Verde"}, {"ar": "السلفادور", "en": "El Salvador"}, {"ar": "السنغال", "en": "Senegal"}, {"ar": "السودان", "en": "Sudan"}, {"ar": "السويد", "en": "Sweden"}, {"ar": "الصحراء الغربية", "en": "Western Sahara"}, {"ar": "الصومال", "en": "Somalia"}, {"ar": "الصين", "en": "China"}, {"ar": "العراق", "en": "Iraq"}, {"ar": "الغابون", "en": "Gabon"}, {"ar": "الفاتيكان", "en": "Holy See (Vatican City State)"}, {"ar": "الفلبين", "en": "Philippines"}, {"ar": "الكاميرون", "en": "Cameroon"}, {"ar": "الكونغو - برازافيل", "en": "Congo"}, {"ar": "الكونغو - كينشاسا", "en": "Congo, The Democratic Republic of the"}, {"ar": "الكويت", "en": "Kuwait"}, {"ar": "المغرب", "en": "Morocco"}, {"ar": "المكسيك", "en": "Mexico"}, {"ar": "المملكة العربية السعودية", "en": "Saudi Arabia"}, {"ar": "المملكة المتحدة", "en": "United Kingdom"}, {"ar": "النرويج", "en": "Norway"}, {"ar": "النمسا", "en": "Austria"}, {"ar": "النيجر", "en": "Niger"}, {"ar": "الهند", "en": "India"}, {"ar": "الولايات المتحدة", "en": "United States"}, {"ar": "اليابان", "en": "Japan"}, {"ar": "اليمن", "en": "Yemen"}, {"ar": "اليونان", "en": "Greece"}, {"ar": "بابوا غينيا الجديدة", "en": "Papua New Guinea"}, {"ar": "باراغواي", "en": "Paraguay"}, {"ar": "باكستان", "en": "Pakistan"}, {"ar": "بالاو", "en": "Palau"}, {"ar": "بربادوس", "en": "Barbados"}, {"ar": "برمودا", "en": "Bermuda"}, {"ar": "بروناي", "en": "Brunei Darussalam"}, {"ar": "بلجيكا", "en": "Belgium"}, {"ar": "بلغاريا", "en": "Bulgaria"}, {"ar": "بليز", "en": "Belize"}, {"ar": "بنغلاديش", "en": "Bangladesh"}, {"ar": "بنما", "en": "Panama"}, {"ar": "بنين", "en": "Benin"}, {"ar": "بوتان", "en": "Bhutan"}, {"ar": "بوتسوانا", "en": "Botswana"}, {"ar": "بورتوريكو", "en": "Puerto Rico"}, {"ar": "بوركينا فاسو", "en": "Burkina Faso"}, {"ar": "بوروندي", "en": "Burundi"}, {"ar": "بولندا", "en": "Poland"}, {"ar": "بوليفيا", "en": "Bolivia, Plurinational State of"}, {"ar": "بولينيزيا الفرنسية", "en": "French Polynesia"}, {"ar": "بيرو", "en": "Peru"}, {"ar": "بيلاروس", "en": "Belarus"}, {"ar": "تايلاند", "en": "Thailand"}, {"ar": "تايوان", "en": "Taiwan, Province of China"}, {"ar": "تركمانستان", "en": "Turkmenistan"}, {"ar": "تركيا", "en": "Türkiye"}, {"ar": "ترينيداد وتوباغو", "en": "Trinidad and Tobago"}, {"ar": "تشاد", "en": "Chad"}, {"ar": "تشيلي", "en": "Chile"}, {"ar": "تنزانيا", "en": "Tanzania, United Republic of"}, {"ar": "توغو", "en": "Togo"}, {"ar": "توفالو", "en": "Tuvalu"}, {"ar": "توكيلاو", "en": "Tokelau"}, {"ar": "تونس", "en": "Tunisia"}, {"ar": "تونغا", "en": "Tonga"}, {"ar": "تيمور - ليشتي", "en": "Timor-Leste"}, {"ar": "جامايكا", "en": "Jamaica"}, {"ar": "جبل طارق", "en": "Gibraltar"}, {"ar": "جزر آلاند", "en": "Åland Islands"}, {"ar": "جزر البهاما", "en": "Bahamas"}, {"ar": "جزر القمر", "en": "Comoros"}, {"ar": "جزر المارتينيك", "en": "Martinique"}, {"ar": "جزر المالديف", "en": "Maldives"}, {"ar": "جزر الولايات المتحدة النائية", "en": "United States Minor Outlying Islands"}, {"ar": "جزر بيتكيرن", "en": "Pitcairn"}, {"ar": "جزر توركس وكايكوس", "en": "Turks and Caicos Islands"}, {"ar": "جزر سليمان", "en": "Solomon Islands"}, {"ar": "جزر فارو", "en": "Faroe Islands"}, {"ar": "جزر فوكلاند", "en": "Falkland Islands (Malvinas)"}, {"ar": "جزر فيرجن الأمريكية", "en": "Virgin Islands, U.S."}, {"ar": "جزر فيرجن البريطانية", "en": "Virgin Islands, British"}, {"ar": "جزر كايمان", "en": "Cayman Islands"}, {"ar": "جزر كوك", "en": "Cook Islands"}, {"ar": "جزر كوكوس (كيلينغ)", "en": "Cocos (Keeling) Islands"}, {"ar": "جزر مارشال", "en": "Marshall Islands"}, {"ar": "جزر ماريانا الشمالية", "en": "Northern Mariana Islands"}, {"ar": "جزر والس وفوتونا", "en": "Wallis and Futuna"}, {"ar": "جزيرة بوفيه", "en": "Bouvet Island"}, {"ar": "جزيرة كريسماس", "en": "Christmas Island"}, {"ar": "جزيرة مان", "en": "Isle of Man"}, {"ar": "جزيرة نورفولك", "en": "Norfolk Island"}, {"ar": "جزيرة هيرد وجزر ماكدونالد", "en": "Heard Island and McDonald Islands"}, {"ar": "جمهورية أفريقيا الوسطى", "en": "Central African Republic"}, {"ar": "جمهورية الدومينيكان", "en": "Dominican Republic"}, {"ar": "جنوب أفريقيا", "en": "South Africa"}, {"ar": "جنوب السودان", "en": "South Sudan"}, {"ar": "جورجيا", "en": "Georgia"}, {"ar": "جورجيا الجنوبية وجزر ساندويتش الجنوبية", "en": "South Georgia and the South Sandwich Islands"}, {"ar": "جيبوتي", "en": "Djibouti"}, {"ar": "جيرسي", "en": "Jersey"}, {"ar": "دومينيكا", "en": "Dominica"}, {"ar": "رواندا", "en": "Rwanda"}, {"ar": "روسيا", "en": "Russian Federation"}, {"ar": "رومانيا", "en": "Romania"}, {"ar": "روينيون", "en": "Réunion"}, {"ar": "زامبيا", "en": "Zambia"}, {"ar": "زيمبابوي", "en": "Zimbabwe"}, {"ar": "ساحل العاج", "en": "Côte d'Ivoire"}, {"ar": "ساموا", "en": "Samoa"}, {"ar": "ساموا الأمريكية", "en": "American Samoa"}, {"ar": "سان بارتليمي", "en": "Saint Barthélemy"}, {"ar": "سان بيير ومكويلون", "en": "Saint Pierre and Miquelon"}, {"ar": "سان مارتن", "en": "Saint Martin (French part)"}, {"ar": "سان مارينو", "en": "San Marino"}, {"ar": "سانت فنسنت وجزر غرينادين", "en": "Saint Vincent and the Grenadines"}, {"ar": "سانت كيتس ونيفيس", "en": "Saint Kitts and Nevis"}, {"ar": "سانت لوسيا", "en": "Saint Lucia"}, {"ar": "سانت مارتن", "en": "Sint Maarten (Dutch part)"}, {"ar": "سانت هيلينا", "en": "Saint Helena, Ascension and Tristan da Cunha"}, {"ar": "ساو تومي وبرينسيبي", "en": "Sao Tome and Principe"}, {"ar": "سريلانكا", "en": "Sri Lanka"}, {"ar": "سفالبارد وجان ماين", "en": "Svalbard and Jan Mayen"}, {"ar": "سلوفاكيا", "en": "Slovakia"}, {"ar": "سلوفينيا", "en": "Slovenia"}, {"ar": "سنغافورة", "en": "Singapore"}, {"ar": "سوريا", "en": "Syrian Arab Republic"}, {"ar": "سورينام", "en": "Suriname"}, {"ar": "سويسرا", "en": "Switzerland"}, {"ar": "سيراليون", "en": "Sierra Leone"}, {"ar": "سيشل", "en": "Seychelles"}, {"ar": "صربيا", "en": "Serbia"}, {"ar": "طاجيكستان", "en": "Tajikistan"}, {"ar": "عُمان", "en": "Oman"}, {"ar": "غامبيا", "en": "Gambia"}, {"ar": "غانا", "en": "Ghana"}, {"ar": "غرينادا", "en": "Grenada"}, {"ar": "غرينلاند", "en": "Greenland"}, {"ar": "غواتيمالا", "en": "Guatemala"}, {"ar": "غوادلوب", "en": "Guadeloupe"}, {"ar": "غوام", "en": "Guam"}, {"ar": "غويانا الفرنسية", "en": "French Guiana"}, {"ar": "غيانا", "en": "Guyana"}, {"ar": "غيرنزي", "en": "Guernsey"}, {"ar": "غينيا", "en": "Guinea"}, {"ar": "غينيا الاستوائية", "en": "Equatorial Guinea"}, {"ar": "غينيا بيساو", "en": "Guinea-Bissau"}, {"ar": "فانواتو", "en": "Vanuatu"}, {"ar": "فرنسا", "en": "France"}, {"ar": "فلسطين", "en": "Palestine, State of"}, {"ar": "فنزويلا", "en": "Venezuela, Bolivarian Republic of"}, {"ar": "فنلندا", "en": "Finland"}, {"ar": "فيتنام", "en": "Viet Nam"}, {"ar": "فيجي", "en": "Fiji"}, {"ar": "قبرص", "en": "Cyprus"}, {"ar": "قطر", "en": "Qatar"}, {"ar": "قيرغيزستان", "en": "Kyrgyzstan"}, {"ar": "كازاخستان", "en": "Kazakhstan"}, {"ar": "كاليدونيا الجديدة", "en": "New Caledonia"}, {"ar": "كرواتيا", "en": "Croatia"}, {"ar": "كمبوديا", "en": "Cambodia"}, {"ar": "كندا", "en": "Canada"}, {"ar": "كوبا", "en": "Cuba"}, {"ar": "كوراساو", "en": "Curaçao"}, {"ar": "كوريا الجنوبية", "en": "Korea, Republic of"}, {"ar": "كوريا الشمالية", "en": "Korea, Democratic People's Republic of"}, {"ar": "كوستاريكا", "en": "Costa Rica"}, {"ar": "كولومبيا", "en": "Colombia"}, {"ar": "كيريباتي", "en": "Kiribati"}, {"ar": "كينيا", "en": "Kenya"}, {"ar": "لاتفيا", "en": "Latvia"}, {"ar": "لاوس", "en": "Lao People's Democratic Republic"}, {"ar": "لبنان", "en": "Lebanon"}, {"ar": "لوكسمبورغ", "en": "Luxembourg"}, {"ar": "ليبيا", "en": "Libya"}, {"ar": "ليبيريا", "en": "Liberia"}, {"ar": "ليتوانيا", "en": "Lithuania"}, {"ar": "ليختنشتاين", "en": "Liechtenstein"}, {"ar": "ليسوتو", "en": "Lesotho"}, {"ar": "مالطا", "en": "Malta"}, {"ar": "مالي", "en": "Mali"}, {"ar": "ماليزيا", "en": "Malaysia"}, {"ar": "مايوت", "en": "Mayotte"}, {"ar": "مدغشقر", "en": "Madagascar"}, {"ar": "مصر", "en": "Egypt"}, {"ar": "مقدونيا الشمالية", "en": "North Macedonia"}, {"ar": "ملاوي", "en": "Malawi"}, {"ar": "منطقة ماكاو الإدارية الخاصة", "en": "Macao"}, {"ar": "منغوليا", "en": "Mongolia"}, {"ar": "موريتانيا", "en": "Mauritania"}, {"ar": "موريشيوس", "en": "Mauritius"}, {"ar": "موزمبيق", "en": "Mozambique"}, {"ar": "مولدوفا", "en": "Moldova, Republic of"}, {"ar": "موناكو", "en": "Monaco"}, {"ar": "مونتسرات", "en": "Montserrat"}, {"ar": "ميانمار (بورما)", "en": "Myanmar"}, {"ar": "ميكرونيزيا", "en": "Micronesia, Federated States of"}, {"ar": "ناميبيا", "en": "Namibia"}, {"ar": "ناورو", "en": "Nauru"}, {"ar": "نيبال", "en": "Nepal"}, {"ar": "نيجيريا", "en": "Nigeria"}, {"ar": "نيكاراغوا", "en": "Nicaragua"}, {"ar": "نيوزيلندا", "en": "New Zealand"}, {"ar": "نيوي", "en": "Niue"}, {"ar": "هايتي", "en": "Haiti"}, {"ar": "هندوراس", "en": "Honduras"}, {"ar": "هنغاريا", "en": "Hungary"}, {"ar": "هولندا", "en": "Netherlands"}, {"ar": "هولندا الكاريبية", "en": "Bonaire, Sint Eustatius and Saba"}, {"ar": "هونغ كونغ الصينية (منطقة إدارية خاصة)", "en": "Hong Kong"}];
+    countryOptions.splice(0, countryOptions.length, ...countryOptions
+      .filter((country) => !/israel|إسرائيل/i.test(`${country.ar} ${country.en}`))
+      .sort((a, b) => a.ar.localeCompare(b.ar, 'ar')));
     const professionOptions = Array.from(document.querySelectorAll('#ob-profession-options option'))
       .map((option) => option.value).filter(Boolean);
     const professionWrap = professionInput.closest('.azul-ob-input-wrap');
-    const selectIds = ['ob-marital', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital'];
+    const selectIds = ['ob-marital', 'ob-city-country', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital'];
     const selects = selectIds.map((id) => document.getElementById(id)).filter(Boolean);
     if (!professionWrap || !selects.length) return;
 
@@ -711,14 +714,10 @@
       if (activeType === 'profession') {
         entries = professionOptions.map((value) => ({ value, label: value, search: value }));
       } else if (activeType === 'country') {
-        entries = [
-          { value: 'الجزائر (أو أي ولاية)', label: 'الجزائر (أو أي ولاية)', search: 'الجزائر الجزائرية algeria' },
-          { value: 'لا مانع من أي بلد', label: 'لا مانع من أي بلد', search: 'لا مانع من أي بلد any country anywhere' },
-          ...countryOptions.map((country) => ({
+        entries = countryOptions.map((country) => ({
             value: country.ar, label: country.ar, detail: country.en,
             search: `${country.ar} ${country.en}`
-          }))
-        ];
+          }));
       } else {
         entries = Array.from(activeSelect.options).map((option) => ({
           value: option.value, label: option.textContent, search: `${option.value} ${option.textContent}`
@@ -766,7 +765,7 @@
       activeSelect = select;
       previousFocus = trigger;
       title.textContent = type === 'profession' ? 'اختر مهنتك' :
-        type === 'country' ? 'اختر مكان الإقامة المفضل' :
+        type === 'country' ? (select?.id === 'ob-city-country' ? 'اختر الدولة' : 'اختر مكان الإقامة المفضل') :
         select?.id === 'ob-pref-edu' ? 'اختر المستوى التعليمي' :
         select?.id === 'ob-pref-marital' ? 'اختر الحالة الاجتماعية المفضلة' : 'اختر الحالة الاجتماعية';
       searchWrap.hidden = type !== 'profession' && type !== 'country';
@@ -774,10 +773,10 @@
       customWrap.hidden = type !== 'profession';
       modal.hidden = false;
       document.body.classList.add('azul-ob-picker-open');
+      // Opening any picker must not summon the mobile keyboard.
+      // The keyboard appears only after the user explicitly taps the search field.
+      search.value = '';
       renderOptions('');
-      if (type === 'profession' || type === 'country') {
-        requestAnimationFrame(() => search.focus({ preventScroll: true }));
-      }
     }
 
     professionInput.addEventListener('click', () => openPicker('profession', professionInput));
@@ -790,7 +789,7 @@
       const trigger = triggers.get(select.id);
       if (!trigger) return;
       trigger.addEventListener('click', () => openPicker(
-        select.id === 'ob-pref-location' ? 'country' : 'select', trigger, select
+        (select.id === 'ob-pref-location' || select.id === 'ob-city-country') ? 'country' : 'select', trigger, select
       ));
     });
     search.addEventListener('input', () => renderOptions(search.value));
@@ -805,18 +804,10 @@
       if (event.key === 'Escape' && !modal.hidden) closePicker();
     });
 
-    const visualViewport = window.visualViewport;
-    const updateViewport = () => {
-      if (!visualViewport) return;
-      modal.style.setProperty('--azul-picker-vh', `${visualViewport.height}px`);
-      const keyboardGap = Math.max(0, window.innerHeight - (visualViewport.height + visualViewport.offsetTop));
-      modal.style.setProperty('--azul-picker-keyboard-gap', `${keyboardGap}px`);
-    };
-    if (visualViewport) {
-      visualViewport.addEventListener('resize', updateViewport);
-      visualViewport.addEventListener('scroll', updateViewport);
-      updateViewport();
-    }
+    // Keep the picker at the exact same layout-viewport position when the
+    // Android/iOS keyboard opens. Do not resize/reposition it from visualViewport.
+    const pickerLayoutHeight = Math.max(320, window.innerHeight || document.documentElement.clientHeight || 0);
+    modal.style.setProperty('--azul-picker-layout-height', `${pickerLayoutHeight}px`);
   }
   function bindNavigation() {
     document.getElementById('azul-ob-top-back')?.addEventListener('click', () => {
@@ -1077,7 +1068,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     populateAges();
-    bindCitySearch();
+    // Country-only picker replaces the old city/GPS geocoder on step one.
     bindPhotoUpload();
     bindToggleGroups();
     bindChips('ob-interests-chips', 'interests');
