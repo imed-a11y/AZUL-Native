@@ -3008,6 +3008,14 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
+
+            // Refresh the cloud photo album whenever the member opens the Menu.
+            // This keeps the profile avatar visible without opening Edit Profile.
+            if (tabName === 'menu' && appState.isAuthenticated && azulToken()) {
+                loadPhotoAlbum().catch(error =>
+                    console.warn('Menu profile photo refresh failed:', error.message)
+                );
+            }
         }
 
         // Called after onboarding data and photos have been saved successfully.
