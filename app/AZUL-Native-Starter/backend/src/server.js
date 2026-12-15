@@ -7,7 +7,7 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
 
@@ -23,6 +23,51 @@ const spaces = process.env.SPACES_ENDPOINT && process.env.SPACES_BUCKET ? new S3
   credentials: { accessKeyId: process.env.SPACES_KEY || '', secretAccessKey: process.env.SPACES_SECRET || '' },
   forcePathStyle: false
 }) : null;
+
+const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
+const PHOTO_MAX_COUNT = 10;
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
+
+// Create only the storage tables used by the onboarding API. This is safe to run
+// on every deployment and does not modify existing user/profile records.
+async function ensureOnboardingTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_settings (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS profile_photos (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      object_key TEXT NOT NULL UNIQUE,
+      public_url TEXT NOT NULL,
+      content_type VARCHAR(30) NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
+      byte_size BIGINT NOT NULL CHECK (byte_size > 0 AND byte_size <= 12582912),
+      position SMALLINT NOT NULL DEFAULT 0,
+      is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_profile_photos_user_position
+      ON profile_photos(user_id, position, created_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_profile_photos_one_primary
+      ON profile_photos(user_id) WHERE is_primary = TRUE;
+
+    CREATE TABLE IF NOT EXISTS verification_submissions (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      selfie_object_key TEXT NOT NULL UNIQUE,
+      content_type VARCHAR(30) NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
+      byte_size BIGINT NOT NULL CHECK (byte_size > 0 AND byte_size <= 12582912),
+      status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending','approved','rejected')),
+      submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      reviewed_at TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+  `);
+}
 
 app.disable('x-powered-by');
 app.use(helmet());
@@ -266,21 +311,178 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
   res.status(201).json({ success: true, action: parsed.data.action });
 }));
 
-// Issue a short-lived direct-to-Spaces upload URL; image bytes never pass through the API server.
+// Cloud-persisted onboarding settings. The client merges onboardingProfile into
+// the existing JSON object before PUT, so unrelated settings remain intact.
+app.get('/api/me/settings', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    'SELECT settings FROM user_settings WHERE user_id=$1', [req.user.id]
+  );
+  res.json({ settings: result.rows[0]?.settings || {} });
+}));
+
+app.put('/api/me/settings', auth, asyncRoute(async (req, res) => {
+  const parsed = z.object({ settings: z.record(z.string(), z.unknown()) }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_SETTINGS' });
+  const settings = { ...parsed.data.settings };
+  delete settings.passcode;
+  const result = await pool.query(
+    `INSERT INTO user_settings(user_id, settings, updated_at)
+     VALUES($1, $2::jsonb, now())
+     ON CONFLICT(user_id) DO UPDATE
+       SET settings=EXCLUDED.settings, updated_at=now()
+     RETURNING settings, updated_at`,
+    [req.user.id, JSON.stringify(settings)]
+  );
+  res.json({ success: true, ...result.rows[0] });
+}));
+
+// List the signed-in user's public profile photos.
+app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT id, public_url AS url, position, is_primary AS "isPrimary",
+            content_type AS "contentType", byte_size AS "byteSize", created_at
+       FROM profile_photos WHERE user_id=$1 ORDER BY position, created_at`,
+    [req.user.id]
+  );
+  res.json({ photos: result.rows });
+}));
+
+// Public profile photo upload: browser uploads directly to Spaces, then /complete
+// verifies the object before it is added to the user's album.
 app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
-  if (!spaces || !process.env.SPACES_BUCKET || !process.env.SPACES_CDN_BASE)
+  if (!spaces || !process.env.SPACES_BUCKET || !cdnBase())
     return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
-  const parsed = z.object({ contentType: z.enum(['image/jpeg','image/png','image/webp']), size: z.number().int().positive().max(12 * 1024 * 1024) }).safeParse(req.body);
+  const parsed = z.object({
+    contentType: z.enum(PHOTO_TYPES),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_IMAGE' });
-  const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[parsed.data.contentType];
+  const count = await pool.query(
+    'SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1', [req.user.id]
+  );
+  if (count.rows[0].n >= PHOTO_MAX_COUNT)
+    return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
+  const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[parsed.data.contentType];
   const key = `users/${req.user.id}/${crypto.randomUUID()}.${ext}`;
-  const command = new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: key, ContentType: parsed.data.contentType, ACL: 'public-read' });
+  const command = new PutObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: key,
+    ContentType: parsed.data.contentType, ACL: 'public-read'
+  });
   const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
-  res.json({ uploadUrl, publicUrl: `${process.env.SPACES_CDN_BASE.replace(/\\/$/,'')}/${key}`, key, expiresIn: 300 });
+  res.json({ uploadUrl, publicUrl: `${cdnBase()}/${key}`, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
+}));
+
+app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET || !cdnBase())
+    return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    key: z.string().min(1).max(500),
+    contentType: z.enum(PHOTO_TYPES),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success || !parsed.data.key.startsWith(`users/${req.user.id}/`))
+    return res.status(400).json({ error: 'INVALID_PHOTO_UPLOAD' });
+
+  const head = await spaces.send(new HeadObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
+  }));
+  if (!head.ContentLength || head.ContentLength !== parsed.data.size ||
+      head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
+    return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [req.user.id]);
+    const count = await client.query(
+      'SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1', [req.user.id]
+    );
+    if (count.rows[0].n >= PHOTO_MAX_COUNT) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
+    }
+    const position = count.rows[0].n;
+    const isPrimary = position === 0;
+    if (isPrimary) await client.query(
+      'UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]
+    );
+    const publicUrl = `${cdnBase()}/${parsed.data.key}`;
+    const inserted = await client.query(
+      `INSERT INTO profile_photos
+         (user_id, object_key, public_url, content_type, byte_size, position, is_primary)
+       VALUES($1,$2,$3,$4,$5,$6,$7)
+       RETURNING id, public_url AS url, position, is_primary AS "isPrimary"`,
+      [req.user.id, parsed.data.key, publicUrl, head.ContentType, head.ContentLength, position, isPrimary]
+    );
+    if (isPrimary) await client.query(
+      'UPDATE profiles SET avatar_url=$2, updated_at=now() WHERE user_id=$1',
+      [req.user.id, publicUrl]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ photo: inserted.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
+
+// Private selfie verification upload. The object is deliberately NOT public-read
+// and no CDN/public URL is returned to the app.
+app.post('/api/me/verification/selfie-upload-url', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET)
+    return res.status(503).json({ error: 'VERIFICATION_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    contentType: z.enum(PHOTO_TYPES),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_SELFIE' });
+  const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[parsed.data.contentType];
+  const key = `verification/${req.user.id}/${crypto.randomUUID()}.${ext}`;
+  const uploadUrl = await getSignedUrl(spaces, new PutObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: key, ContentType: parsed.data.contentType
+  }), { expiresIn: 300 });
+  res.json({ uploadUrl, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
+}));
+
+app.post('/api/me/verification/selfie-complete', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET)
+    return res.status(503).json({ error: 'VERIFICATION_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    key: z.string().min(1).max(500),
+    contentType: z.enum(PHOTO_TYPES),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success || !parsed.data.key.startsWith(`verification/${req.user.id}/`))
+    return res.status(400).json({ error: 'INVALID_SELFIE_UPLOAD' });
+
+  const head = await spaces.send(new HeadObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
+  }));
+  if (!head.ContentLength || head.ContentLength !== parsed.data.size ||
+      head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
+    return res.status(400).json({ error: 'SELFIE_METADATA_MISMATCH' });
+
+  await pool.query(
+    `INSERT INTO verification_submissions
+       (user_id, selfie_object_key, content_type, byte_size, status, submitted_at, reviewed_at, updated_at)
+     VALUES($1,$2,$3,$4,'pending',now(),NULL,now())
+     ON CONFLICT(user_id) DO UPDATE SET
+       selfie_object_key=EXCLUDED.selfie_object_key,
+       content_type=EXCLUDED.content_type,
+       byte_size=EXCLUDED.byte_size,
+       status='pending', submitted_at=now(), reviewed_at=NULL, updated_at=now()`,
+    [req.user.id, parsed.data.key, head.ContentType, head.ContentLength]
+  );
+  res.status(201).json({ success: true, status: 'pending' });
 }));
 
 app.use((err, _req, res, _next) => {
   console.error(err);
+  if (err && err.message === 'Origin not allowed') return res.status(403).json({ error: 'CORS_ORIGIN_NOT_ALLOWED' });
   res.status(500).json({ error: 'INTERNAL_SERVER_ERROR' });
 });
-app.listen(port, () => console.log(`AZUL API listening on ${port}`));
+ensureOnboardingTables()
+  .then(() => app.listen(port, () => console.log(`AZUL API listening on ${port}`)))
+  .catch(error => { console.error('AZUL database initialization failed:', error); process.exit(1); });
