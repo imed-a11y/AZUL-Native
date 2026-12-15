@@ -5110,8 +5110,8 @@ window.addEventListener('message', async function(event) {
 </div>
 </div><div class="azul-ob-field">
 <label for="ob-partner-notes">كلمات إضافية عن شريك حياتك المنشود</label>
-<div class="azul-ob-sublabel">صف شريك حياتك بكلماتك الخاصة</div>
-<textarea id="ob-partner-notes" maxlength="250" placeholder="ما هي الصفات أو الأخلاق التي تعتبرها جوهرية في شريك حياتك؟..." rows="3"></textarea>
+<div class="azul-ob-sublabel">اكتب بوضوح وصدق ما تبحث عنه في شريك حياتك</div>
+<textarea id="ob-partner-notes" maxlength="250" placeholder="أبحث عن شريك صادق، محترم، متفهم، يقدّر الحوار والحياة الأسرية..." rows="3"></textarea>
 <div class="azul-ob-char-count"><span id="ob-notes-count">0</span> / 250</div>
 </div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-4" type="button"><span>السابق</span><span class="arrow">→</span></button><button class="azul-ob-primary-btn" id="ob-next-4" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div></div><div class="azul-ob-security-bar" aria-label="حماية معلوماتك"><img src="./04-privacy-shield.png" alt="الخصوصية" class="azul-ob-security-icon"><span>جميع معلوماتك مشفرة ومحفوظة وفق شروط الخصوصية</span></div></section><section class="azul-ob-step" data-step="5"><div class="azul-ob-hero"><h1>التحقق والجدية</h1><p>وثّق حسابك وحدد توقعاتك بوضوح</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">التحقق من الهوية</h2><div class="azul-ob-verify-box" id="ob-verify-box">
 <div class="azul-ob-verify-row">
@@ -5167,16 +5167,27 @@ window.addEventListener('message', async function(event) {
 <div class="azul-ob-verify-status" hidden="" id="ob-verify-status">قيد المراجعة</div>
 </div><h2 class="azul-ob-sec-title" style="margin-top: 8px;">الجدية وتوقعات الزواج</h2><div class="azul-ob-field">
 <label for="ob-timeline">متى تأمل في إتمام الزواج؟</label>
-<div class="azul-ob-select-wrap">
-
-<select id="ob-timeline">
+<div class="azul-ob-select-wrap azul-ob-timeline-wrap">
+<select id="ob-timeline" aria-hidden="true" tabindex="-1">
 <option selected="" value="خلال 6 أشهر إلى سنة">خلال 6 أشهر إلى سنة</option>
 <option value="في أقرب وقت (أقل من 6 أشهر)">في أقرب وقت (أقل من 6 أشهر)</option>
 <option value="خلال سنة إلى سنتين">خلال سنة إلى سنتين</option>
 <option value="بعد التعارف والتوافق الجاد">بعد التعارف والتوافق الجاد</option>
 </select>
-<span class="azul-ob-chev">⌄</span>
+<button type="button" class="azul-ob-timeline-trigger" id="ob-timeline-trigger" aria-haspopup="dialog" aria-expanded="false">
+<span id="ob-timeline-label">خلال 6 أشهر إلى سنة</span><span class="azul-ob-timeline-chevron" aria-hidden="true">⌄</span>
+</button>
 </div>
+</div><div class="azul-ob-timeline-modal" id="ob-timeline-modal" hidden>
+  <div class="azul-ob-timeline-backdrop" data-timeline-close></div>
+  <div class="azul-ob-timeline-sheet" role="dialog" aria-modal="true" aria-labelledby="ob-timeline-title" dir="rtl">
+    <div class="azul-ob-timeline-handle"></div>
+    <div class="azul-ob-timeline-head">
+      <div><span class="azul-ob-timeline-brand">AZUL</span><h3 id="ob-timeline-title">اختر موعد الزواج</h3></div>
+      <button type="button" class="azul-ob-timeline-close" data-timeline-close aria-label="إغلاق">×</button>
+    </div>
+    <div class="azul-ob-timeline-options" id="ob-timeline-options"></div>
+  </div>
 </div><h2 class="azul-ob-sec-title" style="margin-top: 8px;">ميثاق Azul للزواج الجاد</h2><div class="azul-ob-pledge-box">
 <label class="azul-ob-pledge-item">
 <input checked="" id="ob-pledge-2" type="checkbox"/>

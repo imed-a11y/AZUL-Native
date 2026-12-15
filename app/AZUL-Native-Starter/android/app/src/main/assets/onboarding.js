@@ -578,6 +578,53 @@
     setTimeout(() => updateRange(), 120);
   }
 
+
+  function bindMarriageTimelinePicker() {
+    const select = document.getElementById('ob-timeline');
+    const trigger = document.getElementById('ob-timeline-trigger');
+    const label = document.getElementById('ob-timeline-label');
+    const modal = document.getElementById('ob-timeline-modal');
+    const optionsHost = document.getElementById('ob-timeline-options');
+    if (!select || !trigger || !label || !modal || !optionsHost) return;
+    const close = () => {
+      modal.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('azul-ob-timeline-open');
+    };
+    const sync = () => {
+      label.textContent = select.options[select.selectedIndex]?.text || select.value;
+      optionsHost.querySelectorAll('[data-timeline-value]').forEach((item) => {
+        const active = item.dataset.timelineValue === select.value;
+        item.classList.toggle('is-selected', active);
+        item.setAttribute('aria-checked', active ? 'true' : 'false');
+        const mark = item.querySelector('.azul-ob-timeline-radio');
+        if (mark) mark.textContent = active ? '✓' : '';
+      });
+    };
+    optionsHost.innerHTML = Array.from(select.options).map((option) => {
+      const value = option.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      return `<button type="button" class="azul-ob-timeline-option" data-timeline-value="${value}" role="radio" aria-checked="false"><span class="azul-ob-timeline-option-text">${option.text}</span><span class="azul-ob-timeline-radio" aria-hidden="true"></span></button>`;
+    }).join('');
+    trigger.addEventListener('click', () => {
+      sync(); modal.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      document.body.classList.add('azul-ob-timeline-open');
+    });
+    optionsHost.addEventListener('click', (event) => {
+      const option = event.target.closest('[data-timeline-value]');
+      if (!option) return;
+      select.value = option.dataset.timelineValue;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      sync(); close();
+    });
+    modal.querySelectorAll('[data-timeline-close]').forEach((el) => el.addEventListener('click', close));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !modal.hidden) close();
+    });
+    select.addEventListener('change', sync);
+    sync();
+  }
+
   function bindVerification() {
     const btn = document.getElementById('ob-start-verify');
     const input = document.getElementById('ob-selfie-input');
@@ -610,7 +657,11 @@
       capturedUrl = '';
       preview.removeAttribute('src');
       preview.hidden = true;
-      video.hidden = false;
+      video.hidden = true;
+      video.controls = false;
+      video.removeAttribute('controls');
+      video.setAttribute('disablepictureinpicture', '');
+      stage.classList.remove('camera-live');
       capture.hidden = false;
       retake.hidden = true;
       confirm.hidden = true;
@@ -635,13 +686,27 @@
         }
         cameraStream = await navigator.mediaDevices.getUserMedia({
           audio: false,
-          video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 1280 } }
+          video: { facingMode: { ideal: 'user' }, width: { ideal: 960 }, height: { ideal: 960 } }
         });
+        video.controls = false;
+        video.removeAttribute('controls');
+        video.setAttribute('disablepictureinpicture', '');
         video.srcObject = cameraStream;
         await video.play();
+        // Reveal the video only after the front camera has produced a real preview.
+        if (video.readyState < 2) {
+          await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error('تعذر بدء معاينة الكاميرا. أعد المحاولة.')), 7000);
+            video.addEventListener('loadeddata', () => { clearTimeout(timer); resolve(); }, { once: true });
+          });
+        }
+        video.hidden = false;
+        stage.classList.add('camera-live');
         message.textContent = 'ضع وجهك داخل الإطار';
       } catch (err) {
         stopCamera();
+        video.hidden = true;
+        stage.classList.remove('camera-live');
         message.hidden = true;
         error.textContent = err && err.name === 'NotAllowedError'
           ? 'لم يتم السماح بالوصول إلى الكاميرا. اسمح للتطبيق باستخدام الكاميرا ثم أعد المحاولة.'
@@ -688,6 +753,7 @@
         preview.src = capturedUrl;
         preview.hidden = false;
         video.hidden = true;
+        stage.classList.remove('camera-live');
         message.hidden = true;
         capture.hidden = true;
         retake.hidden = false;
@@ -817,18 +883,33 @@
     function syncSelectLabel(select) {
       const trigger = triggers.get(select.id);
       if (!trigger) return;
-      const fullLabel = select.options[select.selectedIndex]?.textContent || 'اختر';
+      const fullLabel = select.id === 'ob-age'
+        ? String(select.value || select.options[select.selectedIndex]?.textContent || '26')
+        : (select.options[select.selectedIndex]?.textContent || 'اختر');
       // Keep country names complete in the picker list and stored select value,
       // but show no more than the first two words in the compact field itself.
       const isCountryField = select.id === 'ob-city-country' || select.id === 'ob-pref-location';
       const fieldLabel = isCountryField
         ? fullLabel.trim().split(/\s+/).slice(0, 2).join(' ')
         : fullLabel;
-      trigger.querySelector('.azul-ob-picker-current').textContent = fieldLabel;
+      const current = trigger.querySelector('.azul-ob-picker-current');
+      if (current) {
+        current.textContent = fieldLabel;
+        if (select.id === 'ob-age') {
+          current.style.display = 'block';
+          current.style.visibility = 'visible';
+          current.style.opacity = '1';
+          current.style.color = '#352346';
+          current.style.fontWeight = '700';
+          current.style.textAlign = 'center';
+        }
+      }
       trigger.setAttribute('aria-label', fullLabel);
       trigger.title = fullLabel;
     }
     selects.forEach(syncSelectLabel);
+    const ageSelectForLabel = document.getElementById('ob-age');
+    if (ageSelectForLabel) ageSelectForLabel.addEventListener('change', () => syncSelectLabel(ageSelectForLabel));
 
     function closePicker() {
       if (modal.hidden) return;
@@ -1160,6 +1241,248 @@
     });
   }
 
+  // V62 — Focus writing mode: isolate the active text field above the native keyboard.
+  // The original field remains in the form; a synchronized editing surface is shown
+  // over a blurred backdrop so the rest of the page is not compressed or rearranged.
+  function bindFocusedWritingMode() {
+    const selector = 'textarea, input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]), [contenteditable="true"]';
+    let active = null;
+    let surface = null;
+    let mirror = null;
+    let keyboardWasVisible = false;
+    let initialViewportHeight = window.visualViewport?.height || window.innerHeight;
+    let closing = false;
+
+    const getFieldTitle = (field) => {
+      const aria = field.getAttribute('aria-label');
+      if (aria) return aria;
+      const labelledBy = field.getAttribute('aria-labelledby');
+      if (labelledBy) {
+        const label = document.getElementById(labelledBy);
+        if (label?.textContent?.trim()) return label.textContent.trim();
+      }
+      const wrap = field.closest('.azul-ob-input-wrap, .azul-ob-field, .form-group, .field, label') || field.parentElement;
+      const label = wrap?.querySelector('label, .azul-ob-label, .field-label, .form-label');
+      if (label?.textContent?.trim()) return label.textContent.trim();
+      return field.getAttribute('placeholder') || 'اكتب هنا';
+    };
+
+    function dispatchToOriginal() {
+      if (!active || !mirror) return;
+      if (active.isContentEditable) {
+        active.textContent = mirror.textContent;
+      } else {
+        active.value = mirror.value;
+      }
+      active.dispatchEvent(new Event('input', { bubbles: true }));
+      active.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function closeSurface(restoreFocus = false) {
+      if (!surface || closing) return;
+      closing = true;
+      const previous = active;
+      dispatchToOriginal();
+      mirror?.blur?.();
+      surface.remove();
+      document.body.classList.remove('azul-writing-mode-open');
+      surface = null;
+      mirror = null;
+      active = null;
+      keyboardWasVisible = false;
+      closing = false;
+      if (restoreFocus && previous?.isConnected) {
+        // Restore caret access without reopening the writing overlay.
+        previous.dataset.azulSkipWritingMode = '1';
+        previous.focus({ preventScroll: true });
+        setTimeout(() => { delete previous.dataset.azulSkipWritingMode; previous.blur(); }, 60);
+      }
+    }
+
+    function openSurface(field) {
+      if (!field || field.dataset.azulSkipWritingMode === '1' || field.closest('#azul-writing-mode')) return;
+      if (surface) closeSurface(false);
+      active = field;
+      initialViewportHeight = window.visualViewport?.height || window.innerHeight;
+      keyboardWasVisible = false;
+
+      surface = document.createElement('div');
+      surface.id = 'azul-writing-mode';
+      surface.className = 'azul-writing-mode';
+      surface.setAttribute('role', 'dialog');
+      surface.setAttribute('aria-modal', 'true');
+      surface.innerHTML = `
+        <div class="azul-writing-mode__backdrop"></div>
+        <section class="azul-writing-mode__panel">
+          <div class="azul-writing-mode__top">
+            <span class="azul-writing-mode__brand">A Z U L</span>
+            <button type="button" class="azul-writing-mode__close" aria-label="إغلاق">×</button>
+          </div>
+          <div class="azul-writing-mode__title"></div>
+          <div class="azul-writing-mode__field"></div>
+          <div class="azul-writing-mode__hint">اكتب هنا، وستبقى بقية الصفحة محفوظة كما هي</div>
+        </section>`;
+      document.body.appendChild(surface);
+      surface.querySelector('.azul-writing-mode__title').textContent = getFieldTitle(field);
+
+      // A dedicated writing guide for the ideal-partner description field.
+      if (field.id === 'ob-partner-notes') {
+        const guide = document.createElement('div');
+        guide.className = 'azul-writing-mode__partner-guide';
+        guide.innerHTML = `
+          <strong>ما الذي تبحث عنه في شريك حياتك؟</strong>
+          <p>اكتب كلمات واضحة وصادقة عن الأمور التي تهمك فعلاً:</p>
+          <div class="azul-writing-mode__guide-tags">
+            <span>الأخلاق والاحترام</span><span>الصدق والثقة</span>
+            <span>التفاهم والحوار</span><span>القيم والأهداف</span>
+            <span>الاهتمام بالعائلة</span><span>الجدية والاستقرار</span>
+          </div>
+          <small>مثال: أبحث عن شريك صادق وحنون، يحترم الاختلاف، ويؤمن بالتفاهم وبناء حياة مستقرة معاً.</small>`;
+        surface.querySelector('.azul-writing-mode__title').after(guide);
+      }
+
+      mirror = field.cloneNode(false);
+      mirror.removeAttribute('id');
+      mirror.removeAttribute('name');
+      mirror.removeAttribute('required');
+      mirror.removeAttribute('autofocus');
+      mirror.classList.add('azul-writing-mode__editor');
+      mirror.setAttribute('aria-label', getFieldTitle(field));
+      if (field.isContentEditable) {
+        mirror.setAttribute('contenteditable', 'true');
+        mirror.textContent = field.textContent;
+      } else {
+        mirror.value = field.value;
+      }
+      if (field.id === 'ob-partner-notes') {
+        mirror.placeholder = 'اكتب وصفك بصدق... (مثال: شريك صادق، محترم، متفهم ويقدّر العائلة)';
+      }
+      const computed = window.getComputedStyle(field);
+      mirror.style.fontFamily = computed.fontFamily;
+      mirror.style.fontSize = computed.fontSize;
+      mirror.style.fontWeight = computed.fontWeight;
+      mirror.style.lineHeight = computed.lineHeight;
+      mirror.style.direction = computed.direction;
+      mirror.style.textAlign = computed.textAlign;
+      mirror.style.color = '#281638';
+      mirror.style.caretColor = '#8738D8';
+      surface.querySelector('.azul-writing-mode__field').appendChild(mirror);
+
+      mirror.addEventListener('input', dispatchToOriginal);
+      mirror.addEventListener('change', dispatchToOriginal);
+      mirror.addEventListener('blur', dispatchToOriginal);
+      surface.querySelector('.azul-writing-mode__close').addEventListener('click', () => closeSurface(false));
+      surface.querySelector('.azul-writing-mode__backdrop').addEventListener('click', () => closeSurface(false));
+
+      document.body.classList.add('azul-writing-mode-open');
+      requestAnimationFrame(() => {
+        if (!mirror) return;
+        mirror.focus({ preventScroll: true });
+        if (!field.isContentEditable && typeof mirror.setSelectionRange === 'function') {
+          const end = mirror.value.length;
+          try { mirror.setSelectionRange(end, end); } catch (_) {}
+        }
+      });
+    }
+
+    document.addEventListener('focusin', (event) => {
+      const field = event.target;
+      if (!field?.matches?.(selector) || field.closest('#azul-writing-mode')) return;
+      if (field.dataset.azulSkipWritingMode === '1') return;
+      openSurface(field);
+    }, true);
+
+    document.addEventListener('keydown', (event) => {
+      if (!surface) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeSurface(false);
+      }
+    }, true);
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (!surface) return;
+        const height = window.visualViewport.height;
+        if (height < initialViewportHeight - 100) keyboardWasVisible = true;
+        else if (keyboardWasVisible && height >= initialViewportHeight - 60) closeSurface(false);
+      }, { passive: true });
+    }
+
+    // A tap outside the editor closes the focus layer; the native keyboard is dismissed by blur.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && surface) closeSurface(false);
+    });
+  }
+
+  // V61 — Global keyboard policy for every screen, not only onboarding.
+  // Capture the full app viewport once before the keyboard opens, then keep the
+  // document and app shell at that size while the keyboard overlays the bottom.
+  function bindGlobalKeyboardOverlay() {
+    const editableSelector = 'input:not([type="hidden"]), textarea, [contenteditable="true"]';
+    const initialHeight = Math.max(
+      320,
+      window.innerHeight || document.documentElement.clientHeight || window.screen?.height || 0
+    );
+    const stableHeight = `${initialHeight}px`;
+    document.documentElement.style.setProperty('--azul-stable-viewport-height', stableHeight);
+    document.body.style.setProperty('--azul-stable-viewport-height', stableHeight);
+
+    let restoreTimer = null;
+    const isEditable = (el) => !!(el && (
+      el.matches?.(editableSelector) || el.closest?.('[contenteditable="true"]')
+    ));
+
+    const keepDocumentStill = () => {
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+      const app = document.getElementById('app-shell');
+      if (app) {
+        app.style.setProperty('height', stableHeight, 'important');
+        app.style.setProperty('min-height', stableHeight, 'important');
+        app.style.setProperty('max-height', stableHeight, 'important');
+        app.style.setProperty('flex', `0 0 ${stableHeight}`, 'important');
+      }
+    };
+
+    const syncKeyboardState = () => {
+      const open = isEditable(document.activeElement);
+      document.body.classList.toggle('azul-keyboard-overlay-open', open);
+      if (open) {
+        clearTimeout(restoreTimer);
+        keepDocumentStill();
+        requestAnimationFrame(keepDocumentStill);
+        restoreTimer = setTimeout(keepDocumentStill, 120);
+      } else {
+        clearTimeout(restoreTimer);
+        // Keep the same full-screen dimensions after keyboard dismissal too.
+        keepDocumentStill();
+      }
+    };
+
+    document.addEventListener('focusin', (event) => {
+      if (isEditable(event.target)) syncKeyboardState();
+    }, true);
+    document.addEventListener('focusout', () => {
+      setTimeout(syncKeyboardState, 220);
+    }, true);
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (isEditable(document.activeElement)) keepDocumentStill();
+      }, { passive: true });
+      window.visualViewport.addEventListener('scroll', () => {
+        if (isEditable(document.activeElement)) keepDocumentStill();
+      }, { passive: true });
+    }
+
+    window.addEventListener('resize', () => {
+      // Ignore keyboard-driven resize events: never recalculate the app's scale.
+      if (isEditable(document.activeElement)) keepDocumentStill();
+    }, { passive: true });
+
+    syncKeyboardState();
+  }
+
   // Keep all five onboarding screens stationary while the mobile keyboard is open.
   // The initial viewport height is captured once; keyboard resize events never resize or scroll the form.
   function bindKeyboardViewport() {
@@ -1237,7 +1560,10 @@
     bindProfilePickers();
     bindPartnerAgeRange();
     bindVerification();
+    bindMarriageTimelinePicker();
     bindNavigation();
+    bindFocusedWritingMode();
+    bindGlobalKeyboardOverlay();
     bindKeyboardViewport();
   });
 })();
