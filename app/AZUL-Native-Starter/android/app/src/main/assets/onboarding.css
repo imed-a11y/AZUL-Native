@@ -1766,3 +1766,63 @@ body.azul-photo-manager-open { overflow: hidden !important; }
   font-weight: 800 !important;
   box-shadow: 0 5px 14px rgba(103,36,216,.20) !important;
 }
+
+
+/* V17 — Step 2: clean white fields, black text, and balanced purple navigation. */
+.azul-ob-root [data-step="2"] .azul-ob-card .azul-ob-select-wrap,
+.azul-ob-root [data-step="2"] .azul-ob-card .azul-ob-input-wrap,
+.azul-ob-root [data-step="2"] .azul-ob-card textarea {
+  background: #FFFFFF !important;
+  border: 1.5px solid #9333EA !important;
+  color: #111111 !important;
+}
+.azul-ob-root [data-step="2"] .azul-ob-card .azul-ob-select-wrap select,
+.azul-ob-root [data-step="2"] .azul-ob-card .azul-ob-input-wrap input,
+.azul-ob-root [data-step="2"] .azul-ob-card textarea {
+  color: #111111 !important;
+  -webkit-text-fill-color: #111111 !important;
+}
+.azul-ob-root [data-step="2"] .azul-ob-card .azul-ob-select-wrap select option {
+  background: #FFFFFF !important;
+  color: #111111 !important;
+}
+.azul-ob-root [data-step="2"] .azul-ob-card input::placeholder,
+.azul-ob-root [data-step="2"] .azul-ob-card textarea::placeholder {
+  color: #66616B !important;
+  opacity: 1;
+}
+.azul-ob-root [data-step="2"] .azul-ob-card .azul-ob-chip:not(.is-selected) {
+  background: #FFFFFF !important;
+  border: 1.5px solid #9333EA !important;
+  color: #111111 !important;
+}
+.azul-ob-root [data-step="2"] .azul-ob-actions-split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  direction: rtl !important;
+  gap: 10px !important;
+}
+.azul-ob-root [data-step="2"] #ob-prev-2,
+.azul-ob-root [data-step="2"] #ob-next-2 {
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  height: 48px !important;
+  border: 0 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(90deg, #9333EA 0%, #7C3AED 50%, #6D28D9 100%) !important;
+  color: #FFFFFF !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-shadow: 0 8px 20px rgba(124, 58, 237, 0.28) !important;
+}
+.azul-ob-root [data-step="2"] #ob-prev-2 .arrow,
+.azul-ob-root [data-step="2"] #ob-next-2 .arrow {
+  color: #FFFFFF !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+}
