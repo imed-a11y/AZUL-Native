@@ -319,6 +319,15 @@
       .azul-avatar-wrap img { width:100%; height:100%; border-radius:50%; object-fit:cover; border:5px solid #8B5CF6; padding:2px; }
       .azul-avatar-check { position:absolute; right:-2px; bottom:0; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; background:#8B5CF6; border:3px solid #fff; font-size:14px; }
       .azul-profile-info { flex:1; min-width:0; }
+      .azul-profile-photo-gallery { margin: 14px 0 18px; padding: 12px; border: 1px solid #eee7fb; border-radius: 18px; background: #fcfaff; }
+      .azul-profile-photo-gallery-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+      .azul-profile-photo-gallery-head h4 { margin:0; color:#34205f; font-size:13px; font-weight:900; }
+      .azul-profile-photo-gallery-head span { color:#8b7ba8; font-size:11px; }
+      .azul-profile-photo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+      .azul-profile-photo-item { position:relative; aspect-ratio:1/1; overflow:hidden; border-radius:12px; background:#f1edf8; }
+      .azul-profile-photo-item img { display:block; width:100%; height:100%; object-fit:cover; }
+      .azul-profile-photo-primary { position:absolute; inset:auto 0 0; padding:5px 3px; color:#fff; background:rgba(75,39,132,.86); text-align:center; font-size:10px; font-weight:800; }
+      .azul-profile-photo-gallery:empty { display:none; }
       .azul-profile-name-row { display:flex; align-items:center; justify-content:flex-start; gap:9px; flex-wrap:wrap; margin:0 0 5px; }
       .azul-profile-info h3 { font-size:29px; line-height:1.15; font-weight:900; margin:0; color:#080808; }
       .azul-profile-vip-badge { display:inline-flex; align-items:center; gap:5px; padding:5px 9px; border-radius:999px; background:linear-gradient(135deg,#F8F7FF,#F5F3FF); border:1px solid #C4B5FD; color:#7C3AED; font-size:10px; font-weight:900; white-space:nowrap; box-shadow:0 2px 8px rgba(124,58,237,.12); }
@@ -1636,7 +1645,7 @@
 
                     <div class="azul-profile-head" dir="ltr">
                         <div class="azul-avatar-wrap">
-                            <img id="menu-user-avatar" crossorigin="anonymous" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" alt="Profile photo">
+                            <img id="menu-user-avatar" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" alt="Profile photo">
                             <span class="azul-avatar-check"><i class="fa-solid fa-check"></i></span>
                         </div>
                         <div class="azul-profile-info" dir="rtl">
@@ -1651,6 +1660,14 @@
                             </div>
                         </div>
                     </div>
+
+                    <section id="azul-profile-photo-gallery" class="azul-profile-photo-gallery" dir="rtl" aria-label="صور الملف الشخصي">
+                        <div class="azul-profile-photo-gallery-head">
+                            <h4>صوري الشخصية</h4>
+                            <span id="azul-profile-photo-count">0 صورة</span>
+                        </div>
+                        <div id="azul-profile-photo-grid" class="azul-profile-photo-grid"></div>
+                    </section>
 
                     <div class="azul-menu-tabs" dir="ltr">
                         <button class="active" onclick="openGoldModal('عضوية Azul VIP', 'استمتع بكافة المزايا الحصرية للزواج الجاد بلا قيود.')"><i class="fa-solid fa-sparkles"></i> العضوية</button>
@@ -2980,15 +2997,7 @@
             const u = appState.userProfile;
             const setText = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
             const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-            const setSrc = (id, val) => {
-                const el = document.getElementById(id);
-                if (el) {
-                    if (['edit-avatar-preview', 'nav-user-avatar', 'match-my-img', 'menu-user-avatar'].includes(id)) {
-                        el.crossOrigin = 'anonymous';
-                    }
-                    el.src = val;
-                }
-            };
+            const setSrc = (id, val) => { const el = document.getElementById(id); if (el) el.src = val; };
             const setChecked = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val; };
 
             const profileNameEl=document.getElementById('profile-display-name'); if(profileNameEl){profileNameEl.setAttribute('data-azul-name-source',encodeURIComponent(u.name||'')); profileNameEl.innerText=azulName(u.name);}
@@ -3000,6 +3009,7 @@
             setSrc('nav-user-avatar', u.avatar);
             setSrc('match-my-img', u.avatar);
             setSrc('menu-user-avatar', u.avatar);
+            renderAzulProfilePhotoGallery();
 
             setText('compliment-count-badge', appState.complimentsLeft);
             setText('menu-compliment-num', appState.complimentsLeft);
@@ -4529,10 +4539,26 @@
             finally { event.target.value = ''; }
         }
 
+        function renderAzulProfilePhotoGallery() {
+            const section = document.getElementById('azul-profile-photo-gallery');
+            const grid = document.getElementById('azul-profile-photo-grid');
+            const count = document.getElementById('azul-profile-photo-count');
+            if (!section || !grid) return;
+            const photos = Array.isArray(appState.userProfile.photos) ? appState.userProfile.photos : [];
+            section.style.display = photos.length ? '' : 'none';
+            if (count) count.textContent = `${photos.length} ${photos.length === 1 ? 'صورة' : 'صور'}`;
+            grid.innerHTML = photos.map(photo => `
+                <div class="azul-profile-photo-item">
+                    <img src="${photo.url}" alt="صورة شخصية" loading="lazy" decoding="async">
+                    ${photo.isPrimary ? '<span class="azul-profile-photo-primary">الصورة الرئيسية</span>' : ''}
+                </div>`).join('');
+        }
+
         async function loadPhotoAlbum() {
             if (!azulToken()) return;
             const result = await azulApi('/api/me/photos');
             appState.userProfile.photos = result.photos || [];
+            renderAzulProfilePhotoGallery();
             const photos = appState.userProfile.photos;
             const grid = document.getElementById('azul-photo-album');
             const count = document.getElementById('azul-photo-count');
