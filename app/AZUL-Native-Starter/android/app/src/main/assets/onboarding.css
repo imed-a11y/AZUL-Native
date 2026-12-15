@@ -1700,3 +1700,55 @@ body.azul-photo-manager-open { overflow: hidden !important; }
   flex-shrink: 0;
   object-fit: contain;
 }
+
+/* V15 — restore the onboarding back arrow to a true circular button beside the enlarged logo. */
+.azul-ob-header .azul-ob-icon-btn {
+  box-sizing: border-box !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  flex: 0 0 42px !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+}
+.azul-ob-header .azul-ob-icon-btn svg {
+  width: 20px !important;
+  height: 20px !important;
+  flex: 0 0 20px !important;
+}
+.azul-ob-logo {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+.azul-ob-logo img {
+  max-width: min(72vw, 300px) !important;
+}
+.azul-ob-header-spacer {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+}
+
+/* V15 — compact, balanced photo-manager save action. */
+.azul-photo-manager-footer {
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+}
+.azul-photo-manager-save {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  max-width: 440px !important;
+  min-height: 52px !important;
+  height: 52px !important;
+  padding: 10px 20px !important;
+  border-radius: 15px !important;
+  font-size: 16px !important;
+  line-height: 1.2 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 5px 14px rgba(103,36,216,.20) !important;
+}
