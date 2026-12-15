@@ -80,12 +80,14 @@ class MainActivity : ComponentActivity() {
             )
             statusBarInsetPx = status.top
             val navigation = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val bottomInset = maxOf(navigation.bottom, if (insets.isVisible(WindowInsetsCompat.Type.ime())) ime.bottom else 0)
+            // Keep the WebView's measured height unchanged when the keyboard opens.
+            // The IME overlays the app; only the persistent system navigation inset
+            // is reserved here. Do not use the IME height as a WebView bottom margin.
+            val bottomInset = navigation.bottom
 
             val params = webView.layoutParams as FrameLayout.LayoutParams
             // Draw the WebView behind the transparent status bar. The page CSS
-            // receives the inset separately so its controls keep their old positions.
+            // receives the status inset separately; keyboard visibility never resizes it.
             if (params.topMargin != 0 || params.bottomMargin != bottomInset) {
                 params.topMargin = 0
                 params.bottomMargin = bottomInset
