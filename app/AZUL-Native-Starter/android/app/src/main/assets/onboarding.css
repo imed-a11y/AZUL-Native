@@ -3098,3 +3098,225 @@ body.azul-ob-step-five-lock { overflow: hidden !important; overscroll-behavior: 
 .azul-ob-root [data-step="2"] .azul-ob-measure-unit { flex: 0 0 auto; margin-inline-start: 6px; color: #7B3DB5; font-size: 11px; font-weight: 800; }
 .azul-ob-root [data-step="2"] #ob-interests-chips > .azul-ob-chip:nth-last-child(-n+3) { display: none !important; }
 @media (max-width: 380px) { .azul-ob-root [data-step="2"] .azul-ob-measurements { gap: 7px; } .azul-ob-root [data-step="2"] .azul-ob-measurement-wrap { padding-inline: 7px; } .azul-ob-root [data-step="2"] .azul-ob-measurement-wrap input { font-size: 11px; } }
+
+
+/* V52 — Step 5 identity verification card restored to the larger reference scale. */
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-box {
+  min-height: 175px !important;
+  padding: 16px 18px !important;
+  margin: 0 0 12px !important;
+  border-radius: 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-row {
+  min-height: 88px !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-title {
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  margin-bottom: 7px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-desc {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-face-frame {
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px !important;
+  border-radius: 14px !important;
+  background: rgba(76,29,149,.14) !important;
+  color: #4C1D95 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-face-frame svg {
+  width: 42px !important;
+  height: 42px !important;
+  stroke: #4C1D95 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-btn {
+  height: 42px !important;
+  min-height: 42px !important;
+  margin-top: 12px !important;
+  padding: 8px 14px !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  border-radius: 13px !important;
+  background: linear-gradient(90deg,#9333EA 0%,#7C3AED 50%,#6D28D9 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 8px 18px rgba(76,29,149,.28) !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-btn span {
+  color: #FFFFFF !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-security-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin: 10px auto 0 !important;
+  padding: 0 5px !important;
+  color: #D8C4F3 !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  text-align: center !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-security-bar .azul-ob-security-icon {
+  display: block !important;
+  width: 38px !important;
+  height: 38px !important;
+  flex: 0 0 38px !important;
+  object-fit: contain !important;
+}
+@media (max-height: 740px) {
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-box {
+    min-height: 175px !important;
+    padding: 16px 18px !important;
+  }
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-face-frame {
+    width: 58px !important;
+    height: 58px !important;
+  }
+  .azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-btn {
+    height: 42px !important;
+    min-height: 42px !important;
+  }
+}
+
+/* V53 — Step 5 top branding/progress header matches Step 4 geometry and stays anchored. */
+.azul-ob-root.is-step-five .azul-ob-fixed-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 120 !important;
+  width: 100% !important;
+  margin: 0 0 12px !important;
+  padding: 0 0 7px !important;
+  background: linear-gradient(180deg, rgba(48,20,83,.98) 0%, rgba(39,15,69,.96) 78%, rgba(39,15,69,0) 100%) !important;
+  isolation: isolate !important;
+}
+.azul-ob-root.is-step-five .azul-ob-header {
+  display: grid !important;
+  grid-template-columns: 44px minmax(0,1fr) 44px !important;
+  align-items: center !important;
+  width: 100% !important;
+  height: 78px !important;
+  min-height: 78px !important;
+  max-height: 78px !important;
+  margin: 0 0 2px !important;
+  padding: 0 !important;
+}
+.azul-ob-root.is-step-five .azul-ob-header .azul-ob-logo img {
+  display: block !important;
+  width: 276px !important;
+  max-width: min(74.4vw,276px) !important;
+  max-height: 72px !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+.azul-ob-root.is-step-five .azul-ob-progress-wrap {
+  display: block !important;
+  width: 100% !important;
+  height: 86px !important;
+  min-height: 86px !important;
+  max-height: 86px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center !important;
+}
+.azul-ob-root.is-step-five .azul-ob-step-counter {
+  height: 24px !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  font-size: 14px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+}
+.azul-ob-root.is-step-five .azul-ob-bars {
+  display: grid !important;
+  grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: 5px !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+}
+.azul-ob-root.is-step-five .azul-ob-bar {
+  display: block !important;
+  height: 5px !important;
+  min-height: 5px !important;
+  border-radius: 999px !important;
+}
+.azul-ob-root.is-step-five .azul-ob-step-tag {
+  display: block !important;
+  height: 25px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 15px !important;
+  line-height: 25px !important;
+  font-weight: 800 !important;
+}
+@media (max-width: 380px) {
+  .azul-ob-root.is-step-five .azul-ob-header .azul-ob-logo img {
+    width: 252px !important;
+    max-width: min(72vw,252px) !important;
+    max-height: 72px !important;
+  }
+}
+
+/* STEP 1 AGE VALUE — reserve room for the shield icon so the selected age stays visible beside it. */
+.azul-ob-root [data-step="1"] #ob-age {
+  padding-right: 44px !important;
+  padding-left: 24px !important;
+  text-align: right !important;
+  color: #352346 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* V55 — polished live selfie verification camera modal. */
+.azul-selfie-modal[hidden],
+.azul-selfie-modal [hidden] { display: none !important; }
+.azul-selfie-modal {
+  position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center;
+  padding: 18px; background: rgba(15, 5, 29, .82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.azul-selfie-sheet {
+  width: min(100%, 460px); max-height: min(92dvh, 820px); overflow-y: auto; overscroll-behavior: contain;
+  background: #fff; color: #29163e; border: 1px solid rgba(255,255,255,.9); border-radius: 28px;
+  padding: 22px 20px 18px; box-shadow: 0 24px 80px rgba(10,0,25,.42);
+}
+.azul-selfie-modal-head { position: relative; text-align: center; padding: 2px 42px 16px; }
+.azul-selfie-head-mark { color: #7b2bd7; font-size: 11px; font-weight: 900; letter-spacing: 4px; margin-bottom: 7px; }
+.azul-selfie-modal-head h2 { margin: 0; font-size: 22px; line-height: 1.4; font-weight: 900; color: #29163e; }
+.azul-selfie-modal-head p { margin: 6px 0 0; color: #796d83; font-size: 13px; line-height: 1.7; }
+.azul-selfie-close { position: absolute; top: 0; right: 0; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f2e8fb; color: #6421b3; font-size: 27px; line-height: 1; }
+.azul-selfie-camera-stage {
+  position: relative; width: 100%; aspect-ratio: 4 / 4.45; max-height: 430px; overflow: hidden; border-radius: 22px;
+  background: radial-gradient(circle at 50% 35%, #49305e 0, #1b1028 72%); display: flex; align-items: center; justify-content: center;
+}
+.azul-selfie-camera-stage video, .azul-selfie-camera-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.azul-selfie-camera-stage video { transform: scaleX(-1); }
+.azul-selfie-face-guide { position: absolute; z-index: 2; width: 64%; height: 78%; border: 2px solid rgba(205,164,255,.96); border-radius: 48% 48% 44% 44% / 42% 42% 56% 56%; box-shadow: 0 0 0 999px rgba(15,5,25,.24), 0 0 22px rgba(164,91,255,.35); pointer-events: none; }
+.azul-selfie-face-guide span { position: absolute; left: 12%; right: 12%; top: 54%; border-top: 1px dashed rgba(255,255,255,.62); }
+.azul-selfie-camera-message { position: absolute; z-index: 3; bottom: 14px; left: 12px; right: 12px; padding: 9px 12px; border-radius: 999px; text-align: center; color: #fff; font-size: 13px; font-weight: 700; background: rgba(20,8,34,.62); }
+.azul-selfie-camera-error { position: relative; z-index: 4; margin: 16px; padding: 14px; border-radius: 14px; background: #fff; color: #8b2e42; text-align: center; font-size: 13px; line-height: 1.7; }
+.azul-selfie-tips { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 12px; padding: 14px 0 12px; color: #685575; font-size: 11px; }
+.azul-selfie-modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.azul-selfie-modal-actions button { min-height: 48px; border-radius: 15px; font-weight: 850; font-size: 14px; padding: 10px 12px; }
+.azul-selfie-capture { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; color: #fff; background: linear-gradient(105deg,#8d2be6,#5720c8); box-shadow: 0 8px 22px rgba(111,39,205,.24); }
+.azul-selfie-shutter { width: 17px; height: 17px; border: 3px solid #fff; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+.azul-selfie-retake { border: 1px solid #b58add; background: #f4eaff; color: #5720a1; }
+.azul-selfie-confirm { border: 0; color: #fff; background: linear-gradient(105deg,#8d2be6,#5720c8); }
+.azul-selfie-fallback { grid-column: 1 / -1; border: 1px solid #b58add; color: #5720a1; background: #f4eaff; }
+.azul-selfie-privacy { margin: 13px 0 0; text-align: center; color: #887b91; font-size: 11px; line-height: 1.6; }
+body.azul-selfie-open { overflow: hidden !important; }
+@media (max-width: 380px) {
+  .azul-selfie-modal { padding: 10px; }
+  .azul-selfie-sheet { padding: 17px 14px 14px; border-radius: 23px; }
+  .azul-selfie-camera-stage { aspect-ratio: 4 / 4.1; }
+  .azul-selfie-modal-head h2 { font-size: 19px; }
+}

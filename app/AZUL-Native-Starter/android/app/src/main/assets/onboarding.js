@@ -582,14 +582,144 @@
     const btn = document.getElementById('ob-start-verify');
     const input = document.getElementById('ob-selfie-input');
     const status = document.getElementById('ob-verify-status');
-    if (!btn || !input) return;
+    const modal = document.getElementById('ob-selfie-modal');
+    const video = document.getElementById('ob-selfie-video');
+    const preview = document.getElementById('ob-selfie-preview');
+    const stage = document.getElementById('ob-selfie-camera-stage');
+    const message = document.getElementById('ob-selfie-camera-message');
+    const error = document.getElementById('ob-selfie-camera-error');
+    const capture = document.getElementById('ob-selfie-capture');
+    const retake = document.getElementById('ob-selfie-retake');
+    const confirm = document.getElementById('ob-selfie-confirm');
+    const fallback = document.getElementById('ob-selfie-fallback');
+    const close = document.getElementById('ob-selfie-close');
+    if (!btn || !input || !modal || !video) return;
+
+    let cameraStream = null;
+    let capturedBlob = null;
+    let capturedUrl = '';
+
+    const stopCamera = () => {
+      if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+      video.srcObject = null;
+    };
+    const resetCaptureView = () => {
+      capturedBlob = null;
+      if (capturedUrl) URL.revokeObjectURL(capturedUrl);
+      capturedUrl = '';
+      preview.removeAttribute('src');
+      preview.hidden = true;
+      video.hidden = false;
+      capture.hidden = false;
+      retake.hidden = true;
+      confirm.hidden = true;
+      message.hidden = false;
+    };
+    const closeModal = () => {
+      modal.hidden = true;
+      stopCamera();
+      document.body.classList.remove('azul-selfie-open');
+    };
+    const openModal = async () => {
+      resetCaptureView();
+      error.hidden = true;
+      error.textContent = '';
+      fallback.hidden = true;
+      modal.hidden = false;
+      document.body.classList.add('azul-selfie-open');
+      message.textContent = 'جارٍ تشغيل الكاميرا الأمامية…';
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('لا يدعم هذا المتصفح تشغيل الكاميرا المباشرة. يمكنك فتح كاميرا الجهاز بدلاً من ذلك.');
+        }
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 1280 } }
+        });
+        video.srcObject = cameraStream;
+        await video.play();
+        message.textContent = 'ضع وجهك داخل الإطار';
+      } catch (err) {
+        stopCamera();
+        message.hidden = true;
+        error.textContent = err && err.name === 'NotAllowedError'
+          ? 'لم يتم السماح بالوصول إلى الكاميرا. اسمح للتطبيق باستخدام الكاميرا ثم أعد المحاولة.'
+          : (err && err.message ? err.message : 'تعذر تشغيل الكاميرا.');
+        error.hidden = false;
+        fallback.hidden = false;
+      }
+    };
 
     if (status) status.hidden = true;
-    btn.addEventListener('click', () => input.click());
+    btn.addEventListener('click', openModal);
+    close.addEventListener('click', closeModal);
+    modal.addEventListener('click', (event) => { if (event.target === modal) closeModal(); });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !modal.hidden) closeModal();
+    });
+    fallback.addEventListener('click', () => { closeModal(); input.click(); });
+
+    capture.addEventListener('click', () => {
+      if (!cameraStream || !video.videoWidth || !video.videoHeight) {
+        error.textContent = 'انتظر حتى تظهر معاينة الكاميرا ثم حاول مجدداً.';
+        error.hidden = false;
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      const maxSide = 1440;
+      const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      const ctx = canvas.getContext('2d');
+      // Mirror the preview so the saved selfie feels natural to the user.
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          error.textContent = 'تعذر تجهيز الصورة. حاول مرة أخرى.';
+          error.hidden = false;
+          return;
+        }
+        capturedBlob = blob;
+        if (capturedUrl) URL.revokeObjectURL(capturedUrl);
+        capturedUrl = URL.createObjectURL(blob);
+        preview.src = capturedUrl;
+        preview.hidden = false;
+        video.hidden = true;
+        message.hidden = true;
+        capture.hidden = true;
+        retake.hidden = false;
+        confirm.hidden = false;
+        error.hidden = true;
+        stopCamera();
+      }, 'image/jpeg', 0.9);
+    });
+
+    retake.addEventListener('click', async () => {
+      resetCaptureView();
+      await openModal();
+    });
+    confirm.addEventListener('click', () => {
+      if (!capturedBlob) return;
+      selfieFile = new File([capturedBlob], `azul-selfie-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      state.selfieVerified = true;
+      if (status) {
+        status.textContent = 'تم التقاط صورة السيلفي — جاهزة للإرسال الآمن';
+        status.hidden = false;
+      }
+      closeModal();
+      showToast('تم تجهيز صورة التحقق بنجاح');
+    });
+
     input.addEventListener('change', (e) => {
       selfieFile = e.target.files && e.target.files[0] ? e.target.files[0] : null;
       state.selfieVerified = false;
-      if (status) status.hidden = true;
+      if (status && selfieFile) {
+        status.textContent = 'تم اختيار صورة السيلفي — جاهزة للإرسال الآمن';
+        status.hidden = false;
+      } else if (status) status.hidden = true;
     });
   }
 
