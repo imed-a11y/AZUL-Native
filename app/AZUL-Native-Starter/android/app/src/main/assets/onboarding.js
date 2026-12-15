@@ -52,10 +52,9 @@
     const search = document.getElementById('ob-city-search');
     const valueInput = document.getElementById('ob-city');
     const results = document.getElementById('ob-city-results');
-    const gps = document.getElementById('ob-city-gps');
     const clear = document.getElementById('ob-city-clear');
     const status = document.getElementById('ob-city-status');
-    if (!picker || !search || !valueInput || !results || !gps) return;
+    if (!picker || !search || !valueInput || !results) return;
 
     let debounceTimer = null;
     let activeController = null;
@@ -176,40 +175,6 @@
       results.hidden = true;
       setStatus('اكتب اسم الدولة أو المدينة للبحث.');
       search.focus();
-    });
-
-    gps.addEventListener('click', () => {
-      if (!navigator.geolocation) {
-        setStatus('ميزة تحديد الموقع غير مدعومة على هذا الجهاز.', 'error');
-        return;
-      }
-      gps.disabled = true;
-      setStatus('نطلب إذن الوصول إلى موقعك…');
-      navigator.geolocation.getCurrentPosition(async (position) => {
-        try {
-          setStatus('جارٍ تحديد مدينتك وبلدك…');
-          const { latitude, longitude } = position.coords;
-          const url = `https://photon.komoot.io/reverse?lat=${latitude}&lon=${longitude}&lang=ar`;
-          const response = await fetch(url, { headers: { Accept: 'application/json' } });
-          if (!response.ok) throw new Error('reverse_failed');
-          const data = await response.json();
-          const feature = data.features?.[0];
-          const label = placeLabel(feature?.properties || {});
-          if (!label) throw new Error('no_place');
-          renderResults(feature ? [feature] : []);
-          setStatus(`تم العثور على ${label}. اضغط على النتيجة لتأكيد إضافتها.`, 'success');
-        } catch (error) {
-          setStatus('تعذر تحويل موقع GPS إلى اسم مدينة. ابحث عنها يدوياً.', 'error');
-        } finally {
-          gps.disabled = false;
-        }
-      }, (error) => {
-        const message = error.code === 1 ? 'لم تسمح بالوصول إلى الموقع. يمكنك البحث يدوياً.' :
-          error.code === 2 ? 'تعذر تحديد موقعك. حاول مجدداً أو ابحث يدوياً.' :
-          'انتهت مهلة تحديد الموقع. حاول مجدداً.';
-        setStatus(message, 'error');
-        gps.disabled = false;
-      }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
     });
 
     // Keep the preselected default location as the form value until the user changes it.
@@ -591,7 +556,15 @@
     minEl.addEventListener('input', () => updateRange(minEl));
     maxEl.addEventListener('input', () => updateRange(maxEl));
     window.addEventListener('resize', () => updateRange());
-    updateRange();
+
+    // The onboarding steps are initially hidden. Recalculate the fill as soon
+    // as step 3 becomes visible so the purple segment never collapses to 0px.
+    if (typeof ResizeObserver !== 'undefined') {
+      const rangeObserver = new ResizeObserver(() => updateRange());
+      rangeObserver.observe(rangeBox);
+    }
+    requestAnimationFrame(() => updateRange());
+    setTimeout(() => updateRange(), 120);
   }
 
   function bindVerification() {
@@ -1037,74 +1010,56 @@
     });
   }
 
-  // Adapt the onboarding viewport to the real visible area when the phone keyboard opens.
+  // Keep all five onboarding screens stationary while the mobile keyboard is open.
+  // The initial viewport height is captured once; keyboard resize events never resize or scroll the form.
   function bindKeyboardViewport() {
     const root = document.getElementById('azul-onboarding-overlay');
     if (!root) return;
-    const vv = window.visualViewport;
-    let keyboardOpen = false;
-    let savedScrollTop = 0;
+
+    const initialHeight = Math.max(320, window.innerHeight || document.documentElement.clientHeight || 0);
+    root.style.setProperty('--azul-onboarding-fixed-height', `${initialHeight}px`);
     let focusTimer = null;
 
     function isEditable(el) {
       return !!(el && (el.matches('input:not([type="hidden"]), textarea, [contenteditable="true"]') || el.closest('[contenteditable="true"]')));
     }
 
-    function updateViewport() {
-      const height = vv ? vv.height : window.innerHeight;
-      const offsetTop = vv ? vv.offsetTop : 0;
-      const keyboardLikely = !!(isEditable(document.activeElement) && window.innerHeight - height > 110);
-      root.style.setProperty('--azul-visible-height', `${Math.max(240, height)}px`);
-      // Keep the onboarding surface anchored to the top; Android may pan visualViewport when the keyboard opens.
-      root.style.setProperty('--azul-visible-top', '0px');
+    function keepPageStill() {
+      // Do not call scrollIntoView, scrollBy, or change the fixed header position.
+      if (root.scrollTop !== 0) root.scrollTop = 0;
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+    }
 
-      if (keyboardLikely && !keyboardOpen) {
-        keyboardOpen = true;
-        savedScrollTop = root.scrollTop;
-        root.classList.add('is-keyboard-open');
-        // Keep the document locked while typing so the page behind the onboarding overlay cannot move.
-      } else if (!keyboardLikely && keyboardOpen) {
-        keyboardOpen = false;
-        root.classList.remove('is-keyboard-open');
-        root.style.removeProperty('--azul-visible-height');
-        root.style.removeProperty('--azul-visible-top');
-        if (!root.classList.contains('is-hidden')) {
-          document.body.classList.toggle('azul-ob-step-one-lock', root.classList.contains('is-step-one'));
-          document.body.classList.toggle('azul-ob-step-two-lock', root.classList.contains('is-step-two'));
-        }
-        root.scrollTop = savedScrollTop;
-      }
-
-      if (keyboardOpen) {
+    function updateKeyboardState() {
+      const focused = isEditable(document.activeElement) && root.contains(document.activeElement);
+      root.classList.toggle('is-keyboard-open', focused);
+      document.body.classList.toggle('azul-ob-keyboard-lock', focused);
+      if (focused) {
+        keepPageStill();
         clearTimeout(focusTimer);
-        focusTimer = setTimeout(() => {
-          const active = document.activeElement;
-          if (!isEditable(active) || !root.contains(active)) return;
-          // Keep the shared brand/progress header visible and move only the content when needed.
-          const header = root.querySelector('.azul-ob-fixed-header');
-          const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
-          const fieldRect = active.getBoundingClientRect();
-          const visibleBottom = height + offsetTop - 18;
-          if (fieldRect.bottom > visibleBottom) {
-            root.scrollBy({ top: fieldRect.bottom - visibleBottom + 18, behavior: 'smooth' });
-          } else if (fieldRect.top < headerBottom + 8) {
-            root.scrollBy({ top: fieldRect.top - headerBottom - 8, behavior: 'smooth' });
-          }
-        }, 180);
+        focusTimer = setTimeout(keepPageStill, 80);
+      } else {
+        clearTimeout(focusTimer);
       }
     }
 
     root.addEventListener('focusin', (event) => {
-      if (!isEditable(event.target)) return;
-      setTimeout(updateViewport, 80);
+      if (isEditable(event.target)) updateKeyboardState();
     });
-    root.addEventListener('focusout', () => setTimeout(updateViewport, 180));
-    if (vv) {
-      vv.addEventListener('resize', updateViewport);
-      vv.addEventListener('scroll', updateViewport);
+    root.addEventListener('focusout', () => setTimeout(updateKeyboardState, 180));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', keepPageStill);
+      window.visualViewport.addEventListener('scroll', keepPageStill);
     }
-    window.addEventListener('resize', updateViewport);
-    updateViewport();
+    window.addEventListener('resize', () => {
+      // Ignore keyboard-driven resizes; refresh only when no field is focused.
+      if (!isEditable(document.activeElement)) {
+        const h = Math.max(320, window.innerHeight || document.documentElement.clientHeight || 0);
+        root.style.setProperty('--azul-onboarding-fixed-height', `${h}px`);
+      }
+      keepPageStill();
+    });
+    updateKeyboardState();
   }
 
   window.openAzulOnboarding = function () {

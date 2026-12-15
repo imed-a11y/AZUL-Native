@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=overlays-content">
     <title>Azul — تطبيق الزواج والتواصل الراقي</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -4954,9 +4954,6 @@ window.addEventListener('message', async function(event) {
     <button class="azul-ob-location-clear" id="ob-city-clear" type="button" aria-label="مسح البحث" hidden>×</button>
   </div>
   <input id="ob-city" type="hidden" value="الجزائر، العاصمة">
-  <button class="azul-ob-location-gps" id="ob-city-gps" type="button">
-    <span aria-hidden="true">◎</span><span>استخدام موقعي الحالي GPS</span>
-  </button>
   <div class="azul-ob-location-status" id="ob-city-status" aria-live="polite"></div>
   <div class="azul-ob-location-results" id="ob-city-results" role="listbox" aria-label="نتائج البحث" hidden></div>
 </div>
@@ -5066,7 +5063,7 @@ window.addEventListener('message', async function(event) {
 <span class="azul-ob-chev">⌄</span>
 </div>
 </div>
-</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-3" type="button"><span>السابق</span></button><button class="azul-ob-primary-btn" id="ob-next-3" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div></div><div class="azul-ob-security-bar">🔒 تفضيلاتك تساعدنا في اقتراح الشريك الأنسب</div></section><section class="azul-ob-step" data-step="4"><div class="azul-ob-hero"><h1>نمط الحياة والصفات</h1><p>اختر ما يناسب تطلعاتك للحياة المشتركة</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">نمط الحياة والالتزام</h2><div class="azul-ob-field">
+</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-3" type="button"><span>السابق</span><span class="arrow">→</span></button><button class="azul-ob-primary-btn" id="ob-next-3" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div></div><div class="azul-ob-security-bar"><img src="./04-privacy-shield.png" alt="الخصوصية" class="azul-ob-security-icon"><span>تفضيلاتك تساعدنا في اقتراح الشريك الأنسب</span></div></section><section class="azul-ob-step" data-step="4"><div class="azul-ob-hero"><h1>نمط الحياة والصفات</h1><p>اختر ما يناسب تطلعاتك للحياة المشتركة</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">نمط الحياة والالتزام</h2><div class="azul-ob-field">
 <label for="ob-pref-religion">الالتزام الديني</label>
 <div class="azul-ob-select-wrap">
 
@@ -5119,7 +5116,7 @@ window.addEventListener('message', async function(event) {
 <div class="azul-ob-sublabel">صف شريك حياتك بكلماتك الخاصة</div>
 <textarea id="ob-partner-notes" maxlength="250" placeholder="ما هي الصفات أو الأخلاق التي تعتبرها جوهرية في شريك حياتك؟..." rows="3"></textarea>
 <div class="azul-ob-char-count"><span id="ob-notes-count">0</span> / 250</div>
-</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-4" type="button"><span>السابق</span></button><button class="azul-ob-primary-btn" id="ob-next-4" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div></div><div class="azul-ob-security-bar">🔒 تساعد هذه المعلومات في تحسين التوافق</div></section><section class="azul-ob-step" data-step="5"><div class="azul-ob-hero"><h1>التحقق والجدية</h1><p>وثّق حسابك وحدد توقعاتك بوضوح</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">التحقق من الهوية</h2><div class="azul-ob-verify-box" id="ob-verify-box">
+</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-4" type="button"><span>السابق</span></button><button class="azul-ob-primary-btn" id="ob-next-4" type="button"><span>حفظ ومتابعة</span><span class="arrow">←</span></button></div></div><div class="azul-ob-security-bar"><img src="./04-privacy-shield.png" alt="الخصوصية" class="azul-ob-security-icon"><span>تساعد هذه المعلومات في تحسين التوافق</span></div></section><section class="azul-ob-step" data-step="5"><div class="azul-ob-hero"><h1>التحقق والجدية</h1><p>وثّق حسابك وحدد توقعاتك بوضوح</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">التحقق من الهوية</h2><div class="azul-ob-verify-box" id="ob-verify-box">
 <div class="azul-ob-verify-row">
 <div class="azul-ob-verify-text">
 <div class="azul-ob-verify-title">التقط صورة سيلفي حية للتوثيق 📸</div>
@@ -5188,7 +5185,7 @@ window.addEventListener('message', async function(event) {
 <input checked="" id="ob-pledge-2" type="checkbox"/>
 <span>أوافق على ميثاق الجدية</span>
 </label>
-</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-5" type="button"><span>السابق</span></button><button class="azul-ob-primary-btn" id="ob-finish-btn" type="button"><span>إتمام وتفعيل الحساب 🎉</span></button></div><div class="azul-ob-footnote">بإتمام التسجيل، أنت توافق على شروط الاستخدام وسياسة الخصوصية</div></div><div class="azul-ob-security-bar">🔒 صور التحقق خاصة وتستخدم لمراجعة الحساب</div></section>
+</div><div class="azul-ob-actions azul-ob-actions-split"><button class="azul-ob-secondary-btn" id="ob-prev-5" type="button"><span>السابق</span></button><button class="azul-ob-primary-btn" id="ob-finish-btn" type="button"><span>إتمام وتفعيل الحساب 🎉</span></button></div><div class="azul-ob-footnote">بإتمام التسجيل، أنت توافق على شروط الاستخدام وسياسة الخصوصية</div></div><div class="azul-ob-security-bar"><img src="./04-privacy-shield.png" alt="الخصوصية" class="azul-ob-security-icon"><span>صور التحقق خاصة وتستخدم لمراجعة الحساب</span></div></section>
 <!-- STEP 1: البيانات الأساسية -->
 
 <!-- STEP 2: مواصفات شريك الحياة -->
