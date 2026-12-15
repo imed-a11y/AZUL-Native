@@ -1241,73 +1241,8 @@
     });
   }
 
-  // V61 — Global keyboard policy for every screen, not only onboarding.
-  // Capture the full app viewport once before the keyboard opens, then keep the
-  // document and app shell at that size while the keyboard overlays the bottom.
-  function bindGlobalKeyboardOverlay() {
-    const editableSelector = 'input:not([type="hidden"]), textarea, [contenteditable="true"]';
-    const initialHeight = Math.max(
-      320,
-      window.innerHeight || document.documentElement.clientHeight || window.screen?.height || 0
-    );
-    const stableHeight = `${initialHeight}px`;
-    document.documentElement.style.setProperty('--azul-stable-viewport-height', stableHeight);
-    document.body.style.setProperty('--azul-stable-viewport-height', stableHeight);
-
-    let restoreTimer = null;
-    const isEditable = (el) => !!(el && (
-      el.matches?.(editableSelector) || el.closest?.('[contenteditable="true"]')
-    ));
-
-    const keepDocumentStill = () => {
-      if (window.scrollY !== 0) window.scrollTo(0, 0);
-      const app = document.getElementById('app-shell');
-      if (app) {
-        app.style.setProperty('height', stableHeight, 'important');
-        app.style.setProperty('min-height', stableHeight, 'important');
-        app.style.setProperty('max-height', stableHeight, 'important');
-        app.style.setProperty('flex', `0 0 ${stableHeight}`, 'important');
-      }
-    };
-
-    const syncKeyboardState = () => {
-      const open = isEditable(document.activeElement);
-      document.body.classList.toggle('azul-keyboard-overlay-open', open);
-      if (open) {
-        clearTimeout(restoreTimer);
-        keepDocumentStill();
-        requestAnimationFrame(keepDocumentStill);
-        restoreTimer = setTimeout(keepDocumentStill, 120);
-      } else {
-        clearTimeout(restoreTimer);
-        // Keep the same full-screen dimensions after keyboard dismissal too.
-        keepDocumentStill();
-      }
-    };
-
-    document.addEventListener('focusin', (event) => {
-      if (isEditable(event.target)) syncKeyboardState();
-    }, true);
-    document.addEventListener('focusout', () => {
-      setTimeout(syncKeyboardState, 220);
-    }, true);
-
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', () => {
-        if (isEditable(document.activeElement)) keepDocumentStill();
-      }, { passive: true });
-      window.visualViewport.addEventListener('scroll', () => {
-        if (isEditable(document.activeElement)) keepDocumentStill();
-      }, { passive: true });
-    }
-
-    window.addEventListener('resize', () => {
-      // Ignore keyboard-driven resize events: never recalculate the app's scale.
-      if (isEditable(document.activeElement)) keepDocumentStill();
-    }, { passive: true });
-
-    syncKeyboardState();
-  }
+  // Global keyboard locking was removed. Keyboard handling remains scoped to the
+  // five onboarding information screens in bindKeyboardViewport() below.
 
   // Keep all five onboarding screens stationary while the mobile keyboard is open.
   // The initial viewport height is captured once; keyboard resize events never resize or scroll the form.
@@ -1388,7 +1323,6 @@
     bindVerification();
     bindMarriageTimelinePicker();
     bindNavigation();
-    bindGlobalKeyboardOverlay();
     bindKeyboardViewport();
   });
 })();

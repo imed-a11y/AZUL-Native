@@ -3514,46 +3514,5 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
   line-height: 1.2 !important;
 }
 
-
-/* V61 — Keep every AZUL screen at its original dimensions while the Android
-   keyboard is visible. The keyboard overlays the app; it must not reflow,
-   scale, shrink icons, or move the page/header. */
-html,
-body {
-  height: var(--azul-stable-viewport-height, 100vh) !important;
-  min-height: var(--azul-stable-viewport-height, 100vh) !important;
-  max-height: var(--azul-stable-viewport-height, 100vh) !important;
-  overflow: hidden !important;
-}
-body.azul-keyboard-overlay-open {
-  position: fixed !important;
-  inset: 0 auto auto 0 !important;
-  width: 100% !important;
-  height: var(--azul-stable-viewport-height, 100vh) !important;
-  min-height: var(--azul-stable-viewport-height, 100vh) !important;
-  max-height: var(--azul-stable-viewport-height, 100vh) !important;
-  overflow: hidden !important;
-  transform: none !important;
-}
-#app-shell {
-  height: var(--azul-stable-viewport-height, 100vh) !important;
-  min-height: var(--azul-stable-viewport-height, 100vh) !important;
-  max-height: var(--azul-stable-viewport-height, 100vh) !important;
-  flex: 0 0 var(--azul-stable-viewport-height, 100vh) !important;
-  transform: none !important;
-}
-#azul-onboarding-overlay {
-  height: var(--azul-stable-viewport-height, 100vh) !important;
-  min-height: var(--azul-stable-viewport-height, 100vh) !important;
-  max-height: var(--azul-stable-viewport-height, 100vh) !important;
-}
-body.azul-keyboard-overlay-open #app-shell,
-body.azul-keyboard-overlay-open #azul-onboarding-overlay,
-body.azul-keyboard-overlay-open .azul-ob-fixed-header,
-body.azul-keyboard-overlay-open .azul-ob-logo,
-body.azul-keyboard-overlay-open .azul-ob-logo img {
-  transform: none !important;
-}
-body.azul-keyboard-overlay-open * {
-  animation-play-state: paused !important;
-}
+/* V61 global viewport lock removed: the app shell keeps its native responsive sizing.
+   Keyboard locking remains scoped to .azul-ob-root (the five onboarding steps). */
