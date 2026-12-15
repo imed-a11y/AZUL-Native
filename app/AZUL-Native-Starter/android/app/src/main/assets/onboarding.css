@@ -1691,11 +1691,11 @@ body.azul-photo-manager-open { overflow: hidden !important; }
 }
 
 
-/* V13 — slightly larger official AZUL logo; preserve its original proportions. */
+/* V14 — match the exact smaller AZUL logo size from the user's reference screenshot. */
 .azul-ob-logo img {
   display: block;
-  width: 215px;
+  width: 190px;
   height: auto;
-  max-width: min(58vw, 215px);
+  max-width: min(52vw, 190px);
   object-fit: contain;
 }
