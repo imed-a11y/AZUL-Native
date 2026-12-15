@@ -70,9 +70,15 @@
     });
     const counterEl = document.getElementById('azul-ob-step-counter');
     const tagEl = document.getElementById('azul-ob-step-tag');
+    const onboardingRoot = document.getElementById('azul-onboarding-overlay');
+    if (onboardingRoot) {
+      onboardingRoot.classList.toggle('is-step-one', currentStep === 1);
+      onboardingRoot.scrollTop = 0;
+    }
+    document.body.classList.toggle('azul-ob-step-one-lock', currentStep === 1 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
     if (counterEl) counterEl.textContent = STEP_META[currentStep].counter;
     if (tagEl) tagEl.textContent = STEP_META[currentStep].tag;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Keep the underlying registration page stationary; only reset the onboarding panel.
   }
 
   function bindPhotoUpload() {
@@ -240,25 +246,45 @@
     });
 
     input.addEventListener('change', (event) => {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
+      const selectedFiles = Array.from(event.target.files || []);
+      if (!selectedFiles.length) return;
 
-      if (!allowedTypes.includes(file.type)) {
-        showToast('الصيغ المدعومة هي JPG وPNG وWEBP فقط');
-        return;
-      }
-      if (file.size > MAX_FILE_SIZE) {
-        showToast('يجب ألا يتجاوز حجم الصورة 12 ميغابايت');
-        return;
-      }
+      let cursor = targetSlot;
+      let added = 0;
+      let invalidType = false;
+      let oversized = false;
+      let limitReached = false;
 
-      const previewUrl = URL.createObjectURL(file);
-      const previous = state.photoFiles[targetSlot];
-      if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
+      selectedFiles.forEach((file) => {
+        if (cursor >= MAX_PHOTOS) {
+          limitReached = true;
+          return;
+        }
+        if (!allowedTypes.includes(file.type)) {
+          invalidType = true;
+          return;
+        }
+        if (file.size > MAX_FILE_SIZE) {
+          oversized = true;
+          return;
+        }
 
-      state.photoFiles[targetSlot] = { file, previewUrl, uploadedUrl: '' };
-      state.photoFiles = state.photoFiles.filter(Boolean);
+        const previewUrl = URL.createObjectURL(file);
+        const previous = state.photoFiles[cursor];
+        if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
+        state.photoFiles[cursor] = { file, previewUrl, uploadedUrl: '' };
+        cursor += 1;
+        added += 1;
+      });
+
+      state.photoFiles = state.photoFiles.filter(Boolean).slice(0, MAX_PHOTOS);
       renderGallery();
+      input.value = '';
+
+      if (limitReached) showToast('يمكنك إضافة 5 صور كحد أقصى');
+      else if (invalidType) showToast('تم تجاهل ملف غير مدعوم. الصيغ المدعومة JPG وPNG وWEBP');
+      else if (oversized) showToast('تم تجاهل صورة يتجاوز حجمها 12 ميغابايت');
+      else if (added > 1) showToast(`تم اختيار ${added} صور بنجاح`);
     });
 
     back?.addEventListener('click', closeManager);
@@ -608,6 +634,7 @@
   window.closeAzulOnboarding = function () {
     const root = document.getElementById('azul-onboarding-overlay');
     if (root) root.classList.add('is-hidden');
+    document.body.classList.remove('azul-ob-step-one-lock');
   };
 
   document.addEventListener('DOMContentLoaded', () => {

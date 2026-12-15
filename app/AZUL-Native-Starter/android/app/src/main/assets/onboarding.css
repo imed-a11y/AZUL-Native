@@ -43,6 +43,20 @@ html, body {
   display: none !important;
 }
 
+/* Step 1 stays fixed in place: no vertical drag/scroll on the first onboarding screen. */
+.azul-ob-root.is-step-one {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: hidden !important;
+  overscroll-behavior: none;
+  touch-action: pan-x;
+}
+body.azul-ob-step-one-lock {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
 .azul-ob-bg-glow {
   position: fixed;
   top: -120px;
