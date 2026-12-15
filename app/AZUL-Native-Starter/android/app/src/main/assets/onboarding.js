@@ -73,9 +73,11 @@
     const onboardingRoot = document.getElementById('azul-onboarding-overlay');
     if (onboardingRoot) {
       onboardingRoot.classList.toggle('is-step-one', currentStep === 1);
+      onboardingRoot.classList.toggle('is-step-two', currentStep === 2);
       onboardingRoot.scrollTop = 0;
     }
     document.body.classList.toggle('azul-ob-step-one-lock', currentStep === 1 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
+    document.body.classList.toggle('azul-ob-step-two-lock', currentStep === 2 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
     if (counterEl) counterEl.textContent = STEP_META[currentStep].counter;
     if (tagEl) tagEl.textContent = STEP_META[currentStep].tag;
     // Keep the underlying registration page stationary; only reset the onboarding panel.
@@ -635,6 +637,7 @@
     const root = document.getElementById('azul-onboarding-overlay');
     if (root) root.classList.add('is-hidden');
     document.body.classList.remove('azul-ob-step-one-lock');
+    document.body.classList.remove('azul-ob-step-two-lock');
   };
 
   document.addEventListener('DOMContentLoaded', () => {
