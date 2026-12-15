@@ -5276,24 +5276,40 @@ window.addEventListener('message', async function(event) {
 </div>
 
 
-<!-- AZUL: automatic face-centering for the primary profile photo -->
+<!-- AZUL: center the face in profile photo frames without changing the original image -->
 <script>
 (function () {
   'use strict';
-  const TARGET_IDS = new Set(['ob-photo-gallery-input']);
-  let detectorPromise = null;
+  const SELECTOR = [
+    '#ob-photo-img',
+    '#ob-photo-gallery .azul-photo-preview-image',
+    '#edit-avatar-preview',
+    '#azul-photo-album img',
+    '.azul-avatar-wrap img'
+  ].join(',');
+
+  let detectorPromise;
+  let detectionQueue = Promise.resolve();
+  const faceResizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
+    entries.forEach(entry => {
+      const img = entry.target;
+      try {
+        if (img.dataset.azulFaceCenter) applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter));
+      } catch (_) {}
+    });
+  }) : null;
 
   function loadFaceDetector() {
     if (detectorPromise) return detectorPromise;
     detectorPromise = new Promise((resolve, reject) => {
-      if (window.FaceDetection) { resolve(); return; }
+      if (window.FaceDetection) return resolve();
       const script = document.createElement('script');
       script.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js';
       script.crossOrigin = 'anonymous';
-      script.onload = () => window.FaceDetection ? resolve() : reject(new Error('Face detection library unavailable'));
-      script.onerror = () => reject(new Error('Face detection library failed to load'));
+      script.onload = () => window.FaceDetection ? resolve() : reject(new Error('Face detector unavailable'));
+      script.onerror = () => reject(new Error('Face detector failed to load'));
       document.head.appendChild(script);
-    }).then(async () => {
+    }).then(() => {
       const detector = new window.FaceDetection({
         locateFile: file => 'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/' + file
       });
@@ -5302,8 +5318,8 @@ window.addEventListener('message', async function(event) {
       detector.onResults(results => {
         if (pending) { const done = pending; pending = null; done(results); }
       });
-      window.__azulFaceDetector = detector;
-      window.__azulDetectFace = image => new Promise((resolve, reject) => {
+      window.__azulFaceDisplayDetector = detector;
+      window.__azulDetectFaceForDisplay = image => new Promise((resolve, reject) => {
         pending = resolve;
         Promise.resolve(detector.send({ image })).catch(error => { pending = null; reject(error); });
       });
@@ -5311,93 +5327,64 @@ window.addEventListener('message', async function(event) {
     return detectorPromise;
   }
 
-  function loadImage(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const image = new Image();
-      image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
-      image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذر قراءة الصورة')); };
-      image.src = url;
-    });
+  function applyCenteredPosition(img, center) {
+    const box = img.getBoundingClientRect();
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    if (!box.width || !box.height || !iw || !ih) return;
+    const scale = Math.max(box.width / iw, box.height / ih);
+    const renderedW = iw * scale, renderedH = ih * scale;
+    const overflowX = Math.max(0, renderedW - box.width);
+    const overflowY = Math.max(0, renderedH - box.height);
+    const posX = overflowX ? Math.max(0, Math.min(1, (center.x * renderedW - box.width / 2) / overflowX)) : 0.5;
+    const posY = overflowY ? Math.max(0, Math.min(1, (center.y * renderedH - box.height / 2) / overflowY)) : 0.5;
+    img.style.objectFit = 'cover';
+    img.style.objectPosition = (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%';
+    img.dataset.azulFaceCenter = JSON.stringify(center);
   }
 
-  async function faceCenteredFile(file) {
-    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
-    const image = await loadImage(file);
-    await loadFaceDetector();
-    const results = await window.__azulDetectFace(image);
-    const detection = results && results.detections && results.detections[0];
-    if (!detection || !detection.boundingBox) return file;
-
-    const box = detection.boundingBox;
-    const iw = image.naturalWidth, ih = image.naturalHeight;
-    const faceW = box.width * iw, faceH = box.height * ih;
-    // A square portrait crop with room above the head and below the chin/shoulders.
-    let side = Math.max(faceW * 2.05, faceH * 2.45);
-    side = Math.min(side, Math.max(iw, ih));
-    const cx = box.xCenter * iw;
-    const cy = box.yCenter * ih + faceH * 0.42;
-    let sx = cx - side / 2;
-    let sy = cy - side / 2;
-    sx = Math.max(0, Math.min(iw - side, sx));
-    sy = Math.max(0, Math.min(ih - side, sy));
-    // If the source is not square, keep the crop inside the image without stretching.
-    const cropW = Math.max(1, Math.min(side, iw - sx));
-    const cropH = Math.max(1, Math.min(side, ih - sy));
-    const square = Math.min(cropW, cropH);
-    sx = Math.max(0, Math.min(iw - square, cx - square / 2));
-    sy = Math.max(0, Math.min(ih - square, cy - square / 2));
-
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(square);
-    canvas.height = Math.round(square);
-    const ctx = canvas.getContext('2d', { alpha: false });
-    ctx.drawImage(image, sx, sy, square, square, 0, 0, canvas.width, canvas.height);
-    const outputType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, outputType, 0.95));
-    if (!blob) return file;
-    const extension = outputType === 'image/png' ? 'png' : 'jpg';
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '-azul-face.' + extension, {
-      type: outputType, lastModified: Date.now()
-    });
-  }
-
-  async function preparePrimaryPhotoInput(input, event) {
-    if (input.dataset.azulFaceReady === '1') {
-      delete input.dataset.azulFaceReady;
-      return;
-    }
-    const files = Array.from(input.files || []);
-    if (!files.length) return;
-    // Pause the existing upload/gallery handler until the primary image is prepared.
-    event.stopImmediatePropagation();
-    event.preventDefault();
-    input.disabled = true;
+  async function centerFaceForDisplay(img) {
+    if (!img || img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
+    if (!img.complete || !img.naturalWidth) return;
+    img.dataset.azulFaceCheck = 'running';
     try {
-      const prepared = files.slice();
-      try {
-        prepared[0] = await faceCenteredFile(files[0]);
-      } catch (error) {
-        console.warn('AZUL face auto-crop skipped; original image will be used:', error);
+      await loadFaceDetector();
+      const task = detectionQueue.then(() => window.__azulDetectFaceForDisplay(img));
+      detectionQueue = task.catch(() => {});
+      const results = await task;
+      const detection = results && results.detections && results.detections[0];
+      const bounds = detection && detection.boundingBox;
+      if (bounds) {
+        const center = { x: bounds.xCenter, y: bounds.yCenter };
+        img.dataset.azulFaceCenter = JSON.stringify(center);
+        applyCenteredPosition(img, center);
+        if (faceResizeObserver) faceResizeObserver.observe(img);
       }
-      const transfer = new DataTransfer();
-      prepared.forEach(file => transfer.items.add(file));
-      input.files = transfer.files;
+    } catch (error) {
+      console.warn('AZUL face positioning unavailable; using default centered crop.', error);
     } finally {
-      input.disabled = false;
-      input.dataset.azulFaceReady = '1';
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+      img.dataset.azulFaceCheck = 'done';
     }
   }
 
-  document.addEventListener('change', event => {
-    const input = event.target;
-    if (!input || input.tagName !== 'INPUT' || input.type !== 'file') return;
-    const isProfileAlbum = input.id === 'ob-photo-gallery-input';
-    const isProfileAvatar = !!input.closest('#edit-profile-modal');
-    if (!isProfileAlbum && !isProfileAvatar) return;
-    preparePrimaryPhotoInput(input, event);
+  function scan(root) {
+    if (root && root.matches && root.matches(SELECTOR)) centerFaceForDisplay(root);
+    if (root && root.querySelectorAll) root.querySelectorAll(SELECTOR).forEach(centerFaceForDisplay);
+  }
+
+  document.addEventListener('load', event => {
+    if (event.target && event.target.matches && event.target.matches(SELECTOR)) centerFaceForDisplay(event.target);
   }, true);
+  document.addEventListener('DOMContentLoaded', () => scan(document));
+  const observer = new MutationObserver(records => records.forEach(record => {
+    record.addedNodes.forEach(node => { if (node.nodeType === 1) scan(node); });
+  }));
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('resize', () => {
+    document.querySelectorAll(SELECTOR + '[data-azul-face-center]').forEach(img => {
+      try { applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter)); } catch (_) {}
+    });
+  }, { passive: true });
+  scan(document);
 })();
 </script>
 
