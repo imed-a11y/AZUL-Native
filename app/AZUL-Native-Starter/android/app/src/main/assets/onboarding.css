@@ -1939,3 +1939,45 @@ body.azul-ob-step-two-lock {
   .azul-ob-root.is-step-two [data-step="2"] .azul-ob-primary-btn,
   .azul-ob-root.is-step-two [data-step="2"] .azul-ob-secondary-btn { height: 37px; min-height: 37px; }
 }
+
+
+/* V19 — restore the privacy reassurance and match the step-one branding scale. */
+.azul-ob-root.is-step-two .azul-ob-logo img {
+  width: 250px !important;
+  max-width: min(70vw, 250px) !important;
+}
+.azul-ob-root.is-step-two .azul-ob-step-counter { font-size: 14px !important; }
+.azul-ob-root.is-step-two .azul-ob-step-tag { font-size: 15px !important; }
+.azul-ob-root.is-step-two .azul-ob-hero { margin-bottom: 9px !important; }
+.azul-ob-root.is-step-two .azul-ob-hero h1 {
+  font-size: 25px !important;
+  line-height: 1.25 !important;
+  margin-bottom: 3px !important;
+}
+.azul-ob-root.is-step-two .azul-ob-hero p {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-security-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin: 9px auto 0 !important;
+  padding: 0 5px !important;
+  color: #D8C4F3 !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  text-align: center !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-security-bar svg {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  height: 30px !important;
+}
+@media (max-height: 740px) {
+  .azul-ob-root.is-step-two .azul-ob-logo img { width: 220px !important; max-width: min(62vw, 220px) !important; }
+  .azul-ob-root.is-step-two .azul-ob-hero h1 { font-size: 22px !important; }
+  .azul-ob-root.is-step-two .azul-ob-hero p { font-size: 12.5px !important; }
+  .azul-ob-root.is-step-two [data-step="2"] .azul-ob-security-bar { font-size: 10.5px !important; margin-top: 6px !important; }
+}
