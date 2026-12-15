@@ -4898,6 +4898,8 @@ window.addEventListener('message', async function(event) {
 <div aria-label="استكمال الملف الشخصي" aria-modal="true" class="azul-ob-root is-hidden" dir="rtl" id="azul-onboarding-overlay" role="dialog">
 <div class="azul-ob-bg-glow"></div>
 <div class="azul-ob-shell">
+<!-- Fixed shared header: identical position and sizing across all five onboarding steps -->
+<div class="azul-ob-fixed-header">
 <!-- Top Bar -->
 <header class="azul-ob-header">
 <button aria-label="رجوع" class="azul-ob-icon-btn" id="azul-ob-top-back" type="button">
@@ -4916,7 +4918,9 @@ window.addEventListener('message', async function(event) {
 <div class="azul-ob-step-counter" id="azul-ob-step-counter">الخطوة 1 من 5</div>
 <div aria-hidden="true" class="azul-ob-bars"><span class="azul-ob-bar is-active" data-bar="1"></span><span class="azul-ob-bar" data-bar="2"></span><span class="azul-ob-bar" data-bar="3"></span><span class="azul-ob-bar" data-bar="4"></span><span class="azul-ob-bar" data-bar="5"></span></div>
 <div class="azul-ob-step-tag" id="azul-ob-step-tag">البيانات الأساسية</div>
-</div><section class="azul-ob-step is-active" data-step="1"><div class="azul-ob-hero"><h1>لنكمل بناء ملفك الشخصي ✨</h1><p>أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">البيانات الأساسية</h2>
+</div>
+</div>
+<section class="azul-ob-step is-active" data-step="1"><div class="azul-ob-hero"><h1>لنكمل بناء ملفك الشخصي ✨</h1><p>أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك</p></div><div class="azul-ob-card"><h2 class="azul-ob-sec-title">البيانات الأساسية</h2>
 
 <div class="azul-ob-photo-zone">
   <div class="azul-ob-photo-circle" id="ob-photo-preview-box" role="button" tabindex="0"
@@ -4972,8 +4976,8 @@ window.addEventListener('message', async function(event) {
 <label for="ob-profession">العمل / المهنة</label>
 <div class="azul-ob-input-wrap">
 
-<input id="ob-profession" list="ob-profession-options" placeholder="اختر مهنتك أو اكتبها يدوياً" type="text" autocomplete="off" aria-label="العمل أو المهنة"/>
-<datalist id="ob-profession-options">
+<input id="ob-profession" placeholder="اختر مهنتك أو اكتبها يدوياً" type="text" autocomplete="off" aria-label="العمل أو المهنة" readonly aria-haspopup="dialog"/>
+<datalist id="ob-profession-options" hidden>
 <option value="طالب / طالبة"></option><option value="موظف / موظفة"></option><option value="مهندس / مهندسة"></option><option value="مهندس برمجيات"></option><option value="طبيب / طبيبة"></option><option value="طبيب أسنان"></option><option value="ممرض / ممرضة"></option><option value="صيدلي / صيدلانية"></option><option value="أستاذ / أستاذة"></option><option value="معلم / معلمة"></option><option value="محامٍ / محامية"></option><option value="محاسب / محاسبة"></option><option value="مدير / مديرة"></option><option value="رائد أعمال"></option><option value="صاحب عمل"></option><option value="تاجر / تاجرة"></option><option value="موظف حكومي"></option><option value="موظف بنك"></option><option value="مصمم / مصممة"></option><option value="مبرمج / مبرمجة"></option><option value="تقني معلومات"></option><option value="مسوق / مسوقة"></option><option value="صحفي / صحفية"></option><option value="كاتب / كاتبة"></option><option value="مترجم / مترجمة"></option><option value="باحث / باحثة"></option><option value="مهندس معماري"></option><option value="مهندس مدني"></option><option value="فني / فنية"></option><option value="عامل / عاملة"></option><option value="حرفي / حرفية"></option><option value="كهربائي"></option><option value="ميكانيكي"></option><option value="سائق / سائقة"></option><option value="طيار / طيارة"></option><option value="عسكري / عسكرية"></option><option value="شرطي / شرطية"></option><option value="مزارع / مزارعة"></option><option value="طباخ / طباخة"></option><option value="صاحب مطعم أو مقهى"></option><option value="فنان / فنانة"></option><option value="مصور / مصورة"></option><option value="رياضي / رياضية"></option><option value="مدرب / مدربة"></option><option value="عمل حر"></option><option value="بدون عمل حالياً"></option><option value="متقاعد / متقاعدة"></option>
 </datalist>
 </div>
@@ -4982,7 +4986,7 @@ window.addEventListener('message', async function(event) {
 <label for="ob-marital">الحالة الاجتماعية</label>
 <div class="azul-ob-select-wrap">
 
-<select id="ob-marital">
+<select id="ob-marital" aria-hidden="true" tabindex="-1">
 <option selected="" value="أعزب / لم يسبق لي الزواج">أعزب / عزباء — لم يسبق لي الزواج</option>
 <option value="متزوج / متزوجة">متزوج / متزوجة</option>
 <option value="مطلق / مطلقة بدون أطفال">مطلق / مطلقة — بدون أطفال</option>

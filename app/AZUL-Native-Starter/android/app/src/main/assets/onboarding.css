@@ -2035,3 +2035,251 @@ body.azul-ob-step-two-lock {
 @media (max-height: 740px) {
   .azul-ob-root.is-step-two [data-step="2"] .azul-ob-security-bar { font-size: 11.5px !important; margin-top: 9px !important; }
 }
+
+/* V21 — one consistent AZUL picker for profession and marital status. */
+.azul-ob-root.is-step-two [data-step="2"] #ob-profession {
+  cursor: pointer !important;
+  padding-inline: 12px 34px !important;
+  color: #21152D !important;
+  text-align: right !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] #ob-profession::placeholder {
+  color: #51465D !important;
+  opacity: 1 !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-select-wrap:has(#ob-marital) {
+  padding: 0 !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] #ob-marital.azul-ob-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  inset-inline-start: 0 !important;
+}
+.azul-ob-picker-trigger {
+  width: 100%; height: 100%; min-height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 0 13px; border: 0; border-radius: inherit;
+  background: transparent; color: #21152D; font: inherit; font-size: 13px;
+  font-weight: 600; text-align: right; cursor: pointer;
+}
+.azul-ob-picker-current { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azul-ob-picker-chevron {
+  width: 8px; height: 8px; flex: 0 0 8px;
+  border-left: 2px solid #7C3AED; border-bottom: 2px solid #7C3AED;
+  transform: rotate(-45deg) translateY(-2px);
+}
+.azul-ob-picker-overlay {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.azul-ob-picker-overlay[hidden] { display: none !important; }
+.azul-ob-picker-backdrop {
+  position: absolute; inset: 0; background: rgba(18, 7, 31, .62);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.azul-ob-picker-sheet {
+  position: relative; z-index: 1; width: min(100%, 480px);
+  max-height: min(68vh, calc(var(--azul-picker-vh, 100dvh) - 28px));
+  max-height: min(68vh, calc(var(--azul-picker-vh, 100dvh) - 28px));
+  display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid rgba(124, 58, 237, .2); border-radius: 24px;
+  background: #FFFFFF; color: #21152D;
+  box-shadow: 0 18px 60px rgba(12, 4, 25, .32);
+  padding: 10px 14px 14px;
+  margin-bottom: var(--azul-picker-keyboard-gap, 0px);
+}
+.azul-ob-picker-handle { width: 42px; height: 4px; border-radius: 99px; background: #D9C9ED; margin: 1px auto 12px; flex: 0 0 auto; }
+.azul-ob-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 12px; }
+.azul-ob-picker-kicker { display: block; color: #8B35DB; font-size: 9px; font-weight: 800; letter-spacing: 2px; margin-bottom: 2px; }
+.azul-ob-picker-heading h2 { margin: 0; color: #241333; font-size: 19px; font-weight: 800; }
+.azul-ob-picker-close { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #F2EAFB; color: #6D28D9; font-size: 25px; line-height: 1; cursor: pointer; }
+.azul-ob-picker-search-wrap { position: relative; display: flex; align-items: center; margin: 0 0 10px; flex: 0 0 auto; }
+.azul-ob-picker-search-icon { position: absolute; right: 13px; color: #8B35DB; font-size: 23px; pointer-events: none; }
+.azul-ob-picker-search { width: 100%; height: 44px; box-sizing: border-box; border: 1.5px solid #D7B8F4; border-radius: 13px; outline: none; background: #FAF7FE; color: #21152D; padding: 0 42px 0 12px; font: inherit; font-size: 14px; }
+.azul-ob-picker-search:focus { border-color: #8738D8; box-shadow: 0 0 0 3px rgba(135, 56, 216, .12); }
+.azul-ob-picker-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; padding: 1px 2px 4px; }
+.azul-ob-picker-option { position: relative; flex: 0 0 auto; min-height: 46px; width: 100%; border: 1px solid #EEE5F7; border-radius: 12px; background: #FFFFFF; color: #241333; padding: 10px 42px 10px 12px; font: inherit; font-size: 14px; font-weight: 600; text-align: right; cursor: pointer; }
+.azul-ob-picker-option::before { content: ''; position: absolute; right: 14px; top: 50%; width: 16px; height: 16px; border: 1.7px solid #B7A6C8; border-radius: 50%; transform: translateY(-50%); box-sizing: border-box; }
+.azul-ob-picker-option.is-selected { border-color: #A66AE0; background: #F5ECFF; color: #6422A8; }
+.azul-ob-picker-option.is-selected::before { border: 5px solid #8537D5; background: #FFFFFF; }
+.azul-ob-picker-option:active { background: #EFE2FC; }
+.azul-ob-picker-empty { padding: 18px 10px; text-align: center; color: #81758B; font-size: 13px; }
+.azul-ob-picker-custom { flex: 0 0 auto; padding-top: 9px; border-top: 1px solid #F0E8F7; margin-top: 7px; }
+.azul-ob-picker-use-custom { width: 100%; min-height: 44px; border: 0; border-radius: 13px; background: linear-gradient(100deg, #9634E8, #6727D8); color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+body.azul-ob-picker-open { overflow: hidden !important; }
+@media (max-height: 600px) {
+  .azul-ob-picker-sheet { max-height: calc(var(--azul-picker-vh, 100dvh) - 16px); }
+  .azul-ob-picker-option { min-height: 40px; padding-top: 7px; padding-bottom: 7px; }
+}
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-input-wrap:has(#ob-profession)::after {
+  content: ""; position: absolute; inset-inline-end: 13px; top: 50%;
+  width: 8px; height: 8px; border-left: 2px solid #7C3AED;
+  border-bottom: 2px solid #7C3AED; transform: translateY(-70%) rotate(-45deg);
+  pointer-events: none;
+}
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-select-wrap:has(#ob-marital)::after,
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-select-wrap:has(#ob-marital) .azul-ob-chev {
+  display: none !important;
+}
+
+
+/* V22 — lock the shared AZUL branding/progress header to one identical position on all five steps. */
+.azul-ob-root {
+  padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 8px)) !important;
+}
+.azul-ob-root.is-step-two {
+  padding: max(24px, calc(env(safe-area-inset-top, 0px) + 8px)) 14px 28px !important;
+}
+.azul-ob-fixed-header {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0 0 7px;
+  background: linear-gradient(180deg, rgba(48, 20, 83, .98) 0%, rgba(39, 15, 69, .96) 78%, rgba(39, 15, 69, 0) 100%);
+  isolation: isolate;
+}
+.azul-ob-header,
+.azul-ob-root.is-step-two .azul-ob-header {
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) 44px !important;
+  align-items: center !important;
+  justify-content: initial !important;
+  width: 100% !important;
+  height: 78px !important;
+  min-height: 78px !important;
+  max-height: 78px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.azul-ob-header .azul-ob-icon-btn {
+  grid-column: 1 !important;
+  justify-self: start !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  flex: none !important;
+  border-radius: 50% !important;
+}
+.azul-ob-header .azul-ob-logo {
+  grid-column: 2 !important;
+  justify-self: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  flex: none !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+.azul-ob-header .azul-ob-logo img,
+.azul-ob-root.is-step-two .azul-ob-logo img {
+  display: block !important;
+  width: 230px !important;
+  max-width: min(62vw, 230px) !important;
+  height: auto !important;
+  max-height: 60px !important;
+  object-fit: contain !important;
+}
+.azul-ob-header .azul-ob-header-spacer {
+  grid-column: 3 !important;
+  justify-self: end !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  flex: none !important;
+}
+.azul-ob-progress-wrap,
+.azul-ob-root.is-step-two .azul-ob-progress-wrap {
+  display: block !important;
+  width: 100% !important;
+  height: 86px !important;
+  min-height: 86px !important;
+  max-height: 86px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center !important;
+}
+.azul-ob-step-counter,
+.azul-ob-root.is-step-two .azul-ob-step-counter {
+  height: 24px !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  font-size: 14px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+}
+.azul-ob-bars,
+.azul-ob-root.is-step-two .azul-ob-bars {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: 5px !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+}
+.azul-ob-bar,
+.azul-ob-root.is-step-two .azul-ob-bar {
+  display: block !important;
+  height: 5px !important;
+  min-height: 5px !important;
+  border-radius: 999px !important;
+}
+.azul-ob-step-tag,
+.azul-ob-root.is-step-two .azul-ob-step-tag {
+  display: block !important;
+  height: 25px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 15px !important;
+  line-height: 25px !important;
+  font-weight: 800 !important;
+}
+/* Step-specific compact styling starts below the same fixed header, never changing its geometry. */
+.azul-ob-root.is-step-two .azul-ob-hero { margin-top: 0 !important; }
+@media (max-width: 380px) {
+  .azul-ob-header,
+  .azul-ob-root.is-step-two .azul-ob-header { height: 74px !important; min-height: 74px !important; max-height: 74px !important; }
+  .azul-ob-header .azul-ob-logo img,
+  .azul-ob-root.is-step-two .azul-ob-logo img { width: 210px !important; max-width: min(60vw, 210px) !important; }
+}
+
+
+/* V23 — resize the onboarding surface to the visible viewport while the mobile keyboard is open. */
+.azul-ob-root.is-keyboard-open {
+  position: fixed !important;
+  inset: auto 0 auto 0 !important;
+  top: var(--azul-visible-top, 0px) !important;
+  height: var(--azul-visible-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: var(--azul-visible-height, 100dvh) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+  padding-bottom: 12px !important;
+}
+.azul-ob-root.is-keyboard-open.is-step-one,
+.azul-ob-root.is-keyboard-open.is-step-two {
+  overflow-y: auto !important;
+  height: var(--azul-visible-height, 100dvh) !important;
+  max-height: var(--azul-visible-height, 100dvh) !important;
+}
+.azul-ob-root.is-keyboard-open .azul-ob-fixed-header {
+  position: sticky !important;
+  top: 0 !important;
+  flex: 0 0 auto !important;
+}
+body.azul-ob-step-one-lock:has(.azul-ob-root.is-keyboard-open),
+body.azul-ob-step-two-lock:has(.azul-ob-root.is-keyboard-open) {
+  overflow: hidden !important;
+}

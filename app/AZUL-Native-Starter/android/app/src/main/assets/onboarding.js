@@ -435,6 +435,168 @@
     );
   }
 
+
+  function bindProfilePickers() {
+    const professionInput = document.getElementById('ob-profession');
+    const maritalSelect = document.getElementById('ob-marital');
+    if (!professionInput || !maritalSelect) return;
+
+    const professionOptions = Array.from(document.querySelectorAll('#ob-profession-options option'))
+      .map((option) => option.value).filter(Boolean);
+    const professionWrap = professionInput.closest('.azul-ob-input-wrap');
+    const maritalWrap = maritalSelect.closest('.azul-ob-select-wrap');
+    if (!professionWrap || !maritalWrap) return;
+
+    professionInput.readOnly = true;
+    professionInput.setAttribute('aria-haspopup', 'dialog');
+    professionInput.setAttribute('aria-label', 'اختر المهنة أو اكتب مهنة يدوياً');
+    professionInput.placeholder = 'اختر مهنتك أو اكتبها يدوياً';
+    professionInput.classList.add('azul-ob-picker-value');
+
+    maritalSelect.tabIndex = -1;
+    maritalSelect.setAttribute('aria-hidden', 'true');
+    maritalSelect.classList.add('azul-ob-native-hidden');
+    const maritalTrigger = document.createElement('button');
+    maritalTrigger.type = 'button';
+    maritalTrigger.className = 'azul-ob-picker-trigger';
+    maritalTrigger.setAttribute('aria-haspopup', 'dialog');
+    maritalTrigger.innerHTML = '<span class="azul-ob-picker-current"></span><span class="azul-ob-picker-chevron" aria-hidden="true"></span>';
+    maritalWrap.insertBefore(maritalTrigger, maritalSelect);
+
+    const modal = document.createElement('div');
+    modal.className = 'azul-ob-picker-overlay';
+    modal.hidden = true;
+    modal.innerHTML = `
+      <div class="azul-ob-picker-backdrop" data-picker-close></div>
+      <section class="azul-ob-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="azul-ob-picker-title">
+        <div class="azul-ob-picker-handle"></div>
+        <div class="azul-ob-picker-heading">
+          <div><span class="azul-ob-picker-kicker">AZUL</span><h2 id="azul-ob-picker-title"></h2></div>
+          <button type="button" class="azul-ob-picker-close" aria-label="إغلاق" data-picker-close>×</button>
+        </div>
+        <div class="azul-ob-picker-search-wrap" hidden><span class="azul-ob-picker-search-icon">⌕</span><input class="azul-ob-picker-search" type="search" placeholder="ابحث عن مهنتك أو اكتبها" autocomplete="off" /></div>
+        <div class="azul-ob-picker-list" role="listbox"></div>
+        <div class="azul-ob-picker-custom" hidden><button type="button" class="azul-ob-picker-use-custom">استخدام هذه المهنة</button></div>
+      </section>`;
+    document.body.appendChild(modal);
+
+    const title = modal.querySelector('#azul-ob-picker-title');
+    const searchWrap = modal.querySelector('.azul-ob-picker-search-wrap');
+    const search = modal.querySelector('.azul-ob-picker-search');
+    const list = modal.querySelector('.azul-ob-picker-list');
+    const customWrap = modal.querySelector('.azul-ob-picker-custom');
+    const customButton = modal.querySelector('.azul-ob-picker-use-custom');
+    const maritalCurrent = maritalTrigger.querySelector('.azul-ob-picker-current');
+    let activeType = '';
+    let previousFocus = null;
+
+    function syncMaritalLabel() {
+      maritalCurrent.textContent = maritalSelect.options[maritalSelect.selectedIndex]?.textContent || 'اختر الحالة الاجتماعية';
+    }
+    syncMaritalLabel();
+
+    function closePicker() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      document.body.classList.remove('azul-ob-picker-open');
+      search.value = '';
+      if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus({ preventScroll: true });
+    }
+
+    function choose(value) {
+      if (activeType === 'profession') {
+        professionInput.value = value;
+        professionInput.dispatchEvent(new Event('input', { bubbles: true }));
+        professionInput.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        maritalSelect.value = value;
+        maritalSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        syncMaritalLabel();
+      }
+      closePicker();
+    }
+
+    function renderOptions(query = '') {
+      const source = activeType === 'profession'
+        ? professionOptions
+        : Array.from(maritalSelect.options).map((option) => option.value);
+      const q = query.trim().toLocaleLowerCase();
+      const filtered = source.filter((value) => !q || value.toLocaleLowerCase().includes(q));
+      list.replaceChildren();
+      filtered.forEach((value) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'azul-ob-picker-option';
+        button.setAttribute('role', 'option');
+        const label = activeType === 'marital'
+          ? (Array.from(maritalSelect.options).find((option) => option.value === value)?.textContent || value)
+          : value;
+        button.textContent = label;
+        const selected = activeType === 'profession' ? professionInput.value === value : maritalSelect.value === value;
+        button.setAttribute('aria-selected', selected ? 'true' : 'false');
+        if (selected) button.classList.add('is-selected');
+        button.addEventListener('click', () => choose(value));
+        list.appendChild(button);
+      });
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'azul-ob-picker-empty';
+        empty.textContent = 'لا توجد نتائج مطابقة';
+        list.appendChild(empty);
+      }
+      const customText = query.trim();
+      customWrap.hidden = activeType !== 'profession' || !customText || professionOptions.some((value) => value.toLocaleLowerCase() === customText.toLocaleLowerCase());
+      customButton.textContent = customText ? `استخدام «${customText}»` : 'استخدام هذه المهنة';
+    }
+
+    function openPicker(type, trigger) {
+      activeType = type;
+      previousFocus = trigger;
+      title.textContent = type === 'profession' ? 'اختر مهنتك' : 'الحالة الاجتماعية';
+      searchWrap.hidden = type !== 'profession';
+      customWrap.hidden = type !== 'profession';
+      modal.hidden = false;
+      document.body.classList.add('azul-ob-picker-open');
+      renderOptions('');
+      if (type === 'profession') {
+        requestAnimationFrame(() => search.focus({ preventScroll: true }));
+      }
+    }
+
+    professionInput.addEventListener('click', () => openPicker('profession', professionInput));
+    professionInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+        event.preventDefault(); openPicker('profession', professionInput);
+      }
+    });
+    maritalTrigger.addEventListener('click', () => openPicker('marital', maritalTrigger));
+    search.addEventListener('input', () => renderOptions(search.value));
+    customButton.addEventListener('click', () => {
+      const value = search.value.trim();
+      if (value) choose(value);
+    });
+    modal.addEventListener('click', (event) => {
+      if (event.target.closest('[data-picker-close]')) closePicker();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !modal.hidden) closePicker();
+    });
+
+    // Keep the picker above the Android keyboard instead of letting it stretch over the form.
+    const visualViewport = window.visualViewport;
+    const updateViewport = () => {
+      if (!visualViewport) return;
+      modal.style.setProperty('--azul-picker-vh', `${visualViewport.height}px`);
+      const keyboardGap = Math.max(0, window.innerHeight - (visualViewport.height + visualViewport.offsetTop));
+      modal.style.setProperty('--azul-picker-keyboard-gap', `${keyboardGap}px`);
+    };
+    if (visualViewport) {
+      visualViewport.addEventListener('resize', updateViewport);
+      visualViewport.addEventListener('scroll', updateViewport);
+      updateViewport();
+    }
+  }
+
   function bindNavigation() {
     document.getElementById('azul-ob-top-back')?.addEventListener('click', () => {
       if (currentStep > 1) goToStep(currentStep - 1);
@@ -627,6 +789,75 @@
     });
   }
 
+  // Adapt the onboarding viewport to the real visible area when the phone keyboard opens.
+  function bindKeyboardViewport() {
+    const root = document.getElementById('azul-onboarding-overlay');
+    if (!root) return;
+    const vv = window.visualViewport;
+    let keyboardOpen = false;
+    let savedScrollTop = 0;
+    let focusTimer = null;
+
+    function isEditable(el) {
+      return !!(el && (el.matches('input:not([type="hidden"]), textarea, [contenteditable="true"]') || el.closest('[contenteditable="true"]')));
+    }
+
+    function updateViewport() {
+      const height = vv ? vv.height : window.innerHeight;
+      const offsetTop = vv ? vv.offsetTop : 0;
+      const keyboardLikely = !!(isEditable(document.activeElement) && window.innerHeight - height > 110);
+      root.style.setProperty('--azul-visible-height', `${Math.max(240, height)}px`);
+      root.style.setProperty('--azul-visible-top', `${Math.max(0, offsetTop)}px`);
+
+      if (keyboardLikely && !keyboardOpen) {
+        keyboardOpen = true;
+        savedScrollTop = root.scrollTop;
+        root.classList.add('is-keyboard-open');
+        document.body.classList.remove('azul-ob-step-one-lock', 'azul-ob-step-two-lock');
+      } else if (!keyboardLikely && keyboardOpen) {
+        keyboardOpen = false;
+        root.classList.remove('is-keyboard-open');
+        root.style.removeProperty('--azul-visible-height');
+        root.style.removeProperty('--azul-visible-top');
+        if (!root.classList.contains('is-hidden')) {
+          document.body.classList.toggle('azul-ob-step-one-lock', root.classList.contains('is-step-one'));
+          document.body.classList.toggle('azul-ob-step-two-lock', root.classList.contains('is-step-two'));
+        }
+        root.scrollTop = savedScrollTop;
+      }
+
+      if (keyboardOpen) {
+        clearTimeout(focusTimer);
+        focusTimer = setTimeout(() => {
+          const active = document.activeElement;
+          if (!isEditable(active) || !root.contains(active)) return;
+          // Keep the shared brand/progress header visible and move only the content when needed.
+          const header = root.querySelector('.azul-ob-fixed-header');
+          const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
+          const fieldRect = active.getBoundingClientRect();
+          const visibleBottom = height + offsetTop - 18;
+          if (fieldRect.bottom > visibleBottom) {
+            root.scrollBy({ top: fieldRect.bottom - visibleBottom + 18, behavior: 'smooth' });
+          } else if (fieldRect.top < headerBottom + 8) {
+            root.scrollBy({ top: fieldRect.top - headerBottom - 8, behavior: 'smooth' });
+          }
+        }, 180);
+      }
+    }
+
+    root.addEventListener('focusin', (event) => {
+      if (!isEditable(event.target)) return;
+      setTimeout(updateViewport, 80);
+    });
+    root.addEventListener('focusout', () => setTimeout(updateViewport, 180));
+    if (vv) {
+      vv.addEventListener('resize', updateViewport);
+      vv.addEventListener('scroll', updateViewport);
+    }
+    window.addEventListener('resize', updateViewport);
+    updateViewport();
+  }
+
   window.openAzulOnboarding = function () {
     const root = document.getElementById('azul-onboarding-overlay');
     if (root) root.classList.remove('is-hidden');
@@ -647,8 +878,10 @@
     bindChips('ob-interests-chips', 'interests');
     bindChips('ob-qualities-chips', 'partnerQualities');
     bindCounters();
+    bindProfilePickers();
     bindPartnerAgeRange();
     bindVerification();
     bindNavigation();
+    bindKeyboardViewport();
   });
 })();
