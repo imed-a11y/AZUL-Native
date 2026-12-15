@@ -5343,14 +5343,30 @@ window.addEventListener('message', async function(event) {
   }
 
   async function centerFaceForDisplay(img) {
-    if (!img || img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
+    if (!img) return;
+    const currentSrc = img.currentSrc || img.src || '';
+    // The profile avatar URL is often replaced after the page first renders.
+    // Never keep a detection result that belongs to the previous/placeholder photo.
+    if (img.dataset.azulFaceSrc !== currentSrc) {
+      img.dataset.azulFaceSrc = currentSrc;
+      delete img.dataset.azulFaceCheck;
+      delete img.dataset.azulFaceCenter;
+      img.style.objectPosition = '50% 50%';
+    }
+    if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
     if (!img.complete || !img.naturalWidth) return;
     img.dataset.azulFaceCheck = 'running';
     try {
       await loadFaceDetector();
+      // Ignore a result if the image changed while the detector was loading.
+      const checkedSrc = img.currentSrc || img.src || '';
       const task = detectionQueue.then(() => window.__azulDetectFaceForDisplay(img));
       detectionQueue = task.catch(() => {});
       const results = await task;
+      if ((img.currentSrc || img.src || '') !== checkedSrc) {
+        delete img.dataset.azulFaceCheck;
+        return;
+      }
       const detection = results && results.detections && results.detections[0];
       const bounds = detection && detection.boundingBox;
       if (bounds) {
@@ -5362,7 +5378,9 @@ window.addEventListener('message', async function(event) {
     } catch (error) {
       console.warn('AZUL face positioning unavailable; using default centered crop.', error);
     } finally {
-      img.dataset.azulFaceCheck = 'done';
+      if ((img.currentSrc || img.src || '') === (img.dataset.azulFaceSrc || '')) {
+        img.dataset.azulFaceCheck = 'done';
+      }
     }
   }
 
@@ -5372,13 +5390,29 @@ window.addEventListener('message', async function(event) {
   }
 
   document.addEventListener('load', event => {
-    if (event.target && event.target.matches && event.target.matches(SELECTOR)) centerFaceForDisplay(event.target);
+    if (event.target && event.target.matches && event.target.matches(SELECTOR)) {
+      const img = event.target;
+      delete img.dataset.azulFaceCheck;
+      centerFaceForDisplay(img);
+    }
   }, true);
   document.addEventListener('DOMContentLoaded', () => scan(document));
   const observer = new MutationObserver(records => records.forEach(record => {
+    if (record.type === 'attributes' && record.target && record.target.matches && record.target.matches(SELECTOR)) {
+      const img = record.target;
+      delete img.dataset.azulFaceCheck;
+      delete img.dataset.azulFaceCenter;
+      img.style.objectPosition = '50% 50%';
+      centerFaceForDisplay(img);
+    }
     record.addedNodes.forEach(node => { if (node.nodeType === 1) scan(node); });
   }));
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['src']
+  });
   window.addEventListener('resize', () => {
     document.querySelectorAll(SELECTOR + '[data-azul-face-center]').forEach(img => {
       try { applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter)); } catch (_) {}
