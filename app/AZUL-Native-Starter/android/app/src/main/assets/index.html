@@ -862,6 +862,25 @@
 .azul-ob-root .azul-ob-photo-placeholder .azul-photo-3d{width:88px;height:88px;max-width:100%}
 .azul-ob-root .azul-ob-security-bar .azul-custom-icon{width:28px;height:28px}
 </style>
+
+<style id="azul-premium-artwork-background-final">
+  /* Use the supplied artwork as the full membership-banner background.
+     The app page background and all other menu elements remain unchanged. */
+  #view-menu .azul-basic-membership {
+    background-color: #4B167F !important;
+    background-image: url("premium-bg.jpg") !important;
+    background-position: center center !important;
+    background-size: cover !important;
+    background-repeat: no-repeat !important;
+    border: 0 !important;
+    overflow: hidden !important;
+  }
+  #view-menu .azul-basic-membership::before {
+    content: none !important;
+    display: none !important;
+  }
+</style>
+
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
