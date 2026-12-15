@@ -2995,6 +2995,16 @@
             });
         }
 
+        // Called after onboarding data and photos have been saved successfully.
+        window.onAzulOnboardingComplete = async function () {
+            const overlay = document.getElementById('azul-onboarding-overlay');
+            if (overlay) overlay.classList.add('is-hidden');
+
+            enforceAuthGate();
+            syncUserProfileUI();
+            switchMainTab('marriage');
+        };
+
         // --- LOCATION & DISTANCE SEARCH ---
         window.azulCurrentLocation = null;
         function azulDistanceKm(lat1, lon1, lat2, lon2) {
