@@ -7,7 +7,7 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand, PutObjectAclCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
 
@@ -364,9 +364,11 @@ app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
     return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
   const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[parsed.data.contentType];
   const key = `users/${req.user.id}/${crypto.randomUUID()}.${ext}`;
+  // Upload first; /complete applies public-read server-side.
+  // The mobile client does not need to send an x-amz-acl header.
   const command = new PutObjectCommand({
     Bucket: process.env.SPACES_BUCKET, Key: key,
-    ContentType: parsed.data.contentType, ACL: 'public-read'
+    ContentType: parsed.data.contentType
   });
   const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
   res.json({ uploadUrl, publicUrl: `${cdnBase()}/${key}`, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
@@ -389,6 +391,14 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
   if (!head.ContentLength || head.ContentLength !== parsed.data.size ||
       head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
     return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
+
+  // Profile photos are public in the app. Apply the ACL with server credentials,
+  // not from the customer's phone. Verification selfies remain private.
+  await spaces.send(new PutObjectAclCommand({
+    Bucket: process.env.SPACES_BUCKET,
+    Key: parsed.data.key,
+    ACL: 'public-read'
+  }));
 
   const client = await pool.connect();
   try {
@@ -483,6 +493,33 @@ app.use((err, _req, res, _next) => {
   if (err && err.message === 'Origin not allowed') return res.status(403).json({ error: 'CORS_ORIGIN_NOT_ALLOWED' });
   res.status(500).json({ error: 'INTERNAL_SERVER_ERROR' });
 });
+async function repairExistingProfilePhotoPermissions() {
+  if (!spaces || !process.env.SPACES_BUCKET) return;
+  const result = await pool.query('SELECT object_key FROM profile_photos ORDER BY created_at');
+  let repaired = 0;
+  for (const row of result.rows) {
+    try {
+      await spaces.send(new PutObjectAclCommand({
+        Bucket: process.env.SPACES_BUCKET,
+        Key: row.object_key,
+        ACL: 'public-read'
+      }));
+      repaired++;
+    } catch (error) {
+      // Do not prevent the API from starting if an old object cannot be updated.
+      console.error('Could not make profile photo public:', row.object_key, error.name, error.message);
+    }
+  }
+  console.log(`Profile photo permissions checked: ${repaired}/${result.rows.length}`);
+}
+
 ensureOnboardingTables()
-  .then(() => app.listen(port, () => console.log(`AZUL API listening on ${port}`)))
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`AZUL API listening on ${port}`);
+      repairExistingProfilePhotoPermissions().catch(error =>
+        console.error('Profile photo permission repair failed:', error.message)
+      );
+    });
+  })
   .catch(error => { console.error('AZUL database initialization failed:', error); process.exit(1); });
