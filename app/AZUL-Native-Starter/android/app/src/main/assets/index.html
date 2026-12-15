@@ -316,8 +316,7 @@
       .azul-top-actions button b { position:absolute; right:0; top:1px; width:9px; height:9px; border-radius:50%; background:#8B5CF6; }
       .azul-profile-head { display:flex; align-items:center; gap:16px; padding:16px 0 2px; min-width:0; }
       .azul-avatar-wrap { position:relative; flex:0 0 94px; width:94px; height:94px; }
-      .azul-avatar-photo-clip { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; border-radius:50%; }
-      .azul-avatar-wrap img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:50% 50%; border:5px solid #8B5CF6; padding:2px; transform-origin:50% 50%; will-change:transform; }
+      .azul-avatar-wrap img { width:100%; height:100%; border-radius:50%; object-fit:cover; border:5px solid #8B5CF6; padding:2px; }
       .azul-avatar-check { position:absolute; right:-2px; bottom:0; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; background:#8B5CF6; border:3px solid #fff; font-size:14px; }
       .azul-profile-info { flex:1; min-width:0; }
       .azul-profile-name-row { display:flex; align-items:center; justify-content:flex-start; gap:9px; flex-wrap:wrap; margin:0 0 5px; }
@@ -1637,9 +1636,7 @@
 
                     <div class="azul-profile-head" dir="ltr">
                         <div class="azul-avatar-wrap">
-                            <div class="azul-avatar-photo-clip">
-                                <img id="menu-user-avatar" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" alt="Profile photo">
-                            </div>
+                            <img id="menu-user-avatar" crossorigin="anonymous" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" alt="Profile photo">
                             <span class="azul-avatar-check"><i class="fa-solid fa-check"></i></span>
                         </div>
                         <div class="azul-profile-info" dir="rtl">
@@ -2983,7 +2980,15 @@
             const u = appState.userProfile;
             const setText = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
             const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-            const setSrc = (id, val) => { const el = document.getElementById(id); if (el) el.src = val; };
+            const setSrc = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (['edit-avatar-preview', 'nav-user-avatar', 'match-my-img', 'menu-user-avatar'].includes(id)) {
+                        el.crossOrigin = 'anonymous';
+                    }
+                    el.src = val;
+                }
+            };
             const setChecked = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val; };
 
             const profileNameEl=document.getElementById('profile-display-name'); if(profileNameEl){profileNameEl.setAttribute('data-azul-name-source',encodeURIComponent(u.name||'')); profileNameEl.innerText=azulName(u.name);}
@@ -5330,41 +5335,19 @@ window.addEventListener('message', async function(event) {
     return detectorPromise;
   }
 
-  function applyCenteredPosition(img, face) {
-    const clip = img.closest('.azul-avatar-photo-clip') || img.parentElement;
-    const box = clip ? clip.getBoundingClientRect() : img.getBoundingClientRect();
+  function applyCenteredPosition(img, center) {
+    const box = img.getBoundingClientRect();
     const iw = img.naturalWidth, ih = img.naturalHeight;
     if (!box.width || !box.height || !iw || !ih) return;
-
+    const scale = Math.max(box.width / iw, box.height / ih);
+    const renderedW = iw * scale, renderedH = ih * scale;
+    const overflowX = Math.max(0, renderedW - box.width);
+    const overflowY = Math.max(0, renderedH - box.height);
+    const posX = overflowX ? Math.max(0, Math.min(1, (center.x * renderedW - box.width / 2) / overflowX)) : 0.5;
+    const posY = overflowY ? Math.max(0, Math.min(1, (center.y * renderedH - box.height / 2) / overflowY)) : 0.5;
     img.style.objectFit = 'cover';
-    if (!img.closest('.azul-avatar-photo-clip')) {
-      // Other photo previews keep their existing size and only adjust the crop position.
-      const scale = Math.max(box.width / iw, box.height / ih);
-      const renderedW = iw * scale, renderedH = ih * scale;
-      const overflowX = Math.max(0, renderedW - box.width);
-      const overflowY = Math.max(0, renderedH - box.height);
-      const posX = overflowX ? Math.max(0, Math.min(1, (face.x * renderedW - box.width / 2) / overflowX)) : 0.5;
-      const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - box.height / 2) / overflowY)) : 0.5;
-      img.style.objectPosition = (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%';
-      img.style.transform = '';
-      img.dataset.azulFaceCenter = JSON.stringify(face);
-      return;
-    }
-
-    // object-position alone cannot move a face far enough when it is near
-    // the top edge. Zoom the displayed image inside a clipped circular frame.
-    const baseScale = Math.max(box.width / iw, box.height / ih);
-    const renderedW = iw * baseScale, renderedH = ih * baseScale;
-    const faceWidth = Math.max(0.01, face.width || 0.18);
-    const zoom = Math.max(1, Math.min(2.5, 0.42 / faceWidth));
-    const offsetX = (face.x - 0.5) * renderedW;
-    const offsetY = (face.y - 0.5) * renderedH;
-    const moveX = -zoom * offsetX;
-    const moveY = -zoom * offsetY;
-    img.style.objectPosition = '50% 50%';
-    img.style.transform = 'translate(' + moveX.toFixed(1) + 'px,' + moveY.toFixed(1) + 'px) scale(' + zoom.toFixed(3) + ')';
-    img.dataset.azulFaceCenter = JSON.stringify(face);
-    img.dataset.azulFaceZoom = String(zoom);
+    img.style.objectPosition = (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%';
+    img.dataset.azulFaceCenter = JSON.stringify(center);
   }
 
   async function centerFaceForDisplay(img) {
