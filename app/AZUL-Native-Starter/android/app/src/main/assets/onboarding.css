@@ -1691,11 +1691,11 @@ body.azul-photo-manager-open { overflow: hidden !important; }
 }
 
 
-/* V11 — use the exact official registration-page logo asset. */
+/* V13 — slightly larger official AZUL logo; preserve its original proportions. */
 .azul-ob-logo img {
   display: block;
-  width: 190px;
+  width: 215px;
   height: auto;
-  max-width: min(52vw, 190px);
+  max-width: min(58vw, 215px);
   object-fit: contain;
 }
