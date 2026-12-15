@@ -2462,14 +2462,14 @@
     <script>
         const AZUL_API_BASE = 'https://api.veltrix-go.com';
         const AZUL_TOKEN_KEY = 'azul_session_token';
-        function azulToken(){ return sessionStorage.getItem(AZUL_TOKEN_KEY) || ''; }
+        function azulToken(){ return localStorage.getItem(AZUL_TOKEN_KEY) || ''; }
         async function azulApi(path, options={}) {
             if (!AZUL_API_BASE || AZUL_API_BASE.includes('REPLACE_WITH')) throw new Error('لم يتم إعداد رابط خادم AZUL بعد.');
             const headers = {'Content-Type':'application/json', ...(options.headers||{})};
             if (azulToken()) headers.Authorization = 'Bearer ' + azulToken();
             const response = await fetch(AZUL_API_BASE + path, {...options, headers});
             const data = await response.json().catch(()=>({}));
-            if (!response.ok) throw new Error(data.error || 'تعذر الاتصال بالخادم');
+            if (!response.ok) { const error = new Error(data.error || 'تعذر الاتصال بالخادم'); error.status = response.status; throw error; }
             return data;
         }
         window.azulApi = azulApi;
@@ -2792,7 +2792,16 @@
 
         window.onload = async () => {
             if (azulToken()) {
-                try { await loadCloudMe(); } catch (_) { sessionStorage.removeItem(AZUL_TOKEN_KEY); appState.isAuthenticated = false; }
+                try { await loadCloudMe(); } catch (error) {
+                    console.warn('AZUL session refresh failed:', error);
+                    if (error && (error.status === 401 || error.status === 403)) {
+                        localStorage.removeItem(AZUL_TOKEN_KEY);
+                        appState.isAuthenticated = false;
+                    } else {
+                        // Keep the saved session during temporary network/server failures.
+                        appState.isAuthenticated = true;
+                    }
+                }
             }
             enforceAuthGate();
         };
@@ -2894,7 +2903,7 @@
             const password = document.getElementById('reg-password').value;
             try {
                 const result = await azulApi('/api/auth/register', {method:'POST', body:JSON.stringify({fullName:name,email,password,age,gender,country:city,city})});
-                sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 appState.isAuthenticated = true;
                 appState.userProfile.name = result.user.full_name;
                 appState.userProfile.bio = city;
@@ -2911,7 +2920,7 @@
             const password = document.getElementById('login-password').value;
             try {
                 const result = await azulApi('/api/auth/login', {method:'POST', body:JSON.stringify({email,password})});
-                sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 appState.isAuthenticated = true;
                 await loadCloudMe();
                 enforceAuthGate(); syncUserProfileUI();
@@ -2946,7 +2955,7 @@
         };
 
         function logoutUser() {
-            sessionStorage.removeItem(AZUL_TOKEN_KEY);
+            localStorage.removeItem(AZUL_TOKEN_KEY);
             appState.isAuthenticated = false;
             enforceAuthGate();
             openToast('تم تسجيل الخروج بنجاح');
@@ -3008,14 +3017,6 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
-
-            // Refresh the cloud photo album whenever the member opens the Menu.
-            // This keeps the profile avatar visible without opening Edit Profile.
-            if (tabName === 'menu' && appState.isAuthenticated && azulToken()) {
-                loadPhotoAlbum().catch(error =>
-                    console.warn('Menu profile photo refresh failed:', error.message)
-                );
-            }
         }
 
         // Called after onboarding data and photos have been saved successfully.
@@ -4889,7 +4890,7 @@ window.addEventListener('message', async function(event) {
       }
     );
 
-    sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
+    localStorage.setItem(AZUL_TOKEN_KEY, result.token);
     appState.isAuthenticated = true;
 
     if (registering && result.user) {
