@@ -4474,7 +4474,7 @@
             if (photos.length) {
                 const primary = photos.find(x => x.isPrimary) || photos[0];
                 appState.userProfile.avatar = primary.url;
-                const preview = document.getElementById('edit-avatar-preview'); if (preview) preview.src = primary.url;
+                appState.userProfile.photos = photos.map(photo => photo.url).filter(Boolean);
                 syncUserProfileUI();
             }
         }
