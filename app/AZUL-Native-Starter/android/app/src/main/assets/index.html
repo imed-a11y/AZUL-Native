@@ -1073,10 +1073,9 @@
 
 
 <style id="azul-top-icons-lift-1mm">
-  /* Move only the four top circular action buttons upward by 1 mm. */
-  #view-marriage > div.absolute.top-0.inset-x-0 > div.flex.items-center.gap-1\\.5.pointer-events-auto:not(.rounded-full) > button {
-    position: relative !important;
-    top: -3.78px !important;
+  /* Move the four right-side circular action buttons upward by 1 mm. */
+  #view-marriage > div.absolute.top-0.inset-x-0 > div[class*="pointer-events-auto"]:not(.rounded-full) > button {
+    transform: translateY(-3.78px) !important;
   }
 </style>
 
