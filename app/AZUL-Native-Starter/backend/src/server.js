@@ -152,6 +152,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     own.latitude !== null && own.longitude !== null;
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+       COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        p.latitude,p.longitude,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
          THEN 6371 * 2 * ASIN(SQRT(
@@ -160,6 +161,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) ELSE NULL END AS distance_km
      FROM users u JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
