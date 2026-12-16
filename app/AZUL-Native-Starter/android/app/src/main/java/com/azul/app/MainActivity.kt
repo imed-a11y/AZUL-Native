@@ -224,7 +224,6 @@ class MainActivity : ComponentActivity() {
 
         setContentView(root)
         // Handle Android's system Back action (including the edge-swipe gesture)
-        // through the current AZUL tab before allowing the Activity to finish.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (!::webView.isInitialized) {
@@ -235,11 +234,7 @@ class MainActivity : ComponentActivity() {
                     "(function(){ return (typeof window.azulHandleAndroidBack === 'function') ? window.azulHandleAndroidBack() : false; })()"
                 ) { result ->
                     if (result == "true") return@evaluateJavascript
-                    if (webView.canGoBack()) {
-                        webView.goBack()
-                    } else {
-                        finish()
-                    }
+                    if (webView.canGoBack()) webView.goBack() else finish()
                 }
             }
         })
