@@ -199,13 +199,19 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
   // Normalize values before validation so Android WebView string values do not
   // cause a false INVALID_INPUT response.
   const body = req.body && typeof req.body === 'object' ? req.body : {};
-  const fullName = String(body.fullName ?? body.name ?? '').trim();
-  const ageRaw = body.age;
+  // Partial profile edits are valid: fill omitted core fields from the current
+  // database record instead of rejecting an otherwise valid bio/preferences save.
+  const currentResult = await pool.query(
+    'SELECT full_name, age, gender, country FROM users WHERE id=$1', [req.user.id]
+  );
+  const currentUser = currentResult.rows[0] || {};
+  const fullName = String(body.fullName ?? body.name ?? currentUser.full_name ?? '').trim();
+  const ageRaw = body.age ?? currentUser.age;
   const age = Number(ageRaw);
-  const genderRaw = String(body.gender ?? '').trim().toLowerCase();
+  const genderRaw = String(body.gender ?? currentUser.gender ?? '').trim().toLowerCase();
   const gender = ['female', 'أنثى', 'انثى', 'woman'].includes(genderRaw) ? 'female' :
                  ['male', 'ذكر', 'رجل', 'man'].includes(genderRaw) ? 'male' : '';
-  const country = String(body.country ?? body.city ?? body.location ?? '').trim();
+  const country = String(body.country ?? body.city ?? body.location ?? currentUser.country ?? '').trim();
   const bioValue = body.bio ?? body.about ?? body.marriageBio ?? body.introduction;
   const bio = bioValue == null ? null : String(bioValue).trim();
 
@@ -230,9 +236,9 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
     if (!userResult.rowCount) throw new Error('USER_NOT_FOUND');
     const profileResult = await client.query(
       `INSERT INTO profiles(user_id,bio,city)
-       VALUES($1,COALESCE($2::text,''),$3)
+       VALUES($1,$2,$3)
        ON CONFLICT(user_id) DO UPDATE SET
-         bio=CASE WHEN $2::text IS NULL THEN profiles.bio ELSE EXCLUDED.bio END,
+         bio=COALESCE(EXCLUDED.bio,profiles.bio),
          city=COALESCE(EXCLUDED.city,profiles.city),
          updated_at=now()
        RETURNING user_id,bio,city,avatar_url,verified`,
