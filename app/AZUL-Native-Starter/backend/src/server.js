@@ -25,7 +25,7 @@ const spaces = process.env.SPACES_ENDPOINT && process.env.SPACES_BUCKET ? new S3
 }) : null;
 
 const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
-const PHOTO_MAX_COUNT = 10;
+const PHOTO_MAX_COUNT = 5;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 
