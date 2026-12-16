@@ -3314,63 +3314,7 @@
         }
 
         // --- TAB SWITCHING ---
-        // AZUL native/browser back navigation: keep an in-app history for main sections.
-        window.__azulTabBackStack = window.__azulTabBackStack || [];
-        window.handleAzulNativeBack = function () {
-            const visible = id => {
-                const el = document.getElementById(id);
-                return !!el && !el.classList.contains('hidden') &&
-                    getComputedStyle(el).display !== 'none' && !el.hasAttribute('hidden');
-            };
-
-            // Close the top-most transient screen before changing the main section.
-            const overlays = [
-                'call-modal',
-                'chat-options-modal',
-                'profile-detail-modal',
-                'match-modal',
-                'gold-modal',
-                'compliment-modal',
-                'filter-modal',
-                'travel-modal',
-                'new-post-modal',
-                'edit-profile-modal',
-                'verify-modal',
-                'azul-settings-screen'
-            ];
-            for (const id of overlays) {
-                if (visible(id)) {
-                    if (id === 'call-modal' && typeof endSimulatedCall === 'function') endSimulatedCall();
-                    else if (id === 'azul-settings-screen') document.getElementById(id).classList.add('hidden');
-                    else if (typeof closeModal === 'function') closeModal(id);
-                    else document.getElementById(id).classList.add('hidden');
-                    return true;
-                }
-            }
-
-            if (visible('live-chat-screen')) {
-                if (typeof closeLiveChat === 'function') closeLiveChat();
-                else document.getElementById('live-chat-screen').classList.add('hidden');
-                return true;
-            }
-
-            if (window.__azulTabBackStack.length) {
-                const previous = window.__azulTabBackStack.pop();
-                if (previous && previous !== appState.activeTab && typeof switchMainTab === 'function') {
-                    switchMainTab(previous, true);
-                    return true;
-                }
-            }
-            return false;
-        };
-
-        function switchMainTab(tabName, fromBackNavigation = false) {
-            const previousTab = appState.activeTab;
-            if (!fromBackNavigation && previousTab && previousTab !== tabName) {
-                window.__azulTabBackStack = window.__azulTabBackStack || [];
-                window.__azulTabBackStack.push(previousTab);
-                if (window.__azulTabBackStack.length > 20) window.__azulTabBackStack.shift();
-            }
+        function switchMainTab(tabName) {
             appState.activeTab = tabName;
             saveState();
             const navEl = document.getElementById('authenticated-nav');
@@ -6445,6 +6389,62 @@ window.addEventListener('message', async function(event) {
     });
   }, { passive: true });
   scan(document);
+})();
+</script>
+
+
+<script id="azul-global-edge-swipe-to-marriage">
+(function () {
+  if (window.__azulGlobalEdgeSwipeInstalled) return;
+  window.__azulGlobalEdgeSwipeInstalled = true;
+
+  var startX = 0, startY = 0, tracking = false;
+  var EDGE = 30;
+  var DISTANCE = 85;
+  var MAX_VERTICAL = 70;
+
+  function activeTab() {
+    var active = document.querySelector('.tab-view.active-tab');
+    return active ? active.id.replace(/^view-/, '') : '';
+  }
+
+  function onTouchStart(event) {
+    if (!event.touches || event.touches.length !== 1) {
+      tracking = false;
+      return;
+    }
+    var t = event.touches[0];
+    var width = document.documentElement.clientWidth || window.innerWidth;
+    var fromLeft = t.clientX <= EDGE;
+    var fromRight = t.clientX >= width - EDGE;
+    tracking = fromLeft || fromRight;
+    if (!tracking) return;
+    startX = t.clientX;
+    startY = t.clientY;
+  }
+
+  function onTouchEnd(event) {
+    if (!tracking || !event.changedTouches || !event.changedTouches.length) return;
+    tracking = false;
+    var t = event.changedTouches[0];
+    var dx = t.clientX - startX;
+    var dy = t.clientY - startY;
+    if (Math.abs(dx) < DISTANCE || Math.abs(dy) > MAX_VERTICAL) return;
+
+    // Only an inward swipe from either physical screen edge is a back gesture.
+    var inward = (startX <= EDGE && dx > 0) ||
+                 (startX >= (document.documentElement.clientWidth || window.innerWidth) - EDGE && dx < 0);
+    if (!inward) return;
+
+    // Return to AZUL's main Marriage screen from any internal app section.
+    if (activeTab() && activeTab() !== 'marriage' && typeof window.switchMainTab === 'function') {
+      window.switchMainTab('marriage');
+    }
+  }
+
+  document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+  document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
+  document.addEventListener('touchcancel', function () { tracking = false; }, { passive: true, capture: true });
 })();
 </script>
 
