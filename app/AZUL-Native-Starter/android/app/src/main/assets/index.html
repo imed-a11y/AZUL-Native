@@ -916,6 +916,100 @@
   }
 </style>
 
+
+<style id="azul-edit-profile-five-sections-style">
+  #edit-profile-modal .azul-edit-five-sections { display:flex; flex-direction:column; gap:12px; margin-top:14px; }
+  #edit-profile-modal .azul-edit-section { background:#FCFAFF; border:1px solid #E9DDF8; border-radius:18px; padding:13px; }
+  #edit-profile-modal .azul-edit-section h4 { margin:0 0 11px; color:#6D28D9; font-size:14px; font-weight:900; }
+  #edit-profile-modal .azul-edit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  #edit-profile-modal .azul-edit-grid label,
+  #edit-profile-modal .azul-edit-field { display:flex; flex-direction:column; gap:6px; min-width:0; color:#49345E; font-size:11px; font-weight:800; }
+  #edit-profile-modal .azul-edit-grid .span-2 { grid-column:1/-1; }
+  #edit-profile-modal .azul-edit-grid input,
+  #edit-profile-modal .azul-edit-grid select,
+  #edit-profile-modal .azul-edit-grid textarea {
+    width:100%; min-width:0; box-sizing:border-box; border:1px solid #E4D7F2; border-radius:12px;
+    background:#fff; color:#24152F; padding:11px 10px; font-family:inherit; font-size:13px; font-weight:600; outline:none;
+  }
+  #edit-profile-modal .azul-edit-grid textarea { resize:vertical; line-height:1.6; }
+  #edit-profile-modal .azul-edit-grid input:focus,
+  #edit-profile-modal .azul-edit-grid select:focus,
+  #edit-profile-modal .azul-edit-grid textarea:focus { border-color:#8B5CF6; box-shadow:0 0 0 2px rgba(139,92,246,.12); }
+  #edit-profile-modal .azul-edit-field { margin-top:12px; }
+  #edit-profile-modal .azul-edit-chips { display:flex; flex-wrap:wrap; gap:7px; }
+  #edit-profile-modal .azul-edit-chip { border:1px solid #E3D4F4; border-radius:999px; padding:7px 10px; background:#fff; color:#65468A; font-size:11px; font-weight:800; }
+  #edit-profile-modal .azul-edit-chip.is-selected { background:#7C3AED; border-color:#7C3AED; color:#fff; }
+  #edit-profile-modal .azul-edit-readonly { margin-top:10px; padding:11px; border-radius:12px; background:#F1EAFE; color:#5B21B6; font-size:12px; font-weight:800; }
+  #edit-profile-modal .azul-edit-pledge { display:flex; align-items:center; gap:8px; margin-top:12px; color:#49345E; font-size:12px; font-weight:800; }
+  #edit-profile-modal .azul-edit-pledge input { width:18px; height:18px; accent-color:#7C3AED; }
+  #edit-profile-modal .azul-edit-note { margin:8px 0 0; color:#7C7188; font-size:10px; line-height:1.6; }
+  @media(max-width:360px) {
+    #edit-profile-modal .azul-edit-section { padding:11px; }
+    #edit-profile-modal .azul-edit-grid { gap:8px; }
+  }
+</style>
+
+
+<style id="azul-edit-profile-single-scroll-layout">
+  #edit-profile-modal { overflow:hidden !important; }
+  #edit-profile-modal > .azul-edit-sheet {
+    height:90dvh !important;
+    max-height:90dvh !important;
+    min-height:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    overflow:hidden !important;
+    box-sizing:border-box !important;
+    padding-bottom:max(10px, env(safe-area-inset-bottom)) !important;
+  }
+  #edit-profile-modal .azul-edit-sheet > .flex.justify-between.items-center {
+    flex:0 0 auto !important;
+    position:relative !important;
+    z-index:2 !important;
+    background:#fff !important;
+    padding-bottom:10px !important;
+    border-bottom:1px solid #F0EAF7 !important;
+  }
+  #edit-profile-modal .azul-edit-scroll-content {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    overscroll-behavior:contain !important;
+    -webkit-overflow-scrolling:touch !important;
+    touch-action:pan-y !important;
+    padding:12px 1px 18px !important;
+  }
+  #edit-profile-modal .azul-edit-save-button {
+    flex:0 0 auto !important;
+    position:relative !important;
+    z-index:3 !important;
+    margin-top:10px !important;
+    margin-bottom:2px !important;
+    box-shadow:0 7px 20px rgba(124,58,237,.18) !important;
+  }
+  /* Keep all five information groups in one continuous page, not separate steps/cards. */
+  #edit-profile-modal .azul-edit-section {
+    background:transparent !important;
+    border:0 !important;
+    border-bottom:1px solid #EEE7F6 !important;
+    border-radius:0 !important;
+    padding:15px 2px !important;
+    margin:0 !important;
+  }
+  #edit-profile-modal .azul-edit-section h4 {
+    font-size:15px !important;
+    margin-bottom:12px !important;
+  }
+  #edit-profile-modal .azul-edit-section:last-child { border-bottom:0 !important; }
+  @media(max-height:650px) {
+    #edit-profile-modal > .azul-edit-sheet {
+      height:94dvh !important;
+      max-height:94dvh !important;
+    }
+  }
+</style>
+
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -2406,7 +2500,7 @@
         <!-- EDIT PROFILE MODAL                                         -->
         <!-- ========================================================== -->
         <div id="edit-profile-modal" class="hidden absolute inset-0 bg-obsidian/70 backdrop-blur-sm z-50 flex items-end justify-center">
-            <div class="w-full bg-white rounded-t-[36px] p-5 pb-7 shadow-2xl animate-sheet-up max-h-[90%] overflow-y-auto no-scrollbar">
+            <div class="azul-edit-sheet w-full bg-white rounded-t-[36px] px-5 pt-5 pb-3 shadow-2xl animate-sheet-up">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-black text-obsidian">تعديل الملف الشخصي ✍️</h3>
                     <button onclick="closeModal('edit-profile-modal')" class="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600">
@@ -2414,6 +2508,7 @@
                     </button>
                 </div>
 
+                <div id="edit-profile-scroll-content" class="azul-edit-scroll-content">
                 <div class="flex items-center gap-3.5 mb-4 p-3 rounded-2xl bg-AzulTint/70 border border-purple-100">
                     <img id="edit-avatar-preview" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" class="w-16 h-16 rounded-full object-cover border-2 border-AzulViolet">
                     <div class="flex-1">
@@ -2434,21 +2529,70 @@
                     <p class="text-[10px] text-neutral-500 mt-2">يمكنك إضافة حتى 10 صور أصلية دون ضغط أو تغيير الجودة. اختر صورة لتكون الرئيسية أو احذفها.</p>
                 </div>
 
-                <div class="space-y-3">
-                    <div>
-                        <label class="text-xs font-extrabold text-neutral-600 block mb-1">الاسم والعمر</label>
-                        <input id="edit-name-input" type="text" value="عماد (Gio)، 27" class="w-full p-3 rounded-2xl bg-neutral-50 border border-neutral-200 text-sm font-bold">
-                    </div>
-                    <div>
-                        <label class="text-xs font-extrabold text-neutral-600 block mb-1">المهنة والمدينة</label>
-                        <input id="edit-bio-input" type="text" value="مهندس برمجيات أول • الجزائر العاصمة 🇩🇿" class="w-full p-3 rounded-2xl bg-neutral-50 border border-neutral-200 text-sm">
-                    </div>
-                    <div>
-                        <label class="text-xs font-extrabold text-neutral-600 block mb-1">نبذة تعريفية للزواج</label>
-                        <textarea id="edit-about-input" rows="2" class="w-full p-3 rounded-2xl bg-neutral-50 border border-neutral-200 text-xs">أبحث عن شريكة حياة صالحة لبناء أسرة مستقرة تقوم على المودة والاحترام.</textarea>
-                    </div>
+                <div id="edit-profile-five-sections" class="azul-edit-five-sections" dir="rtl">
+                    <section class="azul-edit-section">
+                        <h4>1. البيانات الأساسية</h4>
+                        <div class="azul-edit-grid">
+                            <label>الاسم الكامل<input id="edit-name-input" type="text" maxlength="80" autocomplete="name"></label>
+                            <label>العمر<input id="edit-age-input" type="number" min="18" max="100" inputmode="numeric"></label>
+                            <label>الجنس<select id="edit-gender-select"><option value="male">ذكر</option><option value="female">أنثى</option></select></label>
+                            <label>البلد<input id="edit-country-select" type="text" maxlength="80" autocomplete="country-name" placeholder="اكتب البلد"><datalist id="edit-country-options"></datalist></label>
+                            <label class="span-2">المدينة / الولاية<input id="edit-city-input" type="text" maxlength="100"></label>
+                        </div>
+                    </section>
+
+                    <section class="azul-edit-section">
+                        <h4>2. معلوماتك الشخصية</h4>
+                        <div class="azul-edit-grid">
+                            <label class="span-2">العمل / المهنة<input id="edit-profession-input" type="text" maxlength="100"></label>
+                            <label class="span-2">الحالة الاجتماعية<select id="edit-marital-select"></select></label>
+                            <label>الطول (سم)<input id="edit-height-input" type="number" min="100" max="250" inputmode="numeric"></label>
+                            <label>الوزن (كغ)<input id="edit-weight-input" type="number" min="30" max="300" step="0.1" inputmode="decimal"></label>
+                            <label class="span-2">نبذة تعريفية للزواج<textarea id="edit-bio-input" rows="3" maxlength="500"></textarea></label>
+                        </div>
+                        <div class="azul-edit-field">
+                            <b>الاهتمامات والهوايات</b>
+                            <div id="edit-interests-chips" class="azul-edit-chips"></div>
+                        </div>
+                    </section>
+
+                    <section class="azul-edit-section">
+                        <h4>3. تفضيلات شريك الحياة</h4>
+                        <div class="azul-edit-grid">
+                            <label>أقل عمر<input id="edit-partner-age-min" type="number" min="18" max="70"></label>
+                            <label>أعلى عمر<input id="edit-partner-age-max" type="number" min="18" max="70"></label>
+                            <label class="span-2">مكان الإقامة المفضل<select id="edit-pref-location"></select></label>
+                            <label class="span-2">المستوى التعليمي<select id="edit-pref-edu"></select></label>
+                            <label class="span-2">الحالة الاجتماعية المفضلة<select id="edit-pref-marital"></select></label>
+                        </div>
+                    </section>
+
+                    <section class="azul-edit-section">
+                        <h4>4. نمط الحياة والصفات</h4>
+                        <div class="azul-edit-grid">
+                            <label class="span-2">عمل الشريك<select id="edit-pref-work"></select></label>
+                            <label class="span-2">التدخين<select id="edit-pref-smoking"></select></label>
+                            <label class="span-2">ملاحظات إضافية عن شريك الحياة<textarea id="edit-partner-notes" rows="3" maxlength="250"></textarea></label>
+                        </div>
+                        <div class="azul-edit-field">
+                            <b>الصفات الأكثر أهمية</b>
+                            <div id="edit-qualities-chips" class="azul-edit-chips"></div>
+                        </div>
+                    </section>
+
+                    <section class="azul-edit-section">
+                        <h4>5. التحقق والجدية</h4>
+                        <div class="azul-edit-grid">
+                            <label class="span-2">موعد الزواج المتوقع<select id="edit-timeline"></select></label>
+                        </div>
+                        <div class="azul-edit-readonly" id="edit-selfie-status">حالة التحقق: لم يتم تحميل الحالة بعد</div>
+                        <label class="azul-edit-pledge"><input id="edit-pledge" type="checkbox"> أوافق على ميثاق Azul للزواج الجاد</label>
+                        <p class="azul-edit-note">حالة توثيق الهوية لا يمكن تعديلها يدوياً؛ يمكن تحديثها فقط من خلال إجراء التحقق الآمن.</p>
+                    </section>
+                    <textarea id="edit-about-input" hidden></textarea>
                 </div>
-                <button onclick="saveProfileEdits()" class="mt-5 w-full py-3.5 rounded-full bg-AzulRoyal text-white font-black text-sm shadow-4k-violet">
+                </div>
+                <button onclick="saveProfileEdits()" class="azul-edit-save-button w-full py-3.5 rounded-full bg-AzulRoyal text-white font-black text-sm shadow-4k-violet">
                     حفظ التغييرات وتحديث الملف
                 </button>
             </div>
@@ -4546,9 +4690,119 @@
             openToast(`تم التبديل إلى: ${document.getElementById('menu-mode-label').innerText}`);
         }
 
+
+        function azulEditSetValue(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.value = value == null ? '' : String(value);
+        }
+
+        function azulEditCopyOptions(sourceId, targetId, fallbackOptions = []) {
+            const source = document.getElementById(sourceId);
+            const target = document.getElementById(targetId);
+            if (!target) return;
+            target.innerHTML = '';
+            const options = source && source.options && source.options.length
+                ? Array.from(source.options).map(o => ({ value:o.value, label:o.textContent.trim() }))
+                : fallbackOptions;
+            options.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.value;
+                option.textContent = item.label;
+                target.appendChild(option);
+            });
+        }
+
+        function azulEditRenderChips(targetId, sourceSelector, selectedValues) {
+            const host = document.getElementById(targetId);
+            if (!host) return;
+            const selected = new Set(Array.isArray(selectedValues) ? selectedValues : []);
+            const source = Array.from(document.querySelectorAll(sourceSelector));
+            host.replaceChildren();
+            source.forEach(original => {
+                const value = original.dataset.val;
+                if (!value) return;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'azul-edit-chip' + (selected.has(value) ? ' is-selected' : '');
+                button.dataset.val = value;
+                button.textContent = original.textContent.replace(/✓/g, '').trim();
+                button.addEventListener('click', () => button.classList.toggle('is-selected'));
+                host.appendChild(button);
+            });
+        }
+
+        async function loadEditProfileFiveSections() {
+            if (!azulToken()) return;
+            const [meResult, settingsResult] = await Promise.all([
+                azulApi('/api/me'),
+                azulApi('/api/me/settings')
+            ]);
+            const user = meResult.user || {};
+            const settings = settingsResult.settings || {};
+            const profile = settings.onboardingProfile || {};
+
+            const countrySuggestions = document.getElementById('edit-country-options');
+            const sourceCountries = document.getElementById('ob-city-country');
+            if (countrySuggestions && sourceCountries) {
+                countrySuggestions.replaceChildren();
+                Array.from(sourceCountries.options).forEach(o => {
+                    if (!/israel|إسرائيل/i.test(o.value + ' ' + o.textContent)) {
+                        const option = document.createElement('option');
+                        option.value = o.value;
+                        countrySuggestions.appendChild(option);
+                    }
+                });
+            }
+            azulEditCopyOptions('ob-marital', 'edit-marital-select');
+            azulEditCopyOptions('ob-pref-location', 'edit-pref-location');
+            azulEditCopyOptions('ob-pref-edu', 'edit-pref-edu');
+            azulEditCopyOptions('ob-pref-marital', 'edit-pref-marital');
+            azulEditCopyOptions('ob-pref-work', 'edit-pref-work');
+            azulEditCopyOptions('ob-pref-smoking', 'edit-pref-smoking');
+            azulEditCopyOptions('ob-timeline', 'edit-timeline');
+
+            azulEditSetValue('edit-name-input', user.full_name || appState.userProfile?.name || '');
+            azulEditSetValue('edit-age-input', user.age || profile.age || '');
+            azulEditSetValue('edit-gender-select', user.gender || profile.gender || 'male');
+            azulEditSetValue('edit-country-select', user.country || profile.city || '');
+            azulEditSetValue('edit-city-input', profile.cityName || '');
+            azulEditSetValue('edit-profession-input', profile.profession || '');
+            azulEditSetValue('edit-marital-select', profile.maritalStatus || '');
+            azulEditSetValue('edit-height-input', profile.height || '');
+            azulEditSetValue('edit-weight-input', profile.weight || '');
+            azulEditSetValue('edit-bio-input', user.bio || profile.bio || appState.userProfile?.bio || '');
+            azulEditSetValue('edit-partner-age-min', profile.partnerAgeMin ?? 18);
+            azulEditSetValue('edit-partner-age-max', profile.partnerAgeMax ?? 70);
+            azulEditSetValue('edit-pref-location', profile.prefLocation || '');
+            azulEditSetValue('edit-pref-edu', profile.prefEducation || '');
+            azulEditSetValue('edit-pref-marital', profile.prefMarital || '');
+            azulEditSetValue('edit-pref-work', profile.prefWork || '');
+            azulEditSetValue('edit-pref-smoking', profile.prefSmoking || '');
+            azulEditSetValue('edit-partner-notes', profile.partnerNotes || '');
+            azulEditSetValue('edit-timeline', profile.marriageTimeline || '');
+            const pledge = document.getElementById('edit-pledge');
+            if (pledge) pledge.checked = profile.pledgeAccepted !== false;
+
+            azulEditRenderChips('edit-interests-chips', '#ob-interests-chips .azul-ob-chip', profile.interests || []);
+            azulEditRenderChips('edit-qualities-chips', '#ob-qualities-chips .azul-ob-chip', profile.partnerQualities || []);
+
+            const selfieStatus = document.getElementById('edit-selfie-status');
+            if (selfieStatus) {
+                const status = profile.selfieStatus || (profile.selfieVerified ? 'pending' : 'not_started');
+                const labels = {
+                    verified: 'موثّق ✓',
+                    pending: 'قيد المراجعة',
+                    rejected: 'يحتاج إلى إعادة التحقق',
+                    not_started: 'لم يبدأ التحقق بعد'
+                };
+                selfieStatus.textContent = 'حالة التحقق: ' + (labels[status] || status);
+            }
+        }
+
         function openEditProfileModal() {
             document.getElementById('edit-profile-modal').classList.remove('hidden');
             loadPhotoAlbum().catch(e => console.warn('Photo album unavailable:', e.message));
+            loadEditProfileFiveSections().catch(e => openToast(e.message || 'تعذر تحميل بيانات الملف الشخصي'));
         }
 
         async function handleAvatarUpload(event) {
@@ -4612,24 +4866,102 @@
         }
 
         async function saveProfileEdits() {
-            const newBio = document.getElementById('edit-bio-input').value.trim();
-            const newAbout = document.getElementById('edit-about-input').value.trim();
+            const fullName = document.getElementById('edit-name-input')?.value.trim() || '';
+            const age = Number(document.getElementById('edit-age-input')?.value || 0);
+            const gender = document.getElementById('edit-gender-select')?.value || 'male';
+            const country = document.getElementById('edit-country-select')?.value || '';
+            const cityName = document.getElementById('edit-city-input')?.value.trim() || '';
+            const profession = document.getElementById('edit-profession-input')?.value.trim() || '';
+            const maritalStatus = document.getElementById('edit-marital-select')?.value || '';
+            const bio = document.getElementById('edit-bio-input')?.value.trim() || '';
+            const height = document.getElementById('edit-height-input')?.value || '';
+            const weight = document.getElementById('edit-weight-input')?.value || '';
+            const partnerAgeMin = Number(document.getElementById('edit-partner-age-min')?.value || 18);
+            const partnerAgeMax = Number(document.getElementById('edit-partner-age-max')?.value || 70);
+            const prefLocation = document.getElementById('edit-pref-location')?.value || '';
+            const prefEducation = document.getElementById('edit-pref-edu')?.value || '';
+            const prefMarital = document.getElementById('edit-pref-marital')?.value || '';
+            const prefWork = document.getElementById('edit-pref-work')?.value || '';
+            const prefSmoking = document.getElementById('edit-pref-smoking')?.value || '';
+            const partnerNotes = document.getElementById('edit-partner-notes')?.value.trim() || '';
+            const marriageTimeline = document.getElementById('edit-timeline')?.value || '';
+            const pledgeAccepted = Boolean(document.getElementById('edit-pledge')?.checked);
+            const readChips = id => Array.from(document.querySelectorAll(`#${id} .azul-edit-chip.is-selected`)).map(el => el.dataset.val);
+
+            if (fullName.length < 2) return openToast('يرجى إدخال الاسم الكامل');
+            if (!Number.isInteger(age) || age < 18 || age > 100) return openToast('يرجى إدخال عمر صحيح بين 18 و100');
+            if (country.trim().length < 2) return openToast('يرجى إدخال البلد');
+            if (/israel|إسرائيل/i.test(country)) return openToast('هذا البلد غير متاح في AZUL');
+            if (partnerAgeMin < 18 || partnerAgeMax > 70 || partnerAgeMin >= partnerAgeMax)
+                return openToast('يرجى التأكد من نطاق عمر شريك الحياة');
+            if (!pledgeAccepted) return openToast('يرجى تأكيد الموافقة على ميثاق الجدية');
+
+            const interests = readChips('edit-interests-chips');
+            const partnerQualities = readChips('edit-qualities-chips');
+
+            const saveButton = document.querySelector('#edit-profile-modal button[onclick="saveProfileEdits()"]');
+            if (saveButton) saveButton.disabled = true;
 
             try {
                 if (!azulToken()) throw new Error('يرجى تسجيل الدخول أولاً');
 
                 const saved = await azulApi('/api/me/profile', {
                     method: 'PATCH',
-                    body: JSON.stringify({bio:newBio})
+                    body: JSON.stringify({
+                        fullName, age, gender, country,
+                        city: cityName || country,
+                        bio
+                    })
                 });
 
-                appState.userProfile.bio = saved.profile.bio || '';
-                appState.userProfile.about = newAbout;
+                const existing = await azulApi('/api/me/settings');
+                const settings = { ...(existing.settings || {}) };
+                const previous = settings.onboardingProfile || {};
+                settings.onboardingProfile = {
+                    ...previous,
+                    age, gender,
+                    city: country,
+                    country,
+                    cityName,
+                    profession,
+                    maritalStatus,
+                    bio,
+                    height,
+                    weight,
+                    interests,
+                    partnerAgeMin,
+                    partnerAgeMax,
+                    prefLocation,
+                    prefEducation,
+                    prefMarital,
+                    prefWork,
+                    prefSmoking,
+                    partnerQualities,
+                    partnerNotes,
+                    marriageTimeline,
+                    pledgeAccepted,
+                    onboardingCompleted: previous.onboardingCompleted !== false,
+                    selfieStatus: previous.selfieStatus || 'not_started'
+                };
+
+                await azulApi('/api/me/settings', {
+                    method: 'PUT',
+                    body: JSON.stringify({ settings })
+                });
+
+                appState.userProfile.name = saved.user?.full_name || fullName;
+                appState.userProfile.bio = saved.profile?.bio || bio;
+                appState.userProfile.about = bio;
+                appState.userProfile.city = saved.profile?.city || cityName || country;
+                appState.userProfile.age = age;
+                appState.userProfile.gender = gender;
                 syncUserProfileUI();
                 closeModal('edit-profile-modal');
-                openToast('تم حفظ النبذة في الخادم بنجاح ✅');
+                openToast('تم حفظ جميع معلومات ملفك الشخصي بنجاح ✅');
             } catch (error) {
                 openToast(error.message || 'تعذر حفظ التعديلات');
+            } finally {
+                if (saveButton) saveButton.disabled = false;
             }
         }
 
