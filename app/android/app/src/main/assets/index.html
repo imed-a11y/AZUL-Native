@@ -2930,7 +2930,21 @@
             const u = appState.userProfile;
             const setText = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
             const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-            const setSrc = (id, val) => { const el = document.getElementById(id); if (el) el.src = val; };
+            const setSrc = (id, val) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+
+                const url = typeof val === 'string' ? val.trim() : '';
+                if (!url || url === 'null' || url === 'undefined') return;
+
+                if (el.dataset.azulImageUrl !== url) {
+                    el.dataset.azulImageUrl = url;
+                    el.onerror = () => { el.style.visibility = 'hidden'; };
+                    el.onload = () => { el.style.visibility = ''; };
+                    el.style.visibility = '';
+                    el.src = url;
+                }
+            };
             const setChecked = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val; };
 
             const profileNameEl=document.getElementById('profile-display-name'); if(profileNameEl){profileNameEl.setAttribute('data-azul-name-source',encodeURIComponent(u.name||'')); profileNameEl.innerText=azulName(u.name);}
