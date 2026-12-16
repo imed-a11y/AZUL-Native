@@ -931,6 +931,16 @@
     width:100%; min-width:0; box-sizing:border-box; border:1px solid #E4D7F2; border-radius:12px;
     background:#fff; color:#24152F; padding:11px 10px; font-family:inherit; font-size:13px; font-weight:600; outline:none;
   }
+  #edit-profile-modal #edit-name-input {
+    width:100%; min-width:0; min-height:56px; box-sizing:border-box;
+    border:1px solid #DEDCE5; border-radius:18px; background:#fff;
+    padding:0 15px; color:#211B2A; font:inherit; font-size:15px;
+    font-weight:600; outline:none; box-shadow:none;
+  }
+  #edit-profile-modal #edit-name-input:focus {
+    border-color:#8B5CF6; box-shadow:0 0 0 3px rgba(139,92,246,.10);
+  }
+
   #edit-profile-modal .azul-edit-grid textarea { resize:vertical; line-height:1.6; }
   #edit-profile-modal .azul-edit-grid input:focus,
   #edit-profile-modal .azul-edit-grid select:focus,
@@ -2598,7 +2608,7 @@
                             <label class="span-2">الحالة الاجتماعية<select id="edit-marital-select"></select></label>
                             <label>الطول (سم)<input id="edit-height-input" type="number" min="100" max="250" inputmode="numeric"></label>
                             <label>الوزن (كغ)<input id="edit-weight-input" type="number" min="30" max="300" step="0.1" inputmode="decimal"></label>
-                            <label class="span-2">نبذة تعريفية للزواج<textarea id="edit-bio-input" rows="3" maxlength="500"></textarea></label>
+                            <label class="span-2">نبذة تعريفية للزواج<textarea id="edit-bio-input" rows="3" maxlength="500" placeholder="اكتب نبذتك التعريفية للزواج..."></textarea></label>
                         </div>
                         <div class="azul-edit-field">
                             <b>الاهتمامات والهوايات</b>
@@ -4789,10 +4799,14 @@
 
 
         const AZUL_EDIT_COUNTRY_OPTIONS = [{"ar":"آيسلندا","en":"Iceland"},{"ar":"أذربيجان","en":"Azerbaijan"},{"ar":"أرمينيا","en":"Armenia"},{"ar":"أروبا","en":"Aruba"},{"ar":"أستراليا","en":"Australia"},{"ar":"أفغانستان","en":"Afghanistan"},{"ar":"ألبانيا","en":"Albania"},{"ar":"ألمانيا","en":"Germany"},{"ar":"أنتاركتيكا","en":"Antarctica"},{"ar":"أنتيغوا وبربودا","en":"Antigua and Barbuda"},{"ar":"أندورا","en":"Andorra"},{"ar":"أنغولا","en":"Angola"},{"ar":"أنغويلا","en":"Anguilla"},{"ar":"أورغواي","en":"Uruguay"},{"ar":"أوزبكستان","en":"Uzbekistan"},{"ar":"أوغندا","en":"Uganda"},{"ar":"أوكرانيا","en":"Ukraine"},{"ar":"أيرلندا","en":"Ireland"},{"ar":"إثيوبيا","en":"Ethiopia"},{"ar":"إريتريا","en":"Eritrea"},{"ar":"إسبانيا","en":"Spain"},{"ar":"إستونيا","en":"Estonia"},{"ar":"إسواتيني","en":"Eswatini"},{"ar":"إندونيسيا","en":"Indonesia"},{"ar":"إيران","en":"Iran, Islamic Republic of"},{"ar":"إيطاليا","en":"Italy"},{"ar":"الأرجنتين","en":"Argentina"},{"ar":"الأردن","en":"Jordan"},{"ar":"الأقاليم الجنوبية الفرنسية","en":"French Southern Territories"},{"ar":"الإقليم البريطاني في المحيط الهندي","en":"British Indian Ocean Territory"},{"ar":"الإكوادور","en":"Ecuador"},{"ar":"الإمارات العربية المتحدة","en":"United Arab Emirates"},{"ar":"البحرين","en":"Bahrain"},{"ar":"البرازيل","en":"Brazil"},{"ar":"البرتغال","en":"Portugal"},{"ar":"البوسنة والهرسك","en":"Bosnia and Herzegovina"},{"ar":"التشيك","en":"Czechia"},{"ar":"الجبل الأسود","en":"Montenegro"},{"ar":"الجزائر","en":"Algeria"},{"ar":"الدانمرك","en":"Denmark"},{"ar":"الرأس الأخضر","en":"Cabo Verde"},{"ar":"السلفادور","en":"El Salvador"},{"ar":"السنغال","en":"Senegal"},{"ar":"السودان","en":"Sudan"},{"ar":"السويد","en":"Sweden"},{"ar":"الصحراء الغربية","en":"Western Sahara"},{"ar":"الصومال","en":"Somalia"},{"ar":"الصين","en":"China"},{"ar":"العراق","en":"Iraq"},{"ar":"الغابون","en":"Gabon"},{"ar":"الفاتيكان","en":"Holy See (Vatican City State)"},{"ar":"الفلبين","en":"Philippines"},{"ar":"الكاميرون","en":"Cameroon"},{"ar":"الكونغو - برازافيل","en":"Congo"},{"ar":"الكونغو - كينشاسا","en":"Congo, The Democratic Republic of the"},{"ar":"الكويت","en":"Kuwait"},{"ar":"المغرب","en":"Morocco"},{"ar":"المكسيك","en":"Mexico"},{"ar":"المملكة العربية السعودية","en":"Saudi Arabia"},{"ar":"المملكة المتحدة","en":"United Kingdom"},{"ar":"النرويج","en":"Norway"},{"ar":"النمسا","en":"Austria"},{"ar":"النيجر","en":"Niger"},{"ar":"الهند","en":"India"},{"ar":"الولايات المتحدة","en":"United States"},{"ar":"اليابان","en":"Japan"},{"ar":"اليمن","en":"Yemen"},{"ar":"اليونان","en":"Greece"},{"ar":"بابوا غينيا الجديدة","en":"Papua New Guinea"},{"ar":"باراغواي","en":"Paraguay"},{"ar":"باكستان","en":"Pakistan"},{"ar":"بالاو","en":"Palau"},{"ar":"بربادوس","en":"Barbados"},{"ar":"برمودا","en":"Bermuda"},{"ar":"بروناي","en":"Brunei Darussalam"},{"ar":"بلجيكا","en":"Belgium"},{"ar":"بلغاريا","en":"Bulgaria"},{"ar":"بليز","en":"Belize"},{"ar":"بنغلاديش","en":"Bangladesh"},{"ar":"بنما","en":"Panama"},{"ar":"بنين","en":"Benin"},{"ar":"بوتان","en":"Bhutan"},{"ar":"بوتسوانا","en":"Botswana"},{"ar":"بورتوريكو","en":"Puerto Rico"},{"ar":"بوركينا فاسو","en":"Burkina Faso"},{"ar":"بوروندي","en":"Burundi"},{"ar":"بولندا","en":"Poland"},{"ar":"بوليفيا","en":"Bolivia, Plurinational State of"},{"ar":"بولينيزيا الفرنسية","en":"French Polynesia"},{"ar":"بيرو","en":"Peru"},{"ar":"بيلاروس","en":"Belarus"},{"ar":"تايلاند","en":"Thailand"},{"ar":"تايوان","en":"Taiwan, Province of China"},{"ar":"تركمانستان","en":"Turkmenistan"},{"ar":"تركيا","en":"Türkiye"},{"ar":"ترينيداد وتوباغو","en":"Trinidad and Tobago"},{"ar":"تشاد","en":"Chad"},{"ar":"تشيلي","en":"Chile"},{"ar":"تنزانيا","en":"Tanzania, United Republic of"},{"ar":"توغو","en":"Togo"},{"ar":"توفالو","en":"Tuvalu"},{"ar":"توكيلاو","en":"Tokelau"},{"ar":"تونس","en":"Tunisia"},{"ar":"تونغا","en":"Tonga"},{"ar":"تيمور - ليشتي","en":"Timor-Leste"},{"ar":"جامايكا","en":"Jamaica"},{"ar":"جبل طارق","en":"Gibraltar"},{"ar":"جزر آلاند","en":"Åland Islands"},{"ar":"جزر البهاما","en":"Bahamas"},{"ar":"جزر القمر","en":"Comoros"},{"ar":"جزر المارتينيك","en":"Martinique"},{"ar":"جزر المالديف","en":"Maldives"},{"ar":"جزر الولايات المتحدة النائية","en":"United States Minor Outlying Islands"},{"ar":"جزر بيتكيرن","en":"Pitcairn"},{"ar":"جزر توركس وكايكوس","en":"Turks and Caicos Islands"},{"ar":"جزر سليمان","en":"Solomon Islands"},{"ar":"جزر فارو","en":"Faroe Islands"},{"ar":"جزر فوكلاند","en":"Falkland Islands (Malvinas)"},{"ar":"جزر فيرجن الأمريكية","en":"Virgin Islands, U.S."},{"ar":"جزر فيرجن البريطانية","en":"Virgin Islands, British"},{"ar":"جزر كايمان","en":"Cayman Islands"},{"ar":"جزر كوك","en":"Cook Islands"},{"ar":"جزر كوكوس (كيلينغ)","en":"Cocos (Keeling) Islands"},{"ar":"جزر مارشال","en":"Marshall Islands"},{"ar":"جزر ماريانا الشمالية","en":"Northern Mariana Islands"},{"ar":"جزر والس وفوتونا","en":"Wallis and Futuna"},{"ar":"جزيرة بوفيه","en":"Bouvet Island"},{"ar":"جزيرة كريسماس","en":"Christmas Island"},{"ar":"جزيرة مان","en":"Isle of Man"},{"ar":"جزيرة نورفولك","en":"Norfolk Island"},{"ar":"جزيرة هيرد وجزر ماكدونالد","en":"Heard Island and McDonald Islands"},{"ar":"جمهورية أفريقيا الوسطى","en":"Central African Republic"},{"ar":"جمهورية الدومينيكان","en":"Dominican Republic"},{"ar":"جنوب أفريقيا","en":"South Africa"},{"ar":"جنوب السودان","en":"South Sudan"},{"ar":"جورجيا","en":"Georgia"},{"ar":"جورجيا الجنوبية وجزر ساندويتش الجنوبية","en":"South Georgia and the South Sandwich Islands"},{"ar":"جيبوتي","en":"Djibouti"},{"ar":"جيرسي","en":"Jersey"},{"ar":"دومينيكا","en":"Dominica"},{"ar":"رواندا","en":"Rwanda"},{"ar":"روسيا","en":"Russian Federation"},{"ar":"رومانيا","en":"Romania"},{"ar":"روينيون","en":"Réunion"},{"ar":"زامبيا","en":"Zambia"},{"ar":"زيمبابوي","en":"Zimbabwe"},{"ar":"ساحل العاج","en":"Côte d'Ivoire"},{"ar":"ساموا","en":"Samoa"},{"ar":"ساموا الأمريكية","en":"American Samoa"},{"ar":"سان بارتليمي","en":"Saint Barthélemy"},{"ar":"سان بيير ومكويلون","en":"Saint Pierre and Miquelon"},{"ar":"سان مارتن","en":"Saint Martin (French part)"},{"ar":"سان مارينو","en":"San Marino"},{"ar":"سانت فنسنت وجزر غرينادين","en":"Saint Vincent and the Grenadines"},{"ar":"سانت كيتس ونيفيس","en":"Saint Kitts and Nevis"},{"ar":"سانت لوسيا","en":"Saint Lucia"},{"ar":"سانت مارتن","en":"Sint Maarten (Dutch part)"},{"ar":"سانت هيلينا","en":"Saint Helena, Ascension and Tristan da Cunha"},{"ar":"ساو تومي وبرينسيبي","en":"Sao Tome and Principe"},{"ar":"سريلانكا","en":"Sri Lanka"},{"ar":"سفالبارد وجان ماين","en":"Svalbard and Jan Mayen"},{"ar":"سلوفاكيا","en":"Slovakia"},{"ar":"سلوفينيا","en":"Slovenia"},{"ar":"سنغافورة","en":"Singapore"},{"ar":"سوريا","en":"Syrian Arab Republic"},{"ar":"سورينام","en":"Suriname"},{"ar":"سويسرا","en":"Switzerland"},{"ar":"سيراليون","en":"Sierra Leone"},{"ar":"سيشل","en":"Seychelles"},{"ar":"صربيا","en":"Serbia"},{"ar":"طاجيكستان","en":"Tajikistan"},{"ar":"عُمان","en":"Oman"},{"ar":"غامبيا","en":"Gambia"},{"ar":"غانا","en":"Ghana"},{"ar":"غرينادا","en":"Grenada"},{"ar":"غرينلاند","en":"Greenland"},{"ar":"غواتيمالا","en":"Guatemala"},{"ar":"غوادلوب","en":"Guadeloupe"},{"ar":"غوام","en":"Guam"},{"ar":"غويانا الفرنسية","en":"French Guiana"},{"ar":"غيانا","en":"Guyana"},{"ar":"غيرنزي","en":"Guernsey"},{"ar":"غينيا","en":"Guinea"},{"ar":"غينيا الاستوائية","en":"Equatorial Guinea"},{"ar":"غينيا بيساو","en":"Guinea-Bissau"},{"ar":"فانواتو","en":"Vanuatu"},{"ar":"فرنسا","en":"France"},{"ar":"فلسطين","en":"Palestine, State of"},{"ar":"فنزويلا","en":"Venezuela, Bolivarian Republic of"},{"ar":"فنلندا","en":"Finland"},{"ar":"فيتنام","en":"Viet Nam"},{"ar":"فيجي","en":"Fiji"},{"ar":"قبرص","en":"Cyprus"},{"ar":"قطر","en":"Qatar"},{"ar":"قيرغيزستان","en":"Kyrgyzstan"},{"ar":"كازاخستان","en":"Kazakhstan"},{"ar":"كاليدونيا الجديدة","en":"New Caledonia"},{"ar":"كرواتيا","en":"Croatia"},{"ar":"كمبوديا","en":"Cambodia"},{"ar":"كندا","en":"Canada"},{"ar":"كوبا","en":"Cuba"},{"ar":"كوراساو","en":"Curaçao"},{"ar":"كوريا الجنوبية","en":"Korea, Republic of"},{"ar":"كوريا الشمالية","en":"Korea, Democratic People's Republic of"},{"ar":"كوستاريكا","en":"Costa Rica"},{"ar":"كولومبيا","en":"Colombia"},{"ar":"كيريباتي","en":"Kiribati"},{"ar":"كينيا","en":"Kenya"},{"ar":"لاتفيا","en":"Latvia"},{"ar":"لاوس","en":"Lao People's Democratic Republic"},{"ar":"لبنان","en":"Lebanon"},{"ar":"لوكسمبورغ","en":"Luxembourg"},{"ar":"ليبيا","en":"Libya"},{"ar":"ليبيريا","en":"Liberia"},{"ar":"ليتوانيا","en":"Lithuania"},{"ar":"ليختنشتاين","en":"Liechtenstein"},{"ar":"ليسوتو","en":"Lesotho"},{"ar":"مالطا","en":"Malta"},{"ar":"مالي","en":"Mali"},{"ar":"ماليزيا","en":"Malaysia"},{"ar":"مايوت","en":"Mayotte"},{"ar":"مدغشقر","en":"Madagascar"},{"ar":"مصر","en":"Egypt"},{"ar":"مقدونيا الشمالية","en":"North Macedonia"},{"ar":"ملاوي","en":"Malawi"},{"ar":"منطقة ماكاو الإدارية الخاصة","en":"Macao"},{"ar":"منغوليا","en":"Mongolia"},{"ar":"موريتانيا","en":"Mauritania"},{"ar":"موريشيوس","en":"Mauritius"},{"ar":"موزمبيق","en":"Mozambique"},{"ar":"مولدوفا","en":"Moldova, Republic of"},{"ar":"موناكو","en":"Monaco"},{"ar":"مونتسرات","en":"Montserrat"},{"ar":"ميانمار (بورما)","en":"Myanmar"},{"ar":"ميكرونيزيا","en":"Micronesia, Federated States of"},{"ar":"ناميبيا","en":"Namibia"},{"ar":"ناورو","en":"Nauru"},{"ar":"نيبال","en":"Nepal"},{"ar":"نيجيريا","en":"Nigeria"},{"ar":"نيكاراغوا","en":"Nicaragua"},{"ar":"نيوزيلندا","en":"New Zealand"},{"ar":"نيوي","en":"Niue"},{"ar":"هايتي","en":"Haiti"},{"ar":"هندوراس","en":"Honduras"},{"ar":"هنغاريا","en":"Hungary"},{"ar":"هولندا","en":"Netherlands"},{"ar":"هولندا الكاريبية","en":"Bonaire, Sint Eustatius and Saba"},{"ar":"هونغ كونغ الصينية (منطقة إدارية خاصة)","en":"Hong Kong"}];
-        const AZUL_EDIT_PROFESSION_OPTIONS = Array.from(document.querySelectorAll('#ob-profession-options option'))
-            .map(option => option.value).filter(Boolean);
+        let AZUL_EDIT_PROFESSION_OPTIONS = [];
 
         function azulEditInitPickers() {
+            const professionList = document.getElementById('ob-profession-options');
+            AZUL_EDIT_PROFESSION_OPTIONS = professionList
+                ? Array.from(professionList.querySelectorAll('option')).map(option => option.value.trim()).filter(Boolean)
+                : [];
+
             const fields = [
                 ['edit-age-input', 'اختر العمر', 'age'],
                 ['edit-gender-select', 'اختر الجنس', 'select'],
@@ -4827,7 +4841,7 @@
             const profession = document.getElementById('edit-profession-input');
             if (profession) {
                 const previous = profession.value;
-                profession.replaceChildren();
+                profession.replaceChildren(new Option('اختر العمل أو المهنة', ''));
                 AZUL_EDIT_PROFESSION_OPTIONS.forEach(value => profession.add(new Option(value, value)));
                 if (previous && !Array.from(profession.options).some(o => o.value === previous)) {
                     profession.add(new Option(previous, previous));
@@ -5016,7 +5030,11 @@
                 age: profile.age ?? user.age ?? '',
                 profession: profile.profession ?? '',
                 maritalStatus: profile.maritalStatus ?? '',
-                bio: profile.bio ?? user.bio ?? '',
+                bio: (typeof user.bio === 'string' && user.bio.trim())
+                    ? user.bio
+                    : (typeof profile.bio === 'string' && profile.bio.trim())
+                        ? profile.bio
+                        : (appState.userProfile?.bio || appState.userProfile?.about || ''),
                 height: profile.height ?? '',
                 weight: profile.weight ?? '',
                 interests: Array.isArray(profile.interests) ? profile.interests : [],
@@ -5040,13 +5058,42 @@
             };
 
             // Populate select choices from the actual registration controls.
-            azulEditCopyOptions('ob-marital', 'edit-marital-select');
+            azulEditCopyOptions('ob-marital', 'edit-marital-select', [
+                {value:'أعزب / لم يسبق لي الزواج',label:'أعزب / عزباء — لم يسبق لي الزواج'},
+                {value:'متزوج / متزوجة',label:'متزوج / متزوجة'},
+                {value:'مطلق / مطلقة بدون أطفال',label:'مطلق / مطلقة — بدون أطفال'},
+                {value:'مطلق / مطلقة مع أطفال',label:'مطلق / مطلقة — مع أطفال'},
+                {value:'أرمل / أرملة بدون أطفال',label:'أرمل / أرملة — بدون أطفال'},
+                {value:'أرمل / أرملة مع أطفال',label:'أرمل / أرملة — مع أطفال'},
+                {value:'منفصل / منفصلة',label:'منفصل / منفصلة'}
+            ]);
             azulEditCopyOptions('ob-pref-location', 'edit-pref-location');
-            azulEditCopyOptions('ob-pref-edu', 'edit-pref-edu');
-            azulEditCopyOptions('ob-pref-marital', 'edit-pref-marital');
-            azulEditCopyOptions('ob-pref-work', 'edit-pref-work');
-            azulEditCopyOptions('ob-pref-smoking', 'edit-pref-smoking');
-            azulEditCopyOptions('ob-timeline', 'edit-timeline');
+            azulEditCopyOptions('ob-pref-edu', 'edit-pref-edu', [
+                {value:'لا يشترط مستوى محدد',label:'لا يشترط مستوى محدد'},
+                {value:'جامعي فما فوق',label:'جامعي فما فوق'},
+                {value:'دراسات عليا (ماستر / دكتوراه)',label:'دراسات عليا (ماستر / دكتوراه)'},
+                {value:'ثانوي أو مهني',label:'ثانوي أو مهني'}
+            ]);
+            azulEditCopyOptions('ob-pref-marital', 'edit-pref-marital', [
+                {value:'لا مانع',label:'لا مانع'},
+                {value:'أعزب / لم يسبق له الزواج',label:'أعزب / لم يسبق له الزواج'},
+                {value:'أعزب أو مطلق بدون أطفال',label:'أعزب أو مطلق بدون أطفال'}
+            ]);
+            azulEditCopyOptions('ob-pref-work', 'edit-pref-work', [
+                {value:'لا مانع / شريك عامل',label:'لا مانع / شريك عامل'},
+                {value:'يفضل أن يعمل',label:'يفضل أن يعمل'},
+                {value:'يفضل التفرغ للأسرة',label:'يفضل التفرغ للأسرة'}
+            ]);
+            azulEditCopyOptions('ob-pref-smoking', 'edit-pref-smoking', [
+                {value:'غير مدخن',label:'غير مدخن'},
+                {value:'لا مانع',label:'لا مانع'}
+            ]);
+            azulEditCopyOptions('ob-timeline', 'edit-timeline', [
+                {value:'خلال 6 أشهر إلى سنة',label:'خلال 6 أشهر إلى سنة'},
+                {value:'في أقرب وقت (أقل من 6 أشهر)',label:'في أقرب وقت (أقل من 6 أشهر)'},
+                {value:'خلال سنة إلى سنتين',label:'خلال سنة إلى سنتين'},
+                {value:'بعد التعارف والتوافق الجاد',label:'بعد التعارف والتوافق الجاد'}
+            ]);
             azulEditInitPickers();
 
             // Ensure a saved option remains selectable even if its registration option list changed.
@@ -5181,30 +5228,31 @@
         }
 
         async function saveProfileEdits() {
-            const fullName = document.getElementById('edit-name-input')?.value.trim() || '';
-            const age = Number(document.getElementById('edit-age-input')?.value || 0);
-            const gender = document.getElementById('edit-gender-select')?.value || 'male';
-            const city = document.getElementById('edit-country-select')?.value.trim() || '';
-            const profession = document.getElementById('edit-profession-input')?.value.trim() || '';
-            const maritalStatus = document.getElementById('edit-marital-select')?.value || '';
-            const bio = document.getElementById('edit-bio-input')?.value.trim() || '';
-            const height = document.getElementById('edit-height-input')?.value || '';
-            const weight = document.getElementById('edit-weight-input')?.value || '';
-            const partnerAgeMin = Number(document.getElementById('edit-partner-age-min')?.value || 18);
-            const partnerAgeMax = Number(document.getElementById('edit-partner-age-max')?.value || 70);
-            const prefLocation = document.getElementById('edit-pref-location')?.value || '';
-            const prefEducation = document.getElementById('edit-pref-edu')?.value || '';
-            const prefMarital = document.getElementById('edit-pref-marital')?.value || '';
-            const prefReligion = document.getElementById('edit-pref-religion')?.value.trim() || '';
-            const prefWork = document.getElementById('edit-pref-work')?.value || '';
-            const prefSmoking = document.getElementById('edit-pref-smoking')?.value || '';
-            const partnerNotes = document.getElementById('edit-partner-notes')?.value.trim() || '';
-            const marriageTimeline = document.getElementById('edit-timeline')?.value || '';
-            const contactPreference = document.getElementById('edit-contact-preference')?.value.trim() || '';
-            const photoPrivacy = document.getElementById('edit-photo-privacy')?.value.trim() || '';
-            const blurPhotos = Boolean(document.getElementById('edit-blur-photos')?.checked);
-            const pledgeAccepted = Boolean(document.getElementById('edit-pledge')?.checked);
-            const readChips = id => Array.from(document.querySelectorAll(`#${id} .azul-edit-chip.is-selected`)).map(el => el.dataset.val);
+            const el = id => document.getElementById(id);
+            const fullName = el('edit-name-input')?.value.trim() || '';
+            const age = Number(el('edit-age-input')?.value || 0);
+            const gender = el('edit-gender-select')?.value || 'male';
+            const city = el('edit-country-select')?.value.trim() || '';
+            const profession = el('edit-profession-input')?.value.trim() || '';
+            const maritalStatus = el('edit-marital-select')?.value || '';
+            const bio = el('edit-bio-input')?.value.trim() || '';
+            const height = el('edit-height-input')?.value || '';
+            const weight = el('edit-weight-input')?.value || '';
+            const partnerAgeMin = Number(el('edit-partner-age-min')?.value || 18);
+            const partnerAgeMax = Number(el('edit-partner-age-max')?.value || 70);
+            const prefLocation = el('edit-pref-location')?.value || '';
+            const prefEducation = el('edit-pref-edu')?.value || '';
+            const prefMarital = el('edit-pref-marital')?.value || '';
+            const prefReligion = el('edit-pref-religion')?.value.trim() || '';
+            const prefWork = el('edit-pref-work')?.value || '';
+            const prefSmoking = el('edit-pref-smoking')?.value || '';
+            const partnerNotes = el('edit-partner-notes')?.value.trim() || '';
+            const marriageTimeline = el('edit-timeline')?.value || '';
+            const contactPreference = el('edit-contact-preference')?.value.trim() || '';
+            const photoPrivacy = el('edit-photo-privacy')?.value.trim() || '';
+            const blurPhotos = Boolean(el('edit-blur-photos')?.checked);
+            const pledgeChecked = Boolean(el('edit-pledge')?.checked);
+            const readChips = id => Array.from(document.querySelectorAll(`#${id} .azul-edit-chip.is-selected`)).map(node => node.dataset.val);
             const interests = readChips('edit-interests-chips');
             const partnerQualities = readChips('edit-qualities-chips');
 
@@ -5214,73 +5262,107 @@
             if (/israel|إسرائيل/i.test(city)) return openToast('هذا البلد غير متاح في AZUL');
             if (partnerAgeMin < 18 || partnerAgeMax > 70 || partnerAgeMin >= partnerAgeMax)
                 return openToast('يرجى التأكد من نطاق عمر شريك الحياة');
-            if (!pledgeAccepted) return openToast('يرجى تأكيد الموافقة على ميثاق الجدية');
 
             const saveButton = document.querySelector('#edit-profile-modal button[onclick="saveProfileEdits()"]');
-            if (saveButton) saveButton.disabled = true;
+            if (saveButton) {
+                if (saveButton.dataset.saving === '1') return;
+                saveButton.dataset.saving = '1';
+                saveButton.disabled = true;
+                saveButton.textContent = 'جارٍ حفظ التغييرات...';
+            }
 
+            let previousSettings = null;
+            let settingsWereWritten = false;
             try {
                 if (!azulToken()) throw new Error('يرجى تسجيل الدخول أولاً');
 
-                const [existing, saved] = await Promise.all([
-                    azulApi('/api/me/settings'),
-                    azulApi('/api/me/profile', {
-                        method: 'PATCH',
-                        body: JSON.stringify({ fullName, age, gender, country: city, city, bio })
-                    })
-                ]);
+                const existing = await azulApi('/api/me/settings');
+                previousSettings = { ...(existing.settings || existing.data?.settings || {}) };
+                const previousProfile = { ...(previousSettings.onboardingProfile || {}) };
 
-                const settings = { ...(existing.settings || existing.data?.settings || {}) };
-                const previous = settings.onboardingProfile || {};
-                settings.onboardingProfile = {
-                    ...previous,
-                    gender,
-                    city,
-                    age,
-                    profession,
-                    maritalStatus,
-                    bio,
-                    height,
-                    weight,
-                    interests,
-                    partnerAgeMin,
-                    partnerAgeMax,
-                    prefLocation,
-                    prefEducation,
-                    prefMarital,
-                    prefReligion,
-                    prefWork,
-                    prefSmoking,
-                    partnerQualities,
-                    partnerNotes,
-                    photoPrivacy,
-                    blurPhotos,
-                    marriageTimeline,
-                    contactPreference,
-                    pledgeAccepted,
-                    onboardingCompleted: previous.onboardingCompleted === true,
-                    selfieStatus: previous.selfieStatus || 'not_started',
-                    galleryPhotoUrls: previous.galleryPhotoUrls || []
+                const nextSettings = {
+                    ...previousSettings,
+                    onboardingProfile: {
+                        ...previousProfile,
+                        gender,
+                        city,
+                        age,
+                        profession,
+                        maritalStatus,
+                        bio,
+                        height,
+                        weight,
+                        interests,
+                        partnerAgeMin,
+                        partnerAgeMax,
+                        prefLocation,
+                        prefEducation,
+                        prefMarital,
+                        prefReligion,
+                        prefWork,
+                        prefSmoking,
+                        partnerQualities,
+                        partnerNotes,
+                        photoPrivacy,
+                        blurPhotos,
+                        marriageTimeline,
+                        contactPreference,
+                        // Registration's accepted pledge remains accepted; do not force users to re-accept.
+                        pledgeAccepted: previousProfile.pledgeAccepted === true || pledgeChecked,
+                        onboardingCompleted: previousProfile.onboardingCompleted === true,
+                        selfieStatus: previousProfile.selfieStatus || 'not_started',
+                        galleryPhotoUrls: previousProfile.galleryPhotoUrls || []
+                    }
                 };
 
+                // Save settings first, then update the public profile. If the second
+                // request fails, restore the original settings to avoid a split save.
                 await azulApi('/api/me/settings', {
                     method: 'PUT',
-                    body: JSON.stringify({ settings })
+                    body: JSON.stringify({ settings: nextSettings })
+                });
+                settingsWereWritten = true;
+
+                const profileResult = await azulApi('/api/me/profile', {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        fullName,
+                        age,
+                        gender,
+                        country: city,
+                        city,
+                        bio
+                    })
                 });
 
-                appState.userProfile.name = saved.user?.full_name || fullName;
-                appState.userProfile.bio = saved.profile?.bio || bio;
-                appState.userProfile.about = bio;
-                appState.userProfile.city = saved.profile?.city || city;
+                appState.userProfile.name = profileResult?.user?.full_name || fullName;
+                appState.userProfile.bio = profileResult?.profile?.bio ?? bio;
+                appState.userProfile.about = profileResult?.profile?.bio ?? bio;
+                appState.userProfile.city = profileResult?.profile?.city || city;
                 appState.userProfile.age = age;
                 appState.userProfile.gender = gender;
                 syncUserProfileUI();
                 closeModal('edit-profile-modal');
                 openToast('تم حفظ جميع معلومات ملفك الشخصي بنجاح ✅');
             } catch (error) {
-                openToast(error.message || 'تعذر حفظ التعديلات');
+                if (settingsWereWritten && previousSettings) {
+                    try {
+                        await azulApi('/api/me/settings', {
+                            method: 'PUT',
+                            body: JSON.stringify({ settings: previousSettings })
+                        });
+                    } catch (rollbackError) {
+                        console.error('AZUL profile save rollback failed:', rollbackError);
+                    }
+                }
+                console.error('AZUL profile save failed:', error);
+                openToast(error.message || 'تعذر حفظ التعديلات. لم يتم إغلاق الصفحة، حاول مرة أخرى');
             } finally {
-                if (saveButton) saveButton.disabled = false;
+                if (saveButton) {
+                    saveButton.disabled = false;
+                    saveButton.dataset.saving = '0';
+                    saveButton.textContent = 'حفظ التغييرات وتحديث الملف';
+                }
             }
         }
 
