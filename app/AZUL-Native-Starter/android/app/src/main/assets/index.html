@@ -1072,10 +1072,14 @@
 </style>
 
 
-<style id="azul-top-icons-lift-1mm">
-  /* Move the four right-side circular action buttons upward by 1 mm. */
-  #view-marriage > div.absolute.top-0.inset-x-0 > div[class*="pointer-events-auto"]:not(.rounded-full) > button {
-    transform: translateY(-3.78px) !important;
+<style id="azul-profile-detail-swipe-dismiss">
+  #profile-detail-modal {
+    transition: transform .22s ease-out;
+    will-change: transform;
+    overscroll-behavior-y: contain;
+  }
+  #profile-detail-modal.azul-profile-dragging {
+    transition: none !important;
   }
 </style>
 
@@ -3773,7 +3777,73 @@
                     </button>
                 </div>
             `;
-            document.getElementById('profile-detail-modal').classList.remove('hidden');
+            const profileModal = document.getElementById('profile-detail-modal');
+            profileModal.classList.remove('hidden');
+            profileModal.style.transform = '';
+            attachProfileDetailSwipeDismiss();
+        }
+
+        function attachProfileDetailSwipeDismiss() {
+            const modal = document.getElementById('profile-detail-modal');
+            if (!modal || modal.dataset.swipeDismissReady === '1') return;
+            modal.dataset.swipeDismissReady = '1';
+
+            let startY = 0;
+            let lastY = 0;
+            let startTime = 0;
+            let dragging = false;
+
+            modal.addEventListener('touchstart', (event) => {
+                if (event.touches.length !== 1) return;
+                if (event.target.closest('button, input, textarea, select')) return;
+                if (modal.scrollTop > 0) return;
+
+                startY = event.touches[0].clientY;
+                lastY = startY;
+                startTime = Date.now();
+                dragging = true;
+                modal.classList.add('azul-profile-dragging');
+            }, { passive: true });
+
+            modal.addEventListener('touchmove', (event) => {
+                if (!dragging || event.touches.length !== 1) return;
+
+                const currentY = event.touches[0].clientY;
+                const deltaY = currentY - startY;
+                lastY = currentY;
+
+                if (deltaY > 0 && modal.scrollTop <= 0) {
+                    event.preventDefault();
+                    modal.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+                } else if (deltaY < 0) {
+                    dragging = false;
+                    modal.classList.remove('azul-profile-dragging');
+                    modal.style.transform = '';
+                }
+            }, { passive: false });
+
+            const finishDrag = () => {
+                if (!dragging) return;
+                dragging = false;
+                modal.classList.remove('azul-profile-dragging');
+
+                const distance = Math.max(0, lastY - startY);
+                const elapsed = Math.max(1, Date.now() - startTime);
+                const velocity = distance / elapsed;
+
+                if (distance > 130 || (distance > 65 && velocity > 0.65)) {
+                    modal.style.transform = 'translate3d(0, 100%, 0)';
+                    setTimeout(() => {
+                        closeModal('profile-detail-modal');
+                        modal.style.transform = '';
+                    }, 220);
+                } else {
+                    modal.style.transform = '';
+                }
+            };
+
+            modal.addEventListener('touchend', finishDrag, { passive: true });
+            modal.addEventListener('touchcancel', finishDrag, { passive: true });
         }
 
         function handleRewind() {
