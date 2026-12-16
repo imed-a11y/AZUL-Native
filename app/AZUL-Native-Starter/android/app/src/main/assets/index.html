@@ -1157,202 +1157,56 @@
 </style>
 
 
-<style id="azul-explore-professional-refresh">
-/* AZUL Explore refresh — visual-only; preserves existing IDs, actions and data rendering. */
-#view-explore {
-  background:linear-gradient(180deg,#F8F5FF 0%,#FCFBFF 190px,#FCFBFF 100%) !important;
-  color:#24133D !important;
-}
-#view-explore .explore-page-shell {
-  min-height:100%;
-  background:transparent !important;
-  padding-bottom:18px;
-}
-#view-explore .explore-page-header {
-  min-height:94px;
-  padding:24px 18px 17px !important;
-  background:linear-gradient(135deg,#F2EAFF 0%,#FBF9FF 72%);
-  border-bottom:1px solid rgba(124,58,237,.07);
-}
-#view-explore .explore-page-header h1 {
-  color:#32145F !important;
-  font-family:'Cairo',sans-serif !important;
-  font-size:29px !important;
-  line-height:1.3 !important;
-  font-weight:900 !important;
-  letter-spacing:-.5px !important;
-}
-#view-explore .explore-main-tabs {
-  position:sticky;
-  top:0;
-  z-index:8;
-  display:grid !important;
-  grid-template-columns:1fr 1fr !important;
-  gap:7px !important;
-  padding:9px 14px 10px !important;
-  border:0 !important;
-  background:rgba(252,251,255,.97) !important;
-  box-shadow:0 5px 16px rgba(62,30,103,.045);
-}
-#view-explore .explore-main-tab {
-  min-height:46px !important;
-  padding:9px 10px !important;
-  border:1px solid transparent !important;
-  border-radius:14px !important;
-  background:transparent !important;
-  color:#82758F !important;
-  font-family:'Cairo',sans-serif !important;
-  font-size:14px !important;
-  font-weight:800 !important;
-}
-#view-explore .explore-main-tab.active {
-  color:#6D28D9 !important;
-  border-color:#E7D9FF !important;
-  background:linear-gradient(135deg,#F3EAFF,#FFFFFF) !important;
-  box-shadow:0 3px 10px rgba(124,58,237,.09) !important;
-}
-#view-explore .explore-main-tab.active::after {display:none !important;}
-#view-explore #explore-sections {
-  padding:17px 15px 26px !important;
-  display:flex;
-  flex-direction:column;
-  gap:22px !important;
-}
-#view-explore .explore-shelf-section {
-  padding:0 !important;
-  min-width:0;
-}
-#view-explore .explore-shelf-heading {
-  margin:0 1px 10px !important;
-  min-height:34px;
-}
-#view-explore .explore-shelf-title {
-  gap:9px !important;
-  color:#2B1746 !important;
-  font-size:15px !important;
-  font-weight:900 !important;
-}
-#view-explore .explore-shelf-title > i {
-  width:32px;
-  height:32px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:11px;
-  background:#F0E7FF;
-  color:#7C3AED !important;
-  font-size:14px !important;
-}
-#view-explore .explore-shelf-count {
-  min-width:30px;
-  text-align:center;
-  padding:5px 10px !important;
-  border:1px solid #E9DDFB;
-  border-radius:999px !important;
-  background:#F5F0FF !important;
-  color:#6D28D9 !important;
-  font-size:11px !important;
-}
-#view-explore .explore-shelf-section > p {
-  margin:0 2px 10px !important;
-  padding:0 2px;
-  color:#866BA7 !important;
-  font-size:11px !important;
-  line-height:1.65 !important;
-}
-#view-explore .explore-shelf {
-  border-radius:18px;
-  -webkit-overflow-scrolling:touch;
-}
-#view-explore .explore-shelf-card {
-  border-radius:18px !important;
-  box-shadow:0 7px 18px rgba(51,25,83,.13) !important;
-  border:1px solid rgba(255,255,255,.75);
-}
-#view-explore .explore-shelf-card img {
-  object-position:center 25% !important;
-}
-#view-explore .explore-shelf-empty {
-  display:flex !important;
-  align-items:center;
-  justify-content:flex-start;
-  gap:12px;
-  box-sizing:border-box;
-  width:100% !important;
-  min-width:0 !important;
-  min-height:82px !important;
-  height:auto !important;
-  padding:16px 17px !important;
-  border:1px solid #ECE4F7 !important;
-  border-radius:18px !important;
-  background:linear-gradient(115deg,#FFFFFF 0%,#FAF7FF 100%) !important;
-  color:#756985 !important;
-  font-size:12px !important;
-  font-weight:700;
-  line-height:1.7;
-  box-shadow:0 5px 16px rgba(68,35,105,.045) !important;
-}
-#view-explore .explore-shelf:has(.explore-shelf-empty) {
-  display:block !important;
-  overflow:visible !important;
-  padding:0 !important;
-  min-height:0 !important;
-  height:auto !important;
-  background:transparent !important;
-}
-#view-explore .explore-shelf-empty::before {
-  content:"";
-  flex:0 0 38px;
-  width:38px;
-  height:38px;
-  border-radius:13px;
-  background:#F0E7FF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237C3AED' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z'/%3E%3C/svg%3E") center/19px no-repeat;
-}
-#view-explore .explore-shelf-vip {
-  width:24px !important;
-  height:24px !important;
-}
-#view-explore .explore-history-portals {
-  gap:8px !important;
-  margin:0 0 15px !important;
-}
-#view-explore .explore-history-portal {
-  min-height:82px !important;
-  border-radius:16px !important;
-  border-color:#E9DFF5 !important;
-  background:#FFFFFF !important;
-  box-shadow:0 3px 12px rgba(67,36,99,.04);
-}
-#view-explore .explore-history-portal.active {
-  background:linear-gradient(135deg,#7C3AED,#5B21B6) !important;
-  border-color:#6D28D9 !important;
-  box-shadow:0 7px 17px rgba(109,40,217,.2) !important;
-}
-#view-explore .explore-history-grid {gap:11px !important;}
-#view-explore .explore-history-card {
-  border-radius:17px !important;
-  border-color:#EEE7F7 !important;
-  box-shadow:0 5px 15px rgba(53,27,83,.07) !important;
-}
-#view-explore .explore-history-card > img,
-#view-explore .explore-history-avatar-placeholder {
-  height:178px !important;
-}
-#view-explore .explore-history-empty {
-  padding:28px 17px !important;
-  border:1px dashed #DCCCF5 !important;
-  border-radius:18px !important;
-  background:#FFFFFF !important;
-  color:#78698B !important;
-}
-@media(max-width:380px) {
-  #view-explore .explore-page-header {min-height:88px;padding:21px 16px 14px !important;}
-  #view-explore .explore-page-header h1 {font-size:27px !important;}
-  #view-explore #explore-sections {padding:15px 13px 22px !important;gap:19px !important;}
-  #view-explore .explore-shelf-card {width:126px !important;min-width:126px !important;height:174px !important;}
-  #view-explore .explore-history-card > img,
-  #view-explore .explore-history-avatar-placeholder {height:158px !important;}
-}
+<style id="azul-explore-language-header-refinement">
+  /* Header mirrors AZUL Chats; Arabic source text is translated by the existing language engine. */
+  #view-explore .explore-page-header {
+    box-sizing:border-box !important;
+    display:flex !important;
+    flex-direction:row !important;
+    justify-content:space-between !important;
+    align-items:center !important;
+    min-height:88px !important;
+    padding:18px 28px 15px !important;
+    background:transparent !important;
+  }
+  #view-explore .explore-page-header h1 {
+    margin:0 !important;
+    color:#17121F !important;
+    font-family:'Cairo',sans-serif !important;
+    font-size:29px !important;
+    line-height:1.45 !important;
+    font-weight:500 !important;
+    letter-spacing:-.35px !important;
+  }
+  #view-explore .explore-header-mark {
+    flex:0 0 44px;
+    width:44px;
+    height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:1px solid #EEE7F7;
+    border-radius:50%;
+    background:#FFFFFF;
+    color:#7C3AED;
+    box-shadow:0 2px 8px rgba(66,35,102,.045);
+    font-size:17px;
+  }
+  #view-explore .explore-header-mark i {
+    font-family:"Font Awesome 6 Free","Font Awesome 5 Free" !important;
+    font-weight:900 !important;
+    font-style:normal !important;
+  }
+  @media(max-width:380px) {
+    #view-explore .explore-page-header {
+      min-height:82px !important;
+      padding:15px 25px 12px !important;
+    }
+    #view-explore .explore-page-header h1 {
+      font-size:27px !important;
+      font-weight:500 !important;
+    }
+  }
 </style>
 
 </head>
@@ -1999,7 +1853,10 @@
             <section id="view-explore" class="tab-view bg-creamLuxury overflow-y-auto no-scrollbar">
                 <div class="explore-page-shell">
                     <header class="explore-page-header">
-                        <h1>Explore</h1>
+                        <h1>استكشف</h1>
+                        <span class="explore-header-mark" aria-hidden="true">
+                            <i class="fa-solid fa-shield-heart"></i>
+                        </span>
                     </header>
                     <nav class="explore-main-tabs" aria-label="Explore tabs">
                         <button id="explore-tab-history" class="explore-main-tab" onclick="switchExploreTab('history')">My History</button>
