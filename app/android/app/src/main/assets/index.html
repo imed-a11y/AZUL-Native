@@ -2351,10 +2351,10 @@
                 <div class="mb-4 rounded-2xl border border-purple-100 bg-purple-50/60 p-3">
                     <div class="flex items-center justify-between mb-2">
                         <b class="text-xs text-AzulRoyal">ألبوم صورك</b>
-                        <span id="azul-photo-count" class="text-[10px] text-neutral-500">0 / 10</span>
+                        <span id="azul-photo-count" class="text-[10px] text-neutral-500">0 / 5</span>
                     </div>
                     <div id="azul-photo-album" class="grid grid-cols-4 gap-2"></div>
-                    <p class="text-[10px] text-neutral-500 mt-2">يمكنك إضافة حتى 10 صور أصلية دون ضغط أو تغيير الجودة. اختر صورة لتكون الرئيسية أو احذفها.</p>
+                    <p class="text-[10px] text-neutral-500 mt-2">يمكنك إضافة حتى 5 صور أصلية دون ضغط أو تغيير الجودة. اختر صورة لتكون الرئيسية أو احذفها.</p>
                 </div>
 
                 <div class="space-y-3">
@@ -2462,7 +2462,7 @@
             if (azulToken()) headers.Authorization = 'Bearer ' + azulToken();
             const response = await fetch(AZUL_API_BASE + path, {...options, headers});
             const data = await response.json().catch(()=>({}));
-            if (!response.ok) throw new Error(data.error || 'تعذر الاتصال بالخادم');
+            if (!response.ok) throw new Error((data.error || "تعذر الاتصال بالخادم") + (data.details ? " | " + JSON.stringify(data.details) : ""));
             return data;
         }
         window.azulApi = azulApi;
@@ -4464,7 +4464,7 @@
             const photos = appState.userProfile.photos;
             const grid = document.getElementById('azul-photo-album');
             const count = document.getElementById('azul-photo-count');
-            if (count) count.textContent = `${photos.length} / 10`;
+            if (count) count.textContent = `${photos.length} / 5`;
             if (grid) grid.innerHTML = photos.map(photo => `
                 <div class="relative aspect-square rounded-xl overflow-hidden bg-white border ${photo.isPrimary ? 'border-AzulRoyal ring-2 ring-purple-300' : 'border-purple-100'}">
                     <img src="${photo.url}" alt="صورة من ألبومك" loading="lazy" class="w-full h-full object-cover">
@@ -4499,7 +4499,7 @@
 
                 const saved = await azulApi('/api/me/profile', {
                     method: 'PATCH',
-                    body: JSON.stringify({bio:newBio})
+                    body: JSON.stringify({bio:newBio,onboardingProfile:{about:newAbout}})
                 });
 
                 appState.userProfile.bio = saved.profile.bio || '';

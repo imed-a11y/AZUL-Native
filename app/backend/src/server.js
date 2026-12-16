@@ -155,14 +155,88 @@ app.delete('/api/me/location', auth, asyncRoute(async (req, res) => {
 }));
 
 app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
-  const schema = z.object({ bio: z.string().max(500).optional(), city: z.string().max(100).optional(), avatarUrl: z.string().url().max(1000).optional() }).strict();
+  const schema = z.object({
+    fullName: z.string().trim().min(1).max(80).optional(),
+    age: z.number().int().min(18).max(100).optional(),
+    bio: z.string().max(500).optional(),
+    city: z.string().max(100).optional(),
+    avatarUrl: z.string().url().max(1000).optional(),
+    onboardingProfile: z.record(z.string(), z.unknown()).optional()
+  }).strict();
+
   const parsed = schema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const { bio, city, avatarUrl } = parsed.data;
-  const result = await pool.query(
-    `UPDATE profiles SET bio=COALESCE($2,bio),city=COALESCE($3,city),avatar_url=COALESCE($4,avatar_url),updated_at=now()
-     WHERE user_id=$1 RETURNING user_id,bio,city,avatar_url,verified`, [req.user.id, bio ?? null, city ?? null, avatarUrl ?? null]);
-  res.json({ profile: result.rows[0] });
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
+
+  const { fullName, age, bio, city, avatarUrl, onboardingProfile } = parsed.data;
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const userResult = await client.query(
+      `UPDATE users
+       SET full_name=COALESCE($2,full_name),
+           age=COALESCE($3,age)
+       WHERE id=$1
+       RETURNING id,full_name,age`,
+      [req.user.id, fullName ?? null, age ?? null]
+    );
+
+    if (!userResult.rowCount) {
+      const error = new Error('USER_NOT_FOUND');
+      error.status = 404;
+      throw error;
+    }
+
+    const profileResult = await client.query(
+      `INSERT INTO profiles (user_id,bio,city,avatar_url)
+       VALUES ($1,$2,$3,$4)
+       ON CONFLICT (user_id) DO UPDATE SET
+         bio=CASE WHEN $2::text IS NULL THEN profiles.bio ELSE EXCLUDED.bio END,
+         city=CASE WHEN $3::text IS NULL THEN profiles.city ELSE EXCLUDED.city END,
+         avatar_url=CASE WHEN $4::text IS NULL THEN profiles.avatar_url ELSE EXCLUDED.avatar_url END,
+         updated_at=now()
+       RETURNING user_id,bio,city,avatar_url,verified`,
+      [req.user.id, bio ?? null, city ?? null, avatarUrl ?? null]
+    );
+
+    let savedSettings = null;
+    if (onboardingProfile !== undefined) {
+      const settingsResult = await client.query(
+        'SELECT settings FROM user_settings WHERE user_id=$1 FOR UPDATE',
+        [req.user.id]
+      );
+      const currentSettings = settingsResult.rows[0]?.settings || {};
+      const currentOnboarding = currentSettings.onboardingProfile || {};
+      const nextSettings = {
+        ...currentSettings,
+        onboardingProfile: { ...currentOnboarding, ...onboardingProfile }
+      };
+      delete nextSettings.passcode;
+
+      const saved = await client.query(
+        `INSERT INTO user_settings(user_id,settings,updated_at)
+         VALUES($1,$2::jsonb,now())
+         ON CONFLICT(user_id) DO UPDATE
+         SET settings=EXCLUDED.settings,updated_at=now()
+         RETURNING settings`,
+        [req.user.id, JSON.stringify(nextSettings)]
+      );
+      savedSettings = saved.rows[0].settings;
+    }
+
+    await client.query('COMMIT');
+    res.json({
+      user: userResult.rows[0],
+      profile: profileResult.rows[0],
+      ...(savedSettings ? { settings: savedSettings } : {})
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }));
 
 app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
@@ -273,7 +347,7 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
 
 // Cloud photo album. Upload bytes go directly to Spaces; the API stores verified metadata only after upload.
 const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
-const PHOTO_MAX_COUNT = 10;
+const PHOTO_MAX_COUNT = 5;
 const photoTypes = ['image/jpeg','image/png','image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 
