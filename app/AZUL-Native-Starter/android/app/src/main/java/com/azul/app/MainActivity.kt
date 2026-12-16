@@ -223,24 +223,16 @@ class MainActivity : ComponentActivity() {
         })
 
         setContentView(root)
-        // Handle Android's system Back action (including the edge-swipe gesture)
-        // through the current AZUL tab before allowing the Activity to finish.
+        // Consume Android Back (including edge-swipe) inside AZUL.
+        // The web layer returns to Marriage from inner tabs and consumes Back
+        // on Marriage itself. Never navigate WebView history or finish here.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!::webView.isInitialized) {
-                    finish()
-                    return
-                }
+                if (!::webView.isInitialized) return
                 webView.evaluateJavascript(
-                    "(function(){ return (typeof window.azulHandleAndroidBack === 'function') ? window.azulHandleAndroidBack() : false; })()"
-                ) { result ->
-                    if (result == "true") return@evaluateJavascript
-                    if (webView.canGoBack()) {
-                        webView.goBack()
-                    } else {
-                        finish()
-                    }
-                }
+                    "(function(){ if (typeof window.azulHandleAndroidBack === 'function') { return window.azulHandleAndroidBack(); } return true; })()",
+                    null
+                )
             }
         })
         // Request after attachment so Android delivers current status/navigation/IME insets.
