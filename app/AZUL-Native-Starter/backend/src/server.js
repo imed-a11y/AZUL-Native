@@ -230,9 +230,9 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
     if (!userResult.rowCount) throw new Error('USER_NOT_FOUND');
     const profileResult = await client.query(
       `INSERT INTO profiles(user_id,bio,city)
-       VALUES($1,$2,$3)
+       VALUES($1,COALESCE($2::text,''),$3)
        ON CONFLICT(user_id) DO UPDATE SET
-         bio=COALESCE(EXCLUDED.bio,profiles.bio),
+         bio=CASE WHEN $2::text IS NULL THEN profiles.bio ELSE EXCLUDED.bio END,
          city=COALESCE(EXCLUDED.city,profiles.city),
          updated_at=now()
        RETURNING user_id,bio,city,avatar_url,verified`,
