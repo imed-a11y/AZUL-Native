@@ -143,6 +143,26 @@ app.get('/api/me', auth, asyncRoute(async (req, res) => {
   res.json({ user: result.rows[0] });
 }));
 
+// Boost activation is stored in PostgreSQL so it survives app restarts and devices.
+app.get('/api/me/boost', auth, asyncRoute(async (req, res) => {
+  const r = await pool.query(
+    'SELECT boost_until FROM profiles WHERE user_id=$1',
+    [req.user.id]
+  );
+  const until = r.rows[0]?.boost_until || null;
+  res.json({ boostUntil: until, active: !!until && new Date(until).getTime() > Date.now() });
+}));
+
+app.post('/api/me/boost', auth, asyncRoute(async (req, res) => {
+  const r = await pool.query(
+    `UPDATE profiles SET boost_until=now() + interval '30 minutes', updated_at=now()
+     WHERE user_id=$1 RETURNING boost_until`,
+    [req.user.id]
+  );
+  if (!r.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
+  res.status(201).json({ success: true, boostUntil: r.rows[0].boost_until, durationSeconds: 1800 });
+}));
+
 app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
@@ -170,7 +190,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            COS(RADIANS($3::float8))*COS(RADIANS(p.latitude))*
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) <= $5::float8))
-     ORDER BY distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
+     ORDER BY (p.boost_until IS NOT NULL AND p.boost_until > now()) DESC, distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
     [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0, radiusKm, limit]);
   res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm });
 }));
@@ -644,6 +664,7 @@ async function repairExistingProfilePhotoPermissions() {
 }
 
 ensureOnboardingTables()
+  .then(() => pool.query('ALTER TABLE profiles ADD COLUMN IF NOT EXISTS boost_until TIMESTAMPTZ'))
   .then(() => {
     app.listen(port, () => {
       console.log(`AZUL API listening on ${port}`);
