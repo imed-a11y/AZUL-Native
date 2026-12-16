@@ -195,40 +195,57 @@ app.delete('/api/me/location', auth, asyncRoute(async (req, res) => {
 }));
 
 app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
-  const schema = z.object({
-    fullName: z.string().trim().min(2).max(80).optional(),
-    age: z.number().int().min(18).max(100).optional(),
-    gender: z.enum(['male', 'female']).optional(),
-    country: z.string().trim().min(2).max(80).optional(),
-    bio: z.string().max(500).optional(),
-    city: z.string().max(100).optional(),
-    avatarUrl: z.string().url().max(1000).optional()
-  }).strict();
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
+  // Accept the current app's camelCase payload and common legacy aliases.
+  // Normalize values before validation so Android WebView string values do not
+  // cause a false INVALID_INPUT response.
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const fullName = String(body.fullName ?? body.name ?? '').trim();
+  const ageRaw = body.age;
+  const age = Number(ageRaw);
+  const genderRaw = String(body.gender ?? '').trim().toLowerCase();
+  const gender = ['female', 'أنثى', 'انثى', 'woman'].includes(genderRaw) ? 'female' :
+                 ['male', 'ذكر', 'رجل', 'man'].includes(genderRaw) ? 'male' : '';
+  const country = String(body.country ?? body.city ?? body.location ?? '').trim();
+  const bioValue = body.bio ?? body.about ?? body.marriageBio ?? body.introduction;
+  const bio = bioValue == null ? null : String(bioValue).trim();
 
-  const { fullName, age, gender, country, bio, city, avatarUrl } = parsed.data;
-  const userResult = await pool.query(
-    `UPDATE users
-       SET full_name=COALESCE($2,full_name),
-           age=COALESCE($3,age),
-           gender=COALESCE($4,gender),
-           country=COALESCE($5,country)
-     WHERE id=$1
-     RETURNING id,full_name,age,gender,country`,
-    [req.user.id, fullName ?? null, age ?? null, gender ?? null, country ?? null]
-  );
-  const profileResult = await pool.query(
-    `UPDATE profiles
-       SET bio=COALESCE($2,bio),
-           city=COALESCE($3,city),
-           avatar_url=COALESCE($4,avatar_url),
-           updated_at=now()
-     WHERE user_id=$1
-     RETURNING user_id,bio,city,avatar_url,verified`,
-    [req.user.id, bio ?? null, city ?? null, avatarUrl ?? null]
-  );
-  res.json({ user: userResult.rows[0], profile: profileResult.rows[0] });
+  const errors = {};
+  if (fullName.length < 2 || fullName.length > 80) errors.fullName = ['يجب أن يتكون الاسم من 2 إلى 80 حرفاً'];
+  if (!Number.isInteger(age) || age < 18 || age > 100) errors.age = ['العمر يجب أن يكون بين 18 و100'];
+  if (!gender) errors.gender = ['قيمة الجنس غير صحيحة'];
+  if (country.length < 2 || country.length > 80) errors.country = ['يرجى اختيار بلد صحيح'];
+  if (bio !== null && bio.length > 500) errors.bio = ['النبذة لا يجب أن تتجاوز 500 حرف'];
+  if (Object.keys(errors).length) return res.status(400).json({ error: 'INVALID_INPUT', details: { fieldErrors: errors } });
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const userResult = await client.query(
+      `UPDATE users
+         SET full_name=$2, age=$3, gender=$4, country=$5
+       WHERE id=$1
+       RETURNING id,full_name,age,gender,country`,
+      [req.user.id, fullName, age, gender, country]
+    );
+    if (!userResult.rowCount) throw new Error('USER_NOT_FOUND');
+    const profileResult = await client.query(
+      `INSERT INTO profiles(user_id,bio,city)
+       VALUES($1,$2,$3)
+       ON CONFLICT(user_id) DO UPDATE SET
+         bio=COALESCE(EXCLUDED.bio,profiles.bio),
+         city=COALESCE(EXCLUDED.city,profiles.city),
+         updated_at=now()
+       RETURNING user_id,bio,city,avatar_url,verified`,
+      [req.user.id, bio, country]
+    );
+    await client.query('COMMIT');
+    res.json({ user: userResult.rows[0], profile: profileResult.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }));
 
 app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
