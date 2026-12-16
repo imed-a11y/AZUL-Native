@@ -1757,10 +1757,6 @@
     <!-- Smooth blue ribbon wave curving across A, Z, U, L -->
     <path d="M74 96 C98 78, 134 84, 172 102 C214 122, 274 122, 330 90 C280 108, 220 107, 176 88 C138 72, 100 72, 74 96 Z" fill="url(#azulWaveSlim_top_v11_slim)"/>
 </svg>
-                        <span id="boost-live-indicator" class="hidden" aria-label="Boost countdown">
-                            <span class="azul-boost-rocket" aria-hidden="true">🚀</span>
-                            <span id="boost-timer-text">30:00</span>
-                        </span>
                     </div>
 
                     <div class="flex items-center gap-1.5 pointer-events-auto" style="transform: translateY(-3.78px);">
@@ -3173,6 +3169,7 @@
                     }
                 }
             }
+            if (azulToken()) await refreshBoostStatus();
             enforceAuthGate();
         };
 
@@ -4888,36 +4885,71 @@
                 button.setAttribute('aria-label', 'تعزيز الظهور');
                 button.classList.remove('azul-boost-button-active');
             }
-            const oldIndicator = document.getElementById('boost-live-indicator');
-            if (oldIndicator) oldIndicator.classList.add('hidden');
+            
         }
 
-        function activateBoost() {
-            appState.boostSecondsRemaining = 1800;
-            saveState();
+        let boostExpiresAt = 0;
+        let boostRequestPending = false;
+
+        function updateBoostRemaining() {
+            appState.boostSecondsRemaining = Math.max(0, Math.ceil((boostExpiresAt - Date.now()) / 1000));
             renderBoostButton();
-            startBoostCountdown();
-            openToast('تم تفعيل تعزيز الملف الشخصي (Boost) لمدة 30 دقيقة 🚀');
+            if (appState.boostSecondsRemaining <= 0 && boostInterval) {
+                clearInterval(boostInterval);
+                boostInterval = null;
+                boostExpiresAt = 0;
+            }
+        }
+
+        async function refreshBoostStatus() {
+            if (!azulToken()) return;
+            try {
+                const data = await azulApi('/api/me/boost');
+                boostExpiresAt = data.active && data.boostUntil ? new Date(data.boostUntil).getTime() : 0;
+                updateBoostRemaining();
+                if (boostExpiresAt > Date.now()) startBoostCountdown();
+            } catch (error) {
+                console.warn('Could not load AZUL boost status:', error);
+            }
+        }
+
+        async function activateBoost() {
+            if (boostRequestPending) return;
+            if (!azulToken()) {
+                openToast('يرجى تسجيل الدخول أولاً لتفعيل التعزيز.');
+                return;
+            }
+            if (boostExpiresAt > Date.now()) {
+                updateBoostRemaining();
+                openToast('التعزيز نشط بالفعل 🚀');
+                return;
+            }
+            boostRequestPending = true;
+            const button = document.getElementById('boost-activate-btn');
+            if (button) button.disabled = true;
+            try {
+                const data = await azulApi('/api/me/boost', { method: 'POST', body: '{}' });
+                boostExpiresAt = new Date(data.boostUntil).getTime();
+                updateBoostRemaining();
+                startBoostCountdown();
+                openToast('تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀');
+                // Refresh current discovery results so the boosted profile is prioritized.
+                if (typeof loadMarriageProfiles === 'function') loadMarriageProfiles();
+                else if (typeof loadProfiles === 'function') loadProfiles();
+            } catch (error) {
+                console.error('AZUL boost activation failed:', error);
+                openToast('تعذر تفعيل التعزيز. تحقق من الاتصال بالخادم ثم حاول مجدداً.');
+            } finally {
+                boostRequestPending = false;
+                if (button) button.disabled = false;
+            }
         }
 
         function startBoostCountdown() {
-            renderBoostButton();
             if (boostInterval) clearInterval(boostInterval);
-            boostInterval = setInterval(() => {
-                if (appState.boostSecondsRemaining > 0) {
-                    appState.boostSecondsRemaining--;
-                    const m = String(Math.floor(appState.boostSecondsRemaining / 60)).padStart(2, '0');
-                    const sec = String(appState.boostSecondsRemaining % 60).padStart(2, '0');
-                    const timerText = document.getElementById('boost-timer-text');
-                    if (timerText) timerText.textContent = m + ':' + sec;
-                    if (appState.boostSecondsRemaining % 10 === 0) saveState();
-                } else {
-                    clearInterval(boostInterval);
-                    boostInterval = null;
-                    renderBoostButton();
-                    saveState();
-                }
-            }, 1000);
+            updateBoostRemaining();
+            if (boostExpiresAt <= Date.now()) return;
+            boostInterval = setInterval(updateBoostRemaining, 1000);
         }
 
         function toggleSettingSwitch(key, checkbox) {
