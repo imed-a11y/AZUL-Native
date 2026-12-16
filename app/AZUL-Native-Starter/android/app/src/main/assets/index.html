@@ -3538,7 +3538,7 @@
                 const card = document.createElement('div');
                 card.id = isTop ? 'active-profile-card' : 'next-profile-card';
                 card.dataset.profileId = profile.id;
-                card.className = `drag-card absolute inset-0 w-full h-full bg-obsidian overflow-hidden ${isTop ? 'z-10 cursor-grab active:cursor-grabbing' : 'z-0 scale-[0.96] opacity-75'}`;
+                card.className = `drag-card absolute inset-0 w-full h-full bg-obsidian overflow-hidden ${isTop ? 'z-10 cursor-grab active:cursor-grabbing' : 'z-0'}`;
 
                 const barsHtml = profile.photos.map((_, pIdx) => `
                     <div class="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
