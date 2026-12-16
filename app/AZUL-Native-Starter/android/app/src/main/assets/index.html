@@ -1084,127 +1084,50 @@
 </style>
 
 
-<style id="azul-boost-button-timer-style">
-  #boost-activate-btn.azul-boost-button-active {
-    flex-direction:column !important;
-    gap:0 !important;
-    padding:2px !important;
-    color:#E9D5FF !important;
-    line-height:1 !important;
-  }
-  #boost-activate-btn .azul-boost-button-content {
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:1px;
-    width:100%;
-    height:100%;
-    line-height:1;
-  }
-  #boost-activate-btn .azul-boost-button-rocket {
-    font-size:12px;
-    line-height:12px;
-  }
-  #boost-activate-btn #boost-timer-text {
-    color:#E9D5FF !important;
-    font-size:8px;
-    line-height:9px;
-    font-weight:900;
-    letter-spacing:-.2px;
-    white-space:nowrap;
-  }
-</style>
-
-<style id="azul-membership-black-haze-edges">
-  /* Wider, slightly stronger soft black haze around the crown and white copy. */
-  .azul-basic-membership-name .azul-membership-crown {
-    filter:
-      drop-shadow(0 2px 4px rgba(0,0,0,.62))
-      drop-shadow(0 0 10px rgba(0,0,0,.48))
-      drop-shadow(0 0 19px rgba(0,0,0,.28)) !important;
-  }
-  .azul-basic-membership-name #current-plan-title,
-  .azul-basic-membership p {
-    text-shadow:
-      0 2px 4px rgba(0,0,0,.68),
-      0 0 9px rgba(0,0,0,.52),
-      0 0 17px rgba(0,0,0,.32) !important;
-  }
-</style>
-
-
-<style id="azul-membership-black-haze-strong-final">
-  /* Stronger dark contour and broad black haze for clear contrast on the artwork. */
-  #view-menu .azul-basic-membership-name #current-plan-title,
-  #view-menu .azul-basic-membership p {
-    -webkit-text-stroke: .55px rgba(0,0,0,.72) !important;
-    paint-order: stroke fill !important;
-    text-shadow:
-      0 1px 1px rgba(0,0,0,.98),
-      0 2px 3px rgba(0,0,0,.95),
-      0 0 6px rgba(0,0,0,.88),
-      0 0 12px rgba(0,0,0,.72),
-      0 0 21px rgba(0,0,0,.52) !important;
-  }
-  #view-menu .azul-basic-membership-name .azul-membership-crown {
-    filter:
-      drop-shadow(0 2px 2px rgba(0,0,0,.98))
-      drop-shadow(0 0 5px rgba(0,0,0,.92))
-      drop-shadow(0 0 11px rgba(0,0,0,.78))
-      drop-shadow(0 0 20px rgba(0,0,0,.58)) !important;
-  }
-</style>
-
-
-<style id="azul-explore-language-header-refinement">
-  /* Header mirrors AZUL Chats; Arabic source text is translated by the existing language engine. */
+<style id="azul-explore-title-centered-final">
   #view-explore .explore-page-header {
-    box-sizing:border-box !important;
+    position:relative !important;
     display:flex !important;
-    flex-direction:row !important;
-    justify-content:space-between !important;
     align-items:center !important;
-    min-height:88px !important;
-    padding:18px 28px 15px !important;
-    background:transparent !important;
+    justify-content:space-between !important;
+    min-height:104px !important;
+    padding-top:24px !important;
+    padding-bottom:12px !important;
   }
   #view-explore .explore-page-header h1 {
+    position:absolute !important;
+    left:50% !important;
+    right:auto !important;
+    top:50% !important;
+    transform:translate(-50%, calc(-50% + 8px)) !important;
+    width:max-content !important;
+    max-width:calc(100% - 150px) !important;
     margin:0 !important;
-    color:#17121F !important;
-    font-family:'Cairo',sans-serif !important;
-    font-size:29px !important;
-    line-height:1.45 !important;
-    font-weight:500 !important;
+    color:#7C3AED !important;
+    font-family:Roboto,'Noto Sans',sans-serif !important;
+    font-size:28px !important;
+    font-weight:400 !important;
+    line-height:1.35 !important;
     letter-spacing:-.35px !important;
+    text-align:center !important;
+    white-space:nowrap !important;
+    pointer-events:none !important;
   }
   #view-explore .explore-header-mark {
-    flex:0 0 44px;
-    width:44px;
-    height:44px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    border:1px solid #EEE7F7;
-    border-radius:50%;
-    background:#FFFFFF;
-    color:#7C3AED;
-    box-shadow:0 2px 8px rgba(66,35,102,.045);
-    font-size:17px;
-  }
-  #view-explore .explore-header-mark i {
-    font-family:"Font Awesome 6 Free","Font Awesome 5 Free" !important;
-    font-weight:900 !important;
-    font-style:normal !important;
+    position:relative !important;
+    z-index:1 !important;
+    margin-inline-start:0 !important;
   }
   @media(max-width:380px) {
     #view-explore .explore-page-header {
-      min-height:82px !important;
-      padding:15px 25px 12px !important;
+      min-height:100px !important;
+      padding-top:23px !important;
     }
     #view-explore .explore-page-header h1 {
-      font-size:27px !important;
-      font-weight:500 !important;
+      font-size:26px !important;
+      font-weight:400 !important;
+      max-width:calc(100% - 130px) !important;
+      transform:translate(-50%, calc(-50% + 8px)) !important;
     }
   }
 </style>
@@ -1810,14 +1733,18 @@
     <!-- Smooth blue ribbon wave curving across A, Z, U, L -->
     <path d="M74 96 C98 78, 134 84, 172 102 C214 122, 274 122, 330 90 C280 108, 220 107, 176 88 C138 72, 100 72, 74 96 Z" fill="url(#azulWaveSlim_top_v11_slim)"/>
 </svg>
+                        <span id="boost-live-indicator" class="hidden" aria-label="Boost countdown">
+                            <span class="azul-boost-rocket" aria-hidden="true">🚀</span>
+                            <span id="boost-timer-text">30:00</span>
+                        </span>
                     </div>
 
                     <div class="flex items-center gap-1.5 pointer-events-auto" style="transform: translateY(-3.78px);">
                         <button onclick="openTravelModal()" title="السفر حول العالم" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-white flex items-center justify-center text-xs shadow-md active:scale-90 transition">
                             <i class="fa-solid fa-map-location-dot"></i>
                         </button>
-                        <button id="boost-activate-btn" onclick="activateBoost()" title="تعزيز الظهور" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-AzulSoftLilac flex items-center justify-center text-xs shadow-md active:scale-90 transition">
-                            <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                        <button onclick="activateBoost()" title="تعزيز الظهور" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-AzulSoftLilac flex items-center justify-center text-xs shadow-md active:scale-90 transition">
+                            <i class="fa-solid fa-bolt"></i>
                         </button>
                         <button onclick="openFilterModal()" title="فلاتر البحث" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-white flex items-center justify-center text-xs shadow-md active:scale-90 transition">
                             <i class="fa-solid fa-sliders"></i>
@@ -1853,10 +1780,7 @@
             <section id="view-explore" class="tab-view bg-creamLuxury overflow-y-auto no-scrollbar">
                 <div class="explore-page-shell">
                     <header class="explore-page-header">
-                        <h1>استكشف</h1>
-                        <span class="explore-header-mark" aria-hidden="true">
-                            <i class="fa-solid fa-shield-heart"></i>
-                        </span>
+                        <h1>Explore</h1>
                     </header>
                     <nav class="explore-main-tabs" aria-label="Explore tabs">
                         <button id="explore-tab-history" class="explore-main-tab" onclick="switchExploreTab('history')">My History</button>
@@ -3225,7 +3149,6 @@
                     }
                 }
             }
-            if (azulToken()) await refreshBoostStatus();
             enforceAuthGate();
         };
 
@@ -3468,7 +3391,6 @@
                 }
             });
         }
-        window.switchMainTab = switchMainTab;
 
         // Called after onboarding data and photos have been saved successfully.
         window.onAzulOnboardingComplete = async function () {
@@ -3632,7 +3554,7 @@
                 const card = document.createElement('div');
                 card.id = isTop ? 'active-profile-card' : 'next-profile-card';
                 card.dataset.profileId = profile.id;
-                card.className = `drag-card absolute inset-0 w-full h-full bg-obsidian overflow-hidden ${isTop ? 'z-10 cursor-grab active:cursor-grabbing' : 'z-0'}`;
+                card.className = `drag-card absolute inset-0 w-full h-full bg-obsidian overflow-hidden ${isTop ? 'z-10 cursor-grab active:cursor-grabbing' : 'z-0 scale-[0.96] opacity-75'}`;
 
                 const barsHtml = profile.photos.map((_, pIdx) => `
                     <div class="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
@@ -3641,7 +3563,7 @@
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="${isTop ? 'eager' : 'lazy'}" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" class="w-full h-full object-cover object-center pointer-events-none transition-opacity duration-200">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
@@ -3693,7 +3615,7 @@
                         </div>
 
                         <div class="flex flex-wrap gap-1.5 mt-2">
-                            <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || '')}</span>
+                            <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.religion)}</span>
                             <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.education)}</span>
                         </div>
 
@@ -3714,38 +3636,13 @@
             const profile = available[0];
             if (!profile || profile.photos.length <= 1) return;
 
-            const nextIndex = (currentPhotoIndex + delta + profile.photos.length) % profile.photos.length;
-            const nextSrc = profile.photos[nextIndex];
+            currentPhotoIndex = (currentPhotoIndex + delta + profile.photos.length) % profile.photos.length;
             const imgEl = document.getElementById('active-card-photo');
-
-            // Decode the next photo first, then replace it in the exact same fixed-size frame.
-            currentPhotoIndex = nextIndex;
-            if (imgEl && nextSrc) {
-                const requestId = String(nextIndex);
-                imgEl.dataset.requestedPhoto = requestId;
-                const preload = new Image();
-                preload.decoding = 'async';
-                const commitPhoto = async () => {
-                    try { if (preload.decode) await preload.decode(); } catch (_) {}
-                    if (!imgEl.isConnected || imgEl.dataset.requestedPhoto !== requestId) return;
-                    imgEl.style.width = '100%';
-                    imgEl.style.height = '100%';
-                    imgEl.style.maxWidth = 'none';
-                    imgEl.style.objectFit = 'cover';
-                    imgEl.style.objectPosition = '50% 50%';
-                    imgEl.style.transform = 'none';
-                    imgEl.style.transition = 'none';
-                    imgEl.src = nextSrc;
-                };
-                preload.onload = commitPhoto;
-                preload.onerror = () => {};
-                preload.src = nextSrc;
-                if (preload.complete && preload.naturalWidth > 0) commitPhoto();
-            }
+            if (imgEl) imgEl.src = profile.photos[currentPhotoIndex];
 
             profile.photos.forEach((_, idx) => {
                 const bar = document.getElementById(`story-bar-${idx}`);
-                if (bar) bar.style.width = idx <= nextIndex ? '100%' : '0%';
+                if (bar) bar.style.width = idx <= currentPhotoIndex ? '100%' : '0%';
             });
         }
 
@@ -3808,15 +3705,10 @@
         }
 
         function triggerSwipeAction(direction, customComplimentText = null) {
-            // Prevent repeated taps while the current card is flying away.
-            if (window.__azulSwipeInProgress) return;
-
             const card = document.getElementById('active-profile-card');
             const available = getFilteredProfiles();
             const currentProfile = available[0];
             if (!currentProfile) return;
-
-            window.__azulSwipeInProgress = true;
 
             if (card) {
                 if (direction === 'right') {
@@ -3830,109 +3722,114 @@
                 }
             }
 
-            // Let the outgoing card finish its 420ms CSS flight before replacing
-            // the stack. Then decode the next card's image before it becomes visible.
-            setTimeout(async () => {
-                try {
-                    const nextImage = document.querySelector('#next-profile-card img');
-                    if (nextImage && !nextImage.complete) {
-                        await new Promise(resolve => {
-                            const done = () => resolve();
-                            nextImage.addEventListener('load', done, { once: true });
-                            nextImage.addEventListener('error', done, { once: true });
-                            setTimeout(done, 900);
-                        });
-                    }
-                    if (nextImage && nextImage.complete && nextImage.naturalWidth > 0 && nextImage.decode) {
-                        try { await nextImage.decode(); } catch (_) {}
-                    }
-
-                    if (!appState.swipedIds.includes(currentProfile.id)) {
-                        appState.swipedIds.push(currentProfile.id);
-                    }
-
-                    if (direction === 'right') {
-                        appState.passedProfiles = appState.passedProfiles.filter(id => id !== currentProfile.id);
-                        if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
-                        if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
-                        saveState();
-                        renderDiscoveryCards();
-                        renderExploreGrid();
-                        triggerMatchCelebration(currentProfile, customComplimentText);
-                    } else {
-                        if (!appState.passedProfiles.includes(currentProfile.id)) {
-                            appState.passedProfiles.unshift(currentProfile.id);
-                        }
-                        saveState();
-                        renderDiscoveryCards();
-                        renderExploreGrid();
-                    }
-                } catch (error) {
-                    console.error('AZUL swipe transition failed:', error);
-                } finally {
-                    window.__azulSwipeInProgress = false;
+            setTimeout(() => {
+                if (!appState.swipedIds.includes(currentProfile.id)) {
+                    appState.swipedIds.push(currentProfile.id);
                 }
-            }, 460);
+
+                if (direction === 'right') {
+                    appState.passedProfiles = appState.passedProfiles.filter(id => id !== currentProfile.id);
+                    if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
+                    if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
+                    saveState();
+                    renderDiscoveryCards();
+                    renderExploreGrid();
+                    triggerMatchCelebration(currentProfile, customComplimentText);
+                } else {
+                    if (!appState.passedProfiles.includes(currentProfile.id)) {
+                        appState.passedProfiles.unshift(currentProfile.id);
+                    }
+                    saveState();
+                    renderDiscoveryCards();
+                    renderExploreGrid();
+                }
+            }, 340);
         }
 
         function openFullProfileDetail(event, specificProfile = null) {
             if (event) event.stopPropagation();
             const profile = specificProfile || getFilteredProfiles()[0];
             if (!profile) return;
+
             const container = document.getElementById('profile-detail-content');
-            const ob = profile.onboardingProfile || profile.onboarding_profile || {};
-            const val = value => value === null || value === undefined || value === '' ? 'غير محدد' : Array.isArray(value) ? (value.join('، ') || 'غير محدد') : String(value);
-            const esc = value => azulT(val(value));
-            const card = (label, value) => `<div class="p-3 rounded-2xl bg-creamLuxury border border-neutral-100 min-w-0"><span class="text-[10px] text-neutral-400 block mb-1">${label}</span><span class="text-xs font-extrabold text-obsidian break-words">${esc(value)}</span></div>`;
-            const section = (title, body) => `<section class="space-y-3"><h4 class="text-sm font-black text-neutral-500">${title}</h4>${body}</section>`;
-            const chips = values => {
-                const list = Array.isArray(values) ? values.filter(Boolean) : [];
-                return list.length ? `<div class="flex flex-wrap gap-2">${list.map(v => `<span class="px-3.5 py-1.5 rounded-full bg-AzulTint text-AzulRoyal text-xs font-bold">${azulT(v)}</span>`).join('')}</div>` : `<p class="text-xs text-neutral-400">لم تتم إضافة معلومات بعد</p>`;
-            };
-            const photos = Array.isArray(profile.photos) ? profile.photos.filter(Boolean) : [];
-            const mainPhoto = photos[0] || profile.avatar || profile.avatar_url || '';
-            const ageRange = ob.partnerAgeMin || ob.partnerAgeMax ? `${val(ob.partnerAgeMin)} – ${val(ob.partnerAgeMax)} سنة` : 'غير محدد';
-            const interests = profile.interests || ob.interests || [];
-            const qualities = ob.partnerQualities || [];
             container.innerHTML = `
                 <div class="relative h-[430px] w-full bg-obsidian">
-                    <img src="${azulT(mainPhoto)}" loading="eager" decoding="async" fetchpriority="high" class="w-full h-full object-cover object-top">
+                    <img src="${profile.photos[0]}" loading="eager" decoding="async" fetchpriority="high" class="w-full h-full object-cover object-top">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/30"></div>
-                    <button onclick="closeModal('profile-detail-modal')" class="absolute top-10 right-4 w-10 h-10 rounded-full glass-dark-4k text-white flex items-center justify-center border border-white/20"><i class="fa-solid fa-chevron-down"></i></button>
+                    <button onclick="closeModal('profile-detail-modal')" class="absolute top-10 right-4 w-10 h-10 rounded-full glass-dark-4k text-white flex items-center justify-center border border-white/20">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
                     <div class="absolute bottom-5 right-5 left-5 text-white">
-                        <div class="flex items-center gap-2"><h2 class="text-3xl font-black"><span data-azul-name-source="${encodeURIComponent(profile.name || profile.full_name || '')}">${azulName(profile.name || profile.full_name || '')}</span>، ${esc(profile.age)}</h2>
-                        ${profile.verified ? '<i class="fa-solid fa-circle-check text-AzulSoftLilac text-xl" aria-label="موثق"></i>' : ''}</div>
-                        <p class="text-xs text-neutral-200 mt-1">${esc(profile.job || ob.profession)} • ${esc(profile.city || profile.country)} (${esc(formatAzulDistance(getProfileDistanceKm(profile)))})</p>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-3xl font-black"><span data-azul-name-source="${encodeURIComponent(profile.name||'')}">${azulName(profile.name)}</span>، ${profile.age}</h2>
+                            <i class="fa-solid fa-circle-check text-AzulSoftLilac text-xl"></i>
+                        </div>
+                        <p class="text-xs text-neutral-200 mt-1">${azulT(profile.job)} • ${azulT(profile.city)} (${azulT(formatAzulDistance(getProfileDistanceKm(profile)))})</p>
                     </div>
                 </div>
-                <div class="p-5 space-y-6 bg-white pb-24">
-                    ${section('نبذة عني', `<p class="text-sm text-obsidian leading-relaxed font-medium">${esc(profile.bio || ob.bio || ob.about)}</p>`)}
-                    ${section('معلوماتي الشخصية', `<div class="grid grid-cols-2 gap-2.5">
-                        ${card('البلد', profile.country || profile.city || ob.city)}${card('العمر', profile.age)}
-                        ${card('العمل / المهنة', profile.job || ob.profession)}${card('الحالة الاجتماعية', profile.maritalStatus || ob.maritalStatus)}
-                        ${card('الطول', ob.height ? `${ob.height} سم` : profile.height)}${card('الوزن', ob.weight ? `${ob.weight} كغ` : profile.weight)}
-                    </div>`)}
-                    ${section('الاهتمامات والهوايات', chips(interests))}
-                    ${section('مواصفات شريك الحياة الذي أبحث عنه', `<div class="grid grid-cols-2 gap-2.5">
-                        ${card('العمر المفضل', ageRange)}${card('مكان الإقامة المفضل', ob.prefLocation)}
-                        ${card('المستوى التعليمي', ob.prefEducation)}${card('الحالة الاجتماعية المفضلة', ob.prefMarital)}
-                        ${card('التفضيل الديني', ob.prefReligion)}
-                    </div>`)}
-                    ${section('نمط الحياة', `<div class="grid grid-cols-2 gap-2.5">
-                        ${card('عمل الشريك', ob.prefWork)}${card('التدخين', ob.prefSmoking)}
-                        ${card('موعد الزواج', ob.marriageTimeline)}${card('طريقة التواصل المفضلة', ob.contactPreference)}
-                    </div>`)}
-                    ${section('الصفات التي أبحث عنها', chips(qualities))}
-                    ${section('كلمات إضافية عن شريك الحياة', `<p class="text-sm text-obsidian leading-relaxed">${esc(ob.partnerNotes)}</p>`)}
-                    ${photos.slice(1).map(photo => `<img src="${azulT(photo)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full h-80 object-cover object-top rounded-3xl shadow-4k-soft">`).join('')}
+
+                <div class="p-5 space-y-5 bg-white pb-24">
+                    <div>
+                        <h4 class="text-xs font-black text-neutral-400 uppercase mb-1.5">نبذة عني</h4>
+                        <p class="text-sm text-obsidian leading-relaxed font-medium">${azulT(profile.bio)}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="p-3 rounded-2xl bg-creamLuxury border border-neutral-100">
+                            <span class="text-[10px] text-neutral-400 block">الالتزام الديني</span>
+                            <span class="text-xs font-extrabold text-obsidian">${azulT(profile.religion)}</span>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-creamLuxury border border-neutral-100">
+                            <span class="text-[10px] text-neutral-400 block">التعليم</span>
+                            <span class="text-xs font-extrabold text-obsidian">${azulT(profile.education)}</span>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-creamLuxury border border-neutral-100">
+                            <span class="text-[10px] text-neutral-400 block">الطول</span>
+                            <span class="text-xs font-extrabold text-obsidian">${profile.height}</span>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-creamLuxury border border-neutral-100">
+                            <span class="text-[10px] text-neutral-400 block">الحالة الاجتماعية</span>
+                            <span class="text-xs font-extrabold text-obsidian">${profile.maritalStatus}</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${profile.prompts.map(pr => `
+                            <div class="p-4 rounded-3xl bg-AzulTint/80 border border-purple-100">
+                                <p class="text-xs font-extrabold text-AzulViolet mb-1">${pr.q}</p>
+                                <p class="text-sm font-black text-obsidian leading-relaxed">"${pr.a}"</p>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-black text-neutral-400 mb-2">الاهتمامات والهوايات</h4>
+                        <div class="flex flex-wrap gap-2">
+                            ${profile.interests.map(i => `<span class="px-3.5 py-1.5 rounded-full bg-AzulTint text-AzulRoyal text-xs font-bold">${i}</span>`).join('')}
+                        </div>
+                    </div>
+
+                    ${profile.photos.slice(1).map(photo => `
+                        <img src="${photo}" loading="lazy" decoding="async" fetchpriority="low" class="w-full h-80 object-cover object-top rounded-3xl shadow-4k-soft">
+                    `).join('')}
                 </div>
+
                 <div class="sticky bottom-0 glass-4k border-t border-purple-100 p-4 flex justify-center gap-4">
-                    <button onclick="closeModal('profile-detail-modal'); triggerSwipeAction('left')" class="w-14 h-14 rounded-full bg-white border border-neutral-200 shadow-4k-soft flex items-center justify-center text-neutral-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
-                    <button onclick="closeModal('profile-detail-modal'); openComplimentModal('${azulT(profile.id || '')}')" class="w-14 h-14 rounded-full bg-AzulLavender text-white shadow-4k-lavender flex items-center justify-center text-lg"><i class="fa-solid fa-paper-plane"></i></button>
-                    <button onclick="closeModal('profile-detail-modal'); triggerSwipeAction('right')" class="w-14 h-14 rounded-full bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white shadow-4k-violet flex items-center justify-center text-xl"><i class="fa-solid fa-heart"></i></button>
-                </div>`;
-            document.getElementById('profile-detail-modal').classList.remove('hidden');
-            if (typeof attachProfileDetailSwipeDismiss === 'function') attachProfileDetailSwipeDismiss();
+                    <button onclick="closeModal('profile-detail-modal'); triggerSwipeAction('left')" class="w-14 h-14 rounded-full bg-white border border-neutral-200 shadow-4k-soft flex items-center justify-center text-neutral-700 text-xl">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <button onclick="closeModal('profile-detail-modal'); openComplimentModal()" class="w-14 h-14 rounded-full bg-AzulLavender text-white shadow-4k-lavender flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                    <button onclick="closeModal('profile-detail-modal'); triggerSwipeAction('right')" class="w-14 h-14 rounded-full bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white shadow-4k-violet flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-heart"></i>
+                    </button>
+                </div>
+            `;
+            const profileModal = document.getElementById('profile-detail-modal');
+            profileModal.classList.remove('hidden');
+            profileModal.style.transform = '';
+            attachProfileDetailSwipeDismiss();
         }
 
         function attachProfileDetailSwipeDismiss() {
@@ -4470,7 +4367,6 @@
             activeChatPartnerId = null;
             renderChatSection();
         }
-        window.closeLiveChat = closeLiveChat;
 
         function renderChatMessages() {
             const chatRoot = document.getElementById('chat-messages-box'); if (chatRoot) chatRoot.removeAttribute('data-no-translate');
@@ -4951,87 +4847,30 @@
             renderChatSection();
         }
 
-        function renderBoostButton() {
-            const button = document.getElementById('boost-activate-btn');
-            if (!button) return;
-            if (appState.boostSecondsRemaining > 0) {
-                const m = String(Math.floor(appState.boostSecondsRemaining / 60)).padStart(2, '0');
-                const sec = String(appState.boostSecondsRemaining % 60).padStart(2, '0');
-                button.innerHTML = '<span class="azul-boost-button-content"><span class="azul-boost-button-rocket">🚀</span><span id="boost-timer-text">' + m + ':' + sec + '</span></span>';
-                button.title = 'التعزيز نشط — الوقت المتبقي ' + m + ':' + sec;
-                button.setAttribute('aria-label', button.title);
-                button.classList.add('azul-boost-button-active');
-            } else {
-                button.innerHTML = '<i class="fa-solid fa-bolt" aria-hidden="true"></i>';
-                button.title = 'تعزيز الظهور';
-                button.setAttribute('aria-label', 'تعزيز الظهور');
-                button.classList.remove('azul-boost-button-active');
-            }
-            
-        }
-
-        let boostExpiresAt = 0;
-        let boostRequestPending = false;
-
-        function updateBoostRemaining() {
-            appState.boostSecondsRemaining = Math.max(0, Math.ceil((boostExpiresAt - Date.now()) / 1000));
-            renderBoostButton();
-            if (appState.boostSecondsRemaining <= 0 && boostInterval) {
-                clearInterval(boostInterval);
-                boostInterval = null;
-                boostExpiresAt = 0;
-            }
-        }
-
-        async function refreshBoostStatus() {
-            if (!azulToken()) return;
-            try {
-                const data = await azulApi('/api/me/boost');
-                boostExpiresAt = data.active && data.boostUntil ? new Date(data.boostUntil).getTime() : 0;
-                updateBoostRemaining();
-                if (boostExpiresAt > Date.now()) startBoostCountdown();
-            } catch (error) {
-                console.warn('Could not load AZUL boost status:', error);
-            }
-        }
-
-        async function activateBoost() {
-            if (boostRequestPending) return;
-            if (!azulToken()) {
-                openToast('يرجى تسجيل الدخول أولاً لتفعيل التعزيز.');
-                return;
-            }
-            if (boostExpiresAt > Date.now()) {
-                updateBoostRemaining();
-                openToast('التعزيز نشط بالفعل 🚀');
-                return;
-            }
-            boostRequestPending = true;
-            const button = document.getElementById('boost-activate-btn');
-            if (button) button.disabled = true;
-            try {
-                const data = await azulApi('/api/me/boost', { method: 'POST', body: '{}' });
-                boostExpiresAt = new Date(data.boostUntil).getTime();
-                updateBoostRemaining();
-                startBoostCountdown();
-                openToast('تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀');
-                // Refresh current discovery results so the boosted profile is prioritized.
-                if (typeof loadMarriageProfiles === 'function') loadMarriageProfiles();
-                else if (typeof loadProfiles === 'function') loadProfiles();
-            } catch (error) {
-                console.error('AZUL boost activation failed:', error);
-                openToast('تعذر تفعيل التعزيز. تحقق من الاتصال بالخادم ثم حاول مجدداً.');
-            } finally {
-                boostRequestPending = false;
-                if (button) button.disabled = false;
-            }
+        function activateBoost() {
+            appState.boostSecondsRemaining = 1800;
+            saveState();
+            startBoostCountdown();
+            openToast('تم تفعيل تعزيز الملف الشخصي (Boost) لمدة 30 دقيقة 🚀');
         }
 
         function startBoostCountdown() {
+            const indicator = document.getElementById('boost-live-indicator');
+            const timerText = document.getElementById('boost-timer-text');
+            indicator.classList.remove('hidden');
+
             if (boostInterval) clearInterval(boostInterval);
-            updateBoostRemaining();
-            if (boostExpiresAt <= Date.now()) return;
-            boostInterval = setInterval(updateBoostRemaining, 1000);
+            boostInterval = setInterval(() => {
+                if (appState.boostSecondsRemaining > 0) {
+                    appState.boostSecondsRemaining--;
+                    const m = String(Math.floor(appState.boostSecondsRemaining / 60)).padStart(2, '0');
+                    const s = String(appState.boostSecondsRemaining % 60).padStart(2, '0');
+                    timerText.innerText = `${m}:${s}`;
+                } else {
+                    indicator.classList.add('hidden');
+                    clearInterval(boostInterval);
+                }
+            }, 1000);
         }
 
         function toggleSettingSwitch(key, checkbox) {
@@ -6608,48 +6447,21 @@ window.addEventListener('message', async function(event) {
   if (window.__azulNavigationBackFixInstalled) return;
   window.__azulNavigationBackFixInstalled = true;
 
-  function isVisible(element) {
-    return !!element && !element.classList.contains('hidden');
-  }
-
   function activeTab() {
     var active = document.querySelector('.tab-view.active-tab');
-    return active && active.id ? active.id.replace(/^view-/, '') : 'marriage';
+    return active ? active.id.replace(/^view-/, '') : 'marriage';
   }
 
-  // Back stack: Settings editor -> Settings -> open chat -> Chat list -> Marriage.
-  // Consume every edge-swipe on Marriage; never exit or traverse WebView history.
+  // Called by Android's native system-back dispatcher, including the
+  // OS edge-swipe gesture. From every inner tab, return to Marriage.
+  // On Marriage itself return false so Android can close the app normally.
   window.azulHandleAndroidBack = function () {
-    try {
-      var editor = document.getElementById('azul-settings-editor');
-      if (isVisible(editor)) {
-        editor.classList.add('hidden');
-        return true;
-      }
-
-      var settings = document.getElementById('azul-settings-screen');
-      if (isVisible(settings)) {
-        settings.classList.add('hidden');
-        return true;
-      }
-
-      var liveChat = document.getElementById('live-chat-screen');
-      if (isVisible(liveChat)) {
-        if (typeof window.closeLiveChat === 'function') window.closeLiveChat();
-        else liveChat.classList.add('hidden');
-        return true;
-      }
-
-      if (activeTab() !== 'marriage') {
-        if (typeof window.switchMainTab === 'function') window.switchMainTab('marriage');
-        return true;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('AZUL back navigation error:', error);
+    var current = activeTab();
+    if (current !== 'marriage' && typeof window.switchMainTab === 'function') {
+      window.switchMainTab('marriage');
       return true;
     }
+    return false;
   };
 })();
 </script>
