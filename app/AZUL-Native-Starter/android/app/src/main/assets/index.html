@@ -1071,6 +1071,18 @@
   }
 </style>
 
+
+<style id="azul-profile-detail-swipe-dismiss">
+  #profile-detail-modal {
+    transition: transform .22s ease-out;
+    will-change: transform;
+    overscroll-behavior-y: contain;
+  }
+  #profile-detail-modal.azul-profile-dragging {
+    transition: none !important;
+  }
+</style>
+
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -1678,7 +1690,7 @@
                         </span>
                     </div>
 
-                    <div class="flex items-center gap-1.5 pointer-events-auto">
+                    <div class="flex items-center gap-1.5 pointer-events-auto" style="transform: translateY(-3.78px);">
                         <button onclick="openTravelModal()" title="السفر حول العالم" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-white flex items-center justify-center text-xs shadow-md active:scale-90 transition">
                             <i class="fa-solid fa-map-location-dot"></i>
                         </button>
@@ -1981,7 +1993,7 @@
         <!-- FULL-SCREEN LIVE CHAT ROOM OVERLAY                         -->
         <!-- ========================================================== -->
         <div id="live-chat-screen" class="hidden absolute inset-0 bg-white z-40 flex flex-col animate-fade-scale">
-            <div class="glass-4k border-b border-purple-100 px-3.5 py-3 flex items-center justify-between">
+            <div class="glass-4k border-b border-purple-100 px-3.5 py-3 flex items-center justify-between" style="padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 8px));">
                 <div class="flex items-center gap-2.5">
                     <button onclick="closeLiveChat()" class="w-9 h-9 rounded-full hover:bg-neutral-100 flex items-center justify-center text-obsidian">
                         <i class="fa-solid fa-arrow-right"></i>
@@ -3698,7 +3710,7 @@
                 <div class="relative h-[430px] w-full bg-obsidian">
                     <img src="${profile.photos[0]}" loading="eager" decoding="async" fetchpriority="high" class="w-full h-full object-cover object-top">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/30"></div>
-                    <button onclick="closeModal('profile-detail-modal')" class="absolute top-4 right-4 w-10 h-10 rounded-full glass-dark-4k text-white flex items-center justify-center border border-white/20">
+                    <button onclick="closeModal('profile-detail-modal')" class="absolute top-10 right-4 w-10 h-10 rounded-full glass-dark-4k text-white flex items-center justify-center border border-white/20">
                         <i class="fa-solid fa-chevron-down"></i>
                     </button>
                     <div class="absolute bottom-5 right-5 left-5 text-white">
@@ -3768,7 +3780,62 @@
                     </button>
                 </div>
             `;
-            document.getElementById('profile-detail-modal').classList.remove('hidden');
+            const profileModal = document.getElementById('profile-detail-modal');
+            profileModal.classList.remove('hidden');
+            profileModal.style.transform = '';
+            attachProfileDetailSwipeDismiss();
+        }
+
+        function attachProfileDetailSwipeDismiss() {
+            const modal = document.getElementById('profile-detail-modal');
+            if (!modal || modal.dataset.swipeDismissReady === '1') return;
+            modal.dataset.swipeDismissReady = '1';
+
+            let startY = 0, lastY = 0, startTime = 0, dragging = false;
+            modal.addEventListener('touchstart', (event) => {
+                if (event.touches.length !== 1) return;
+                if (event.target.closest('button, input, textarea, select')) return;
+                if (modal.scrollTop > 0) return;
+                startY = lastY = event.touches[0].clientY;
+                startTime = Date.now();
+                dragging = true;
+                modal.classList.add('azul-profile-dragging');
+            }, { passive: true });
+
+            modal.addEventListener('touchmove', (event) => {
+                if (!dragging || event.touches.length !== 1) return;
+                const currentY = event.touches[0].clientY;
+                const deltaY = currentY - startY;
+                lastY = currentY;
+                if (deltaY > 0 && modal.scrollTop <= 0) {
+                    event.preventDefault();
+                    modal.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+                } else if (deltaY < 0) {
+                    dragging = false;
+                    modal.classList.remove('azul-profile-dragging');
+                    modal.style.transform = '';
+                }
+            }, { passive: false });
+
+            const finishDrag = () => {
+                if (!dragging) return;
+                dragging = false;
+                modal.classList.remove('azul-profile-dragging');
+                const distance = Math.max(0, lastY - startY);
+                const elapsed = Math.max(1, Date.now() - startTime);
+                const velocity = distance / elapsed;
+                if (distance > 130 || (distance > 65 && velocity > 0.65)) {
+                    modal.style.transform = 'translate3d(0, 100%, 0)';
+                    setTimeout(() => {
+                        closeModal('profile-detail-modal');
+                        modal.style.transform = '';
+                    }, 220);
+                } else {
+                    modal.style.transform = '';
+                }
+            };
+            modal.addEventListener('touchend', finishDrag, { passive: true });
+            modal.addEventListener('touchcancel', finishDrag, { passive: true });
         }
 
         function handleRewind() {
@@ -6325,6 +6392,31 @@ window.addEventListener('message', async function(event) {
     });
   }, { passive: true });
   scan(document);
+})();
+</script>
+
+
+<script id="azul-navigation-back-fix">
+(function () {
+  if (window.__azulNavigationBackFixInstalled) return;
+  window.__azulNavigationBackFixInstalled = true;
+
+  function activeTab() {
+    var active = document.querySelector('.tab-view.active-tab');
+    return active ? active.id.replace(/^view-/, '') : 'marriage';
+  }
+
+  // Called by Android's native system-back dispatcher, including the
+  // OS edge-swipe gesture. From every inner tab, return to Marriage.
+  // On Marriage itself return false so Android can close the app normally.
+  window.azulHandleAndroidBack = function () {
+    var current = activeTab();
+    if (current !== 'marriage' && typeof window.switchMainTab === 'function') {
+      window.switchMainTab('marriage');
+      return true;
+    }
+    return false;
+  };
 })();
 </script>
 

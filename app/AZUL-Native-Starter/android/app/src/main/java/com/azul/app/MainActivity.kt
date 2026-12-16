@@ -223,26 +223,21 @@ class MainActivity : ComponentActivity() {
         })
 
         setContentView(root)
-
-        val azulBackCallback = object : OnBackPressedCallback(false) {
+        // Handle Android's system Back action (including the edge-swipe gesture)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (!::webView.isInitialized) {
+                    finish()
+                    return
+                }
                 webView.evaluateJavascript(
-                    "window.switchMainTab && window.switchMainTab('marriage');",
-                    null
-                )
-            }
-        }
-        onBackPressedDispatcher.addCallback(this, azulBackCallback)
-
-        webView.addJavascriptInterface(object {
-            @JavascriptInterface
-            fun setActiveTab(tab: String) {
-                runOnUiThread {
-                    azulBackCallback.isEnabled = tab != "marriage"
+                    "(function(){ return (typeof window.azulHandleAndroidBack === 'function') ? window.azulHandleAndroidBack() : false; })()"
+                ) { result ->
+                    if (result == "true") return@evaluateJavascript
+                    if (webView.canGoBack()) webView.goBack() else finish()
                 }
             }
-        }, "AzulBackNative")
-
+        })
         // Request after attachment so Android delivers current status/navigation/IME insets.
         ViewCompat.requestApplyInsets(root)
         if (savedInstanceState == null) {
