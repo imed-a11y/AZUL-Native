@@ -3342,7 +3342,6 @@
                 }
             });
         }
-        // Expose the existing tab switcher to Android's native back-gesture handler.
         window.switchMainTab = switchMainTab;
 
         // Called after onboarding data and photos have been saved successfully.
@@ -6405,16 +6404,25 @@ window.addEventListener('message', async function(event) {
     return active ? active.id.replace(/^view-/, '') : 'marriage';
   }
 
-  // Android system Back / edge-swipe behavior:
-  // Inner tabs return to Marriage. On Marriage, consume the gesture
-  // without leaving the page or closing the app.
   window.azulHandleAndroidBack = function () {
+    var editor = document.getElementById('azul-settings-editor');
+    if (editor && !editor.classList.contains('hidden')) {
+      editor.classList.add('hidden');
+      return true;
+    }
+
+    var settings = document.getElementById('azul-settings-screen');
+    if (settings && !settings.classList.contains('hidden')) {
+      settings.classList.add('hidden');
+      return true;
+    }
+
     var current = activeTab();
     if (current !== 'marriage' && typeof window.switchMainTab === 'function') {
       window.switchMainTab('marriage');
     }
-    // Always consume Back: on Marriage do nothing; on inner tabs return to Marriage.
-    // Never fall through to WebView history or app exit.
+
+    // Consume the gesture even on Marriage: never exit or navigate WebView history.
     return true;
   };
 })();
