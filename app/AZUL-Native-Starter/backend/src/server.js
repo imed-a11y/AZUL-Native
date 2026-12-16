@@ -7,7 +7,7 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand, HeadObjectCommand, PutObjectAclCommand, PutBucketCorsCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand, PutObjectAclCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
 
@@ -28,24 +28,6 @@ const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
 const PHOTO_MAX_COUNT = 10;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
-
-// Allow the app's browser to read public profile photos for face detection.
-// This is bucket-level CORS on DigitalOcean Spaces; API CORS above does not cover the CDN.
-async function ensureSpacesPhotoCors() {
-  if (!spaces || !process.env.SPACES_BUCKET) return;
-  await spaces.send(new PutBucketCorsCommand({
-    Bucket: process.env.SPACES_BUCKET,
-    CORSConfiguration: {
-      CORSRules: [{
-        AllowedOrigins: ['*'],
-        AllowedMethods: ['GET', 'HEAD'],
-        AllowedHeaders: ['*'],
-        ExposeHeaders: ['ETag', 'Content-Length'],
-        MaxAgeSeconds: 3600
-      }]
-    }
-  }));
-}
 
 // Create only the storage tables used by the onboarding API. This is safe to run
 // on every deployment and does not modify existing user/profile records.
@@ -213,14 +195,40 @@ app.delete('/api/me/location', auth, asyncRoute(async (req, res) => {
 }));
 
 app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
-  const schema = z.object({ bio: z.string().max(500).optional(), city: z.string().max(100).optional(), avatarUrl: z.string().url().max(1000).optional() }).strict();
+  const schema = z.object({
+    fullName: z.string().trim().min(2).max(80).optional(),
+    age: z.number().int().min(18).max(100).optional(),
+    gender: z.enum(['male', 'female']).optional(),
+    country: z.string().trim().min(2).max(80).optional(),
+    bio: z.string().max(500).optional(),
+    city: z.string().max(100).optional(),
+    avatarUrl: z.string().url().max(1000).optional()
+  }).strict();
   const parsed = schema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const { bio, city, avatarUrl } = parsed.data;
-  const result = await pool.query(
-    `UPDATE profiles SET bio=COALESCE($2,bio),city=COALESCE($3,city),avatar_url=COALESCE($4,avatar_url),updated_at=now()
-     WHERE user_id=$1 RETURNING user_id,bio,city,avatar_url,verified`, [req.user.id, bio ?? null, city ?? null, avatarUrl ?? null]);
-  res.json({ profile: result.rows[0] });
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
+
+  const { fullName, age, gender, country, bio, city, avatarUrl } = parsed.data;
+  const userResult = await pool.query(
+    `UPDATE users
+       SET full_name=COALESCE($2,full_name),
+           age=COALESCE($3,age),
+           gender=COALESCE($4,gender),
+           country=COALESCE($5,country)
+     WHERE id=$1
+     RETURNING id,full_name,age,gender,country`,
+    [req.user.id, fullName ?? null, age ?? null, gender ?? null, country ?? null]
+  );
+  const profileResult = await pool.query(
+    `UPDATE profiles
+       SET bio=COALESCE($2,bio),
+           city=COALESCE($3,city),
+           avatar_url=COALESCE($4,avatar_url),
+           updated_at=now()
+     WHERE user_id=$1
+     RETURNING user_id,bio,city,avatar_url,verified`,
+    [req.user.id, bio ?? null, city ?? null, avatarUrl ?? null]
+  );
+  res.json({ user: userResult.rows[0], profile: profileResult.rows[0] });
 }));
 
 app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
@@ -535,11 +543,6 @@ ensureOnboardingTables()
   .then(() => {
     app.listen(port, () => {
       console.log(`AZUL API listening on ${port}`);
-      ensureSpacesPhotoCors().then(() => {
-        console.log('DigitalOcean Spaces photo CORS configured.');
-      }).catch(error => {
-        console.error('Could not configure Spaces photo CORS. Apply the bucket CORS rule in DigitalOcean if the access key lacks PutBucketCORS permission:', error.message);
-      });
       repairExistingProfilePhotoPermissions().catch(error =>
         console.error('Profile photo permission repair failed:', error.message)
       );
