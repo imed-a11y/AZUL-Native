@@ -3547,7 +3547,7 @@
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1'" onerror="this.style.opacity='1'" style="opacity:0" class="w-full h-full object-cover object-center pointer-events-none transition-opacity duration-200">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
@@ -3624,22 +3624,29 @@
             const nextSrc = profile.photos[nextIndex];
             const imgEl = document.getElementById('active-card-photo');
 
-            // Keep the current photo visible until the next full-resolution image is ready.
+            // Decode the next photo first, then replace it in the exact same fixed-size frame.
             currentPhotoIndex = nextIndex;
             if (imgEl && nextSrc) {
                 const requestId = String(nextIndex);
                 imgEl.dataset.requestedPhoto = requestId;
                 const preload = new Image();
                 preload.decoding = 'async';
-                preload.onload = async () => {
+                const commitPhoto = async () => {
                     try { if (preload.decode) await preload.decode(); } catch (_) {}
-                    if (imgEl.isConnected && imgEl.dataset.requestedPhoto === requestId) {
-                        imgEl.src = nextSrc;
-                    }
+                    if (!imgEl.isConnected || imgEl.dataset.requestedPhoto !== requestId) return;
+                    imgEl.style.width = '100%';
+                    imgEl.style.height = '100%';
+                    imgEl.style.maxWidth = 'none';
+                    imgEl.style.objectFit = 'cover';
+                    imgEl.style.objectPosition = '50% 50%';
+                    imgEl.style.transform = 'none';
+                    imgEl.style.transition = 'none';
+                    imgEl.src = nextSrc;
                 };
+                preload.onload = commitPhoto;
                 preload.onerror = () => {};
                 preload.src = nextSrc;
-                if (preload.complete && preload.naturalWidth > 0) preload.onload();
+                if (preload.complete && preload.naturalWidth > 0) commitPhoto();
             }
 
             profile.photos.forEach((_, idx) => {
