@@ -6403,16 +6403,16 @@ window.addEventListener('message', async function(event) {
     return active ? active.id.replace(/^view-/, '') : 'marriage';
   }
 
-  // Called by Android's native system-back dispatcher, including the
-  // OS edge-swipe gesture. From every inner tab, return to Marriage.
-  // On Marriage itself return false so Android can close the app normally.
+  // Android system Back / edge-swipe behavior:
+  // Inner tabs return to Marriage. On Marriage, consume the gesture
+  // without leaving the page or closing the app.
   window.azulHandleAndroidBack = function () {
     var current = activeTab();
     if (current !== 'marriage' && typeof window.switchMainTab === 'function') {
       window.switchMainTab('marriage');
-      return true;
     }
-    return false;
+    // Always consume Back: never fall through to WebView history or app exit.
+    return true;
   };
 })();
 </script>
