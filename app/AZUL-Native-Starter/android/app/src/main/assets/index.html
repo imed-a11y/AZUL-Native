@@ -2584,10 +2584,10 @@
                 <div class="mb-4 rounded-2xl border border-purple-100 bg-purple-50/60 p-3">
                     <div class="flex items-center justify-between mb-2">
                         <b class="text-xs text-AzulRoyal">ألبوم صورك</b>
-                        <span id="azul-photo-count" class="text-[10px] text-neutral-500">0 / 10</span>
+                        <span id="azul-photo-count" class="text-[10px] text-neutral-500">0 / 5</span>
                     </div>
                     <div id="azul-photo-album" class="grid grid-cols-4 gap-2"></div>
-                    <p class="text-[10px] text-neutral-500 mt-2">يمكنك إضافة حتى 10 صور أصلية دون ضغط أو تغيير الجودة. اختر صورة لتكون الرئيسية أو احذفها.</p>
+                    <p class="text-[10px] text-neutral-500 mt-2">يمكنك إضافة حتى 5 صور أصلية دون ضغط أو تغيير الجودة. اختر صورة لتكون الرئيسية أو احذفها.</p>
                 </div>
 
                 <div id="edit-profile-five-sections" class="azul-edit-five-sections" dir="rtl">
@@ -2747,7 +2747,13 @@
             if (azulToken()) headers.Authorization = 'Bearer ' + azulToken();
             const response = await fetch(AZUL_API_BASE + path, {...options, headers});
             const data = await response.json().catch(()=>({}));
-            if (!response.ok) { const error = new Error(data.error || 'تعذر الاتصال بالخادم'); error.status = response.status; throw error; }
+            if (!response.ok) {
+                const error = new Error(data.error || 'تعذر الاتصال بالخادم');
+                error.status = response.status;
+                error.details = data.details || null;
+                console.error('AZUL API error:', path, response.status, data);
+                throw error;
+            }
             return data;
         }
         window.azulApi = azulApi;
@@ -5030,11 +5036,17 @@
                 age: profile.age ?? user.age ?? '',
                 profession: profile.profession ?? '',
                 maritalStatus: profile.maritalStatus ?? '',
-                bio: (typeof user.bio === 'string' && user.bio.trim())
-                    ? user.bio
-                    : (typeof profile.bio === 'string' && profile.bio.trim())
-                        ? profile.bio
-                        : (appState.userProfile?.bio || appState.userProfile?.about || ''),
+                bio: [
+                    user.bio,
+                    profile.bio,
+                    profile.about,
+                    profile.marriageBio,
+                    profile.introduction,
+                    settings.bio,
+                    settings.about,
+                    appState.userProfile?.bio,
+                    appState.userProfile?.about
+                ].find(value => typeof value === 'string' && value.trim()) || '',
                 height: profile.height ?? '',
                 weight: profile.weight ?? '',
                 interests: Array.isArray(profile.interests) ? profile.interests : [],
@@ -5172,6 +5184,10 @@
             if (!files.length) return;
             try {
                 if (!azulToken()) throw new Error('يرجى تسجيل الدخول أولاً');
+                const currentAlbum = appState.userProfile?.photos || [];
+                const remainingSlots = Math.max(0, 5 - currentAlbum.length);
+                if (remainingSlots === 0) throw new Error('وصلت إلى الحد الأقصى: 5 صور فقط');
+                if (files.length > remainingSlots) throw new Error(`يمكنك إضافة ${remainingSlots} صورة فقط. الحد الأقصى للألبوم 5 صور.`);
                 for (const file of files) {
                     if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('صيغة الصورة غير مدعومة: ' + file.name);
                     if (file.size > 12 * 1024 * 1024) throw new Error('حجم الصورة يجب ألا يتجاوز 12 ميغابايت: ' + file.name);
@@ -5201,7 +5217,7 @@
             const photos = appState.userProfile.photos;
             const grid = document.getElementById('azul-photo-album');
             const count = document.getElementById('azul-photo-count');
-            if (count) count.textContent = `${photos.length} / 10`;
+            if (count) count.textContent = `${photos.length} / 5`;
             if (grid) grid.innerHTML = photos.map(photo => `
                 <div class="relative aspect-square rounded-xl overflow-hidden bg-white border ${photo.isPrimary ? 'border-AzulRoyal ring-2 ring-purple-300' : 'border-purple-100'}">
                     <img src="${photo.url}" alt="صورة من ألبومك" loading="lazy" class="w-full h-full object-cover">
@@ -5330,7 +5346,6 @@
                         age,
                         gender,
                         country: city,
-                        city,
                         bio
                     })
                 });
@@ -5356,7 +5371,10 @@
                     }
                 }
                 console.error('AZUL profile save failed:', error);
-                openToast(error.message || 'تعذر حفظ التعديلات. لم يتم إغلاق الصفحة، حاول مرة أخرى');
+                const message = error.message === 'INVALID_INPUT'
+                    ? 'تعذر حفظ بعض البيانات. تحقق من الاسم والعمر والبلد والنبذة ثم حاول مجدداً.'
+                    : (error.message || 'تعذر حفظ التعديلات. لم يتم إغلاق الصفحة، حاول مرة أخرى');
+                openToast(message);
             } finally {
                 if (saveButton) {
                     saveButton.disabled = false;
