@@ -6398,63 +6398,22 @@ window.addEventListener('message', async function(event) {
   if (window.__azulNavigationBackFixInstalled) return;
   window.__azulNavigationBackFixInstalled = true;
 
-  // Preserve the actual order in which the user visited the main AZUL tabs.
-  var tabHistory = [];
-  var originalSwitchMainTab = window.switchMainTab;
-  function currentTab() {
+  function activeTab() {
     var active = document.querySelector('.tab-view.active-tab');
     return active ? active.id.replace(/^view-/, '') : 'marriage';
   }
 
-  if (typeof originalSwitchMainTab === 'function') {
-    window.switchMainTab = function (nextTab) {
-      var current = currentTab();
-      if (nextTab && nextTab !== current) {
-        tabHistory.push(current);
-        if (tabHistory.length > 30) tabHistory.shift();
-      }
-      return originalSwitchMainTab.apply(this, arguments);
-    };
-  }
-
-  // Called by Android's hardware/system Back button.
-  // Return true only when AZUL actually moved to a previous tab.
+  // Called by Android's native system-back dispatcher, including the
+  // OS edge-swipe gesture. From every inner tab, return to Marriage.
+  // On Marriage itself return false so Android can close the app normally.
   window.azulHandleAndroidBack = function () {
-    if (tabHistory.length && typeof originalSwitchMainTab === 'function') {
-      var previous = tabHistory.pop();
-      originalSwitchMainTab(previous);
+    var current = activeTab();
+    if (current !== 'marriage' && typeof window.switchMainTab === 'function') {
+      window.switchMainTab('marriage');
       return true;
     }
     return false;
   };
-
-  // Edge swipe is a separate gesture: from any inner tab, go straight to Marriage.
-  var startX = 0, startY = 0, tracking = false;
-  var EDGE = 30, DISTANCE = 85, MAX_VERTICAL = 70;
-  function onTouchStart(event) {
-    if (!event.touches || event.touches.length !== 1) { tracking = false; return; }
-    var t = event.touches[0];
-    var width = document.documentElement.clientWidth || window.innerWidth;
-    tracking = t.clientX <= EDGE || t.clientX >= width - EDGE;
-    if (!tracking) return;
-    startX = t.clientX;
-    startY = t.clientY;
-  }
-  function onTouchEnd(event) {
-    if (!tracking || !event.changedTouches || !event.changedTouches.length) return;
-    tracking = false;
-    var t = event.changedTouches[0];
-    var dx = t.clientX - startX, dy = t.clientY - startY;
-    if (Math.abs(dx) < DISTANCE || Math.abs(dy) > MAX_VERTICAL) return;
-    var width = document.documentElement.clientWidth || window.innerWidth;
-    var inward = (startX <= EDGE && dx > 0) || (startX >= width - EDGE && dx < 0);
-    if (!inward || currentTab() === 'marriage') return;
-    tabHistory.length = 0;
-    if (typeof originalSwitchMainTab === 'function') originalSwitchMainTab('marriage');
-  }
-  document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
-  document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
-  document.addEventListener('touchcancel', function () { tracking = false; }, { passive: true, capture: true });
 })();
 </script>
 
