@@ -3752,10 +3752,15 @@
         }
 
         function triggerSwipeAction(direction, customComplimentText = null) {
+            // Prevent repeated taps while the current card is flying away.
+            if (window.__azulSwipeInProgress) return;
+
             const card = document.getElementById('active-profile-card');
             const available = getFilteredProfiles();
             const currentProfile = available[0];
             if (!currentProfile) return;
+
+            window.__azulSwipeInProgress = true;
 
             if (card) {
                 if (direction === 'right') {
@@ -3769,28 +3774,49 @@
                 }
             }
 
-            setTimeout(() => {
-                if (!appState.swipedIds.includes(currentProfile.id)) {
-                    appState.swipedIds.push(currentProfile.id);
-                }
-
-                if (direction === 'right') {
-                    appState.passedProfiles = appState.passedProfiles.filter(id => id !== currentProfile.id);
-                    if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
-                    if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
-                    saveState();
-                    renderDiscoveryCards();
-                    renderExploreGrid();
-                    triggerMatchCelebration(currentProfile, customComplimentText);
-                } else {
-                    if (!appState.passedProfiles.includes(currentProfile.id)) {
-                        appState.passedProfiles.unshift(currentProfile.id);
+            // Let the outgoing card finish its 420ms CSS flight before replacing
+            // the stack. Then decode the next card's image before it becomes visible.
+            setTimeout(async () => {
+                try {
+                    const nextImage = document.querySelector('#next-profile-card img');
+                    if (nextImage && !nextImage.complete) {
+                        await new Promise(resolve => {
+                            const done = () => resolve();
+                            nextImage.addEventListener('load', done, { once: true });
+                            nextImage.addEventListener('error', done, { once: true });
+                            setTimeout(done, 900);
+                        });
                     }
-                    saveState();
-                    renderDiscoveryCards();
-                    renderExploreGrid();
+                    if (nextImage && nextImage.complete && nextImage.naturalWidth > 0 && nextImage.decode) {
+                        try { await nextImage.decode(); } catch (_) {}
+                    }
+
+                    if (!appState.swipedIds.includes(currentProfile.id)) {
+                        appState.swipedIds.push(currentProfile.id);
+                    }
+
+                    if (direction === 'right') {
+                        appState.passedProfiles = appState.passedProfiles.filter(id => id !== currentProfile.id);
+                        if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
+                        if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
+                        saveState();
+                        renderDiscoveryCards();
+                        renderExploreGrid();
+                        triggerMatchCelebration(currentProfile, customComplimentText);
+                    } else {
+                        if (!appState.passedProfiles.includes(currentProfile.id)) {
+                            appState.passedProfiles.unshift(currentProfile.id);
+                        }
+                        saveState();
+                        renderDiscoveryCards();
+                        renderExploreGrid();
+                    }
+                } catch (error) {
+                    console.error('AZUL swipe transition failed:', error);
+                } finally {
+                    window.__azulSwipeInProgress = false;
                 }
-            }, 340);
+            }, 460);
         }
 
         function openFullProfileDetail(event, specificProfile = null) {
