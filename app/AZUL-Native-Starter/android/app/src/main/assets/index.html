@@ -3218,7 +3218,7 @@
             const u = result.user || {};
             appState.userProfile.name = u.full_name || '';
             appState.userProfile.bio = u.bio || '';
-            appState.userProfile.avatar = u.avatar_url || '';
+            if (u.avatar_url) appState.userProfile.avatar = u.avatar_url;
             appState.userProfile.photos = u.photos || [];
             appState.isAuthenticated = true;
             try { await loadPhotoAlbum(); } catch (e) { console.warn('Photo album unavailable:', e.message); }
@@ -3251,7 +3251,20 @@
             const u = appState.userProfile;
             const setText = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
             const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-            const setSrc = (id, val) => { const el = document.getElementById(id); if (el) el.src = val; };
+            // Never replace a working avatar with an empty/null URL. If a remote
+            // image genuinely fails, hide the broken-image glyph rather than show it.
+            const setSrc = (id, val) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const url = typeof val === 'string' ? val.trim() : '';
+                if (!url || url === 'null' || url === 'undefined') return;
+                if (el.dataset.azulImageUrl !== url) {
+                    el.dataset.azulImageUrl = url;
+                    el.onerror = () => { el.style.visibility = 'hidden'; };
+                    el.onload = () => { el.style.visibility = ''; };
+                    el.src = url;
+                }
+            };
             const setChecked = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val; };
 
             const profileNameEl=document.getElementById('profile-display-name'); if(profileNameEl){profileNameEl.setAttribute('data-azul-name-source',encodeURIComponent(u.name||'')); profileNameEl.innerText=azulName(u.name);}
