@@ -20,6 +20,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -222,6 +223,26 @@ class MainActivity : ComponentActivity() {
         })
 
         setContentView(root)
+        // Handle Android's system Back action (including the edge-swipe gesture)
+        // through the current AZUL tab before allowing the Activity to finish.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!::webView.isInitialized) {
+                    finish()
+                    return
+                }
+                webView.evaluateJavascript(
+                    "(function(){ return (typeof window.azulHandleAndroidBack === 'function') ? window.azulHandleAndroidBack() : false; })()"
+                ) { result ->
+                    if (result == "true") return@evaluateJavascript
+                    if (webView.canGoBack()) {
+                        webView.goBack()
+                    } else {
+                        finish()
+                    }
+                }
+            }
+        })
         // Request after attachment so Android delivers current status/navigation/IME insets.
         ViewCompat.requestApplyInsets(root)
         if (savedInstanceState == null) {
@@ -339,28 +360,6 @@ class MainActivity : ComponentActivity() {
             }
             pendingWebPermission = null
             pendingWebResources = emptyArray()
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
-        if (!::webView.isInitialized) {
-            super.onBackPressed()
-            return
-        }
-
-        // Let AZUL restore the previously visited in-app tab first.
-        // If AZUL has no previous tab, preserve normal WebView history;
-        // only finish the Activity when neither navigation stack has a previous entry.
-        webView.evaluateJavascript(
-            "(function(){ return (typeof window.azulHandleAndroidBack === 'function') ? window.azulHandleAndroidBack() : false; })()"
-        ) { result ->
-            if (result == "true") return@evaluateJavascript
-            if (webView.canGoBack()) {
-                webView.goBack()
-            } else {
-                finish()
-            }
         }
     }
 
