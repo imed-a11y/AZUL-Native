@@ -344,7 +344,18 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (!::webView.isInitialized) {
+            finish()
+            return
+        }
+
+        // Let AZUL close its current modal/chat or return to the previous app tab.
+        // Exit only when the JavaScript navigation stack has nothing left to pop.
+        webView.evaluateJavascript(
+            "(function(){return !!(window.handleAzulNativeBack && window.handleAzulNativeBack());})()"
+        ) { handled ->
+            if (handled != "true") finish()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
