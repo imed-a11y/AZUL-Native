@@ -3342,6 +3342,8 @@
                 }
             });
         }
+        // Expose the existing tab switcher to Android's native back-gesture handler.
+        window.switchMainTab = switchMainTab;
 
         // Called after onboarding data and photos have been saved successfully.
         window.onAzulOnboardingComplete = async function () {
@@ -6411,7 +6413,8 @@ window.addEventListener('message', async function(event) {
     if (current !== 'marriage' && typeof window.switchMainTab === 'function') {
       window.switchMainTab('marriage');
     }
-    // Always consume Back: never fall through to WebView history or app exit.
+    // Always consume Back: on Marriage do nothing; on inner tabs return to Marriage.
+    // Never fall through to WebView history or app exit.
     return true;
   };
 })();
