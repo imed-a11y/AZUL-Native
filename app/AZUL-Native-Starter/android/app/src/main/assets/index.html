@@ -1083,7 +1083,39 @@
   }
 </style>
 
-</head>
+
+<style id="azul-boost-button-timer-style">
+  #boost-activate-btn.azul-boost-button-active {
+    flex-direction:column !important;
+    gap:0 !important;
+    padding:2px !important;
+    color:#E9D5FF !important;
+    line-height:1 !important;
+  }
+  #boost-activate-btn .azul-boost-button-content {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:1px;
+    width:100%;
+    height:100%;
+    line-height:1;
+  }
+  #boost-activate-btn .azul-boost-button-rocket {
+    font-size:12px;
+    line-height:12px;
+  }
+  #boost-activate-btn #boost-timer-text {
+    color:#E9D5FF !important;
+    font-size:8px;
+    line-height:9px;
+    font-weight:900;
+    letter-spacing:-.2px;
+    white-space:nowrap;
+  }
+</style>
+\n</head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
       #azul-language-fab{position:relative;z-index:40;flex:0 0 36px;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.38);background:rgba(0,35,110,.78);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.22);backdrop-filter:blur(12px)}
@@ -1694,8 +1726,8 @@
                         <button onclick="openTravelModal()" title="السفر حول العالم" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-white flex items-center justify-center text-xs shadow-md active:scale-90 transition">
                             <i class="fa-solid fa-map-location-dot"></i>
                         </button>
-                        <button onclick="activateBoost()" title="تعزيز الظهور" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-AzulSoftLilac flex items-center justify-center text-xs shadow-md active:scale-90 transition">
-                            <i class="fa-solid fa-bolt"></i>
+                        <button id="boost-activate-btn" onclick="activateBoost()" title="تعزيز الظهور" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-AzulSoftLilac flex items-center justify-center text-xs shadow-md active:scale-90 transition">
+                            <i class="fa-solid fa-bolt" aria-hidden="true"></i>
                         </button>
                         <button onclick="openFilterModal()" title="فلاتر البحث" class="w-9 h-9 rounded-full glass-dark-4k border border-white/20 text-white flex items-center justify-center text-xs shadow-md active:scale-90 transition">
                             <i class="fa-solid fa-sliders"></i>
@@ -4800,29 +4832,53 @@
             renderChatSection();
         }
 
+        function renderBoostButton() {
+            const button = document.getElementById('boost-activate-btn');
+            if (!button) return;
+            if (appState.boostSecondsRemaining > 0) {
+                const m = String(Math.floor(appState.boostSecondsRemaining / 60)).padStart(2, '0');
+                const sec = String(appState.boostSecondsRemaining % 60).padStart(2, '0');
+                button.innerHTML = '<span class="azul-boost-button-content"><span class="azul-boost-button-rocket">🚀</span><span id="boost-timer-text">' + m + ':' + sec + '</span></span>';
+                button.title = 'التعزيز نشط — الوقت المتبقي ' + m + ':' + sec;
+                button.setAttribute('aria-label', button.title);
+                button.classList.add('azul-boost-button-active');
+            } else {
+                button.innerHTML = '<i class="fa-solid fa-bolt" aria-hidden="true"></i>';
+                button.title = 'تعزيز الظهور';
+                button.setAttribute('aria-label', 'تعزيز الظهور');
+                button.classList.remove('azul-boost-button-active');
+            }
+            const oldIndicator = document.getElementById('boost-live-indicator');
+            if (oldIndicator) oldIndicator.classList.add('hidden');
+        }
+
         function activateBoost() {
             appState.boostSecondsRemaining = 1800;
             saveState();
+            renderBoostButton();
             startBoostCountdown();
             openToast('تم تفعيل تعزيز الملف الشخصي (Boost) لمدة 30 دقيقة 🚀');
         }
 
         function startBoostCountdown() {
-            const indicator = document.getElementById('boost-live-indicator');
-            const timerText = document.getElementById('boost-timer-text');
-            indicator.classList.remove('hidden');
-
+            renderBoostButton();
             if (boostInterval) clearInterval(boostInterval);
             boostInterval = setInterval(() => {
                 if (appState.boostSecondsRemaining > 0) {
                     appState.boostSecondsRemaining--;
                     const m = String(Math.floor(appState.boostSecondsRemaining / 60)).padStart(2, '0');
-                    const s = String(appState.boostSecondsRemaining % 60).padStart(2, '0');
-                    timerText.innerText = `${m}:${s}`;
+                    const sec = String(appState.boostSecondsRemaining % 60).padStart(2, '0');
+                    const timerText = document.getElementById('boost-timer-text');
+                    if (timerText) timerText.textContent = m + ':' + sec;
+                    if (appState.boostSecondsRemaining % 10 === 0) saveState();
                 } else {
-                    indicator.classList.add('hidden');
                     clearInterval(boostInterval);
+                    boostInterval = null;
+                    renderBoostButton();
+                    saveState();
                 }
+            }, 1000);
+        }
             }, 1000);
         }
 
