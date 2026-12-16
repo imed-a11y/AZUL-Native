@@ -3304,6 +3304,9 @@
         // --- TAB SWITCHING ---
         function switchMainTab(tabName) {
             appState.activeTab = tabName;
+            if (window.AzulBackNative) {
+                window.AzulBackNative.setActiveTab(tabName);
+            }
             saveState();
             const navEl = document.getElementById('authenticated-nav');
             if (navEl) {

@@ -20,6 +20,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -222,6 +223,26 @@ class MainActivity : ComponentActivity() {
         })
 
         setContentView(root)
+
+        val azulBackCallback = object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript(
+                    "window.switchMainTab && window.switchMainTab('marriage');",
+                    null
+                )
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, azulBackCallback)
+
+        webView.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun setActiveTab(tab: String) {
+                runOnUiThread {
+                    azulBackCallback.isEnabled = tab != "marriage"
+                }
+            }
+        }, "AzulBackNative")
+
         // Request after attachment so Android delivers current status/navigation/IME insets.
         ViewCompat.requestApplyInsets(root)
         if (savedInstanceState == null) {
@@ -340,11 +361,6 @@ class MainActivity : ComponentActivity() {
             pendingWebPermission = null
             pendingWebResources = emptyArray()
         }
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
