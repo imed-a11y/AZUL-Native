@@ -7,7 +7,7 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand, HeadObjectCommand, PutObjectAclCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand, PutObjectAclCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
 
@@ -195,25 +195,25 @@ app.delete('/api/me/location', auth, asyncRoute(async (req, res) => {
 }));
 
 app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
-  // Accept the current app's camelCase payload and common legacy aliases.
-  // Normalize values before validation so Android WebView string values do not
-  // cause a false INVALID_INPUT response.
-  const body = req.body && typeof req.body === 'object' ? req.body : {};
-  // Partial profile edits are valid: fill omitted core fields from the current
-  // database record instead of rejecting an otherwise valid bio/preferences save.
-  const currentResult = await pool.query(
-    'SELECT full_name, age, gender, country FROM users WHERE id=$1', [req.user.id]
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const current = await pool.query(
+    `SELECT u.full_name,u.age,u.gender,u.country,p.bio,p.city,p.avatar_url,p.verified
+       FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1`,
+    [req.user.id]
   );
-  const currentUser = currentResult.rows[0] || {};
-  const fullName = String(body.fullName ?? body.name ?? currentUser.full_name ?? '').trim();
-  const ageRaw = body.age ?? currentUser.age;
-  const age = Number(ageRaw);
-  const genderRaw = String(body.gender ?? currentUser.gender ?? '').trim().toLowerCase();
-  const gender = ['female', 'أنثى', 'انثى', 'woman'].includes(genderRaw) ? 'female' :
-                 ['male', 'ذكر', 'رجل', 'man'].includes(genderRaw) ? 'male' : '';
-  const country = String(body.country ?? body.city ?? body.location ?? currentUser.country ?? '').trim();
-  const bioValue = body.bio ?? body.about ?? body.marriageBio ?? body.introduction;
-  const bio = bioValue == null ? null : String(bioValue).trim();
+  if (!current.rowCount) return res.status(404).json({ error: 'USER_NOT_FOUND' });
+  const old = current.rows[0];
+
+  const fullName = String(body.fullName ?? body.name ?? old.full_name ?? '').trim();
+  const age = Number(body.age ?? old.age);
+  const genderRaw = String(body.gender ?? old.gender ?? '').trim().toLowerCase();
+  const gender = ['female','أنثى','انثى','woman'].includes(genderRaw) ? 'female' :
+                 ['male','ذكر','رجل','man'].includes(genderRaw) ? 'male' : '';
+  const country = String(body.country ?? body.location ?? old.country ?? '').trim();
+  const city = body.city !== undefined ? String(body.city ?? '').trim() : old.city;
+  const bioProvided = ['bio','about','marriageBio','introduction'].some(k => Object.prototype.hasOwnProperty.call(body,k));
+  const bioRaw = body.bio ?? body.about ?? body.marriageBio ?? body.introduction;
+  const bio = bioProvided ? String(bioRaw ?? '').trim() : old.bio;
 
   const errors = {};
   if (fullName.length < 2 || fullName.length > 80) errors.fullName = ['يجب أن يتكون الاسم من 2 إلى 80 حرفاً'];
@@ -227,22 +227,17 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
   try {
     await client.query('BEGIN');
     const userResult = await client.query(
-      `UPDATE users
-         SET full_name=$2, age=$3, gender=$4, country=$5
-       WHERE id=$1
-       RETURNING id,full_name,age,gender,country`,
+      `UPDATE users SET full_name=$2,age=$3,gender=$4,country=$5
+       WHERE id=$1 RETURNING id,full_name,age,gender,country`,
       [req.user.id, fullName, age, gender, country]
     );
-    if (!userResult.rowCount) throw new Error('USER_NOT_FOUND');
     const profileResult = await client.query(
       `INSERT INTO profiles(user_id,bio,city)
        VALUES($1,$2,$3)
        ON CONFLICT(user_id) DO UPDATE SET
-         bio=COALESCE(EXCLUDED.bio,profiles.bio),
-         city=COALESCE(EXCLUDED.city,profiles.city),
-         updated_at=now()
+         bio=$2, city=$3, updated_at=now()
        RETURNING user_id,bio,city,avatar_url,verified`,
-      [req.user.id, bio, country]
+      [req.user.id, bio, city]
     );
     await client.query('COMMIT');
     res.json({ user: userResult.rows[0], profile: profileResult.rows[0] });
@@ -485,6 +480,79 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
   } finally {
     client.release();
   }
+}));
+
+// Change the primary photo and keep profiles.avatar_url in sync.
+app.patch('/api/me/photos/:photoId/primary', auth, asyncRoute(async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const selected = await client.query(
+      `SELECT id,public_url FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE`,
+      [req.params.photoId, req.user.id]
+    );
+    if (!selected.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'PHOTO_NOT_FOUND' });
+    }
+    await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
+    await client.query(
+      'UPDATE profile_photos SET is_primary=true WHERE id=$1 AND user_id=$2',
+      [req.params.photoId, req.user.id]
+    );
+    await client.query(
+      'UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1',
+      [req.user.id, selected.rows[0].public_url]
+    );
+    await client.query('COMMIT');
+    res.json({ success: true, avatarUrl: selected.rows[0].public_url });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { client.release(); }
+}));
+
+// Delete an album photo, remove its cloud object, and promote a remaining photo if needed.
+app.delete('/api/me/photos/:photoId', auth, asyncRoute(async (req, res) => {
+  const client = await pool.connect();
+  let removed = null;
+  try {
+    await client.query('BEGIN');
+    const found = await client.query(
+      `SELECT id,object_key,is_primary FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE`,
+      [req.params.photoId, req.user.id]
+    );
+    if (!found.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'PHOTO_NOT_FOUND' });
+    }
+    removed = found.rows[0];
+    await client.query('DELETE FROM profile_photos WHERE id=$1 AND user_id=$2', [req.params.photoId, req.user.id]);
+    const remaining = await client.query(
+      `SELECT id,public_url FROM profile_photos WHERE user_id=$1 ORDER BY position,created_at`,
+      [req.user.id]
+    );
+    for (let i=0; i<remaining.rows.length; i++) {
+      await client.query('UPDATE profile_photos SET position=$2,is_primary=$3 WHERE id=$1',
+        [remaining.rows[i].id, i, i===0]);
+    }
+    await client.query('UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1',
+      [req.user.id, remaining.rows[0]?.public_url || null]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { client.release(); }
+
+  if (spaces && process.env.SPACES_BUCKET && removed?.object_key) {
+    try {
+      await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: removed.object_key }));
+    } catch (error) {
+      console.error('Photo object deletion failed:', error.name, error.message);
+      return res.status(500).json({ error: 'PHOTO_RECORD_DELETED_STORAGE_CLEANUP_FAILED' });
+    }
+  }
+  res.json({ success: true });
 }));
 
 // Private selfie verification upload. The object is deliberately NOT public-read
