@@ -20,6 +20,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -64,6 +65,25 @@ class MainActivity : ComponentActivity() {
 
         webView = WebView(this)
         webView.setBackgroundColor(android.graphics.Color.rgb(248, 250, 255))
+
+        // Handle Android's native edge-swipe/back gesture inside AZUL.
+        // Never let the system gesture close the app from an internal tab.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!::webView.isInitialized) return
+                webView.evaluateJavascript(
+                    """(function(){
+                        var active = document.querySelector('.tab-view.active-tab');
+                        var tab = active ? active.id.replace(/^view-/, '') : '';
+                        if (tab && tab !== 'marriage' && typeof window.switchMainTab === 'function') {
+                            window.switchMainTab('marriage');
+                        }
+                        return tab || 'marriage';
+                    })();""",
+                    null
+                )
+            }
+        })
         // Keep WebView on Android's default accelerated rendering path;
         // forcing a separate hardware layer can increase memory use on image-heavy screens.
         root.addView(
@@ -339,22 +359,6 @@ class MainActivity : ComponentActivity() {
             }
             pendingWebPermission = null
             pendingWebResources = emptyArray()
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
-        if (!::webView.isInitialized) {
-            finish()
-            return
-        }
-
-        // Let AZUL close its current modal/chat or return to the previous app tab.
-        // Exit only when the JavaScript navigation stack has nothing left to pop.
-        webView.evaluateJavascript(
-            "(function(){return !!(window.handleAzulNativeBack && window.handleAzulNativeBack());})()"
-        ) { handled ->
-            if (handled != "true") finish()
         }
     }
 
