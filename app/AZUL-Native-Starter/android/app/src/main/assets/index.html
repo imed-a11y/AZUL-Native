@@ -5028,8 +5028,31 @@
             const user = meResult?.user || {};
             const settings = settingsResult?.settings || settingsResult?.data?.settings || {};
             const profile = settings?.onboardingProfile || settings?.profile?.onboardingProfile || {};
+            let legacyOnboarding = {};
+            try {
+                const rawLegacy = localStorage.getItem('azul_onboarding_profile');
+                if (rawLegacy) legacyOnboarding = JSON.parse(rawLegacy) || {};
+            } catch (legacyError) {
+                console.warn('AZUL legacy onboarding data could not be parsed:', legacyError);
+            }
+            const findLegacyText = (source, acceptedKeys, depth = 0) => {
+                if (!source || typeof source !== 'object' || depth > 5) return '';
+                for (const [key, value] of Object.entries(source)) {
+                    const normalizedKey = String(key).toLowerCase().replace(/[^a-z]/g, '');
+                    if (acceptedKeys.includes(normalizedKey) && typeof value === 'string' && value.trim()) return value.trim();
+                }
+                for (const value of Object.values(source)) {
+                    if (value && typeof value === 'object') {
+                        const found = findLegacyText(value, acceptedKeys, depth + 1);
+                        if (found) return found;
+                    }
+                }
+                return '';
+            };
+            const legacyBio = findLegacyText(legacyOnboarding, ['bio','about','marriagebio','introduction','obbio','description']);
 
-            // Registration saves these exact keys in user_settings.settings.onboardingProfile.
+            // Prefer the server profile bio; recover the original registration text from
+            // the legacy device onboarding record if the server never received it.
             const saved = {
                 gender: profile.gender ?? user.gender ?? 'male',
                 city: profile.city ?? user.city ?? user.country ?? '',
@@ -5044,6 +5067,8 @@
                     profile.introduction,
                     settings.bio,
                     settings.about,
+                    legacyBio,
+                    document.getElementById('ob-bio')?.value,
                     appState.userProfile?.bio,
                     appState.userProfile?.about
                 ].find(value => typeof value === 'string' && value.trim()) || '',
@@ -5295,6 +5320,8 @@
                 const existing = await azulApi('/api/me/settings');
                 previousSettings = { ...(existing.settings || existing.data?.settings || {}) };
                 const previousProfile = { ...(previousSettings.onboardingProfile || {}) };
+                // An empty edit box must not erase a previously saved registration bio.
+                const bioToSave = bio || previousProfile.bio || appState.userProfile?.bio || appState.userProfile?.about || '';
 
                 const nextSettings = {
                     ...previousSettings,
@@ -5305,7 +5332,7 @@
                         age,
                         profession,
                         maritalStatus,
-                        bio,
+                        bio: bioToSave,
                         height,
                         weight,
                         interests,
@@ -5331,8 +5358,22 @@
                     }
                 };
 
-                // Save settings first, then update the public profile. If the second
-                // request fails, restore the original settings to avoid a split save.
+                // Keep a device-side recovery copy too, so an older registration
+                // biography is not lost if a previous app build never synced it.
+                try {
+                    const localExisting = JSON.parse(localStorage.getItem('azul_onboarding_profile') || '{}');
+                    localStorage.setItem('azul_onboarding_profile', JSON.stringify({
+                        ...(localExisting && typeof localExisting === 'object' ? localExisting : {}),
+                        ...nextSettings.onboardingProfile,
+                        fullName,
+                        country: city,
+                        bio: bioToSave
+                    }));
+                } catch (localSaveError) {
+                    console.warn('AZUL local onboarding backup failed:', localSaveError);
+                }
+
+                // Save the complete edit form to cloud settings first.
                 await azulApi('/api/me/settings', {
                     method: 'PUT',
                     body: JSON.stringify({ settings: nextSettings })
@@ -5346,13 +5387,13 @@
                         age,
                         gender,
                         country: city,
-                        bio
+                        ...(bioToSave ? { bio: bioToSave } : {})
                     })
                 });
 
                 appState.userProfile.name = profileResult?.user?.full_name || fullName;
-                appState.userProfile.bio = profileResult?.profile?.bio ?? bio;
-                appState.userProfile.about = profileResult?.profile?.bio ?? bio;
+                appState.userProfile.bio = profileResult?.profile?.bio ?? bioToSave;
+                appState.userProfile.about = profileResult?.profile?.bio ?? bioToSave;
                 appState.userProfile.city = profileResult?.profile?.city || city;
                 appState.userProfile.age = age;
                 appState.userProfile.gender = gender;
@@ -5360,19 +5401,13 @@
                 closeModal('edit-profile-modal');
                 openToast('تم حفظ جميع معلومات ملفك الشخصي بنجاح ✅');
             } catch (error) {
-                if (settingsWereWritten && previousSettings) {
-                    try {
-                        await azulApi('/api/me/settings', {
-                            method: 'PUT',
-                            body: JSON.stringify({ settings: previousSettings })
-                        });
-                    } catch (rollbackError) {
-                        console.error('AZUL profile save rollback failed:', rollbackError);
-                    }
-                }
+                // Do not erase the already-saved onboarding settings if profile sync fails.
                 console.error('AZUL profile save failed:', error);
+                const detailText = error.details?.fieldErrors
+                    ? Object.entries(error.details.fieldErrors).map(([field, messages]) => `${field}: ${(messages || []).join('، ')}`).join(' | ')
+                    : '';
                 const message = error.message === 'INVALID_INPUT'
-                    ? 'تعذر حفظ بعض البيانات. تحقق من الاسم والعمر والبلد والنبذة ثم حاول مجدداً.'
+                    ? `رفض الخادم بعض البيانات${detailText ? ': ' + detailText : '. تحقق من البيانات وحاول مجدداً.'}`
                     : (error.message || 'تعذر حفظ التعديلات. لم يتم إغلاق الصفحة، حاول مرة أخرى');
                 openToast(message);
             } finally {
