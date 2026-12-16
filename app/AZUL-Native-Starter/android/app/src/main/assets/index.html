@@ -3314,7 +3314,63 @@
         }
 
         // --- TAB SWITCHING ---
-        function switchMainTab(tabName) {
+        // AZUL native/browser back navigation: keep an in-app history for main sections.
+        window.__azulTabBackStack = window.__azulTabBackStack || [];
+        window.handleAzulNativeBack = function () {
+            const visible = id => {
+                const el = document.getElementById(id);
+                return !!el && !el.classList.contains('hidden') &&
+                    getComputedStyle(el).display !== 'none' && !el.hasAttribute('hidden');
+            };
+
+            // Close the top-most transient screen before changing the main section.
+            const overlays = [
+                'call-modal',
+                'chat-options-modal',
+                'profile-detail-modal',
+                'match-modal',
+                'gold-modal',
+                'compliment-modal',
+                'filter-modal',
+                'travel-modal',
+                'new-post-modal',
+                'edit-profile-modal',
+                'verify-modal',
+                'azul-settings-screen'
+            ];
+            for (const id of overlays) {
+                if (visible(id)) {
+                    if (id === 'call-modal' && typeof endSimulatedCall === 'function') endSimulatedCall();
+                    else if (id === 'azul-settings-screen') document.getElementById(id).classList.add('hidden');
+                    else if (typeof closeModal === 'function') closeModal(id);
+                    else document.getElementById(id).classList.add('hidden');
+                    return true;
+                }
+            }
+
+            if (visible('live-chat-screen')) {
+                if (typeof closeLiveChat === 'function') closeLiveChat();
+                else document.getElementById('live-chat-screen').classList.add('hidden');
+                return true;
+            }
+
+            if (window.__azulTabBackStack.length) {
+                const previous = window.__azulTabBackStack.pop();
+                if (previous && previous !== appState.activeTab && typeof switchMainTab === 'function') {
+                    switchMainTab(previous, true);
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        function switchMainTab(tabName, fromBackNavigation = false) {
+            const previousTab = appState.activeTab;
+            if (!fromBackNavigation && previousTab && previousTab !== tabName) {
+                window.__azulTabBackStack = window.__azulTabBackStack || [];
+                window.__azulTabBackStack.push(previousTab);
+                if (window.__azulTabBackStack.length > 20) window.__azulTabBackStack.shift();
+            }
             appState.activeTab = tabName;
             saveState();
             const navEl = document.getElementById('authenticated-nav');
