@@ -3216,10 +3216,30 @@
         async function loadCloudMe() {
             const result = await azulApi('/api/me');
             const u = result.user || {};
+
+            // Restore cloud-persisted settings and onboarding details on every login/startup.
+            // Keep the app defaults if the settings endpoint is temporarily unavailable.
+            let cloudSettings = {};
+            try {
+                const settingsResult = await azulApi('/api/me/settings');
+                cloudSettings = settingsResult?.settings || settingsResult?.data?.settings || {};
+            } catch (settingsError) {
+                console.warn('Cloud account settings unavailable:', settingsError.message);
+            }
+            const onboarding = cloudSettings.onboardingProfile || cloudSettings.profile?.onboardingProfile || {};
+            appState.settings = { ...appState.settings, ...cloudSettings };
+
             appState.userProfile.name = u.full_name || '';
-            appState.userProfile.bio = u.bio || '';
+            appState.userProfile.bio = u.bio || onboarding.bio || onboarding.about || '';
+            appState.userProfile.about = onboarding.about || onboarding.bio || cloudSettings.about || '';
             if (u.avatar_url) appState.userProfile.avatar = u.avatar_url;
-            appState.userProfile.photos = u.photos || [];
+
+            // The personal album stores photo records; Explore profiles use URL arrays
+            // supplied separately by /api/profiles. Do not mix these two data shapes.
+            appState.userProfile.photos = Array.isArray(u.photos)
+                ? u.photos.map(photo => typeof photo === 'string' ? { url: photo } : photo).filter(photo => photo && photo.url)
+                : [];
+
             appState.isAuthenticated = true;
             try { await loadPhotoAlbum(); } catch (e) { console.warn('Photo album unavailable:', e.message); }
         }
@@ -5251,8 +5271,11 @@
         async function loadPhotoAlbum() {
             if (!azulToken()) return;
             const result = await azulApi('/api/me/photos');
-            appState.userProfile.photos = result.photos || [];
-            const photos = appState.userProfile.photos;
+            const photos = Array.isArray(result.photos)
+                ? result.photos.map(photo => typeof photo === 'string' ? { url: photo } : photo).filter(photo => photo && photo.url)
+                : [];
+            // Keep complete records (id/isPrimary/url) for album actions and upload limits.
+            appState.userProfile.photos = photos;
             const grid = document.getElementById('azul-photo-album');
             const count = document.getElementById('azul-photo-count');
             if (count) count.textContent = `${photos.length} / 5`;
@@ -5410,6 +5433,10 @@
                 appState.userProfile.city = profileResult?.profile?.city || city;
                 appState.userProfile.age = age;
                 appState.userProfile.gender = gender;
+                // Re-read the committed server state so the UI reflects the database,
+                // not only the values that happened to be in the form.
+                await loadCloudMe();
+                await loadPhotoAlbum();
                 syncUserProfileUI();
                 closeModal('edit-profile-modal');
                 openToast('تم حفظ جميع معلومات ملفك الشخصي بنجاح ✅');
