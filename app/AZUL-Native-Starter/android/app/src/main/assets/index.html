@@ -6393,31 +6393,19 @@ window.addEventListener('message', async function(event) {
 </script>
 
 
-<script id="azul-global-back-navigation">
+<script id="azul-global-edge-swipe-to-marriage">
 (function () {
-  if (window.__azulGlobalBackNavigationInstalled) return;
-  window.__azulGlobalBackNavigationInstalled = true;
+  if (window.__azulGlobalEdgeSwipeInstalled) return;
+  window.__azulGlobalEdgeSwipeInstalled = true;
 
   var startX = 0, startY = 0, tracking = false;
-  var EDGE = 34;
-  var DISTANCE = 72;
-  var MAX_VERTICAL = 65;
-  var lastNavigationAt = 0;
+  var EDGE = 30;
+  var DISTANCE = 85;
+  var MAX_VERTICAL = 70;
 
   function activeTab() {
     var active = document.querySelector('.tab-view.active-tab');
     return active ? active.id.replace(/^view-/, '') : '';
-  }
-
-  function goToMarriageHome() {
-    var now = Date.now();
-    if (now - lastNavigationAt < 350) return;
-    lastNavigationAt = now;
-    if (typeof window.switchMainTab === 'function' && activeTab() !== 'marriage') {
-      window.switchMainTab('marriage');
-      return true;
-    }
-    return false;
   }
 
   function onTouchStart(event) {
@@ -6427,7 +6415,9 @@ window.addEventListener('message', async function(event) {
     }
     var t = event.touches[0];
     var width = document.documentElement.clientWidth || window.innerWidth;
-    tracking = t.clientX <= EDGE || t.clientX >= width - EDGE;
+    var fromLeft = t.clientX <= EDGE;
+    var fromRight = t.clientX >= width - EDGE;
+    tracking = fromLeft || fromRight;
     if (!tracking) return;
     startX = t.clientX;
     startY = t.clientY;
@@ -6441,44 +6431,20 @@ window.addEventListener('message', async function(event) {
     var dy = t.clientY - startY;
     if (Math.abs(dx) < DISTANCE || Math.abs(dy) > MAX_VERTICAL) return;
 
-    var width = document.documentElement.clientWidth || window.innerWidth;
+    // Only an inward swipe from either physical screen edge is a back gesture.
     var inward = (startX <= EDGE && dx > 0) ||
-                 (startX >= width - EDGE && dx < 0);
+                 (startX >= (document.documentElement.clientWidth || window.innerWidth) - EDGE && dx < 0);
     if (!inward) return;
 
-    // On every internal tab, return to the main Marriage screen.
-    // At the Marriage home, do nothing so the app is never closed by this gesture.
-    goToMarriageHome();
+    // Return to AZUL's main Marriage screen from any internal app section.
+    if (activeTab() && activeTab() !== 'marriage' && typeof window.switchMainTab === 'function') {
+      window.switchMainTab('marriage');
+    }
   }
 
   document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
   document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
   document.addEventListener('touchcancel', function () { tracking = false; }, { passive: true, capture: true });
-
-  // Support Android hardware/keyboard back when delivered to the WebView.
-  document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape' && event.key !== 'Backspace') return;
-    var tag = event.target && event.target.tagName;
-    if (tag && /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
-    if (goToMarriageHome()) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  }, true);
-
-  // Keep a WebView history guard: Android back returns to Marriage instead of exiting.
-  function installHomeGuard() {
-    try {
-      if (!history.state || !history.state.azulHomeGuard) {
-        history.pushState({ azulHomeGuard: true }, '', location.href);
-      }
-    } catch (_) {}
-  }
-  installHomeGuard();
-  window.addEventListener('popstate', function () {
-    goToMarriageHome();
-    installHomeGuard();
-  });
 })();
 </script>
 
