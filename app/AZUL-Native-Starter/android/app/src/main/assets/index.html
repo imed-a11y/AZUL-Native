@@ -3599,7 +3599,7 @@
                         </div>
 
                         <div class="flex flex-wrap gap-1.5 mt-2">
-                            <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.religion)}</span>
+                            <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || '')}</span>
                             <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.education)}</span>
                         </div>
 
