@@ -4319,6 +4319,7 @@
             activeChatPartnerId = null;
             renderChatSection();
         }
+        window.closeLiveChat = closeLiveChat;
 
         function renderChatMessages() {
             const chatRoot = document.getElementById('chat-messages-box'); if (chatRoot) chatRoot.removeAttribute('data-no-translate');
@@ -6417,12 +6418,22 @@ window.addEventListener('message', async function(event) {
       return true;
     }
 
+    var liveChat = document.getElementById('live-chat-screen');
+    if (liveChat && !liveChat.classList.contains('hidden')) {
+      if (typeof window.closeLiveChat === 'function') {
+        window.closeLiveChat();
+      } else {
+        liveChat.classList.add('hidden');
+      }
+      return true;
+    }
+
     var current = activeTab();
     if (current !== 'marriage' && typeof window.switchMainTab === 'function') {
       window.switchMainTab('marriage');
     }
 
-    // Consume the gesture even on Marriage: never exit or navigate WebView history.
+    // Consume Back on Marriage: do not exit or navigate WebView history.
     return true;
   };
 })();
