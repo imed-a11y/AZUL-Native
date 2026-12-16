@@ -1071,6 +1071,15 @@
   }
 </style>
 
+
+<style id="azul-top-icons-lift-1mm">
+  /* Move only the four top circular action buttons upward by 1 mm. */
+  #view-marriage > div.absolute.top-0.inset-x-0 > div.flex.items-center.gap-1\\.5.pointer-events-auto:not(.rounded-full) > button {
+    position: relative !important;
+    top: -3.78px !important;
+  }
+</style>
+
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -6325,13 +6334,5 @@ window.addEventListener('message', async function(event) {
 })();
 </script>
 
-</
-<style id="azul-top-icons-lift-1mm">
-  /* Lift the four circular top action buttons by 1 mm without changing their size or spacing. */
-  #view-marriage > div.absolute.top-0.inset-x-0 > div.flex.items-center.gap-1\\.5.pointer-events-auto:not(.rounded-full) {
-    transform: translateY(-3.78px);
-  }
-</style>
-
-body>
+</body>
 </html>
