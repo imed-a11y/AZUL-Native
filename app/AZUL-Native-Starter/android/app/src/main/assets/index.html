@@ -6066,25 +6066,6 @@ window.addEventListener('message', async function(event) {
       }
     );
 
-    // IMPORTANT: Admin accounts may use the ordinary login form too.
-    // Ask the protected admin endpoint before opening the customer app.
-    // A successful response is authoritative because the backend protects this route.
-    if (!registering && result.token) {
-      try {
-        const adminCheck = await fetch(AZUL_API_BASE + '/api/admin/me', {
-          method: 'GET',
-          headers: { 'Authorization': 'Bearer ' + result.token }
-        });
-        if (adminCheck.ok) {
-          localStorage.setItem('azul_admin_token', result.token);
-          window.location.replace('/admin.html');
-          return;
-        }
-      } catch (adminCheckError) {
-        console.warn('AZUL admin-role check unavailable; continuing normal customer login.', adminCheckError);
-      }
-    }
-
     localStorage.setItem(AZUL_TOKEN_KEY, result.token);
     appState.isAuthenticated = true;
 

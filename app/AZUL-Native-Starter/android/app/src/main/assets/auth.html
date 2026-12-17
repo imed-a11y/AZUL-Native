@@ -395,6 +395,31 @@
     .hidden {
       display: none !important;
     }
+
+    /* دخول المدير: رابط صغير لا يغيّر تصميم تسجيل العملاء */
+    .admin-entry-btn {
+      display: block;
+      margin: -5px auto 10px;
+      padding: 3px 12px;
+      border: 0;
+      background: transparent;
+      color: #6b21e8;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .admin-entry-btn:active { opacity: .7; }
+    .admin-auth-status {
+      display: none;
+      margin: 8px 4px 0;
+      color: #b42345;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .admin-auth-status.show { display: block; }
+    .primary-btn:disabled { opacity: .65; cursor: wait; }
   </style>
 <style>/* AZUL FIX: prevent horizontal screen overflow */ html,body{max-width:100%;overflow-x:hidden;}</style>
 
@@ -447,7 +472,7 @@ body.auth-register-mode .hero-title {
     <!-- بطاقة المصادقة -->
     <div class="auth-card">
       <!-- أزرار التبديل -->
-      <div class="tabs-bar">
+      <div class="tabs-bar" id="tabsBar">
         <button type="button" class="tab-btn active" id="loginTab" onclick="setAuthMode('login')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
@@ -464,6 +489,11 @@ body.auth-register-mode .hero-title {
           <span>إنشاء حساب</span>
         </button>
       </div>
+
+      <!-- دخول المدير من نفس صفحة المصادقة -->
+      <button type="button" id="adminEntryBtn" class="admin-entry-btn" onclick="setAdminMode()">
+        دخول المدير
+      </button>
 
       <!-- النموذج -->
       <form id="authForm" onsubmit="submitAuthForm(event)">
@@ -548,6 +578,7 @@ body.auth-register-mode .hero-title {
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
         </button>
+        <p id="adminAuthStatus" class="admin-auth-status" role="alert" aria-live="polite"></p>
       </form>
 
       <!-- فاصل الدخول السريع -->
@@ -612,10 +643,16 @@ body.auth-register-mode .hero-title {
     function setAuthMode(mode) {
       authMode = mode;
       const isLogin = mode === 'login';
-    document.body.classList.toggle('auth-register-mode', !isLogin);
+      document.body.classList.toggle('auth-register-mode', !isLogin);
 
+      document.getElementById('tabsBar').classList.remove('hidden');
       document.getElementById('loginTab').classList.toggle('active', isLogin);
       document.getElementById('registerTab').classList.toggle('active', !isLogin);
+      document.getElementById('adminEntryBtn').textContent = 'دخول المدير';
+      document.getElementById('adminEntryBtn').onclick = setAdminMode;
+      document.querySelector('.divider-line').classList.remove('hidden');
+      document.querySelector('.social-grid').classList.remove('hidden');
+      setAdminStatus('');
 
       document.getElementById('heroTitle').textContent = isLogin
         ? 'مرحباً بك في Azul'
@@ -646,20 +683,109 @@ body.auth-register-mode .hero-title {
         : 'أو التسجيل السريع';
     }
 
+    function setAdminMode() {
+      if (authMode === 'admin') {
+        setAuthMode('login');
+        return;
+      }
+
+      authMode = 'admin';
+      document.body.classList.remove('auth-register-mode');
+      document.getElementById('tabsBar').classList.add('hidden');
+      document.getElementById('adminEntryBtn').textContent = 'العودة إلى تسجيل العملاء';
+      document.getElementById('adminEntryBtn').onclick = function () { setAuthMode('login'); };
+
+      document.getElementById('heroTitle').textContent = 'دخول مدير AZUL';
+      document.getElementById('heroSubtitle').textContent = 'منطقة الإدارة المحمية';
+
+      document.getElementById('nameFieldBlock').classList.add('hidden');
+      document.getElementById('fullNameInput').required = false;
+      document.getElementById('identifierInput').placeholder = 'البريد الإلكتروني للمدير';
+      document.getElementById('forgotPassLink').classList.add('hidden');
+      document.getElementById('rememberOption').classList.add('hidden');
+      document.getElementById('termsOption').classList.add('hidden');
+      document.getElementById('termsCheckbox').required = false;
+      document.querySelector('.divider-line').classList.add('hidden');
+      document.querySelector('.social-grid').classList.add('hidden');
+      document.getElementById('submitLabel').textContent = 'دخول لوحة الإدارة';
+      setAdminStatus('');
+    }
+
+    function setAdminStatus(message, isSuccess = false) {
+      const el = document.getElementById('adminAuthStatus');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.toggle('show', !!message);
+      el.style.color = isSuccess ? '#087c5a' : '#b42345';
+    }
+
     function togglePassVisibility() {
       const pwd = document.getElementById('passwordInput');
       pwd.type = pwd.type === 'password' ? 'text' : 'password';
     }
 
-    function submitAuthForm(event) {
+    async function submitAuthForm(event) {
       event.preventDefault();
+
+      const identifier = document.getElementById('identifierInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+
+      // دخول المدير مستقل عن تسجيل العملاء، ولا يرسل بياناته إلى معالج العملاء.
+      if (authMode === 'admin') {
+        const button = document.querySelector('#authForm .primary-btn');
+        button.disabled = true;
+        document.getElementById('submitLabel').textContent = 'جارٍ التحقق…';
+        setAdminStatus('');
+
+        try {
+          const loginResponse = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email: identifier, password })
+          });
+
+          const loginData = await loginResponse.json().catch(() => ({}));
+          if (!loginResponse.ok || !loginData.token) {
+            throw new Error(loginData.error === 'INVALID_CREDENTIALS'
+              ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
+              : (loginData.error || 'تعذر تسجيل دخول المدير'));
+          }
+
+          // /api/admin/me محمي بصلاحية المدير؛ نجاحه هو إثبات الصلاحية.
+          const adminResponse = await fetch('/api/admin/me', {
+            method: 'GET',
+            headers: { 'Authorization': 'Bearer ' + loginData.token },
+            credentials: 'same-origin'
+          });
+
+          if (!adminResponse.ok) {
+            if (adminResponse.status === 401 || adminResponse.status === 403) {
+              throw new Error('هذا الحساب لا يملك صلاحية المدير');
+            }
+            throw new Error('تعذر التحقق من صلاحيات المدير');
+          }
+
+          localStorage.setItem('azul_admin_token', loginData.token);
+          setAdminStatus('تم التحقق. جارٍ فتح لوحة الإدارة…', true);
+          window.top.location.href = 'https://admin.veltrix-go.com/';
+        } catch (error) {
+          setAdminStatus(error.message || 'حدث خطأ أثناء تسجيل الدخول');
+        } finally {
+          button.disabled = false;
+          document.getElementById('submitLabel').textContent = 'دخول لوحة الإدارة';
+        }
+        return;
+      }
+
+      // مسار تسجيل العملاء الأصلي محفوظ كما هو.
       parent.postMessage({
         type: 'azul-auth-submit',
         payload: {
           mode: authMode,
           fullName: document.getElementById('fullNameInput').value.trim(),
-          identifier: document.getElementById('identifierInput').value.trim(),
-          password: document.getElementById('passwordInput').value
+          identifier,
+          password
         }
       }, '*');
     }
