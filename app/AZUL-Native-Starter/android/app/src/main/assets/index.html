@@ -2832,10 +2832,9 @@
             const response = await fetch(AZUL_API_BASE + path, {...options, headers});
             const data = await response.json().catch(()=>({}));
             if (!response.ok) {
-                const serverMessage = data.error || data.message || response.statusText || 'UNKNOWN_SERVER_ERROR';
-                const error = new Error(`HTTP ${response.status}: ${serverMessage}`);
+                const error = new Error(data.error || 'تعذر الاتصال بالخادم');
                 error.status = response.status;
-                error.details = data.details || data;
+                error.details = data.details || null;
                 console.error('AZUL API error:', path, response.status, data);
                 throw error;
             }
@@ -6643,14 +6642,8 @@ window.addEventListener('message', async function(event) {
           const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
           if(!text){openToast('يرجى كتابة رسالة المجاملة أولاً ✍️');return;}
           if(appState.complimentsLeft<=0&&!appState.isGold){closeModal('compliment-modal');openGoldModal('نفد رصيد المجاملات الفورية','اشترك في Azul VIP للحصول على مجاملات أسبوعية مجانية.');return;}
-          const requestedTargetId = window.azulExploreComplimentTargetId || null;
-          const profile = requestedTargetId
-            ? appState.profiles.find(p => String(p.id) === String(requestedTargetId))
-            : getFilteredProfiles().find(p => azulRealUUID(p.id));
-          if(!profile || !azulRealUUID(profile.id)){
-            openToast('تعذر تحديد حساب حقيقي للمجاملة. حدّث قائمة الاستكشاف ثم حاول مجدداً.');
-            return;
-          }
+          const profile=(window.azulExploreComplimentTargetId?appState.profiles.find(p=>p.id===window.azulExploreComplimentTargetId):null)||getFilteredProfiles().find(p=>azulRealUUID(p.id));
+          if(!profile||!azulRealUUID(profile.id)){openToast('هذا الملف تجريبي؛ لا يمكن إرسال مجاملة حقيقية إليه.');return;}
           try{
             await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
             appState.complimentedProfiles=[{profileId:profile.id,text,sentAt:Date.now(),responded:false},...(appState.complimentedProfiles||[]).filter(x=>String(x.profileId)!==String(profile.id))].slice(0,100);
