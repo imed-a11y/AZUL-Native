@@ -294,7 +294,8 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.created_at,
       CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END AS partner_id,
-      u.full_name AS partner_name,COALESCE(p.avatar_url,(SELECT ph.public_url FROM profile_photos ph WHERE ph.user_id=u.id ORDER BY ph.is_primary DESC,ph.position ASC,ph.created_at ASC LIMIT 1)) AS partner_avatar,p.city AS partner_city,
+      COALESCE(NULLIF(BTRIM(u.full_name),''),'') AS partner_name,
+      COALESCE((SELECT NULLIF(BTRIM(ph.public_url),'') FROM profile_photos ph WHERE ph.user_id=u.id ORDER BY ph.is_primary DESC,ph.position ASC,ph.created_at ASC LIMIT 1),NULLIF(BTRIM(p.avatar_url),'')) AS partner_avatar,p.city AS partner_city,
       (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
      FROM chats c
      JOIN users u ON u.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
