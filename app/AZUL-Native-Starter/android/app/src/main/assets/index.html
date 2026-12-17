@@ -3181,6 +3181,7 @@
 
         // Demo profile seeding is disabled for cloud-first production builds.
         let currentPhotoIndex = 0;
+        let azulPhotoRequestSequence = 0;
         let activeMatchPartner = null;
         let activeChatPartnerId = null;
         let boostInterval = null;
@@ -3708,24 +3709,28 @@
 
         function cycleCardPhoto(delta, event) {
             event.stopPropagation();
+            const activeCard = document.getElementById('active-profile-card');
             const available = getFilteredProfiles();
-            const profile = available[0];
-            if (!profile || profile.photos.length <= 1) return;
+            const profileId = activeCard?.dataset.profileId || '';
+            const profile = available.find(item => String(item.id) === String(profileId));
+            const photos = Array.isArray(profile?.photos) ? profile.photos.filter(url => typeof url === 'string' && url.trim()) : [];
+            if (!profile || photos.length <= 1) return;
 
-            const nextIndex = (currentPhotoIndex + delta + profile.photos.length) % profile.photos.length;
-            const nextSrc = profile.photos[nextIndex];
-            const imgEl = document.getElementById('active-card-photo');
+            const nextIndex = (currentPhotoIndex + delta + photos.length) % photos.length;
+            const nextSrc = photos[nextIndex];
+            const imgEl = activeCard?.querySelector('#active-card-photo');
 
-            // Decode the next photo first, then replace it in the exact same fixed-size frame.
+            // Bind every asynchronous image request to both its account and its request generation.
             currentPhotoIndex = nextIndex;
             if (imgEl && nextSrc) {
-                const requestId = String(nextIndex);
+                const requestId = `${profile.id}:${nextIndex}:${++azulPhotoRequestSequence}`;
                 imgEl.dataset.requestedPhoto = requestId;
                 const preload = new Image();
                 preload.decoding = 'async';
                 const commitPhoto = async () => {
                     try { if (preload.decode) await preload.decode(); } catch (_) {}
-                    if (!imgEl.isConnected || imgEl.dataset.requestedPhoto !== requestId) return;
+                    const stillActive = document.getElementById('active-profile-card');
+                    if (!imgEl.isConnected || stillActive?.dataset.profileId !== String(profile.id) || imgEl.dataset.requestedPhoto !== requestId) return;
                     imgEl.style.width = '100%';
                     imgEl.style.height = '100%';
                     imgEl.style.maxWidth = 'none';
@@ -3741,7 +3746,7 @@
                 if (preload.complete && preload.naturalWidth > 0) commitPhoto();
             }
 
-            profile.photos.forEach((_, idx) => {
+            photos.forEach((_, idx) => {
                 const bar = document.getElementById(`story-bar-${idx}`);
                 if (bar) bar.style.width = idx <= nextIndex ? '100%' : '0%';
             });
@@ -6672,7 +6677,15 @@ window.addEventListener('message', async function(event) {
         async function azulLoadCloudProfiles(){
           const r=await azulApi('/api/profiles?limit=50');
           const rows=(r.profiles||[]).filter(x=>azulRealUUID(x.id));
-          if(rows.length) appState.profiles=rows.map(x=>({id:x.id,name:x.full_name||'AZUL member',age:x.age||'',city:x.city||x.country||'',job:'',bio:x.bio||'',verified:!!x.verified,online:false,img:(x.photos&&x.photos[0])||x.avatar_url||'',photos:x.photos||[],messages:[]}));
+          // A signed-in production session must only use server profiles. Normalize
+          // each account's photo list independently and never retain demo/stale rows.
+          appState.profiles=rows.map(x=>{
+            const listed=Array.isArray(x.photos)?x.photos.filter(url=>typeof url==='string'&&url.trim()):[];
+            const fallback=typeof x.avatar_url==='string'&&x.avatar_url.trim()?x.avatar_url.trim():'';
+            const photos=listed.length?listed:(fallback?[fallback]:[]);
+            return {id:x.id,name:x.full_name||'AZUL member',age:x.age||'',city:x.city||x.country||'',job:'',bio:x.bio||'',verified:!!x.verified,online:false,img:photos[0]||'',avatar_url:fallback,photos,messages:[]};
+          });
+          appState.exploreDemoMode=false;
         }
         async function azulLoadCloudChats(){
           if(!azulToken()) return;
