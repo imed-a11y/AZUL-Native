@@ -294,7 +294,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.created_at,
       CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END AS partner_id,
-      u.full_name AS partner_name,p.avatar_url AS partner_avatar,p.city AS partner_city,
+      u.full_name AS partner_name,COALESCE(p.avatar_url,(SELECT ph.public_url FROM profile_photos ph WHERE ph.user_id=u.id ORDER BY ph.is_primary DESC,ph.position ASC,ph.created_at ASC LIMIT 1)) AS partner_avatar,p.city AS partner_city,
       (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
      FROM chats c
      JOIN users u ON u.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
@@ -427,8 +427,26 @@ app.post('/api/compliments/:complimentId/reply', auth, asyncRoute(async (req, re
        ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a
        RETURNING id,user_a,user_b,created_at`, ids
     );
+
+    // Persist both sides of the compliment exchange in the real chat history.
+    // The transaction and pending-only UPDATE ensure this happens exactly once.
+    await client.query(
+      `INSERT INTO messages(chat_id,sender_id,body,created_at)
+       VALUES($1,$2,$3,$4),($1,$5,$6,$7)`,
+      [chat.rows[0].id, compliment.sender_id, '💌 مجاملة فورية: ' + compliment.body,
+       compliment.created_at, compliment.receiver_id, parsed.data.body, compliment.replied_at]
+    );
+
+    const partner = await client.query(
+      `SELECT u.id,u.full_name,
+         COALESCE(p.avatar_url,(SELECT ph.public_url FROM profile_photos ph
+           WHERE ph.user_id=u.id ORDER BY ph.is_primary DESC,ph.position ASC,ph.created_at ASC LIMIT 1)) AS avatar_url
+       FROM users u LEFT JOIN profiles p ON p.user_id=u.id
+       WHERE u.id=$1`,
+      [compliment.sender_id]
+    );
     await client.query('COMMIT');
-    res.status(201).json({ compliment, chat: chat.rows[0] });
+    res.status(201).json({ compliment, chat: chat.rows[0], partner: partner.rows[0] || null });
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
