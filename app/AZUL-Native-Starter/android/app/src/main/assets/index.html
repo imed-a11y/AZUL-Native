@@ -6038,44 +6038,6 @@ window.addEventListener('message', async function(event) {
     return;
   }
 
-
-  if (msg.type === 'azul-admin-submit') {
-    const payload = msg.payload || {};
-    const email = String(payload.email || '').trim();
-    const password = String(payload.password || '');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
-      openToast('أدخل البريد الإلكتروني وكلمة مرور المدير بشكل صحيح.');
-      return;
-    }
-    try {
-      const base = String(AZUL_API_BASE || '').replace(/\/+$/, '');
-      const loginResponse = await fetch(base + '/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const loginData = await loginResponse.json().catch(() => ({}));
-      if (!loginResponse.ok || !loginData.token) {
-        throw new Error(loginData.message || loginData.error || 'بيانات الدخول غير صحيحة.');
-      }
-
-      const verifyResponse = await fetch(base + '/api/admin/me', {
-        method: 'GET',
-        headers: { 'Authorization': 'Bearer ' + loginData.token }
-      });
-      const verifyData = await verifyResponse.json().catch(() => ({}));
-      if (!verifyResponse.ok || verifyData.admin !== true) {
-        throw new Error(verifyData.message || verifyData.error || 'هذا الحساب لا يملك صلاحية المدير.');
-      }
-
-      localStorage.setItem('azul_admin_token', loginData.token);
-      window.location.assign('/admin.html');
-    } catch (error) {
-      openToast(error.message || 'تعذر تسجيل دخول المدير.');
-    }
-    return;
-  }
-
   if (msg.type !== 'azul-auth-submit') return;
 
   const data = msg.payload || {};
@@ -6103,6 +6065,25 @@ window.addEventListener('message', async function(event) {
           : {email, password})
       }
     );
+
+    // IMPORTANT: Admin accounts may use the ordinary login form too.
+    // Ask the protected admin endpoint before opening the customer app.
+    // A successful response is authoritative because the backend protects this route.
+    if (!registering && result.token) {
+      try {
+        const adminCheck = await fetch(AZUL_API_BASE + '/api/admin/me', {
+          method: 'GET',
+          headers: { 'Authorization': 'Bearer ' + result.token }
+        });
+        if (adminCheck.ok) {
+          localStorage.setItem('azul_admin_token', result.token);
+          window.location.replace('/admin.html');
+          return;
+        }
+      } catch (adminCheckError) {
+        console.warn('AZUL admin-role check unavailable; continuing normal customer login.', adminCheckError);
+      }
+    }
 
     localStorage.setItem(AZUL_TOKEN_KEY, result.token);
     appState.isAuthenticated = true;

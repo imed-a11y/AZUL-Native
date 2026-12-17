@@ -395,17 +395,6 @@
     .hidden {
       display: none !important;
     }
-  
-    /* AZUL manager access: visually separate from customer authentication */
-    .admin-entry-wrap{margin-top:10px;text-align:center}
-    .admin-entry-btn{border:1px solid rgba(107,33,232,.25);background:transparent;color:#6b21e8;border-radius:999px;padding:7px 18px;font:700 12px 'Cairo',sans-serif;cursor:pointer}
-    .admin-login-panel{display:none;margin-top:9px;padding:12px;border-radius:16px;background:#f2eff7;border:1px solid rgba(107,33,232,.18);text-align:right}
-    .admin-login-panel.open{display:block}
-    .admin-login-panel label{display:block;margin:5px 3px;font-size:12px;font-weight:700;color:#362a49}
-    .admin-login-panel input{width:100%;height:39px;border:1px solid rgba(107,33,232,.15);border-radius:10px;background:#fff;padding:0 11px;color:#231933;font:600 13px 'Cairo',sans-serif;direction:ltr;text-align:left;outline:none;margin-bottom:5px}
-    .admin-login-submit{width:100%;height:39px;border:0;border-radius:999px;background:linear-gradient(90deg,#7c3aed 0%,#5b21b6 100%);color:#fff;font:700 13px 'Cairo',sans-serif;cursor:pointer;margin-top:5px}
-    .admin-login-message{display:none;margin-top:7px;font-size:11px;color:#b42318}
-
   </style>
 <style>/* AZUL FIX: prevent horizontal screen overflow */ html,body{max-width:100%;overflow-x:hidden;}</style>
 
@@ -585,18 +574,6 @@ body.auth-register-mode .hero-title {
           <span>Apple</span>
         </button>
       </div>
-
-      <div class="admin-entry-wrap">
-        <button type="button" class="admin-entry-btn" onclick="toggleAdminLogin()">دخول المدير</button>
-        <form class="admin-login-panel" id="adminLoginPanel" onsubmit="submitAdminLogin(event)">
-          <label for="adminEmail">البريد الإلكتروني للمدير</label>
-          <input id="adminEmail" type="email" autocomplete="username" required placeholder="admin@example.com" />
-          <label for="adminPassword">كلمة مرور المدير</label>
-          <input id="adminPassword" type="password" autocomplete="current-password" required placeholder="••••••••" />
-          <button class="admin-login-submit" id="adminLoginSubmit" type="submit">دخول لوحة الإدارة</button>
-          <p class="admin-login-message" id="adminLoginMessage" role="alert"></p>
-        </form>
-      </div>
     </div>
 
     <!-- الشريط السفلي -->
@@ -695,33 +672,6 @@ body.auth-register-mode .hero-title {
     function toggleLanguage() {
       // اربط هنا قائمة تغيير اللغة
       parent.postMessage({type:'azul-auth-language'}, '*');
-    }
-
-    function toggleAdminLogin() {
-      const panel = document.getElementById('adminLoginPanel');
-      panel.classList.toggle('open');
-      if (panel.classList.contains('open')) document.getElementById('adminEmail').focus();
-    }
-
-    function submitAdminLogin(event) {
-      event.preventDefault();
-      const button = document.getElementById('adminLoginSubmit');
-      const message = document.getElementById('adminLoginMessage');
-      button.disabled = true;
-      button.textContent = 'جارٍ التحقق...';
-      message.style.display = 'none';
-      parent.postMessage({
-        type: 'azul-admin-submit',
-        payload: {
-          email: document.getElementById('adminEmail').value.trim(),
-          password: document.getElementById('adminPassword').value
-        }
-      }, '*');
-      // Re-enable after the parent has had time to process; the parent reports failures via toast.
-      setTimeout(() => {
-        button.disabled = false;
-        button.textContent = 'دخول لوحة الإدارة';
-      }, 8000);
     }
   </script>
 </body>
