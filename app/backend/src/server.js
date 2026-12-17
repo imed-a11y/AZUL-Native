@@ -7,9 +7,10 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 
 const { Pool } = pg;
 const app = express();
@@ -293,16 +294,22 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.created_at,
       CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END AS partner_id,
+      u.full_name AS partner_name,p.avatar_url AS partner_avatar,p.city AS partner_city,
       (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
-     FROM chats c WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY c.created_at DESC`, [req.user.id]);
+     FROM chats c
+     JOIN users u ON u.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
+     LEFT JOIN profiles p ON p.user_id=u.id
+     WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY c.created_at DESC`, [req.user.id]);
   res.json({ chats: result.rows });
 }));
 
 app.get('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
   const member = await pool.query('SELECT 1 FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [req.params.chatId, req.user.id]);
   if (!member.rowCount) return res.status(404).json({ error: 'CHAT_NOT_FOUND' });
-  const result = await pool.query('SELECT id,sender_id,body,created_at FROM messages WHERE chat_id=$1 ORDER BY created_at ASC LIMIT 200', [req.params.chatId]);
-  res.json({ messages: result.rows });
+  await ensureRealtimeSchema();
+  const result = await pool.query('SELECT m.id,m.sender_id,m.body,m.created_at,a.object_key,a.content_type,a.duration_seconds FROM messages m LEFT JOIN message_audio a ON a.message_id=m.id WHERE m.chat_id=$1 ORDER BY m.created_at ASC LIMIT 200', [req.params.chatId]);
+  const messages = await Promise.all(result.rows.map(async m => ({...m,type:m.object_key?'voice':'text',audioUrl:m.object_key?await getSignedUrl(spaces,new GetObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:m.object_key}),{expiresIn:600}):null})));
+  res.json({ messages });
 }));
 
 app.post('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
@@ -609,6 +616,152 @@ app.put('/api/me/settings', auth, asyncRoute(async (req, res) => {
     [req.user.id, JSON.stringify(settings)]
   );
   res.json({ success: true, ...result.rows[0] });
+}));
+
+
+// Realtime calling and private voice-message storage.
+let realtimeSchemaPromise;
+async function ensureRealtimeSchema() {
+  if (!realtimeSchemaPromise) realtimeSchemaPromise = pool.query(`
+    CREATE TABLE IF NOT EXISTS call_sessions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      chat_id uuid NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+      caller_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      callee_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      call_type varchar(8) NOT NULL CHECK (call_type IN ('voice','video')),
+      status varchar(16) NOT NULL DEFAULT 'ringing' CHECK (status IN ('ringing','accepted','ended','rejected','missed')),
+      created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_call_sessions_callee ON call_sessions(callee_id,status,created_at DESC);
+    CREATE TABLE IF NOT EXISTS call_events (
+      id bigserial PRIMARY KEY,
+      call_id uuid NOT NULL REFERENCES call_sessions(id) ON DELETE CASCADE,
+      from_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      to_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      event_type varchar(16) NOT NULL CHECK (event_type IN ('offer','answer','ice','hangup','reject')),
+      payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_call_events_recipient ON call_events(call_id,to_user_id,id);
+    CREATE TABLE IF NOT EXISTS message_audio (
+      message_id uuid PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+      chat_id uuid NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+      owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      object_key varchar(700) NOT NULL UNIQUE,
+      content_type varchar(80) NOT NULL,
+      byte_size integer NOT NULL,
+      duration_seconds integer NOT NULL DEFAULT 0,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+  `);
+  return realtimeSchemaPromise;
+}
+const callMember = async (callId, userId) => pool.query(
+  'SELECT * FROM call_sessions WHERE id=$1 AND (caller_id=$2 OR callee_id=$2)', [callId,userId]
+);
+
+app.get('/api/realtime/turn-credentials', auth, asyncRoute(async (_req,res) => {
+  const secret = (await readFile('/root/turn_shared_secret','utf8')).trim();
+  const expiry = Math.floor(Date.now()/1000)+3600;
+  const username = `${expiry}:azul`;
+  const credential = crypto.createHmac('sha1',secret).update(username).digest('base64');
+  res.json({ iceServers:[
+    {urls:['stun:turn.veltrix-go.com:3478']},
+    {urls:['turn:turn.veltrix-go.com:3478?transport=udp','turn:turn.veltrix-go.com:3478?transport=tcp'],username,credential}
+  ], expiresAt:expiry });
+}));
+
+app.post('/api/chats/:chatId/calls', auth, asyncRoute(async (req,res) => {
+  await ensureRealtimeSchema();
+  if (!z.string().uuid().safeParse(req.params.chatId).success) return res.status(400).json({error:'INVALID_CHAT_ID'});
+  const parsed=z.object({type:z.enum(['voice','video'])}).strict().safeParse(req.body);
+  if(!parsed.success) return res.status(400).json({error:'INVALID_CALL_TYPE'});
+  const chat=await pool.query('SELECT user_a,user_b FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)',[req.params.chatId,req.user.id]);
+  if(!chat.rowCount) return res.status(404).json({error:'CHAT_NOT_FOUND'});
+  const partner=chat.rows[0].user_a===req.user.id?chat.rows[0].user_b:chat.rows[0].user_a;
+  const active=await pool.query("SELECT 1 FROM call_sessions WHERE chat_id=$1 AND status IN ('ringing','accepted') AND created_at>now()-interval '2 hours'",[req.params.chatId]);
+  if(active.rowCount) return res.status(409).json({error:'CALL_ALREADY_ACTIVE'});
+  const created=await pool.query("INSERT INTO call_sessions(chat_id,caller_id,callee_id,call_type) VALUES($1,$2,$3,$4) RETURNING id,chat_id,caller_id,callee_id,call_type,status,created_at",[req.params.chatId,req.user.id,partner,parsed.data.type]);
+  res.status(201).json({call:created.rows[0]});
+}));
+
+app.get('/api/calls/incoming', auth, asyncRoute(async (req,res) => {
+  await ensureRealtimeSchema();
+  const r=await pool.query("SELECT c.id,c.chat_id,c.caller_id,c.call_type,c.created_at,u.full_name AS caller_name,p.avatar_url AS caller_avatar FROM call_sessions c JOIN users u ON u.id=c.caller_id LEFT JOIN profiles p ON p.user_id=u.id WHERE c.callee_id=$1 AND c.status='ringing' AND c.created_at>now()-interval '60 seconds' ORDER BY c.created_at DESC LIMIT 5",[req.user.id]);
+  res.json({calls:r.rows});
+}));
+
+app.post('/api/calls/:callId/accept', auth, asyncRoute(async (req,res) => {
+  await ensureRealtimeSchema();
+  const r=await pool.query("UPDATE call_sessions SET status='accepted',updated_at=now() WHERE id=$1 AND callee_id=$2 AND status='ringing' AND created_at>now()-interval '60 seconds' RETURNING *",[req.params.callId,req.user.id]);
+  if(!r.rowCount) return res.status(404).json({error:'CALL_NOT_FOUND'});
+  res.json({call:r.rows[0]});
+}));
+
+app.post('/api/calls/:callId/events', auth, asyncRoute(async (req,res) => {
+  await ensureRealtimeSchema();
+  const parsed=z.object({type:z.enum(['offer','answer','ice','hangup','reject']),payload:z.record(z.string(),z.unknown()).optional()}).strict().safeParse(req.body);
+  if(!parsed.success) return res.status(400).json({error:'INVALID_CALL_EVENT'});
+  const found=await callMember(req.params.callId,req.user.id);
+  if(!found.rowCount) return res.status(404).json({error:'CALL_NOT_FOUND'});
+  const c=found.rows[0];
+  if(['answer'].includes(parsed.data.type) && c.status!=='accepted') return res.status(409).json({error:'CALL_NOT_ACCEPTED'});
+  const to=c.caller_id===req.user.id?c.callee_id:c.caller_id;
+  await pool.query('INSERT INTO call_events(call_id,from_user_id,to_user_id,event_type,payload) VALUES($1,$2,$3,$4,$5::jsonb)',[c.id,req.user.id,to,parsed.data.type,JSON.stringify(parsed.data.payload||{})]);
+  if(['hangup','reject'].includes(parsed.data.type)) await pool.query("UPDATE call_sessions SET status=$2,updated_at=now() WHERE id=$1",[c.id,parsed.data.type==='reject'?'rejected':'ended']);
+  res.status(201).json({sent:true});
+}));
+
+app.get('/api/calls/:callId/events', auth, asyncRoute(async (req,res) => {
+  await ensureRealtimeSchema();
+  const found=await callMember(req.params.callId,req.user.id);
+  if(!found.rowCount) return res.status(404).json({error:'CALL_NOT_FOUND'});
+  const after=Math.max(0,Number(req.query.after)||0);
+  const events=await pool.query('SELECT id,from_user_id,event_type,payload,created_at FROM call_events WHERE call_id=$1 AND to_user_id=$2 AND id>$3 ORDER BY id ASC LIMIT 100',[req.params.callId,req.user.id,after]);
+  res.json({events:events.rows,callStatus:found.rows[0].status});
+}));
+
+app.post('/api/calls/:callId/end', auth, asyncRoute(async (req,res) => {
+  await ensureRealtimeSchema();
+  const found=await callMember(req.params.callId,req.user.id);
+  if(!found.rowCount) return res.status(404).json({error:'CALL_NOT_FOUND'});
+  await pool.query("UPDATE call_sessions SET status='ended',updated_at=now() WHERE id=$1 AND status IN ('ringing','accepted')",[req.params.callId]);
+  const c=found.rows[0],to=c.caller_id===req.user.id?c.callee_id:c.caller_id;
+  await pool.query("INSERT INTO call_events(call_id,from_user_id,to_user_id,event_type,payload) VALUES($1,$2,$3,'hangup','{}'::jsonb)",[req.params.callId,req.user.id,to]);
+  res.json({ended:true});
+}));
+
+const AUDIO_MAX_BYTES=10*1024*1024;
+const audioTypes=['audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav'];
+app.post('/api/chats/:chatId/audio/upload-url', auth, asyncRoute(async (req,res) => {
+  await ensureRealtimeSchema();
+  if(!spaces||!process.env.SPACES_BUCKET) return res.status(503).json({error:'AUDIO_STORAGE_NOT_CONFIGURED'});
+  const parsed=z.object({contentType:z.enum(audioTypes),size:z.number().int().positive().max(AUDIO_MAX_BYTES)}).strict().safeParse(req.body);
+  if(!parsed.success) return res.status(400).json({error:'INVALID_AUDIO'});
+  const member=await pool.query('SELECT 1 FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)',[req.params.chatId,req.user.id]);
+  if(!member.rowCount) return res.status(404).json({error:'CHAT_NOT_FOUND'});
+  const ext=({'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','audio/mpeg':'mp3','audio/wav':'wav'})[parsed.data.contentType];
+  const key=`private-audio/${req.params.chatId}/${req.user.id}/${crypto.randomUUID()}.${ext}`;
+  const uploadUrl=await getSignedUrl(spaces,new PutObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:key,ContentType:parsed.data.contentType}),{expiresIn:300});
+  res.json({uploadUrl,key,contentType:parsed.data.contentType,size:parsed.data.size,expiresIn:300});
+}));
+
+app.post('/api/chats/:chatId/audio/complete', auth, asyncRoute(async (req,res) => {
+  await ensureRealtimeSchema();
+  const parsed=z.object({key:z.string().min(1).max(700),contentType:z.enum(audioTypes),size:z.number().int().positive().max(AUDIO_MAX_BYTES),durationSeconds:z.number().int().min(1).max(300)}).strict().safeParse(req.body);
+  if(!parsed.success||!parsed.data.key.startsWith(`private-audio/${req.params.chatId}/${req.user.id}/`)) return res.status(400).json({error:'INVALID_AUDIO_UPLOAD'});
+  const member=await pool.query('SELECT 1 FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)',[req.params.chatId,req.user.id]);
+  if(!member.rowCount) return res.status(404).json({error:'CHAT_NOT_FOUND'});
+  const head=await spaces.send(new HeadObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:parsed.data.key}));
+  if(head.ContentLength!==parsed.data.size||head.ContentType!==parsed.data.contentType) return res.status(400).json({error:'AUDIO_METADATA_MISMATCH'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const m=await client.query("INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,'[رسالة صوتية]') RETURNING id,sender_id,body,created_at",[req.params.chatId,req.user.id]);
+    await client.query('INSERT INTO message_audio(message_id,chat_id,owner_id,object_key,content_type,byte_size,duration_seconds) VALUES($1,$2,$3,$4,$5,$6,$7)',[m.rows[0].id,req.params.chatId,req.user.id,parsed.data.key,head.ContentType,head.ContentLength,parsed.data.durationSeconds]);
+    await client.query('COMMIT');
+    res.status(201).json({message:{...m.rows[0],type:'voice',durationSeconds:parsed.data.durationSeconds}});
+  } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
 }));
 
 app.use((err, _req, res, _next) => {
