@@ -254,13 +254,22 @@ app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/chats', auth, asyncRoute(async (req, res) => {
-  const parsed = z.object({ partnerId: z.string().uuid() }).safeParse(req.body);
+  const parsed = z.object({ partnerId: z.string().uuid() }).strict().safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId === req.user.id) return res.status(400).json({ error: 'INVALID_INPUT' });
   const ids = [req.user.id, parsed.data.partnerId].sort();
-  const mutual = await pool.query('SELECT 1 FROM matches WHERE user_a=$1 AND user_b=$2', ids);
-  if (!mutual.rowCount) return res.status(403).json({ error: 'MUTUAL_MATCH_REQUIRED' });
-  const created = await pool.query('INSERT INTO chats(user_a,user_b) VALUES($1,$2) ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,created_at', ids);
-  res.status(201).json({ chat: created.rows[0] });
+  const eligible = await pool.query(
+    `SELECT EXISTS(SELECT 1 FROM matches WHERE user_a=$1 AND user_b=$2)
+       OR EXISTS(SELECT 1 FROM compliments WHERE status='replied'
+         AND ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1))) AS allowed`,
+    ids
+  );
+  if (!eligible.rows[0]?.allowed) return res.status(403).json({ error: 'REAL_REPLY_OR_MATCH_REQUIRED' });
+  const created = await pool.query(
+    `INSERT INTO chats(user_a,user_b) VALUES($1,$2)
+     ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a
+     RETURNING id,user_a,user_b,created_at`, ids
+  );
+  res.status(200).json({ chat: created.rows[0] });
 }));
 
 app.get('/api/community/posts', auth, asyncRoute(async (_req, res) => {
@@ -343,6 +352,82 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
     return res.status(400).json({ error: 'INVALID_ACTION' });
   await pool.query('INSERT INTO profile_actions(actor_id,target_id,action) VALUES($1,$2,$3) ON CONFLICT(actor_id,target_id,action) DO NOTHING', [req.user.id, req.params.targetId, parsed.data.action]);
   res.status(201).json({ success: true, action: parsed.data.action });
+}));
+
+// Real, database-backed compliments. Only the recipient can reply.
+app.post('/api/compliments', auth, asyncRoute(async (req, res) => {
+  const parsed = z.object({ receiverId: z.string().uuid(), body: z.string().trim().min(1).max(1000) }).strict().safeParse(req.body);
+  if (!parsed.success || parsed.data.receiverId === req.user.id) return res.status(400).json({ error: 'INVALID_COMPLIMENT' });
+  const target = await pool.query(
+    `SELECT u.id FROM users u JOIN profiles p ON p.user_id=u.id
+     WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'`,
+    [parsed.data.receiverId]
+  );
+  if (!target.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_AVAILABLE' });
+  const saved = await pool.query(
+    `INSERT INTO compliments(sender_id,receiver_id,body) VALUES($1,$2,$3)
+     RETURNING id,sender_id,receiver_id,body,status,created_at`,
+    [req.user.id, parsed.data.receiverId, parsed.data.body]
+  );
+  res.status(201).json({ compliment: saved.rows[0] });
+}));
+
+app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT c.id,c.sender_id,c.body,c.status,c.created_at,c.replied_at,c.reply_body,
+       u.full_name AS sender_name,p.avatar_url AS sender_avatar
+     FROM compliments c JOIN users u ON u.id=c.sender_id
+     LEFT JOIN profiles p ON p.user_id=u.id
+     WHERE c.receiver_id=$1 ORDER BY c.created_at DESC LIMIT 100`,
+    [req.user.id]
+  );
+  res.json({ compliments: result.rows });
+}));
+
+app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT c.id,c.receiver_id,c.body,c.status,c.created_at,c.replied_at,c.reply_body,
+       u.full_name AS receiver_name,p.avatar_url AS receiver_avatar
+     FROM compliments c JOIN users u ON u.id=c.receiver_id
+     LEFT JOIN profiles p ON p.user_id=u.id
+     WHERE c.sender_id=$1 ORDER BY c.created_at DESC LIMIT 100`,
+    [req.user.id]
+  );
+  res.json({ compliments: result.rows });
+}));
+
+app.post('/api/compliments/:complimentId/reply', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.complimentId).success) return res.status(400).json({ error: 'INVALID_COMPLIMENT_ID' });
+  const parsed = z.object({ body: z.string().trim().min(1).max(1000) }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_REPLY' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const updated = await client.query(
+      `UPDATE compliments SET status='replied',reply_body=$3,replied_at=now()
+       WHERE id=$1 AND receiver_id=$2 AND status='pending'
+       RETURNING id,sender_id,receiver_id,body,reply_body,status,created_at,replied_at`,
+      [req.params.complimentId, req.user.id, parsed.data.body]
+    );
+    if (!updated.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'PENDING_COMPLIMENT_NOT_FOUND' });
+    }
+    const compliment = updated.rows[0];
+    const ids = [compliment.sender_id, compliment.receiver_id].sort();
+    const chat = await client.query(
+      `INSERT INTO chats(user_a,user_b) VALUES($1,$2)
+       ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a
+       RETURNING id,user_a,user_b,created_at`, ids
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ compliment, chat: chat.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }));
 
 // Cloud photo album. Upload bytes go directly to Spaces; the API stores verified metadata only after upload.
