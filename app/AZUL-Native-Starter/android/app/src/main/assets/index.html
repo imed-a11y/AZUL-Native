@@ -6666,7 +6666,16 @@ window.addEventListener('message', async function(event) {
         async function azulLoadCloudChats(){
           if(!azulToken()) return;
           const r=await azulApi('/api/chats');
-          appState.matches=(r.chats||[]).map(c=>({id:c.partner_id,chatId:c.id,name:c.partner_name||'AZUL member',img:c.partner_avatar||'',city:c.partner_city||'',online:false,messages:[]}));
+          appState.matches=(r.chats||[]).map(c=>{
+            const profile=(appState.profiles||[]).find(p=>String(p.id)===String(c.partner_id))||{};
+            const apiName=String(c.partner_name||'').trim();
+            const profileName=String(profile.name||profile.full_name||'').trim();
+            const generic=n=>!n||/^AZUL member$/i.test(n)||/^عضو AZUL$/i.test(n);
+            const name=!generic(apiName)?apiName:(!generic(profileName)?profileName:'عضو AZUL');
+            const photos=Array.isArray(profile.photos)?profile.photos:[];
+            const photo=photos.find(x=>typeof x==='string'&&x.trim())||profile.img||profile.avatar_url||'';
+            return {id:c.partner_id,chatId:c.id,name,img:photo||c.partner_avatar||'',city:c.partner_city||profile.city||'',online:false,messages:[]};
+          });
           appState.activeChatIds=appState.matches.map(x=>x.id);
           if(typeof renderChatSection==='function') renderChatSection();
         }
@@ -6820,13 +6829,12 @@ window.addEventListener('message', async function(event) {
         function azulComplimentPhoto(c){
           const profile=c.sender_profile||c.sender||c.profile||{};
           const photos=Array.isArray(profile.photos)?profile.photos:[];
-          const firstPhoto=photos[0]&&typeof photos[0]==='object'?(photos[0].url||photos[0].public_url||''):photos[0];
           return c.sender_avatar||c.sender_avatar_url||c.sender_photo_url||c.sender_photo||
             c.sender_image_url||c.sender_image||c.avatar_url||c.avatar||c.photo_url||
-            profile.avatar_url||profile.photo_url||profile.avatar||firstPhoto||'';
+            profile.avatar_url||profile.photo_url||profile.avatar||photos[0]||'';
         }
         function azulComplimentAvatar(c,size='w-14 h-14'){
-          const name=azulEscape(c.sender_name||'عضو AZUL');
+          const name=azulEscape((c.sender_name&& !/^AZUL member$/i.test(String(c.sender_name).trim()))?c.sender_name:'عضو AZUL');
           const photo=azulComplimentPhoto(c);
           const initial=azulEscape((c.sender_name||'A').trim().charAt(0)||'A');
           return photo
@@ -6842,7 +6850,7 @@ window.addEventListener('message', async function(event) {
           if(!azulIncomingComplimentsCache.length){section.classList.add('hidden');strip.innerHTML='';return;}
           section.classList.remove('hidden');
           strip.innerHTML=azulIncomingComplimentsCache.map((c,i)=>{
-            const name=azulEscape(c.sender_name||'عضو AZUL');
+            const name=azulEscape((c.sender_name&& !/^AZUL member$/i.test(String(c.sender_name).trim()))?c.sender_name:'عضو AZUL');
             return `<button type="button" class="shrink-0 w-[68px] flex flex-col items-center gap-1.5" onclick="azulOpenComplimentChat(${i})" aria-label="قبول مجاملة من ${name}"><span class="relative">${azulComplimentAvatar(c,'w-14 h-14')}${c.status==='pending'?'<i class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-pink-500 border-2 border-white"></i>':''}</span><span class="w-full text-[10px] font-bold text-obsidian truncate">${name}</span></button>`;
           }).join('');
         };
