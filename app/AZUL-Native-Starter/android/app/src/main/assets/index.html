@@ -596,6 +596,14 @@
     box-shadow: 0 0 18px rgba(139,92,246,.35), 0 5px 16px rgba(0,0,0,.22) !important;
   }
 </style>
+<style id="azul-incoming-compliments-style">
+#azul-incoming-compliments-strip .azul-incoming-compliment-item{flex:0 0 66px;width:66px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;background:transparent;border:0;padding:2px}
+#azul-incoming-compliments-strip .azul-incoming-compliment-avatar{width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #8B5CF6;padding:2px;background:#fff;box-shadow:0 3px 10px rgba(124,58,237,.13)}
+#azul-incoming-compliments-strip .azul-incoming-compliment-fallback{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #8B5CF6;background:#F5F3FF;color:#7C3AED;font-size:21px}
+#azul-incoming-compliments-strip .azul-incoming-compliment-name{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:800;color:#4B3863}
+#azul-incoming-compliments-strip .azul-incoming-compliment-new{position:absolute;right:1px;bottom:2px;width:13px;height:13px;border-radius:50%;background:#7C3AED;border:2px solid #fff}
+</style>
+
 <style id="azul-explore-polished-style">
   #view-explore { background:#FCFBFF !important; color:#21152F; font-family:'Cairo',sans-serif !important; }
   #view-explore * { font-family:'Cairo',sans-serif; }
@@ -1835,6 +1843,15 @@
                                 <span class="text-[10px] font-bold text-AzulViolet">اسحب لليمين</span>
                             </div>
                             <div id="matches-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+                        </div>
+
+                        <!-- Incoming Compliments: horizontal sender-avatar strip -->
+                        <div id="azul-incoming-compliments-section" class="hidden">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="text-xs font-black text-obsidian">مجاملات وصلت إليك</h3>
+                                <button onclick="azulOpenComplimentInbox()" class="text-[11px] font-extrabold text-AzulRoyal">عرض الكل</button>
+                            </div>
+                            <div id="azul-incoming-compliments-strip" class="flex gap-4 overflow-x-auto no-scrollbar py-1"></div>
                         </div>
 
                         <!-- Active Conversations -->
@@ -6713,7 +6730,7 @@ window.addEventListener('message', async function(event) {
         }
         function azulCurrentUserId(){return appState.userProfile?.id||window.azulCurrentUserIdValue||'';}
         const azulOriginalLoadCloudMe2=loadCloudMe;
-        loadCloudMe=async function(){await azulOriginalLoadCloudMe2();try{const r=await azulApi('/api/me');window.azulCurrentUserIdValue=r.user?.id||'';}catch{}};
+        loadCloudMe=async function(){await azulOriginalLoadCloudMe2();try{const r=await azulApi('/api/me');window.azulCurrentUserIdValue=r.user?.id||'';}catch{}try{await azulRefreshComplimentStrip();}catch(e){console.warn('Compliment strip unavailable',e.message);}};
 
         sendChatMessage=async function(){
           const input=document.getElementById('chat-input-field');const body=input.value.trim();if(!body)return;
@@ -6797,6 +6814,46 @@ window.addEventListener('message', async function(event) {
         function azulToggleSpeaker(){const a=document.getElementById('azul-remote-audio');if(a){a.muted=!a.muted;openToast(a.muted?'تم كتم الصوت':'تم تشغيل الصوت');}}
         function azulFinishCall(notify=true){clearTimeout(azulCallPollTimer);clearInterval(azulCallClock);if(notify&&azulCurrentCall)azulApiJson('/api/calls/'+azulCurrentCall.id+'/end',{}).catch(()=>{});if(azulPeer){azulPeer.close();azulPeer=null;}azulLocalStream?.getTracks().forEach(t=>t.stop());azulLocalStream=null;['azul-remote-video','azul-local-video'].forEach(id=>{const v=document.getElementById(id);if(v){v.pause();v.srcObject=null;v.classList.add('hidden');}});const a=document.getElementById('azul-remote-audio');if(a){a.pause();a.srcObject=null;}azulCurrentCall=null;document.getElementById('call-modal')?.classList.add('hidden');}
         endSimulatedCall=function(){azulFinishCall(true);openToast('تم إنهاء المكالمة 📞');};
+
+        // Horizontal incoming-compliment avatars.
+        let azulIncomingComplimentsCache=[];
+        window.azulRefreshComplimentStrip=async function(){
+          const section=document.getElementById('azul-incoming-compliments-section');
+          const strip=document.getElementById('azul-incoming-compliments-strip');
+          if(!section||!strip||!azulToken())return;
+          const r=await azulApi('/api/compliments/inbox');
+          const items=Array.isArray(r.compliments)?r.compliments:[];
+          azulIncomingComplimentsCache=items;
+          if(!items.length){section.classList.add('hidden');strip.innerHTML='';return;}
+          section.classList.remove('hidden');
+          strip.innerHTML=items.map((c,i)=>{
+            const name=azulEscape(c.sender_name||'عضو AZUL');
+            const photo=c.sender_avatar||c.sender_photo||c.sender_photo_url||c.avatar_url||c.sender_image||'';
+            const initial=azulEscape((c.sender_name||'A').trim().charAt(0)||'A');
+            const avatar=photo?`<img class="azul-incoming-compliment-avatar" src="${azulEscape(photo)}" loading="lazy" decoding="async" alt="${name}">`:`<span class="azul-incoming-compliment-fallback">${initial}</span>`;
+            return `<button type="button" class="azul-incoming-compliment-item" onclick="azulOpenComplimentChat(${i})" aria-label="فتح مجاملة ${name}"><span class="relative">${avatar}${c.status==='pending'?'<i class="azul-incoming-compliment-new"></i>':''}</span><span class="azul-incoming-compliment-name">${name}</span></button>`;
+          }).join('');
+        };
+
+        window.azulOpenComplimentChat=async function(index){
+          const c=azulIncomingComplimentsCache[index];if(!c)return;
+          const partnerId=c.sender_id||c.senderId;
+          if(!azulRealUUID(partnerId)){openToast('تعذر تحديد حساب المرسل. حدّث التطبيق وحاول مجدداً.');return;}
+          try{
+            const r=await azulApiJson('/api/chats',{partnerId});
+            azulActiveChatId=r.chat.id;activeChatPartnerId=partnerId;
+            let partner=appState.matches.find(m=>String(m.id)===String(partnerId));
+            if(!partner){partner={id:partnerId,name:c.sender_name||'عضو AZUL',img:c.sender_avatar||c.sender_photo||c.sender_photo_url||c.avatar_url||'',messages:[],chatId:r.chat.id};appState.matches.unshift(partner);}
+            partner.chatId=r.chat.id;
+            document.getElementById('chat-partner-avatar').src=partner.img||'';
+            document.getElementById('chat-partner-name').innerText=azulName(partner.name||c.sender_name||'عضو AZUL');
+            document.getElementById('live-chat-screen').classList.remove('hidden');
+            await azulRefreshMessages();
+            const hasCompliment=(partner.messages||[]).some(m=>String(m.text||'').includes(String(c.body||'')));
+            if(!hasCompliment){partner.messages=partner.messages||[];partner.messages.unshift({type:'text',sender:'them',text:'💌 مجاملة فورية: '+String(c.body||''),time:c.created_at?new Date(c.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'الآن'});renderChatMessages();}
+            document.getElementById('azul-compliment-inbox')?.remove();
+          }catch(e){openToast(e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'لفتح المحادثة يجب الرد على المجاملة أولاً من زر «عرض الكل».':'تعذر فتح المحادثة: '+e.message);}
+        };
         document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&azulToken()){azulLoadCloudChats().catch(()=>{});if(azulActiveChatId)azulRefreshMessages();}});
 
 </script>
