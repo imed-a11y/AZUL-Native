@@ -63,7 +63,7 @@ h1{font-size:23px;margin:0 0 7px} .desc{font-size:13px;color:var(--muted);line-h
 </div>
 </section>
 <script>
-const API='/api',TOKEN_KEY='azul_admin_token';let token=localStorage.getItem(TOKEN_KEY)||'';
+const API='https://api.veltrix-go.com/api',TOKEN_KEY='azul_admin_token';let token=localStorage.getItem(TOKEN_KEY)||'';
 const $=id=>document.getElementById(id),fmt=v=>Number(v||0).toLocaleString('ar'),safe=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=v=>v?new Date(v).toLocaleString('ar'):'—';
 async function api(path,options={}){const r=await fetch(API+path,{method:options.method||'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(options.body?{body:JSON.stringify(options.body)}:{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||('HTTP '+r.status));return d}
 function showLogin(message=''){$('dashboardPage').classList.add('hidden');$('loginPage').classList.remove('hidden');$('loginMessage').textContent=message}
