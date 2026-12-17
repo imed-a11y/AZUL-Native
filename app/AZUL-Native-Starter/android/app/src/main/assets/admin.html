@@ -1,12 +1,78 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#321052"><title>AZUL Admin</title><style>
-:root{font-family:Tahoma,Arial,sans-serif;color:#271b35;background:#f4eff9}*{box-sizing:border-box}body{margin:0}.top{background:linear-gradient(120deg,#321052,#5c20a0);color:white;padding:22px 5%;display:flex;align-items:center;justify-content:space-between}.brand{font-size:28px;font-weight:900;letter-spacing:3px}.top button{border:1px solid #ffffff66;background:#ffffff18;color:white;border-radius:12px;padding:10px 16px;font-weight:bold}.wrap{max-width:1100px;margin:28px auto;padding:0 18px}.welcome{margin:0 0 8px}.muted{color:#776b83}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}.card{background:white;border-radius:20px;padding:22px;box-shadow:0 8px 28px #32105212}.num{font-size:32px;font-weight:900;color:#6926bd;margin-top:12px}.panel{background:white;border-radius:20px;padding:20px;box-shadow:0 8px 28px #32105212;overflow:auto}input{width:min(100%,340px);padding:12px;border:1px solid #ded5e8;border-radius:12px;font:inherit;margin:12px 0}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:right;padding:13px;border-bottom:1px solid #eee8f3;font-size:14px}th{color:#71558a}#err{color:#b42318}@media(max-width:650px){.grid{grid-template-columns:1fr}.top{padding:18px}.brand{font-size:23px}}
-</style></head><body><header class="top"><div class="brand">AZUL <small style="font-size:12px;letter-spacing:1px">ADMIN</small></div><button onclick="logout()">تسجيل الخروج</button></header><main class="wrap"><h2 class="welcome">مرحباً بك في لوحة تحكم AZUL</h2><p class="muted" id="adminEmail">جارٍ التحقق من صلاحية المدير...</p><section class="grid"><article class="card">إجمالي الحسابات<div class="num" id="total">—</div></article><article class="card">الحسابات النشطة<div class="num" id="active">—</div></article><article class="card">حسابات غير نشطة<div class="num" id="other">—</div></article></section><section class="panel"><h3>أحدث المستخدمين</h3><input id="search" placeholder="ابحث بالاسم أو البريد الإلكتروني" oninput="searchUsers()"><p id="err"></p><table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody id="rows"><tr><td colspan="4">جارٍ تحميل البيانات...</td></tr></tbody></table></section></main><script>
-const API='https://api.veltrix-go.com';const token=localStorage.getItem('azul_admin_token');let timer;
-async function api(path){const r=await fetch(API+path,{headers:{Authorization:'Bearer '+token}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||'تعذر تحميل البيانات');return d}
-function logout(){localStorage.removeItem('azul_admin_token');location.href='index.html'}
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function load(){if(!token){logout();return}try{const me=await api('/api/admin/me');document.getElementById('adminEmail').textContent=me.admin.email;const d=await api('/api/admin/overview');total.textContent=d.stats.totalUsers;active.textContent=d.stats.activeUsers;other.textContent=d.stats.otherUsers;render(d.recentUsers)}catch(e){document.getElementById('err').textContent=e.message; if(/SESSION|AUTH|ACCESS/.test(e.message))logout()}}
-function render(users){rows.innerHTML=users.length?users.map(u=>`<tr><td>${esc(u.full_name)}</td><td>${esc(u.email)}</td><td>${esc(u.status)}</td><td>${u.created_at?new Date(u.created_at).toLocaleDateString():''}</td></tr>`).join(''):'<tr><td colspan="4">لا توجد نتائج</td></tr>'}
-async function searchUsers(){clearTimeout(timer);timer=setTimeout(async()=>{try{const d=await api('/api/admin/users?q='+encodeURIComponent(search.value));render(d.users)}catch(e){err.textContent=e.message}},300)}load();
-</script></body></html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17152f">
+<title>AZUL ADMIN — تسجيل الدخول</title>
+<style>
+:root{--purple:#7859dc;--purple2:#5946b8;--ink:#24213e;--muted:#85839c;--line:#eceaf4;--bg:#f6f5fb;--green:#0b9b72;--red:#d84c65}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 8%,#e5ddff 0,transparent 32%),linear-gradient(145deg,#f8f7fc,#f0eef9);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+button,input{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+.page{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.card{width:min(440px,100%);background:#fff;border:1px solid #eeebf7;border-radius:26px;padding:30px 25px;box-shadow:0 24px 70px #30265b18}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:27px}.mark{width:54px;height:54px;border-radius:18px;background:linear-gradient(145deg,#9a83f0,#5945bd);display:grid;place-items:center;color:white;font-size:28px;font-weight:900;box-shadow:0 9px 20px #725bd53d}.brand strong{display:block;font-size:20px;letter-spacing:1.4px}.brand small{display:block;color:#9995ad;font-size:10px;letter-spacing:2.4px;margin-top:3px}
+h1{font-size:23px;margin:0 0 7px} .desc{font-size:13px;color:var(--muted);line-height:1.8;margin:0 0 24px}
+.field{margin:16px 0}.field label{display:block;font-size:12px;font-weight:750;margin-bottom:8px}.field input{width:100%;height:49px;border:1px solid var(--line);border-radius:13px;padding:0 14px;outline:none;background:#fcfbff;color:var(--ink);direction:ltr;text-align:left}.field input:focus{border-color:#927be8;box-shadow:0 0 0 3px #927be81c}
+.submit{width:100%;height:50px;border:0;border-radius:13px;background:linear-gradient(110deg,var(--purple),#5269d8);color:white;font-weight:800;margin-top:8px;box-shadow:0 9px 20px #6c58d52b}.submit:disabled{opacity:.65;cursor:wait}
+.message{min-height:21px;font-size:12px;color:var(--red);margin:8px 0 0}.secure{display:flex;align-items:center;justify-content:center;gap:7px;color:#9995ad;font-size:11px;margin-top:20px}
+.dashboard{width:min(1100px,100%);background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 20px 60px #30265b12}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:17px 21px;border-bottom:1px solid var(--line)}.topbrand{display:flex;align-items:center;gap:10px;font-weight:900}.topbrand .mark{width:38px;height:38px;border-radius:12px;font-size:20px}.actions{display:flex;gap:8px}.lightbtn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 12px;border-radius:10px;font-size:12px;font-weight:700}
+.content{padding:22px}.welcome h1{font-size:22px}.welcome p{font-size:12px;color:var(--muted);margin:5px 0 18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.stat{padding:17px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#fff,#fbfaff)}.stat span{font-size:11px;color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:8px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-size:12px;font-weight:750;color:var(--muted)}.tab.active{background:#eeeaff;color:var(--purple2);border-color:#ded6ff}
+.panel{border:1px solid var(--line);border-radius:15px;overflow:hidden;margin-top:12px}.panel h2{font-size:14px;margin:0;padding:15px 17px;border-bottom:1px solid var(--line)}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:570px}th,td{text-align:right;padding:12px 14px;border-bottom:1px solid #f1eff6;font-size:11px}th{color:var(--muted);background:#faf9fd}td{color:#393650}.empty{text-align:center;color:var(--muted);padding:24px}
+.note{font-size:11px;color:var(--muted);line-height:1.8;margin-top:14px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.content{padding:15px 12px}.topbar{padding:13px}.stat{padding:13px}.stat strong{font-size:22px}.card{padding:25px 20px}}
+</style>
+</head>
+<body>
+<section id="loginPage" class="page">
+<form id="loginForm" class="card">
+ <div class="brand"><div class="mark">A</div><div><strong>AZUL ADMIN</strong><small>CONTROL CENTER</small></div></div>
+ <h1>تسجيل دخول المدير</h1>
+ <p class="desc">مرحباً بك في مركز إدارة منصة AZUL. سجّل الدخول بحساب المدير للوصول إلى لوحة التحكم.</p>
+ <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com" required></div>
+ <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required></div>
+ <button id="loginBtn" class="submit" type="submit">دخول لوحة الإدارة</button>
+ <div id="loginMessage" class="message" role="alert"></div>
+ <div class="secure">♢ اتصال آمن ومخصص للمديرين</div>
+</form>
+</section>
+<section id="dashboardPage" class="page hidden">
+<div class="dashboard">
+ <header class="topbar"><div class="topbrand"><div class="mark">A</div><div>AZUL ADMIN</div></div><div class="actions"><button id="refreshBtn" class="lightbtn">↻ تحديث</button><button id="logoutBtn" class="lightbtn">خروج</button></div></header>
+ <main class="content">
+  <div class="welcome"><h1 id="pageTitle">لوحة التحكم</h1><p>نظرة عامة على بيانات منصة AZUL</p></div>
+  <div class="stats">
+   <div class="stat"><span>إجمالي المستخدمين</span><strong id="totalUsers">—</strong></div>
+   <div class="stat"><span>المستخدمون النشطون</span><strong id="activeUsers">—</strong></div>
+   <div class="stat"><span>طلبات KYC المعلقة</span><strong id="pendingKyc">—</strong></div>
+   <div class="stat"><span>المحادثات</span><strong id="chats">—</strong></div>
+  </div>
+  <nav class="tabs"><button class="tab active" data-view="overview">الرئيسية</button><button class="tab" data-view="users">المستخدمون</button><button class="tab" data-view="kyc">طلبات KYC</button><button class="tab" data-view="activity">النشاط</button></nav>
+  <section id="overviewView" class="view">
+   <div class="panel"><h2>أحدث المستخدمين</h2><div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الدولة</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead><tbody id="recentRows"><tr><td colspan="5" class="empty">جارٍ تحميل البيانات…</td></tr></tbody></table></div></div>
+   <div class="panel"><h2>ملخص النشاط</h2><div id="activitySummary" class="note" style="padding:12px 16px">—</div></div>
+  </section>
+  <section id="usersView" class="view hidden"><div class="panel"><h2>المستخدمون — أحدث الحسابات</h2><div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الدولة</th><th>العمر</th><th>الحالة</th><th>التسجيل</th></tr></thead><tbody id="userRows"></tbody></table></div></div></section>
+  <section id="kycView" class="view hidden"><div class="panel"><h2>طلبات التحقق KYC</h2><div class="tablewrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الحالة</th><th>تاريخ الإرسال</th></tr></thead><tbody id="kycRows"></tbody></table></div></div></section>
+  <section id="activityView" class="view hidden"><div class="panel"><h2>نشاط المنصة</h2><div id="activityDetails" class="note" style="padding:14px 16px">—</div></div></section>
+  <p class="note">هذه اللوحة تعرض البيانات المتاحة من واجهة الإدارة الحالية. إجراءات الحذف والحظر واعتماد KYC غير مفعّلة حتى تتوفر لها واجهات API آمنة.</p>
+ </main>
+</div>
+</section>
+<script>
+const API='/api',TOKEN_KEY='azul_admin_token';let token=localStorage.getItem(TOKEN_KEY)||'';
+const $=id=>document.getElementById(id),fmt=v=>Number(v||0).toLocaleString('ar'),safe=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=v=>v?new Date(v).toLocaleString('ar'):'—';
+async function api(path,options={}){const r=await fetch(API+path,{method:options.method||'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(options.body?{body:JSON.stringify(options.body)}:{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||('HTTP '+r.status));return d}
+function showLogin(message=''){$('dashboardPage').classList.add('hidden');$('loginPage').classList.remove('hidden');$('loginMessage').textContent=message}
+function showDashboard(){$('loginPage').classList.add('hidden');$('dashboardPage').classList.remove('hidden')}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('loginBtn');b.disabled=true;b.textContent='جارٍ التحقق…';$('loginMessage').textContent='';try{const d=await api('/auth/login',{method:'POST',body:{email:$('email').value.trim(),password:$('password').value}});token=d.token;if(!token)throw Error('لم يتم إنشاء جلسة الدخول');const me=await api('/admin/me');if(!me.admin)throw Error('الحساب لا يملك صلاحية المدير');localStorage.setItem(TOKEN_KEY,token);showDashboard();await loadData()}catch(err){token='';localStorage.removeItem(TOKEN_KEY);$('loginMessage').textContent=err.message}finally{b.disabled=false;b.textContent='دخول لوحة الإدارة'}});
+async function loadData(){try{const [o,u,k]=await Promise.all([api('/admin/overview'),api('/admin/users'),api('/admin/kyc')]);const m=o.metrics||{},users=u.users||[],requests=k.requests||[];$('totalUsers').textContent=fmt(m.totalUsers);$('activeUsers').textContent=fmt(m.activeUsers);$('pendingKyc').textContent=fmt(m.pendingKyc);$('chats').textContent=fmt(m.chats);const row=x=>`<tr><td>${safe(x.full_name)}</td><td>${safe(x.email)}</td><td>${safe(x.country)}</td><td>${safe(x.status)}</td><td>${date(x.created_at)}</td></tr>`;$('recentRows').innerHTML=users.slice(0,10).map(row).join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون</td></tr>';$('userRows').innerHTML=users.map(x=>`<tr><td>${safe(x.full_name)}</td><td>${safe(x.email)}</td><td>${safe(x.country)}</td><td>${safe(x.age)}</td><td>${safe(x.status)}</td><td>${date(x.created_at)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>';$('kycRows').innerHTML=requests.map(x=>`<tr><td>${safe(x.full_name)}</td><td>${safe(x.email)}</td><td>${safe(x.status)}</td><td>${date(x.submitted_at)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">لا توجد طلبات KYC</td></tr>';$('activitySummary').textContent=`الإعجابات: ${fmt(m.likes)}　|　المطابقات: ${fmt(m.matches)}　|　المنشورات: ${fmt(m.posts)}`;$('activityDetails').textContent=`الإعجابات: ${fmt(m.likes)} — المطابقات: ${fmt(m.matches)} — المحادثات: ${fmt(m.chats)} — المنشورات: ${fmt(m.posts)}`}catch(err){if(/401|403/.test(err.message)){token='';localStorage.removeItem(TOKEN_KEY);showLogin('انتهت الجلسة أو لا تملك صلاحية المدير')}else alert('تعذر تحميل البيانات: '+err.message)}}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(b.dataset.view+'View').classList.remove('hidden');$('pageTitle').textContent=b.textContent}));
+$('refreshBtn').addEventListener('click',loadData);$('logoutBtn').addEventListener('click',()=>{token='';localStorage.removeItem(TOKEN_KEY);showLogin('تم تسجيل الخروج')});
+if(token){showDashboard();loadData()}else showLogin();
+</script>
+</body>
+</html>
