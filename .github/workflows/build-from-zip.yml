@@ -2,7 +2,7 @@ name: Build AZUL APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, safe-merge-back-navigation]
   workflow_dispatch:
 
 jobs:
