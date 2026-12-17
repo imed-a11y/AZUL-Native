@@ -255,9 +255,12 @@ app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/chats', auth, asyncRoute(async (req, res) => {
+  await ensureSafetySchema();
   const parsed = z.object({ partnerId: z.string().uuid() }).strict().safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId === req.user.id) return res.status(400).json({ error: 'INVALID_INPUT' });
   const ids = [req.user.id, parsed.data.partnerId].sort();
+  const blocked = await pool.query('SELECT 1 FROM user_blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1)', ids);
+  if (blocked.rowCount) return res.status(403).json({error:'USER_BLOCKED'});
   const eligible = await pool.query(
     `SELECT EXISTS(SELECT 1 FROM matches WHERE user_a=$1 AND user_b=$2)
        OR EXISTS(SELECT 1 FROM compliments WHERE status='replied'
@@ -290,7 +293,69 @@ app.post('/api/community/posts', auth, asyncRoute(async (req, res) => {
   res.status(201).json({ post: result.rows[0] });
 }));
 
+
+let safetySchemaPromise;
+async function ensureSafetySchema() {
+  if (!safetySchemaPromise) safetySchemaPromise = pool.query(`
+    CREATE TABLE IF NOT EXISTS user_blocks (
+      blocker_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      blocked_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (blocker_id, blocked_id),
+      CHECK (blocker_id <> blocked_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked ON user_blocks(blocked_id);
+  `);
+  return safetySchemaPromise;
+}
+
+app.post('/api/users/:partnerId/block', auth, asyncRoute(async (req,res) => {
+  const partnerId=req.params.partnerId;
+  if (!z.string().uuid().safeParse(partnerId).success || partnerId===req.user.id)
+    return res.status(400).json({error:'INVALID_PARTNER'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(`CREATE TABLE IF NOT EXISTS user_blocks (
+      blocker_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      blocked_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (blocker_id, blocked_id), CHECK (blocker_id <> blocked_id)
+    )`);
+    await client.query('INSERT INTO user_blocks(blocker_id,blocked_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[req.user.id,partnerId]);
+    const chats=await client.query('SELECT id FROM chats WHERE (user_a=$1 AND user_b=$2) OR (user_a=$2 AND user_b=$1)',[req.user.id,partnerId]);
+    for (const row of chats.rows) await client.query('DELETE FROM messages WHERE chat_id=$1',[row.id]);
+    await client.query('DELETE FROM chats WHERE (user_a=$1 AND user_b=$2) OR (user_a=$2 AND user_b=$1)',[req.user.id,partnerId]);
+    await client.query('DELETE FROM matches WHERE (user_a=$1 AND user_b=$2) OR (user_a=$2 AND user_b=$1)',[req.user.id,partnerId]);
+    await client.query('DELETE FROM compliments WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)',[req.user.id,partnerId]);
+    await client.query('DELETE FROM likes WHERE (from_user_id=$1 AND to_user_id=$2) OR (from_user_id=$2 AND to_user_id=$1)',[req.user.id,partnerId]);
+    await client.query('COMMIT');
+    res.json({success:true,blocked:true,partnerId});
+  } catch(e) { await client.query('ROLLBACK'); throw e; }
+  finally { client.release(); }
+}));
+
+app.delete('/api/chats/partner/:partnerId', auth, asyncRoute(async (req,res) => {
+  const partnerId=req.params.partnerId;
+  if (!z.string().uuid().safeParse(partnerId).success || partnerId===req.user.id)
+    return res.status(400).json({error:'INVALID_PARTNER'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const chats=await client.query('SELECT id FROM chats WHERE (user_a=$1 AND user_b=$2) OR (user_a=$2 AND user_b=$1)',[req.user.id,partnerId]);
+    for (const row of chats.rows) await client.query('DELETE FROM messages WHERE chat_id=$1',[row.id]);
+    await client.query('DELETE FROM chats WHERE (user_a=$1 AND user_b=$2) OR (user_a=$2 AND user_b=$1)',[req.user.id,partnerId]);
+    await client.query('DELETE FROM matches WHERE (user_a=$1 AND user_b=$2) OR (user_a=$2 AND user_b=$1)',[req.user.id,partnerId]);
+    await client.query('DELETE FROM compliments WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)',[req.user.id,partnerId]);
+    await client.query('DELETE FROM likes WHERE (from_user_id=$1 AND to_user_id=$2) OR (from_user_id=$2 AND to_user_id=$1)',[req.user.id,partnerId]);
+    await client.query('COMMIT');
+    res.json({success:true,deleted:true,partnerId});
+  } catch(e) { await client.query('ROLLBACK'); throw e; }
+  finally { client.release(); }
+}));
+
 app.get('/api/chats', auth, asyncRoute(async (req, res) => {
+  await ensureSafetySchema();
   const result = await pool.query(
     `SELECT c.id,c.created_at,
       CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END AS partner_id,
@@ -300,7 +365,10 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
      FROM chats c
      JOIN users u ON u.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
      LEFT JOIN profiles p ON p.user_id=u.id
-     WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY c.created_at DESC`, [req.user.id]);
+     WHERE (c.user_a=$1 OR c.user_b=$1)
+       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id=$1 AND b.blocked_id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END)
+       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END AND b.blocked_id=$1)
+     ORDER BY c.created_at DESC`, [req.user.id]);
   res.json({ chats: result.rows });
 }));
 
@@ -381,13 +449,17 @@ app.post('/api/compliments', auth, asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
+  await ensureSafetySchema();
   const result = await pool.query(
     `SELECT c.id,c.sender_id,c.body,c.status,c.created_at,c.replied_at,c.reply_body,
        COALESCE(NULLIF(BTRIM(u.full_name),''),'عضو AZUL') AS sender_name,
        COALESCE((SELECT NULLIF(BTRIM(ph.public_url),'') FROM profile_photos ph WHERE ph.user_id=u.id ORDER BY ph.is_primary DESC,ph.position ASC,ph.created_at ASC LIMIT 1),NULLIF(BTRIM(p.avatar_url),'')) AS sender_avatar
      FROM compliments c JOIN users u ON u.id=c.sender_id
      LEFT JOIN profiles p ON p.user_id=u.id
-     WHERE c.receiver_id=$1 ORDER BY c.created_at DESC LIMIT 100`,
+     WHERE c.receiver_id=$1 AND c.status='pending'
+       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id=$1 AND b.blocked_id=c.sender_id)
+       AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id=c.sender_id AND b.blocked_id=$1)
+     ORDER BY c.created_at DESC LIMIT 100`,
     [req.user.id]
   );
   res.json({ compliments: result.rows });
@@ -407,12 +479,17 @@ app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/compliments/:complimentId/reply', auth, asyncRoute(async (req, res) => {
+  await ensureSafetySchema();
   if (!z.string().uuid().safeParse(req.params.complimentId).success) return res.status(400).json({ error: 'INVALID_COMPLIMENT_ID' });
   const parsed = z.object({ body: z.string().trim().min(1).max(1000) }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_REPLY' });
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const existing = await client.query('SELECT sender_id FROM compliments WHERE id=$1 AND receiver_id=$2 AND status=\'pending\' FOR UPDATE',[req.params.complimentId,req.user.id]);
+    if (!existing.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({error:'PENDING_COMPLIMENT_NOT_FOUND'}); }
+    const blocked = await client.query('SELECT 1 FROM user_blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1)',[req.user.id,existing.rows[0].sender_id]);
+    if (blocked.rowCount) { await client.query('ROLLBACK'); return res.status(403).json({error:'USER_BLOCKED'}); }
     const updated = await client.query(
       `UPDATE compliments SET status='replied',reply_body=$3,replied_at=now()
        WHERE id=$1 AND receiver_id=$2 AND status='pending'
