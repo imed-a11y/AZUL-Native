@@ -382,7 +382,8 @@ app.post('/api/compliments', auth, asyncRoute(async (req, res) => {
 app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.sender_id,c.body,c.status,c.created_at,c.replied_at,c.reply_body,
-       u.full_name AS sender_name,p.avatar_url AS sender_avatar
+       COALESCE(NULLIF(BTRIM(u.full_name),''),'عضو AZUL') AS sender_name,
+       COALESCE((SELECT NULLIF(BTRIM(ph.public_url),'') FROM profile_photos ph WHERE ph.user_id=u.id ORDER BY ph.is_primary DESC,ph.position ASC,ph.created_at ASC LIMIT 1),NULLIF(BTRIM(p.avatar_url),'')) AS sender_avatar
      FROM compliments c JOIN users u ON u.id=c.sender_id
      LEFT JOIN profiles p ON p.user_id=u.id
      WHERE c.receiver_id=$1 ORDER BY c.created_at DESC LIMIT 100`,
@@ -394,7 +395,8 @@ app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
 app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.receiver_id,c.body,c.status,c.created_at,c.replied_at,c.reply_body,
-       u.full_name AS receiver_name,p.avatar_url AS receiver_avatar
+       COALESCE(NULLIF(BTRIM(u.full_name),''),'عضو AZUL') AS receiver_name,
+       COALESCE((SELECT NULLIF(BTRIM(ph.public_url),'') FROM profile_photos ph WHERE ph.user_id=u.id ORDER BY ph.is_primary DESC,ph.position ASC,ph.created_at ASC LIMIT 1),NULLIF(BTRIM(p.avatar_url),'')) AS receiver_avatar
      FROM compliments c JOIN users u ON u.id=c.receiver_id
      LEFT JOIN profiles p ON p.user_id=u.id
      WHERE c.sender_id=$1 ORDER BY c.created_at DESC LIMIT 100`,
