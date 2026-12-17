@@ -2892,6 +2892,23 @@
             return data;
         }
         window.azulApi = azulApi;
+
+        // Check the authenticated account against the server-side admin guard.
+        // A successful response from /api/admin/me is the authorization signal;
+        // ordinary users receive 401/403 and continue through the normal app flow.
+        async function azulRedirectAdminIfAuthorized() {
+            try {
+                await azulApi('/api/admin/me');
+                window.location.replace('https://admin.veltrix-go.com/');
+                return true;
+            } catch (error) {
+                if (error && (error.status === 401 || error.status === 403)) return false;
+                console.warn('AZUL admin authorization check unavailable:', error);
+                return false;
+            }
+        }
+        window.azulRedirectAdminIfAuthorized = azulRedirectAdminIfAuthorized;
+
         const STORAGE_KEY = 'Azul_APP_STATE_V8_NEW_PROFILES';
 
         const defaultState = {
@@ -3343,6 +3360,7 @@
             try {
                 const result = await azulApi('/api/auth/login', {method:'POST', body:JSON.stringify({email,password})});
                 localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                if (await azulRedirectAdminIfAuthorized()) return;
                 appState.isAuthenticated = true;
                 await loadCloudMe();
                 enforceAuthGate(); syncUserProfileUI();
@@ -6067,6 +6085,10 @@ window.addEventListener('message', async function(event) {
     );
 
     localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+
+    // Admin accounts must leave the customer app before the profile UI is shown.
+    if (!registering && await azulRedirectAdminIfAuthorized()) return;
+
     appState.isAuthenticated = true;
 
     if (registering && result.user) {
