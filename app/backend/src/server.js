@@ -97,7 +97,7 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
 
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(`SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
-    COALESCE((SELECT json_agg(json_build_object('id',ph.id,'url',ph.public_url,'position',ph.position,'isPrimary',ph.is_primary) ORDER BY ph.position,ph.created_at)
+    COALESCE((SELECT json_agg(json_build_object('id',ph.id,'url',ph.public_url,'position',ph.position,'isPrimary',ph.is_primary) ORDER BY ph.is_primary DESC,ph.position,ph.created_at)
       FROM profile_photos ph WHERE ph.user_id=u.id), '[]'::json) AS photos
     FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1`, [req.user.id]);
   res.json({ user: result.rows[0] });
@@ -112,7 +112,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     own.latitude !== null && own.longitude !== null;
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
-       COALESCE((SELECT json_agg(ph.public_url ORDER BY ph.position,ph.created_at) FROM profile_photos ph WHERE ph.user_id=u.id), CASE WHEN p.avatar_url IS NULL THEN '[]'::json ELSE json_build_array(p.avatar_url) END) AS photos,
+       COALESCE((SELECT json_agg(ph.public_url ORDER BY ph.is_primary DESC,ph.position,ph.created_at) FROM profile_photos ph WHERE ph.user_id=u.id), CASE WHEN p.avatar_url IS NULL THEN '[]'::json ELSE json_build_array(p.avatar_url) END) AS photos,
        p.latitude,p.longitude,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
          THEN 6371 * 2 * ASIN(SQRT(
@@ -543,7 +543,7 @@ const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 
 app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(`SELECT id,public_url AS url,position,is_primary AS "isPrimary",content_type AS "contentType",byte_size AS "byteSize",created_at
-    FROM profile_photos WHERE user_id=$1 ORDER BY position,created_at`, [req.user.id]);
+    FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at`, [req.user.id]);
   res.json({ photos: result.rows });
 }));
 
@@ -640,7 +640,7 @@ app.patch('/api/me/photos/:photoId/primary', auth, asyncRoute(async (req, res) =
     const chosen = await client.query('SELECT id,public_url FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE', [req.params.photoId, req.user.id]);
     if (!chosen.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'PHOTO_NOT_FOUND' }); }
     await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
-    await client.query('UPDATE profile_photos SET is_primary=true WHERE id=$1', [req.params.photoId]);
+    await client.query('UPDATE profile_photos SET is_primary=true WHERE id=$1 AND user_id=$2', [req.params.photoId, req.user.id]);
     await client.query('UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1', [req.user.id, chosen.rows[0].public_url]);
     await client.query('COMMIT'); res.json({ success: true, avatarUrl: chosen.rows[0].public_url });
   } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
@@ -648,12 +648,50 @@ app.patch('/api/me/photos/:photoId/primary', auth, asyncRoute(async (req, res) =
 
 app.patch('/api/me/photos/reorder', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({ photoIds: z.array(z.string().uuid()).min(1).max(PHOTO_MAX_COUNT) }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_PHOTO_ORDER' });
-  const existing = await pool.query('SELECT id FROM profile_photos WHERE user_id=$1 AND id=ANY($2::uuid[])', [req.user.id, parsed.data.photoIds]);
-  if (existing.rowCount !== parsed.data.photoIds.length) return res.status(400).json({ error: 'INVALID_PHOTO_ORDER' });
+  if (!parsed.success || new Set(parsed.data?.photoIds || []).size !== parsed.data?.photoIds?.length)
+    return res.status(400).json({ error: 'INVALID_PHOTO_ORDER' });
+
   const client = await pool.connect();
-  try { await client.query('BEGIN'); for (let i=0;i<parsed.data.photoIds.length;i++) await client.query('UPDATE profile_photos SET position=$3 WHERE user_id=$1 AND id=$2',[req.user.id,parsed.data.photoIds[i],i]); await client.query('COMMIT'); }
-  catch(e){ await client.query('ROLLBACK'); throw e; } finally { client.release(); }
+  try {
+    await client.query('BEGIN');
+    const existing = await client.query(
+      'SELECT id FROM profile_photos WHERE user_id=$1 AND id=ANY($2::uuid[]) FOR UPDATE',
+      [req.user.id, parsed.data.photoIds]
+    );
+    if (existing.rowCount !== parsed.data.photoIds.length) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'INVALID_PHOTO_ORDER' });
+    }
+
+    for (let i=0;i<parsed.data.photoIds.length;i++) {
+      await client.query(
+        'UPDATE profile_photos SET position=$3 WHERE user_id=$1 AND id=$2',
+        [req.user.id, parsed.data.photoIds[i], i]
+      );
+    }
+
+    // Keep the first item in the requested order as the one canonical primary photo.
+    await client.query(
+      'UPDATE profile_photos SET is_primary=(id=$2) WHERE user_id=$1',
+      [req.user.id, parsed.data.photoIds[0]]
+    );
+    const primary = await client.query(
+      'SELECT public_url FROM profile_photos WHERE user_id=$1 AND id=$2',
+      [req.user.id, parsed.data.photoIds[0]]
+    );
+    if (primary.rowCount) {
+      await client.query(
+        'UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1',
+        [req.user.id, primary.rows[0].public_url]
+      );
+    }
+    await client.query('COMMIT');
+  } catch(e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
   res.json({ success: true });
 }));
 
