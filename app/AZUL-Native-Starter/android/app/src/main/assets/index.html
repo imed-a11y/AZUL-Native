@@ -6826,17 +6826,31 @@ window.addEventListener('message', async function(event) {
 
         // Database-backed incoming compliments and real private chat.
         let azulIncomingComplimentsCache=[];
+        function azulComplimentProfile(c){
+          const embedded=c.sender_profile||c.sender||c.profile||{};
+          const loaded=(appState.profiles||[]).find(p=>String(p.id)===String(c.sender_id))||{};
+          return {...loaded,...embedded};
+        }
         function azulComplimentPhoto(c){
-          const profile=c.sender_profile||c.sender||c.profile||{};
+          const profile=azulComplimentProfile(c);
           const photos=Array.isArray(profile.photos)?profile.photos:[];
-          return c.sender_avatar||c.sender_avatar_url||c.sender_photo_url||c.sender_photo||
-            c.sender_image_url||c.sender_image||c.avatar_url||c.avatar||c.photo_url||
-            profile.avatar_url||profile.photo_url||profile.avatar||photos[0]||'';
+          const first=photos.find(x=>typeof x==='string'&&x.trim()) ||
+            photos.map(x=>typeof x==='object'?(x.url||x.public_url||x.src||''):'').find(Boolean) || '';
+          const values=[profile.img,profile.avatar,profile.avatar_url,profile.photo_url,first,
+            c.sender_avatar,c.sender_avatar_url,c.sender_photo_url,c.sender_photo,
+            c.sender_image_url,c.sender_image,c.avatar_url,c.avatar,c.photo_url];
+          return values.find(x=>typeof x==='string'&&x.trim())||'';
+        }
+        function azulComplimentName(c){
+          const profile=azulComplimentProfile(c);
+          const values=[c.sender_name,profile.name,profile.full_name,profile.fullName];
+          return values.map(x=>String(x||'').trim()).find(x=>x&&!/^AZUL member$/i.test(x)&&x!=='عضو AZUL')||'عضو AZUL';
         }
         function azulComplimentAvatar(c,size='w-14 h-14'){
-          const name=azulEscape((c.sender_name&& !/^AZUL member$/i.test(String(c.sender_name).trim()))?c.sender_name:'عضو AZUL');
+          const displayName=azulComplimentName(c);
+          const name=azulEscape(displayName);
           const photo=azulComplimentPhoto(c);
-          const initial=azulEscape((c.sender_name||'A').trim().charAt(0)||'A');
+          const initial=azulEscape(displayName.trim().charAt(0)||'A');
           return photo
             ? `<img src="${azulEscape(photo)}" alt="${name}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="${size} rounded-full object-cover border-2 border-purple-500 bg-white" onerror="this.style.display='none';this.nextElementSibling?.classList.remove('hidden')"><span class="hidden ${size} rounded-full bg-purple-50 text-purple-700 items-center justify-center font-black border-2 border-purple-500">${initial}</span>`
             : `<span class="${size} rounded-full bg-purple-50 text-purple-700 flex items-center justify-center font-black border-2 border-purple-500">${initial}</span>`;
@@ -6850,7 +6864,7 @@ window.addEventListener('message', async function(event) {
           if(!azulIncomingComplimentsCache.length){section.classList.add('hidden');strip.innerHTML='';return;}
           section.classList.remove('hidden');
           strip.innerHTML=azulIncomingComplimentsCache.map((c,i)=>{
-            const name=azulEscape((c.sender_name&& !/^AZUL member$/i.test(String(c.sender_name).trim()))?c.sender_name:'عضو AZUL');
+            const name=azulEscape(azulComplimentName(c));
             return `<button type="button" class="shrink-0 w-[68px] flex flex-col items-center gap-1.5" onclick="azulOpenComplimentChat(${i})" aria-label="قبول مجاملة من ${name}"><span class="relative">${azulComplimentAvatar(c,'w-14 h-14')}${c.status==='pending'?'<i class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-pink-500 border-2 border-white"></i>':''}</span><span class="w-full text-[10px] font-bold text-obsidian truncate">${name}</span></button>`;
           }).join('');
         };
@@ -6860,7 +6874,7 @@ window.addEventListener('message', async function(event) {
             azulIncomingComplimentsCache=Array.isArray(r.compliments)?r.compliments:[];
             let modal=document.getElementById('azul-compliment-inbox');
             if(!modal){modal=document.createElement('div');modal.id='azul-compliment-inbox';modal.className='absolute inset-0 z-[95] bg-black/50 flex items-end';document.getElementById('authenticated-main').appendChild(modal);}
-            modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto rounded-t-3xl bg-white p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>`<article class="border border-purple-100 rounded-2xl p-3 mb-3"><button type="button" onclick="azulOpenComplimentChat(${i})" class="w-full flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(c.sender_name||'عضو AZUL')}</span></button><p class="text-sm my-3 rounded-xl bg-purple-50 p-3">${azulEscape(c.body||'')}</p>${c.status==='pending'?`<div class="text-[11px] text-purple-600 font-bold mb-2">اضغط على الصورة لقبول المجاملة وفتح المحادثة</div><details><summary class="text-xs text-AzulRoyal font-bold cursor-pointer">كتابة رد مخصص</summary><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><button type="button" onclick="azulReplyCompliment('${c.id}')" class="mt-2 bg-AzulRoyal text-white rounded-xl px-4 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button></details>`:`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`}</article>`).join(''):'<p class="text-sm text-neutral-500 text-center py-8">لا توجد مجاملات واردة حالياً.</p>'}</div>`;
+            modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto rounded-t-3xl bg-white p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>`<article class="border border-purple-100 rounded-2xl p-3 mb-3"><button type="button" onclick="azulOpenComplimentChat(${i})" class="w-full flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></button><p class="text-sm my-3 rounded-xl bg-purple-50 p-3">${azulEscape(c.body||'')}</p>${c.status==='pending'?`<div class="text-[11px] text-purple-600 font-bold mb-2">اضغط على الصورة لقبول المجاملة وفتح المحادثة</div><details><summary class="text-xs text-AzulRoyal font-bold cursor-pointer">كتابة رد مخصص</summary><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><button type="button" onclick="azulReplyCompliment('${c.id}')" class="mt-2 bg-AzulRoyal text-white rounded-xl px-4 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button></details>`:`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`}</article>`).join(''):'<p class="text-sm text-neutral-500 text-center py-8">لا توجد مجاملات واردة حالياً.</p>'}</div>`;
           }catch(e){openToast('تعذر تحميل المجاملات: '+e.message);}
         };
         async function azulOpenAcceptedComplimentChat(c){
