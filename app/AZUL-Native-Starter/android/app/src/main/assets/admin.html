@@ -1,1033 +1,1606 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#3b1d8e">
-<title>AZUL • لوحة التحكم الشاملة</title>
-<style>
-:root{
-  --bg:#f2eeff;
-  --bg2:#faf8ff;
-  --surface:#ffffff;
-  --ink:#1b1535;
-  --muted:#7b7396;
-  --line:#eae4f7;
-  --purple:#6d28d9;
-  --purple2:#4c1d95;
-  --purple3:#8b5cf6;
-  --lav:#ede9fe;
-  --nav:#241152;
-  --nav2:#170a36;
-  --green:#10b981;
-  --amber:#f59e0b;
-  --red:#ef4444;
-  --shadow:0 10px 28px rgba(76,29,149,.09);
-  --shadow-lg:0 16px 38px rgba(76,29,149,.18);
-}
-*{box-sizing:border-box}
-body{
-  margin:0;
-  background:radial-gradient(circle at 15% 0%,#e9dfff 0%,var(--bg) 42%,var(--bg2) 100%);
-  color:var(--ink);
-  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
-  min-height:100vh;
-}
-button,input{font:inherit}
-button{cursor:pointer}
-.hidden{display:none!important}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1e1040">
+  <title>AZUL Admin • مركز الإدارة</title>
 
-/* Login Page */
-.login-page{
-  min-height:100vh;
-  display:grid;
-  place-items:center;
-  padding:22px;
-  background:radial-gradient(circle at 15% 10%,#dfd2ff,transparent 40%),linear-gradient(145deg,#f6f3ff,#e7dfff);
-}
-.login-card{
-  width:min(430px,100%);
-  background:#fff;
-  border:1px solid var(--line);
-  border-radius:26px;
-  padding:32px 26px;
-  box-shadow:0 24px 60px rgba(59,29,142,.16);
-}
-.login-brand{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  margin-bottom:24px;
-}
-.crown-badge{
-  width:46px;
-  height:46px;
-  border-radius:15px;
-  background:linear-gradient(135deg,#7c3aed,#4c1d95);
-  display:grid;
-  place-items:center;
-  color:#fff;
-  box-shadow:0 10px 22px rgba(109,40,217,.35);
-}
-.login-brand b{font-size:20px;letter-spacing:1.2px;color:#2e1065}
-.login-brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-top:2px}
-.login-card h1{font-size:22px;margin:0 0 8px}
-.login-card p{font-size:12px;line-height:1.8;color:var(--muted);margin:0 0 20px}
-.field{margin:14px 0}
-.field label{display:block;font-size:11px;font-weight:800;margin-bottom:7px;color:#3b2c68}
-.field input{
-  width:100%;
-  height:47px;
-  border:1px solid var(--line);
-  border-radius:13px;
-  padding:0 13px;
-  direction:ltr;
-  text-align:left;
-  outline:none;
-  background:#fbfaff;
-}
-.field input:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.16)}
-.login-submit{
-  width:100%;
-  height:48px;
-  border:0;
-  border-radius:14px;
-  background:linear-gradient(110deg,#7c3aed,#4c1d95);
-  color:#fff;
-  font-weight:800;
-  margin-top:8px;
-  box-shadow:0 10px 22px rgba(109,40,217,.3);
-}
-.msg{font-size:11px;color:var(--red);min-height:18px;margin-top:10px;font-weight:700}
+  <!-- Google Font: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-/* App Shell */
-.shell{
-  min-height:100vh;
-  display:grid;
-  grid-template-columns:82px 1fr;
-}
-.rail{
-  background:linear-gradient(180deg,var(--nav) 0%,var(--nav2) 100%);
-  color:#fff;
-  padding:18px 10px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:18px;
-  position:sticky;
-  top:0;
-  height:100vh;
-  z-index:30;
-  box-shadow:-4px 0 24px rgba(23,10,54,.2);
-}
-.rail-logo{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:4px;
-  margin-bottom:6px;
-}
-.rail-logo span{font-size:12px;font-weight:900;letter-spacing:1.2px}
-.rail-nav{
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-  width:100%;
-  align-items:center;
-}
-.rail-nav button{
-  width:48px;
-  height:48px;
-  border:0;
-  border-radius:15px;
-  background:transparent;
-  color:#c4b5fd;
-  display:grid;
-  place-items:center;
-  transition:.2s;
-  position:relative;
-}
-.rail-nav button:hover{background:rgba(255,255,255,.1);color:#fff}
-.rail-nav button.active{
-  background:linear-gradient(135deg,#8b5cf6,#6d28d9);
-  color:#fff;
-  box-shadow:0 8px 20px rgba(139,92,246,.45);
-}
-.rail-bottom{
-  margin-top:auto;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-  align-items:center;
-}
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'system-ui', 'sans-serif'] },
+          colors: {
+            canvas: '#f6f5fb',
+            surface: '#ffffff',
+            borderSubtle: '#ebe7f5',
+            ink: '#18112e',
+            muted: '#6e6685',
+            sidebar: '#1e1040',
+            sidebarHover: '#2b1957',
+            brand: {
+              50: '#f5f2ff',
+              100: '#ebe4ff',
+              200: '#d8cbff',
+              500: '#7c3aed',
+              600: '#6d28d9',
+              700: '#5b21b6',
+              900: '#2e1065'
+            }
+          },
+          boxShadow: {
+            card: '0 1px 3px rgba(30, 16, 64, 0.04), 0 8px 24px -12px rgba(30, 16, 64, 0.08)',
+            elevated: '0 18px 40px -16px rgba(46, 16, 101, 0.22)',
+            navActive: '0 8px 20px -6px rgba(124, 58, 237, 0.55)'
+          }
+        }
+      }
+    }
+  </script>
 
-.main{min-width:0;padding-bottom:92px}
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
 
-/* Curved Deep Purple Header */
-.hero-header{
-  background:linear-gradient(135deg,#4c1d95 0%,#6d28d9 52%,#5b21b6 100%);
-  color:#fff;
-  padding:16px 20px 30px;
-  border-radius:0 0 34px 34px;
-  box-shadow:0 12px 30px rgba(76,29,149,.26);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  position:relative;
-}
-.admin-pill{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  background:rgba(255,255,255,.14);
-  backdrop-filter:blur(8px);
-  padding:6px 12px 6px 14px;
-  border-radius:999px;
-  border:1px solid rgba(255,255,255,.22);
-}
-.admin-avatar{
-  width:38px;
-  height:38px;
-  border-radius:50%;
-  background:linear-gradient(135deg,#c4b5fd,#7c3aed);
-  display:grid;
-  place-items:center;
-  font-weight:900;
-  font-size:15px;
-  border:2px solid #fff;
-  position:relative;
-}
-.admin-avatar:after{
-  content:"";
-  position:absolute;
-  bottom:-1px;
-  left:-1px;
-  width:11px;
-  height:11px;
-  border-radius:50%;
-  background:#10b981;
-  border:2px solid #fff;
-}
-.admin-pill b{font-size:12px;display:flex;align-items:center;gap:5px}
-.admin-pill small{display:block;font-size:10px;color:#ddd6fe}
-
-.center-brand{text-align:center}
-.center-brand .brand-word{
-  font-size:24px;
-  font-weight:900;
-  letter-spacing:2px;
-  font-style:italic;
-  line-height:1;
-}
-.center-brand small{
-  display:block;
-  font-size:10px;
-  color:#e9d5ff;
-  margin-top:3px;
-}
-
-.header-actions{display:flex;align-items:center;gap:8px}
-.h-btn{
-  width:40px;
-  height:40px;
-  border-radius:50%;
-  border:1px solid rgba(255,255,255,.25);
-  background:rgba(255,255,255,.14);
-  color:#fff;
-  display:grid;
-  place-items:center;
-  position:relative;
-}
-.h-badge{
-  position:absolute;
-  top:-3px;
-  right:-3px;
-  background:#ef4444;
-  color:#fff;
-  font-size:9px;
-  font-weight:800;
-  min-width:17px;
-  height:17px;
-  border-radius:999px;
-  display:grid;
-  place-items:center;
-  border:1.5px solid #5b21b6;
-}
-
-.content{
-  max-width:1180px;
-  margin:-16px auto 0;
-  padding:0 16px 24px;
-  position:relative;
-  z-index:2;
-}
-
-/* VIP Hero Banner */
-.vip-banner{
-  background:linear-gradient(115deg,#3b1d8e 0%,#5b21b6 48%,#7c3aed 100%);
-  color:#fff;
-  border-radius:22px;
-  padding:18px 20px;
-  box-shadow:var(--shadow-lg);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  flex-wrap:wrap;
-  margin-bottom:14px;
-  border:1px solid rgba(255,255,255,.2);
-}
-.vip-left,.vip-right{display:flex;align-items:center;gap:14px}
-.vip-icon{
-  width:50px;
-  height:50px;
-  border-radius:50%;
-  background:rgba(255,255,255,.16);
-  display:grid;
-  place-items:center;
-  border:1px solid rgba(255,255,255,.3);
-  font-size:11px;
-  font-weight:900;
-  flex-direction:column;
-}
-.vip-label{font-size:11px;color:#e9d5ff}
-.vip-num{font-size:24px;font-weight:900;letter-spacing:-.5px}
-.vip-trend{font-size:11px;color:#6ee7b7;font-weight:800;margin-top:2px}
-.vip-divider{width:1px;height:44px;background:rgba(255,255,255,.22)}
-.ring-wrap{width:56px;height:56px;position:relative;display:grid;place-items:center}
-.ring-wrap svg{transform:rotate(-90deg)}
-.ring-wrap span{position:absolute;font-size:12px;font-weight:900}
-
-/* 4 KPI Cards */
-.kpi-grid{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:11px;
-  margin-bottom:14px;
-}
-.kpi-card{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:20px;
-  padding:14px 12px;
-  text-align:center;
-  box-shadow:var(--shadow);
-}
-.kpi-ico{
-  width:38px;
-  height:38px;
-  border-radius:13px;
-  margin:0 auto 8px;
-  display:grid;
-  place-items:center;
-  font-size:17px;
-}
-.kpi-ico.purple{background:#ede9fe;color:#6d28d9}
-.kpi-ico.green{background:#dcfce7;color:#10b981}
-.kpi-ico.blue{background:#dbeafe;color:#2563eb}
-.kpi-ico.amber{background:#fef3c7;color:#d97706}
-.kpi-card span{display:block;font-size:11px;color:var(--muted);font-weight:700}
-.kpi-card strong{display:block;font-size:22px;font-weight:900;margin-top:4px;color:var(--ink)}
-
-/* Generic Card */
-.card{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:22px;
-  padding:16px 18px;
-  box-shadow:var(--shadow);
-  margin-bottom:14px;
-}
-.card-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:12px;
-}
-.card-head h2{
-  margin:0;
-  font-size:14px;
-  font-weight:800;
-  display:flex;
-  align-items:center;
-  gap:7px;
-}
-.pill-green{
-  background:#dcfce7;
-  color:#059669;
-  font-size:11px;
-  font-weight:800;
-  padding:4px 10px;
-  border-radius:999px;
-}
-.pill-purple{
-  background:linear-gradient(110deg,#7c3aed,#5b21b6);
-  color:#fff;
-  font-size:11px;
-  font-weight:700;
-  padding:5px 12px;
-  border-radius:999px;
-  border:0;
-}
-
-/* Charts & 2-column grid */
-.two-col{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:14px;
-  margin-bottom:14px;
-}
-.sub-row{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-bottom:12px;
-}
-.sub-row:last-child{margin-bottom:0}
-.sub-ico{
-  width:30px;
-  height:30px;
-  border-radius:10px;
-  background:#ede9fe;
-  color:#6d28d9;
-  display:grid;
-  place-items:center;
-  font-size:14px;
-  flex:none;
-}
-.sub-name{width:54px;font-size:12px;font-weight:800}
-.bar-bg{flex:1;height:8px;border-radius:999px;background:#f1edfb;overflow:hidden}
-.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#8b5cf6,#5b21b6)}
-.bar-fill.blue{background:linear-gradient(90deg,#60a5fa,#2563eb)}
-.sub-pct{width:34px;text-align:left;font-size:11px;font-weight:800;color:var(--muted)}
-
-.donut-layout{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:14px;
-}
-.donut-legend{display:grid;gap:8px;font-size:12px;flex:1}
-.leg-item{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.leg-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:6px}
-.donut-box{width:110px;height:110px;position:relative;display:grid;place-items:center;flex:none}
-.donut-center{position:absolute;text-align:center}
-.donut-center b{display:block;font-size:19px;font-weight:900;line-height:1}
-.donut-center small{font-size:10px;color:var(--muted)}
-.cta-btn{
-  width:100%;
-  border:0;
-  border-radius:13px;
-  padding:10px 14px;
-  margin-top:12px;
-  background:linear-gradient(110deg,#7c3aed,#4c1d95);
-  color:#fff;
-  font-size:12px;
-  font-weight:800;
-  box-shadow:0 8px 18px rgba(109,40,217,.22);
-}
-
-/* Chats & Moderation Preview */
-.chat-item{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:10px;
-  border-radius:14px;
-  background:#f8f6ff;
-  margin-bottom:9px;
-}
-.chat-info{display:flex;align-items:center;gap:10px;min-width:0}
-.chat-avs{display:flex;align-items:center;flex:none}
-.chat-av{
-  width:34px;
-  height:34px;
-  border-radius:50%;
-  background:linear-gradient(135deg,#a78bfa,#6d28d9);
-  color:#fff;
-  display:grid;
-  place-items:center;
-  font-weight:800;
-  font-size:12px;
-  border:2px solid #fff;
-}
-.chat-av + .chat-av{margin-right:-10px;background:linear-gradient(135deg,#38bdf8,#4f46e5)}
-.chat-text b{font-size:12px;display:block}
-.chat-text small{font-size:10px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
-.chat-time{font-size:10px;color:var(--muted);white-space:nowrap}
-
-.mod-box{
-  background:#fff5f5;
-  border:1px solid #fecaca;
-  border-radius:16px;
-  padding:12px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:10px;
-}
-.mod-user{display:flex;align-items:center;gap:10px}
-.mod-av{
-  width:40px;
-  height:40px;
-  border-radius:50%;
-  background:#fee2e2;
-  color:#dc2626;
-  display:grid;
-  place-items:center;
-  font-weight:900;
-}
-.mod-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btn-soft-red{
-  border:1px solid #fecaca;
-  background:#fef2f2;
-  color:#dc2626;
-  border-radius:12px;
-  padding:9px;
-  font-size:11px;
-  font-weight:800;
-}
-
-/* Core Controls Card */
-.controls-card{
-  background:linear-gradient(125deg,#6d28d9 0%,#7c3aed 55%,#5b21b6 100%);
-  color:#fff;
-  border-radius:22px;
-  padding:16px 18px;
-  box-shadow:var(--shadow-lg);
-}
-.controls-card h2{margin:0 0 12px;font-size:14px;display:flex;align-items:center;gap:7px}
-.controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ctrl-item{
-  background:rgba(255,255,255,.94);
-  color:var(--ink);
-  border-radius:15px;
-  padding:10px 12px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  font-size:12px;
-  font-weight:800;
-}
-.switch{
-  width:42px;
-  height:24px;
-  border-radius:999px;
-  background:#d8d0f0;
-  position:relative;
-  border:0;
-  padding:0;
-  transition:.2s;
-  flex:none;
-}
-.switch:after{
-  content:"";
-  position:absolute;
-  top:3px;
-  right:3px;
-  width:18px;
-  height:18px;
-  border-radius:50%;
-  background:#fff;
-  box-shadow:0 2px 5px rgba(0,0,0,.18);
-  transition:.2s;
-}
-.switch.on{background:linear-gradient(90deg,#7c3aed,#5b21b6)}
-.switch.on:after{right:21px}
-
-/* Tables */
-.toolbar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:12px;
-  flex-wrap:wrap;
-}
-.search{
-  width:min(300px,100%);
-  height:38px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:0 12px;
-  outline:none;
-  font-size:12px;
-  background:#fbfaff;
-}
-.table-wrap{overflow:auto}
-table{width:100%;border-collapse:collapse;min-width:540px}
-th,td{text-align:right;padding:12px 13px;border-bottom:1px solid #f2effa;font-size:12px;white-space:nowrap}
-th{background:#f8f6ff;color:var(--muted);font-size:11px;font-weight:800}
-tbody tr:last-child td{border-bottom:0}
-.status{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#059669;font-size:10px;font-weight:800}
-.status.pending{background:#fef3c7;color:#b45309}
-.status.blocked{background:#fee2e2;color:#dc2626}
-.empty{text-align:center;color:var(--muted);padding:24px!important}
-
-/* Fixed Bottom Nav (Mobile) */
-.bottom-nav{
-  display:none;
-  position:fixed;
-  bottom:0;
-  left:0;
-  right:0;
-  height:72px;
-  background:rgba(255,255,255,.95);
-  backdrop-filter:blur(12px);
-  border-top:1px solid var(--line);
-  box-shadow:0 -8px 24px rgba(76,29,149,.09);
-  z-index:40;
-  padding:6px 8px;
-  align-items:center;
-  justify-content:space-around;
-}
-.bottom-nav button{
-  border:0;
-  background:transparent;
-  color:var(--muted);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:3px;
-  font-size:10px;
-  font-weight:800;
-  padding:7px 12px;
-  border-radius:16px;
-  transition:.2s;
-}
-.bottom-nav button.active{
-  background:linear-gradient(135deg,#7c3aed,#5b21b6);
-  color:#fff;
-  box-shadow:0 8px 18px rgba(109,40,217,.3);
-}
-
-@media(max-width:900px){
-  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .two-col{grid-template-columns:1fr}
-  .controls-grid{grid-template-columns:1fr}
-}
-@media(max-width:700px){
-  .shell{display:block}
-  .rail{display:none}
-  .bottom-nav{display:flex}
-  .hero-header{padding:14px 14px 28px;border-radius:0 0 26px 26px}
-  .admin-pill small{display:none}
-  .vip-divider{display:none}
-  .vip-banner{padding:15px}
-}
-</style>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: #f6f5fb;
+      color: #18112e;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #ebe7f5;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px rgba(30, 16, 64, 0.03), 0 8px 24px -14px rgba(30, 16, 64, 0.09);
+    }
+    .nav-item.active {
+      background: linear-gradient(90deg, #6d28d9 0%, #7c3aed 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 20px -6px rgba(124, 58, 237, 0.6);
+    }
+    .pill-tab.active {
+      background: #1e1040;
+      color: #ffffff;
+      border-color: #1e1040;
+    }
+    .toggle {
+      width: 44px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #d9d3ea;
+      position: relative;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .toggle::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toggle.on {
+      background: linear-gradient(90deg, #6d28d9, #7c3aed);
+    }
+    .toggle.on::after {
+      transform: translateX(-20px);
+    }
+    .view-section {
+      animation: fadeSlide 0.2s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d6cee8; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #b8abdb; }
+  </style>
 </head>
-<body>
+<body class="bg-canvas text-ink">
 
-<section id="loginPage" class="login-page">
-  <form id="loginForm" class="login-card">
-    <div class="login-brand">
-      <div class="crown-badge">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h18l-2-10-5 4-2-6-2 6-5-4-2 10z"/></svg>
+  <!-- Toast Stack -->
+  <div id="toastStack" class="fixed top-5 left-5 z-[140] flex flex-col gap-2.5 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-[130] hidden items-center justify-center bg-sidebar/55 backdrop-blur-sm p-4">
+    <div class="bg-white border border-borderSubtle rounded-2xl shadow-elevated w-full max-w-sm p-6 text-center">
+      <div id="confirmIconWrap" class="w-12 h-12 rounded-2xl mx-auto mb-3.5 flex items-center justify-center bg-rose-50 text-rose-600 border border-rose-100">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
       </div>
-      <div><b>AZUL ADMIN</b><small>CONTROL CENTER</small></div>
+      <h3 id="confirmTitle" class="text-base font-extrabold text-ink">تأكيد الإجراء</h3>
+      <p id="confirmDesc" class="text-xs text-muted leading-relaxed mt-1.5 mb-5"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeConfirmModal()" class="py-2.5 rounded-xl border border-borderSubtle bg-white text-ink text-xs font-bold hover:bg-canvas transition">إلغاء</button>
+        <button type="button" id="confirmProceedBtn" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition">تأكيد</button>
+      </div>
     </div>
-    <h1>تسجيل دخول المدير</h1>
-    <p>مرحباً بك في مركز إدارة منصة AZUL. سجّل الدخول بحساب المدير للوصول الآمن إلى لوحة التحكم.</p>
-    <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com" required></div>
-    <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required></div>
-    <button id="loginBtn" class="login-submit">دخول لوحة الإدارة</button>
-    <div id="loginMessage" class="msg" role="alert"></div>
-  </form>
-</section>
+  </div>
 
-<div id="app" class="shell hidden">
-  <aside class="rail">
-    <div class="rail-logo">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 18h18l-2-10-5 4-2-6-2 6-5-4-2 10z"/></svg>
-      <span>AZUL</span>
+  <!-- ID Document Preview Modal -->
+  <div id="docModal" class="fixed inset-0 z-[130] hidden items-center justify-center bg-sidebar/65 backdrop-blur-sm p-4" onclick="closeDocModal()">
+    <div class="bg-white rounded-2xl border border-borderSubtle shadow-elevated w-full max-w-lg p-5" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="docModalTitle" class="text-sm font-extrabold text-ink">معاينة وثيقة الهوية</h3>
+          <p id="docModalSub" class="text-[11px] text-muted mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeDocModal()" class="p-1.5 rounded-lg text-muted hover:bg-canvas hover:text-ink transition" aria-label="إغلاق">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="docModalBody" class="rounded-xl overflow-hidden border border-borderSubtle"></div>
     </div>
-    <nav class="rail-nav">
-      <button class="active" data-view="overview" title="الرئيسية">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+  </div>
+
+  <!-- User Details Slide-Over Drawer -->
+  <div id="userDrawerBackdrop" class="fixed inset-0 z-[120] hidden bg-sidebar/40 backdrop-blur-xs" onclick="closeUserDrawer()"></div>
+  <aside id="userDrawer" class="fixed top-0 left-0 z-[125] h-full w-full max-w-md bg-white border-r border-borderSubtle shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="px-6 py-4 border-b border-borderSubtle flex items-center justify-between">
+      <h3 class="text-sm font-extrabold text-ink">ملف المستخدم</h3>
+      <button type="button" onclick="closeUserDrawer()" class="p-1.5 rounded-lg text-muted hover:bg-canvas hover:text-ink transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-      <button data-view="users" title="المستخدمون">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
-      </button>
-      <button data-view="kyc" title="طلبات التحقق KYC">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 9.5-8 10-4.5-.5-8-5-8-10V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
-      </button>
-      <button data-view="activity" title="نشاط المنصة">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-      </button>
-    </nav>
-    <div class="rail-bottom">
-      <button id="refreshRail" class="h-btn" title="تحديث البيانات">↻</button>
-      <button id="logoutRail" class="h-btn" title="تسجيل الخروج">⎋</button>
     </div>
+    <div id="userDrawerContent" class="flex-1 overflow-y-auto p-6 space-y-5"></div>
   </aside>
 
-  <main class="main">
-    <header class="hero-header">
-      <div class="admin-pill">
-        <div class="admin-avatar">A</div>
-        <div>
-          <b>المدير العام</b>
-          <small>AZUL Admin</small>
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 z-40 hidden bg-sidebar/55 backdrop-blur-sm lg:hidden" onclick="closeSidebar()"></div>
+
+  <div class="min-h-screen flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 right-0 z-50 h-screen w-[252px] bg-sidebar text-white flex flex-col shrink-0 transition-transform duration-300 translate-x-full lg:translate-x-0 border-l border-white/5">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-navActive">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-amber-300">
+              <path d="M2 18h20l-2-10-5 4-3-7-3 7-5-4-2 10z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="text-base font-black tracking-wider leading-none">AZUL</div>
+            <div class="text-[10px] font-medium text-purple-300 mt-1">لوحة الإدارة</div>
+          </div>
         </div>
-      </div>
-
-      <div class="center-brand">
-        <div class="brand-word">AZUL</div>
-        <small>لوحة التحكم الشاملة</small>
-      </div>
-
-      <div class="header-actions">
-        <button id="refreshBtn" class="h-btn" title="تحديث">↻</button>
-        <button id="notifBtn" class="h-btn" title="التنبيهات">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span class="h-badge" id="notifCount">0</span>
+        <button type="button" onclick="closeSidebar()" class="lg:hidden p-1.5 rounded-lg text-purple-200 hover:bg-white/10">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
-        <button id="logoutBtn" class="h-btn" title="تسجيل الخروج">⎋</button>
       </div>
-    </header>
 
-    <div class="content">
-      <!-- OVERVIEW -->
-      <section id="overviewView" class="view">
-        <div class="vip-banner">
-          <div class="vip-left">
-            <div class="vip-icon"><span>👑</span><span>VIP</span></div>
+      <!-- Navigation -->
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <div>
+          <div class="px-3 mb-2 text-[10px] font-bold tracking-wider text-purple-300/70">عام</div>
+          <div class="space-y-1">
+            <button type="button" data-page="overview" class="nav-item active w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-bold text-purple-100/85 hover:bg-sidebarHover hover:text-white transition">
+              <span class="flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>الرئيسية</span></span>
+            </button>
+            <button type="button" data-page="reports" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-bold text-purple-100/85 hover:bg-sidebarHover hover:text-white transition">
+              <span class="flex items-center gap-2.5"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>التقارير</span></span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="px-3 mb-2 text-[10px] font-bold tracking-wider text-purple-300/70">إدارة المجتمع</div>
+          <div class="space-y-1">
+            <button type="button" data-page="users" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-bold text-purple-100/85 hover:bg-sidebarHover hover:text-white transition">
+              <span class="flex items-center gap-2.5"><i data-lucide="users" class="w-4 h-4"></i><span>المستخدمون</span></span>
+              <span class="text-[10px] font-bold tabular-nums bg-white/10 text-purple-100 px-2 py-0.5 rounded-full">109</span>
+            </button>
+            <button type="button" data-page="kyc" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-bold text-purple-100/85 hover:bg-sidebarHover hover:text-white transition">
+              <span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i><span>التوثيق KYC</span></span>
+              <span id="sidebarKycBadge" class="text-[10px] font-bold tabular-nums bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded-full">37</span>
+            </button>
+            <button type="button" data-page="chats" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-bold text-purple-100/85 hover:bg-sidebarHover hover:text-white transition">
+              <span class="flex items-center gap-2.5"><i data-lucide="message-square" class="w-4 h-4"></i><span>المحادثات</span></span>
+              <span id="sidebarChatsBadge" class="text-[10px] font-bold tabular-nums bg-rose-500/25 text-rose-200 px-2 py-0.5 rounded-full">2</span>
+            </button>
+            <button type="button" data-page="accounts" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-bold text-purple-100/85 hover:bg-sidebarHover hover:text-white transition">
+              <span class="flex items-center gap-2.5"><i data-lucide="shield-alert" class="w-4 h-4"></i><span>إدارة الحسابات</span></span>
+              <span id="sidebarFlagBadge" class="text-[10px] font-bold tabular-nums bg-white/10 text-purple-100 px-2 py-0.5 rounded-full">3</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="px-3 mb-2 text-[10px] font-bold tracking-wider text-purple-300/70">المالية والنظام</div>
+          <div class="space-y-1">
+            <button type="button" data-page="subscriptions" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-bold text-purple-100/85 hover:bg-sidebarHover hover:text-white transition">
+              <span class="flex items-center gap-2.5"><i data-lucide="credit-card" class="w-4 h-4"></i><span>الاشتراكات</span></span>
+            </button>
+            <button type="button" data-page="settings" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-bold text-purple-100/85 hover:bg-sidebarHover hover:text-white transition">
+              <span class="flex items-center gap-2.5"><i data-lucide="settings" class="w-4 h-4"></i><span>الإعدادات</span></span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Admin Footer Card -->
+      <div class="p-3 border-t border-white/10">
+        <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2.5">
+          <div class="relative w-9 h-9 rounded-full bg-gradient-to-br from-purple-300 to-brand-600 flex items-center justify-center text-xs font-black shrink-0">
+            م
+            <span class="absolute bottom-0 left-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-sidebar"></span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold truncate">المدير العام</div>
+            <div class="text-[10px] text-purple-300 truncate">admin@azul.app</div>
+          </div>
+          <button type="button" onclick="toast('تم تسجيل الخروج (وضع المعاينة)', 'info')" class="p-1.5 rounded-lg text-purple-300 hover:bg-white/10 hover:text-white transition" title="تسجيل الخروج">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Glassmorphic Sticky Topbar -->
+      <header class="sticky top-0 z-30 h-16 bg-white/85 backdrop-blur-md border-b border-borderSubtle px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="openSidebar()" class="lg:hidden p-2 rounded-xl border border-borderSubtle text-ink hover:bg-canvas transition" aria-label="القائمة">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 text-[11px] text-muted font-semibold leading-none">
+              <span>AZUL</span>
+              <span>/</span>
+              <span id="topbarBreadcrumb" class="text-brand-600">الرئيسية</span>
+            </div>
+            <h1 id="topbarTitle" class="text-sm sm:text-base font-extrabold text-ink mt-1 truncate">لوحة التحكم الرئيسية</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <!-- Quick Search Trigger -->
+          <div class="hidden md:flex items-center gap-2 h-9 px-3 rounded-xl border border-borderSubtle bg-canvas/80 text-muted text-xs w-60 focus-within:border-brand-500 focus-within:bg-white transition">
+            <i data-lucide="search" class="w-3.5 h-3.5 shrink-0"></i>
+            <input id="globalSearchInput" type="text" placeholder="ابحث عن مستخدم..." onkeydown="if(event.key==='Enter'){jumpToUserSearch(this.value)}" class="bg-transparent outline-none w-full text-ink placeholder:text-muted text-xs">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-borderSubtle text-muted">↵</span>
+          </div>
+
+          <!-- Notifications Dropdown -->
+          <div class="relative">
+            <button type="button" onclick="toggleNotifMenu(event)" class="relative w-9 h-9 rounded-xl border border-borderSubtle bg-white hover:bg-canvas flex items-center justify-center text-ink transition" aria-label="التنبيهات">
+              <i data-lucide="bell" class="w-4 h-4"></i>
+              <span id="notifBadge" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold tabular-nums flex items-center justify-center border-2 border-white">14</span>
+            </button>
+            <div id="notifMenu" class="hidden absolute left-0 mt-2 w-80 bg-white border border-borderSubtle rounded-2xl shadow-elevated overflow-hidden z-50">
+              <div class="px-4 py-3 border-b border-borderSubtle flex items-center justify-between">
+                <span class="text-xs font-extrabold">التنبيهات (14)</span>
+                <button type="button" onclick="markAllRead()" class="text-[11px] font-bold text-brand-600 hover:underline">تعيين كمقروء</button>
+              </div>
+              <div class="divide-y divide-borderSubtle max-h-72 overflow-y-auto text-xs">
+                <div class="px-4 py-3 hover:bg-canvas/70 cursor-pointer" onclick="switchPage('kyc'); toggleNotifMenu()">
+                  <div class="font-bold text-ink">3 طلبات KYC جديدة بانتظار المراجعة</div>
+                  <div class="text-[11px] text-muted mt-0.5">منذ 5 دقائق</div>
+                </div>
+                <div class="px-4 py-3 hover:bg-canvas/70 cursor-pointer" onclick="switchPage('chats'); toggleNotifMenu()">
+                  <div class="font-bold text-ink">بلاغ جديد على محادثة فريد ↔ مريم</div>
+                  <div class="text-[11px] text-muted mt-0.5">منذ 12 دقيقة</div>
+                </div>
+                <div class="px-4 py-3 hover:bg-canvas/70 cursor-pointer" onclick="switchPage('subscriptions'); toggleNotifMenu()">
+                  <div class="font-bold text-ink">تم تفعيل اشتراك VIP جديد (4,500 د.ج)</div>
+                  <div class="text-[11px] text-muted mt-0.5">منذ 24 دقيقة</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Topbar Profile -->
+          <button type="button" onclick="switchPage('settings')" class="flex items-center gap-2 ps-1 pe-2 py-1 rounded-xl hover:bg-canvas transition">
+            <div class="relative w-8 h-8 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white text-xs font-black flex items-center justify-center">
+              م
+              <span class="absolute bottom-0 left-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+            </div>
+            <span class="hidden sm:inline text-xs font-bold text-ink">المدير العام</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 1. OVERVIEW -->
+        <section id="page-overview" class="view-section space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div class="vip-label">الاشتراكات المدفوعة</div>
-              <div class="vip-num">124,600 د.ج</div>
-              <div class="vip-trend">+16.8% ↗</div>
+              <h2 class="text-xl sm:text-2xl font-black text-ink">مرحباً بعودتك، المدير العام</h2>
+              <p class="text-xs sm:text-sm text-muted mt-1">ملخص مباشر لأداء منصة AZUL، التوثيقات، والإيرادات.</p>
+            </div>
+            <div class="inline-flex items-center p-1 rounded-xl bg-white border border-borderSubtle self-start sm:self-auto">
+              <button type="button" data-range="7d" onclick="setOverviewRange('7d', this)" class="range-btn active px-3 py-1.5 rounded-lg text-xs font-bold bg-sidebar text-white transition">آخر 7 أيام</button>
+              <button type="button" data-range="30d" onclick="setOverviewRange('30d', this)" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-ink transition">آخر 30 يوم</button>
+              <button type="button" data-range="year" onclick="setOverviewRange('year', this)" class="range-btn px-3 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-ink transition">هذا العام</button>
             </div>
           </div>
-          <div class="vip-divider"></div>
-          <div class="vip-right">
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="card p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-muted">إجمالي المستخدمين</span>
+                <span class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between gap-2">
+                <span id="kpiTotalUsers" class="text-2xl font-black tabular-nums">109</span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
+                  <i data-lucide="trending-up" class="w-3 h-3"></i> +12.4%
+                </span>
+              </div>
+              <p class="text-[11px] text-muted mt-1.5">مقارنة بالفترة السابقة</p>
+            </div>
+
+            <div class="card p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-muted">المستخدمون النشطون</span>
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="activity" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between gap-2">
+                <span id="kpiActiveUsers" class="text-2xl font-black tabular-nums">109</span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
+                  <i data-lucide="trending-up" class="w-3 h-3"></i> +8.1%
+                </span>
+              </div>
+              <p class="text-[11px] text-muted mt-1.5">نسبة النشاط اليومي 100%</p>
+            </div>
+
+            <div class="card p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-muted">طلبات KYC المعلقة</span>
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between gap-2">
+                <span id="kpiPendingKyc" class="text-2xl font-black tabular-nums">37</span>
+                <button type="button" onclick="switchPage('kyc')" class="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full hover:bg-amber-100 transition">مراجعة الآن</button>
+              </div>
+              <p class="text-[11px] text-muted mt-1.5">تتطلب موافقة الإدارة</p>
+            </div>
+
+            <div class="card p-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-muted">إيرادات الاشتراكات</span>
+                <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+              </div>
+              <div class="mt-3 flex items-baseline justify-between gap-2">
+                <span id="kpiRevenue" class="text-2xl font-black tabular-nums">124,600 <span class="text-xs font-bold text-muted">د.ج</span></span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
+                  +16.8%
+                </span>
+              </div>
+              <p class="text-[11px] text-muted mt-1.5">من أصل 8,420 اشتراك نشط</p>
+            </div>
+          </div>
+
+          <!-- Analytics Row -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="card p-5 xl:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="text-sm font-extrabold text-ink">نمو المستخدمين والإيرادات</h3>
+                  <p class="text-[11px] text-muted mt-0.5">مؤشر الأداء حسب الفترة الزمنية المختارة</p>
+                </div>
+                <div class="flex items-center gap-4 text-[11px] font-bold text-muted">
+                  <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-brand-600 inline-block"></i>الإيرادات</span>
+                  <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-indigo-300 inline-block"></i>المستخدمون</span>
+                </div>
+              </div>
+              <div class="relative h-[260px] w-full">
+                <canvas id="overviewMainChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card p-5 flex flex-col">
+              <div class="mb-4">
+                <h3 class="text-sm font-extrabold text-ink">توزيع الاشتراكات</h3>
+                <p class="text-[11px] text-muted mt-0.5">نسبة كل باقة من إجمالي المشتركين</p>
+              </div>
+              <div class="relative h-[190px] w-full flex items-center justify-center my-auto">
+                <canvas id="overviewDonutChart"></canvas>
+                <div class="pointer-events-none absolute text-center">
+                  <div class="text-2xl font-black tabular-nums text-ink">8,420</div>
+                  <div class="text-[11px] font-semibold text-muted">اشتراك نشط</div>
+                </div>
+              </div>
+              <div class="mt-4 space-y-2.5 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2 font-semibold text-ink"><i class="w-2.5 h-2.5 rounded-full bg-brand-600"></i>VIP</span>
+                  <span class="font-extrabold tabular-nums">62%</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2 font-semibold text-ink"><i class="w-2.5 h-2.5 rounded-full bg-blue-500"></i>شهري</span>
+                  <span class="font-extrabold tabular-nums">24%</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2 font-semibold text-ink"><i class="w-2.5 h-2.5 rounded-full bg-teal-500"></i>أسبوعي</span>
+                  <span class="font-extrabold tabular-nums">14%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <div class="card xl:col-span-2 overflow-hidden">
+              <div class="px-5 py-4 border-b border-borderSubtle flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-extrabold text-ink">أحدث طلبات KYC</h3>
+                  <p class="text-[11px] text-muted mt-0.5">مراجعة سريعة بضغطة واحدة</p>
+                </div>
+                <button type="button" onclick="switchPage('kyc')" class="text-xs font-bold text-brand-600 hover:underline flex items-center gap-1">
+                  عرض الكل <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right text-xs">
+                  <thead class="bg-canvas/70 text-muted font-bold border-b border-borderSubtle">
+                    <tr>
+                      <th class="px-5 py-3">المستخدم</th>
+                      <th class="px-5 py-3">الدولة</th>
+                      <th class="px-5 py-3">وقت الإرسال</th>
+                      <th class="px-5 py-3">الحالة</th>
+                      <th class="px-5 py-3 text-left">إجراء</th>
+                    </tr>
+                  </thead>
+                  <tbody id="quickKycTable" class="divide-y divide-borderSubtle"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <h3 class="text-sm font-extrabold text-ink mb-4">أحدث النشاطات</h3>
+              <div id="activityTimeline" class="space-y-4"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. USERS -->
+        <section id="page-users" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div class="vip-label">اشتراك نشط (عرض تجريبي)</div>
-              <div class="vip-num">8,420</div>
-              <div style="font-size:10px;color:#e9d5ff">VIP: 62% • باقات أخرى: 38%</div>
+              <h2 class="text-xl font-black text-ink">دليل المستخدمين</h2>
+              <p class="text-xs text-muted mt-0.5">ابحث واستعرض تفاصيل حسابات منصة AZUL.</p>
             </div>
-            <div class="ring-wrap">
-              <svg width="56" height="56" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="3.5"/>
-                <circle cx="18" cy="18" r="15.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="60 100" stroke-linecap="round"/>
-              </svg>
-              <span>62%</span>
+            <button type="button" onclick="toast('تم تصدير قائمة المستخدمين (CSV)', 'success')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-borderSubtle text-xs font-bold text-ink hover:bg-canvas transition self-start sm:self-auto">
+              <i data-lucide="download" class="w-4 h-4 text-brand-600"></i> تصدير القائمة
+            </button>
+          </div>
+
+          <div class="card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="w-4 h-4 text-muted absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="usersSearchInput" type="text" oninput="renderUsersTable()" placeholder="ابحث بالاسم، البريد الإلكتروني، أو الدولة..." class="w-full h-10 ps-10 pe-3 rounded-xl border border-borderSubtle bg-canvas/60 text-xs font-semibold outline-none focus:bg-white focus:border-brand-500 transition">
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setUsersFilter('all', this)" class="pill-tab active px-3.5 py-1.5 rounded-lg border border-borderSubtle text-xs font-bold transition">الكل</button>
+              <button type="button" onclick="setUsersFilter('active', this)" class="pill-tab px-3.5 py-1.5 rounded-lg border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">نشط</button>
+              <button type="button" onclick="setUsersFilter('vip', this)" class="pill-tab px-3.5 py-1.5 rounded-lg border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">VIP</button>
+              <button type="button" onclick="setUsersFilter('blocked', this)" class="pill-tab px-3.5 py-1.5 rounded-lg border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">محظور</button>
             </div>
           </div>
-        </div>
 
-        <div class="kpi-grid">
-          <article class="kpi-card">
-            <div class="kpi-ico purple">♙</div>
-            <span>إجمالي المستخدمين</span>
-            <strong id="totalUsers">—</strong>
-          </article>
-          <article class="kpi-card">
-            <div class="kpi-ico green">↗</div>
-            <span>المستخدمون النشطون</span>
-            <strong id="activeUsers">—</strong>
-          </article>
-          <article class="kpi-card">
-            <div class="kpi-ico blue">💬</div>
-            <span>المحادثات</span>
-            <strong id="chats">—</strong>
-          </article>
-          <article class="kpi-card">
-            <div class="kpi-ico amber">🛡</div>
-            <span>طلبات KYC</span>
-            <strong id="pendingKyc">—</strong>
-          </article>
-        </div>
-
-        <section class="card">
-          <div class="card-head">
-            <h2>📊 نمو المستخدمين</h2>
-            <div style="display:flex;align-items:center;gap:8px">
-              <span class="pill-green">+18.6% ↗</span>
-              <span class="pill-purple">آخر 7 أيام</span>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-xs">
+                <thead class="bg-canvas/70 text-muted font-bold border-b border-borderSubtle">
+                  <tr>
+                    <th class="px-5 py-3.5">المستخدم</th>
+                    <th class="px-5 py-3.5">الدولة</th>
+                    <th class="px-5 py-3.5">العمر</th>
+                    <th class="px-5 py-3.5">الباقة</th>
+                    <th class="px-5 py-3.5">الحالة</th>
+                    <th class="px-5 py-3.5">تاريخ التسجيل</th>
+                    <th class="px-5 py-3.5 text-left">عرض</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y divide-borderSubtle"></tbody>
+              </table>
             </div>
           </div>
-          <svg viewBox="0 0 600 155" width="100%" height="155" style="display:block">
-            <defs>
-              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#8b5cf6" stop-opacity=".42"/>
-                <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
-              </linearGradient>
-            </defs>
-            <g stroke="#efeaf8" stroke-width="1">
-              <line x1="20" y1="25" x2="580" y2="25"/>
-              <line x1="20" y1="60" x2="580" y2="60"/>
-              <line x1="20" y1="95" x2="580" y2="95"/>
-              <line x1="20" y1="130" x2="580" y2="130"/>
-            </g>
-            <path d="M20,126 C95,95 150,108 215,82 C290,54 355,68 430,48 C500,32 540,26 580,18 L580,132 L20,132 Z" fill="url(#areaGrad)"/>
-            <path d="M20,126 C95,95 150,108 215,82 C290,54 355,68 430,48 C500,32 540,26 580,18" fill="none" stroke="#7c3aed" stroke-width="3.5" stroke-linecap="round"/>
-            <g fill="#fff" stroke="#7c3aed" stroke-width="2.5">
-              <circle cx="20" cy="126" r="4"/><circle cx="115" cy="96" r="4"/><circle cx="215" cy="82" r="4"/>
-              <circle cx="315" cy="64" r="4"/><circle cx="430" cy="48" r="4"/><circle cx="515" cy="30" r="4"/><circle cx="580" cy="18" r="4"/>
-            </g>
-          </svg>
         </section>
 
-        <div class="two-col">
-          <section class="card" style="margin-bottom:0">
-            <div class="card-head"><h2>👑 الاشتراكات</h2></div>
-            <div class="sub-row"><div class="sub-ico">👑</div><div class="sub-name">VIP</div><div class="bar-bg"><div class="bar-fill" style="width:62%"></div></div><div class="sub-pct">62%</div></div>
-            <div class="sub-row"><div class="sub-ico">📅</div><div class="sub-name">شهري</div><div class="bar-bg"><div class="bar-fill blue" style="width:24%"></div></div><div class="sub-pct">24%</div></div>
-            <div class="sub-row"><div class="sub-ico">⏱</div><div class="sub-name">أسبوعي</div><div class="bar-bg"><div class="bar-fill blue" style="width:14%"></div></div><div class="sub-pct">14%</div></div>
-          </section>
+        <!-- 3. KYC VERIFICATION -->
+        <section id="page-kyc" class="view-section hidden space-y-5">
+          <div>
+            <h2 class="text-xl font-black text-ink">التحقق من الهوية (KYC)</h2>
+            <p class="text-xs text-muted mt-0.5">راجع الوثائق الرسمية ووافق أو ارفض الطلبات مع تحديث فوري للعدادات.</p>
+          </div>
 
-          <section class="card" style="margin-bottom:0">
-            <div class="card-head"><h2>🛡 حالة التحقق (KYC)</h2></div>
-            <div class="donut-layout">
-              <div class="donut-legend">
-                <div class="leg-item"><span><i class="leg-dot" style="background:#f59e0b"></i>معلق</span><b id="kycPendingLegend">—</b></div>
-                <div class="leg-item"><span><i class="leg-dot" style="background:#10b981"></i>مقبول</span><b id="kycApprovedLegend">—</b></div>
-                <div class="leg-item"><span><i class="leg-dot" style="background:#ef4444"></i>مرفوض</span><b id="kycRejectedLegend">—</b></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="card p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-muted">قيد المراجعة</div>
+                <div id="kycCountPending" class="text-2xl font-black tabular-nums text-amber-600 mt-1">37</div>
               </div>
-              <div class="donut-box">
-                <svg width="110" height="110" viewBox="0 0 36 36">
-                  <circle cx="18" cy="18" r="14" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="44 100"/>
-                  <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="36 100" stroke-dashoffset="-44"/>
-                  <circle cx="18" cy="18" r="14" fill="none" stroke="#ef4444" stroke-width="4" stroke-dasharray="20 100" stroke-dashoffset="-80"/>
-                </svg>
-                <div class="donut-center"><b id="kycTotalCenter">0</b><small>طلب</small></div>
-              </div>
+              <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-5 h-5"></i></span>
             </div>
-            <button class="cta-btn" data-goto="kyc">عرض الطلبات ←</button>
-          </section>
-        </div>
+            <div class="card p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-muted">مقبول</div>
+                <div id="kycCountApproved" class="text-2xl font-black tabular-nums text-emerald-600 mt-1">14</div>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-5 h-5"></i></span>
+            </div>
+            <div class="card p-4 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-muted">مرفوض</div>
+                <div id="kycCountRejected" class="text-2xl font-black tabular-nums text-rose-600 mt-1">5</div>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="x-circle" class="w-5 h-5"></i></span>
+            </div>
+          </div>
 
-        <div class="two-col">
-          <section class="card" style="margin-bottom:0">
-            <div class="card-head"><h2>💬 المحادثات المباشرة</h2></div>
-            <div class="chat-item">
-              <div class="chat-info">
-                <div class="chat-avs"><div class="chat-av">ر</div><div class="chat-av">س</div></div>
-                <div class="chat-text"><b>رحيم ↔ سارة ب.</b><small>واجهة معاينة — تتصل بالـ API عند توفرها</small></div>
-              </div>
-              <span class="chat-time">منذ 2 د</span>
-            </div>
-            <div class="chat-item">
-              <div class="chat-info">
-                <div class="chat-avs"><div class="chat-av">أ</div><div class="chat-av">ل</div></div>
-                <div class="chat-text"><b>أمين ك. ↔ ليلى م.</b><small>واجهة معاينة — تتصل بالـ API عند توفرها</small></div>
-              </div>
-              <span class="chat-time">منذ 5 د</span>
-            </div>
-            <button class="cta-btn" data-goto="activity">عرض نشاط المنصة ←</button>
-          </section>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="setKycFilter('pending', this)" class="kyc-tab pill-tab active px-4 py-2 rounded-xl border border-borderSubtle text-xs font-bold transition">قيد المراجعة</button>
+            <button type="button" onclick="setKycFilter('approved', this)" class="kyc-tab pill-tab px-4 py-2 rounded-xl border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">مقبول</button>
+            <button type="button" onclick="setKycFilter('rejected', this)" class="kyc-tab pill-tab px-4 py-2 rounded-xl border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">مرفوض</button>
+          </div>
 
-          <section class="card" style="margin-bottom:0">
-            <div class="card-head"><h2>⚠ إدارة الحسابات</h2></div>
-            <div class="mod-box">
-              <div class="mod-user">
-                <div class="mod-av">ف</div>
-                <div><b style="font-size:12px">معاينة حساب مبلغ عنه</b><small style="display:block;font-size:10px;color:var(--muted)">معطّل مؤقتاً لحين توفر API آمن</small></div>
+          <div id="kycCardsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- 4. SUBSCRIPTIONS -->
+        <section id="page-subscriptions" class="view-section hidden space-y-6">
+          <div>
+            <h2 class="text-xl font-black text-ink">الاشتراكات والإيرادات</h2>
+            <p class="text-xs text-muted mt-0.5">متابعة الباقات المدفوعة وسجل المعاملات المالية.</p>
+          </div>
+
+          <!-- Hero Revenue Banner -->
+          <div class="rounded-2xl p-6 sm:p-7 text-white bg-gradient-to-l from-sidebar via-brand-700 to-brand-500 shadow-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200 bg-white/10 px-3 py-1 rounded-full">
+                <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-300"></i> إجمالي الإيرادات الشهرية
+              </div>
+              <div class="text-3xl sm:text-4xl font-black tabular-nums">124,600 <span class="text-lg font-bold text-purple-200">د.ج</span></div>
+              <div class="text-xs font-bold text-emerald-300 flex items-center gap-1">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> +16.8% مقارنة بالشهر الماضي
               </div>
             </div>
-            <div class="mod-actions">
-              <button class="btn-soft-red" type="button" onclick="alert('إجراء الحظر غير مفعّل بعد — يتطلب endpoint آمن في الخادم')">⊘ حظر مؤقت</button>
-              <button class="btn-soft-red" type="button" onclick="alert('إجراء الحذف غير مفعّل بعد — يتطلب endpoint آمن في الخادم')">🗑 حذف نهائياً</button>
+            <div class="flex items-center gap-6 bg-white/10 border border-white/15 rounded-2xl px-5 py-4 backdrop-blur-sm">
+              <div>
+                <div class="text-[11px] text-purple-200 font-semibold">اشتراك نشط</div>
+                <div class="text-2xl font-black tabular-nums">8,420</div>
+              </div>
+              <div class="w-px h-10 bg-white/20"></div>
+              <div>
+                <div class="text-[11px] text-purple-200 font-semibold">حصة VIP</div>
+                <div class="text-2xl font-black tabular-nums text-amber-300">62%</div>
+              </div>
             </div>
-          </section>
-        </div>
+          </div>
 
-        <section class="controls-card">
-          <h2>⚙ التحكم بميزات التطبيق (Core Controls)</h2>
-          <div class="controls-grid">
-            <div class="ctrl-item"><span>📍 فلترة المسافات والموقع</span><button type="button" class="switch on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="ctrl-item"><span>👻 وضع غير محدد (Ghost Mode)</span><button type="button" class="switch on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="ctrl-item"><span>🪪 التوثيق الإجباري بالهوية</span><button type="button" class="switch on" onclick="this.classList.toggle('on')"></button></div>
-            <div class="ctrl-item"><span>👥 ميزة جماعة (العائلة)</span><button type="button" class="switch on" onclick="this.classList.toggle('on')"></button></div>
+          <!-- 3 Tier Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-black text-ink">باقة VIP</span>
+                <span class="text-xs font-extrabold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full tabular-nums">62%</span>
+              </div>
+              <div class="text-2xl font-black tabular-nums">77,252 <span class="text-xs font-bold text-muted">د.ج</span></div>
+              <div class="h-2 rounded-full bg-canvas overflow-hidden"><div class="h-full bg-brand-600 rounded-full" style="width:62%"></div></div>
+              <div class="text-[11px] text-muted font-semibold tabular-nums">5,220 مشترك نشط</div>
+            </div>
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-black text-ink">الباقة الشهرية</span>
+                <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full tabular-nums">24%</span>
+              </div>
+              <div class="text-2xl font-black tabular-nums">29,904 <span class="text-xs font-bold text-muted">د.ج</span></div>
+              <div class="h-2 rounded-full bg-canvas overflow-hidden"><div class="h-full bg-blue-500 rounded-full" style="width:24%"></div></div>
+              <div class="text-[11px] text-muted font-semibold tabular-nums">2,021 مشترك نشط</div>
+            </div>
+            <div class="card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-black text-ink">الباقة الأسبوعية</span>
+                <span class="text-xs font-extrabold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full tabular-nums">14%</span>
+              </div>
+              <div class="text-2xl font-black tabular-nums">17,444 <span class="text-xs font-bold text-muted">د.ج</span></div>
+              <div class="h-2 rounded-full bg-canvas overflow-hidden"><div class="h-full bg-teal-500 rounded-full" style="width:14%"></div></div>
+              <div class="text-[11px] text-muted font-semibold tabular-nums">1,179 مشترك نشط</div>
+            </div>
+          </div>
+
+          <!-- Transactions Table -->
+          <div class="card overflow-hidden">
+            <div class="px-5 py-4 border-b border-borderSubtle flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-ink">أحدث المعاملات المالية</h3>
+              <span class="text-[11px] font-bold text-muted">آخر 24 ساعة</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-xs">
+                <thead class="bg-canvas/70 text-muted font-bold border-b border-borderSubtle">
+                  <tr>
+                    <th class="px-5 py-3">المشترك</th>
+                    <th class="px-5 py-3">الباقة</th>
+                    <th class="px-5 py-3">طريقة الدفع</th>
+                    <th class="px-5 py-3">المبلغ</th>
+                    <th class="px-5 py-3">الحالة</th>
+                    <th class="px-5 py-3">التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-borderSubtle">
+                  <tr class="hover:bg-canvas/40">
+                    <td class="px-5 py-3.5 font-bold">سارة ب.</td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-bold">VIP</span></td>
+                    <td class="px-5 py-3.5 text-muted">بطاقة ذهبية</td>
+                    <td class="px-5 py-3.5 font-extrabold tabular-nums">4,500 د.ج</td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">مكتمل</span></td>
+                    <td class="px-5 py-3.5 text-muted tabular-nums">18 ديسمبر 2026</td>
+                  </tr>
+                  <tr class="hover:bg-canvas/40">
+                    <td class="px-5 py-3.5 font-bold">رحيم ك.</td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">شهري</span></td>
+                    <td class="px-5 py-3.5 text-muted">CIB / بريدي موب</td>
+                    <td class="px-5 py-3.5 font-extrabold tabular-nums">1,800 د.ج</td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">مكتمل</span></td>
+                    <td class="px-5 py-3.5 text-muted tabular-nums">17 ديسمبر 2026</td>
+                  </tr>
+                  <tr class="hover:bg-canvas/40">
+                    <td class="px-5 py-3.5 font-bold">أمينة م.</td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 font-bold">أسبوعي</span></td>
+                    <td class="px-5 py-3.5 text-muted">Visa / MasterCard</td>
+                    <td class="px-5 py-3.5 font-extrabold tabular-nums">650 د.ج</td>
+                    <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold">قيد التأكيد</span></td>
+                    <td class="px-5 py-3.5 text-muted tabular-nums">17 ديسمبر 2026</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
-        <section class="card" style="margin-top:14px">
-          <div class="card-head">
-            <h2>أحدث المستخدمين</h2>
-            <button class="pill-purple" data-goto="users">عرض الكل ←</button>
+        <!-- 5. LIVE CHATS (Split Pane) -->
+        <section id="page-chats" class="view-section hidden space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-black text-ink">مراقبة المحادثات والبلاغات</h2>
+              <p class="text-xs text-muted mt-0.5">مراجعة المحادثات المباشرة واتخاذ إجراءات الإشراف الفورية.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setChatsFilter('all', this)" class="chat-tab pill-tab active px-3.5 py-1.5 rounded-lg border border-borderSubtle text-xs font-bold transition">الكل</button>
+              <button type="button" onclick="setChatsFilter('active', this)" class="chat-tab pill-tab px-3.5 py-1.5 rounded-lg border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">نشطة</button>
+              <button type="button" onclick="setChatsFilter('reported', this)" class="chat-tab pill-tab px-3.5 py-1.5 rounded-lg border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">مبلّغ عنها</button>
+            </div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>المستخدم</th><th>الدولة</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead>
-              <tbody id="recentRows"><tr><td colspan="4" class="empty">جارٍ تحميل البيانات…</td></tr></tbody>
-            </table>
+
+          <div class="card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+            <!-- Conversation List (Right) -->
+            <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-l border-borderSubtle flex flex-col">
+              <div class="p-3 border-b border-borderSubtle">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-muted absolute right-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="chatSearchInput" type="text" oninput="renderChatList()" placeholder="بحث في المحادثات..." class="w-full h-9 ps-9 pe-3 rounded-lg bg-canvas border border-borderSubtle text-xs outline-none focus:bg-white focus:border-brand-500">
+                </div>
+              </div>
+              <div id="chatListContainer" class="flex-1 overflow-y-auto divide-y divide-borderSubtle"></div>
+            </div>
+
+            <!-- Thread Viewer (Left) -->
+            <div id="chatThreadViewer" class="lg:col-span-8 flex flex-col bg-canvas/40"></div>
           </div>
         </section>
-      </section>
 
-      <!-- USERS -->
-      <section id="usersView" class="view hidden">
-        <section class="card">
-          <div class="toolbar">
-            <h2 style="margin:0;font-size:15px">إدارة المستخدمين</h2>
-            <input id="userSearch" class="search" placeholder="ابحث بالاسم أو البريد الإلكتروني…">
+        <!-- 6. REPORTS -->
+        <section id="page-reports" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-black text-ink">التقارير والتحليلات</h2>
+              <p class="text-xs text-muted mt-0.5">رؤى تفصيلية حول نمو المنصة، التحويل للاشتراكات، والتفاعل اليومي.</p>
+            </div>
+            <div class="inline-flex items-center p-1 rounded-xl bg-white border border-borderSubtle self-start sm:self-auto">
+              <button type="button" onclick="setReportMetric('growth', this)" class="rep-tab px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sidebar text-white transition">نمو المستخدمين</button>
+              <button type="button" onclick="setReportMetric('subs', this)" class="rep-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-ink transition">الاشتراكات</button>
+              <button type="button" onclick="setReportMetric('engagement', this)" class="rep-tab px-3.5 py-1.5 rounded-lg text-xs font-bold text-muted hover:text-ink transition">التفاعل</button>
+            </div>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>المستخدم</th><th>البريد الإلكتروني</th><th>الدولة</th><th>العمر</th><th>الحالة</th><th>تاريخ التسجيل</th></tr></thead>
-              <tbody id="userRows"><tr><td colspan="6" class="empty">جارٍ التحميل…</td></tr></tbody>
-            </table>
+
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 id="reportChartHeading" class="text-sm font-extrabold text-ink">نمو المستخدمين خلال الأسبوع</h3>
+                <p id="reportChartSub" class="text-[11px] text-muted mt-0.5">إجمالي الحسابات الجديدة المسجلة يومياً</p>
+              </div>
+              <span class="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> +18.6%
+              </span>
+            </div>
+            <div class="relative h-[300px] w-full">
+              <canvas id="reportsAnalyticsChart"></canvas>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-5">
+              <div class="text-xs font-bold text-muted">معدل التحويل للـ VIP</div>
+              <div class="text-2xl font-black tabular-nums text-brand-600 mt-2">62%</div>
+              <div class="text-[11px] text-emerald-600 font-bold mt-1">+4.2% عن الشهر السابق</div>
+            </div>
+            <div class="card p-5">
+              <div class="text-xs font-bold text-muted">معدل النمو</div>
+              <div class="text-2xl font-black tabular-nums text-emerald-600 mt-2">+18.6%</div>
+              <div class="text-[11px] text-muted font-semibold mt-1">معدل أسبوعي مستقر</div>
+            </div>
+            <div class="card p-5">
+              <div class="text-xs font-bold text-muted">إجمالي المحادثات</div>
+              <div class="text-2xl font-black tabular-nums text-ink mt-2">2,340</div>
+              <div class="text-[11px] text-muted font-semibold mt-1">محادثة نشطة هذا الشهر</div>
+            </div>
+            <div class="card p-5">
+              <div class="text-xs font-bold text-muted">متوسط التفاعل اليومي</div>
+              <div class="text-2xl font-black tabular-nums text-ink mt-2">4.8</div>
+              <div class="text-[11px] text-muted font-semibold mt-1">رسالة / إعجاب لكل مستخدم</div>
+            </div>
           </div>
         </section>
-      </section>
 
-      <!-- KYC -->
-      <section id="kycView" class="view hidden">
-        <section class="card">
-          <div class="card-head"><h2>طلبات التحقق KYC</h2></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الحالة</th><th>تاريخ الإرسال</th></tr></thead>
-              <tbody id="kycRows"><tr><td colspan="4" class="empty">جارٍ التحميل…</td></tr></tbody>
-            </table>
+        <!-- 7. ACCOUNT MODERATION -->
+        <section id="page-accounts" class="view-section hidden space-y-5">
+          <div>
+            <h2 class="text-xl font-black text-ink">إدارة الحسابات والبلاغات</h2>
+            <p class="text-xs text-muted mt-0.5">مراجعة الحسابات المبلّغ عنها وتنفيذ إجراءات الحظر أو الحذف.</p>
+          </div>
+
+          <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="relative flex-1 max-w-md">
+              <i data-lucide="search" class="w-4 h-4 text-muted absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="modSearchInput" type="text" oninput="renderModeration()" placeholder="ابحث عن حساب مبلّغ عنه..." class="w-full h-10 ps-10 pe-3 rounded-xl border border-borderSubtle bg-canvas/60 text-xs font-semibold outline-none focus:bg-white focus:border-brand-500">
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setModFilter('all', this)" class="mod-tab pill-tab active px-3.5 py-1.5 rounded-lg border border-borderSubtle text-xs font-bold transition">الكل</button>
+              <button type="button" onclick="setModFilter('high', this)" class="mod-tab pill-tab px-3.5 py-1.5 rounded-lg border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">عالي الخطورة</button>
+              <button type="button" onclick="setModFilter('medium', this)" class="mod-tab pill-tab px-3.5 py-1.5 rounded-lg border border-borderSubtle bg-white text-muted text-xs font-bold hover:text-ink transition">متوسط</button>
+            </div>
+          </div>
+
+          <div id="moderationGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- 8. SETTINGS / CORE CONTROLS -->
+        <section id="page-settings" class="view-section hidden space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-black text-ink">إعدادات التطبيق</h2>
+              <p class="text-xs text-muted mt-0.5">التحكم المباشر بميزات المنصة الرئيسية (Core Controls).</p>
+            </div>
+            <button type="button" onclick="toast('تم حفظ جميع إعدادات المنصة بنجاح', 'success')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-extrabold hover:bg-brand-700 shadow-navActive transition self-start sm:self-auto">
+              <i data-lucide="save" class="w-4 h-4"></i> حفظ التغييرات
+            </button>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="px-5 py-4 border-b border-borderSubtle">
+              <h3 class="text-sm font-extrabold text-ink">التحكم بميزات التطبيق (Core Controls)</h3>
+              <p class="text-[11px] text-muted mt-0.5">تطبيق التغييرات بشكل فوري على جميع تطبيقات AZUL</p>
+            </div>
+            <div class="divide-y divide-borderSubtle">
+              <div class="px-5 py-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  <span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0"><i data-lucide="map-pin" class="w-4 h-4"></i></span>
+                  <div>
+                    <div class="text-sm font-bold text-ink">فلترة المسافات والموقع</div>
+                    <div class="text-[11px] text-muted">تفعيل المطابقة الجغرافية حسب المدينة والمسافة</div>
+                  </div>
+                </div>
+                <button type="button" class="toggle on" onclick="toggleCore(this, 'فلترة المسافات والموقع')" aria-label="تبديل"></button>
+              </div>
+              <div class="px-5 py-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  <span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0"><i data-lucide="ghost" class="w-4 h-4"></i></span>
+                  <div>
+                    <div class="text-sm font-bold text-ink">وضع غير محدد (Ghost Mode)</div>
+                    <div class="text-[11px] text-muted">السماح لمشتركي VIP بالتصفح الخفي</div>
+                  </div>
+                </div>
+                <button type="button" class="toggle" onclick="toggleCore(this, 'وضع غير محدد (Ghost Mode)')" aria-label="تبديل"></button>
+              </div>
+              <div class="px-5 py-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  <span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0"><i data-lucide="id-card" class="w-4 h-4"></i></span>
+                  <div>
+                    <div class="text-sm font-bold text-ink">التوثيق الإجباري بالهوية</div>
+                    <div class="text-[11px] text-muted">اشتراط قبول KYC قبل إرسال الرسائل الأولى</div>
+                  </div>
+                </div>
+                <button type="button" class="toggle on" onclick="toggleCore(this, 'التوثيق الإجباري بالهوية')" aria-label="تبديل"></button>
+              </div>
+              <div class="px-5 py-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                  <span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0"><i data-lucide="users-round" class="w-4 h-4"></i></span>
+                  <div>
+                    <div class="text-sm font-bold text-ink">ميزة جماعة (العائلة)</div>
+                    <div class="text-[11px] text-muted">إتاحة مشاركة ملف التوافق مع ممثل العائلة</div>
+                  </div>
+                </div>
+                <button type="button" class="toggle on" onclick="toggleCore(this, 'ميزة جماعة (العائلة)')" aria-label="تبديل"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden divide-y divide-borderSubtle">
+            <button type="button" onclick="toast('فتح قسم الإعدادات العامة', 'info')" class="w-full px-5 py-4 flex items-center justify-between text-right hover:bg-canvas/60 transition">
+              <span class="flex items-center gap-3 text-sm font-bold text-ink"><i data-lucide="sliders-horizontal" class="w-4 h-4 text-brand-600"></i> إعدادات عامة</span>
+              <i data-lucide="chevron-left" class="w-4 h-4 text-muted"></i>
+            </button>
+            <button type="button" onclick="toast('فتح لوحة إدارة الإعلانات', 'info')" class="w-full px-5 py-4 flex items-center justify-between text-right hover:bg-canvas/60 transition">
+              <span class="flex items-center gap-3 text-sm font-bold text-ink"><i data-lucide="megaphone" class="w-4 h-4 text-brand-600"></i> إدارة الإعلانات</span>
+              <i data-lucide="chevron-left" class="w-4 h-4 text-muted"></i>
+            </button>
+            <button type="button" onclick="toast('تم إنشاء نسخة احتياطية آمنة للبيانات', 'success')" class="w-full px-5 py-4 flex items-center justify-between text-right hover:bg-canvas/60 transition">
+              <span class="flex items-center gap-3 text-sm font-bold text-ink"><i data-lucide="database-backup" class="w-4 h-4 text-brand-600"></i> نسخ احتياطي للبيانات</span>
+              <i data-lucide="chevron-left" class="w-4 h-4 text-muted"></i>
+            </button>
           </div>
         </section>
-      </section>
 
-      <!-- ACTIVITY -->
-      <section id="activityView" class="view hidden">
-        <section class="card">
-          <div class="card-head"><h2>نشاط المنصة</h2></div>
-          <div class="kpi-grid">
-            <article class="kpi-card"><div class="kpi-ico purple">❤</div><span>الإعجابات</span><strong id="activityLikes">—</strong></article>
-            <article class="kpi-card"><div class="kpi-ico green">✨</div><span>المطابقات</span><strong id="activityMatches">—</strong></article>
-            <article class="kpi-card"><div class="kpi-ico blue">💬</div><span>المحادثات</span><strong id="activityChats">—</strong></article>
-            <article class="kpi-card"><div class="kpi-ico amber">📝</div><span>المنشورات</span><strong id="activityPosts">—</strong></article>
-          </div>
-        </section>
-      </section>
-
-      <p style="font-size:10px;color:var(--muted);line-height:1.8;margin:10px 4px">ملاحظة أمنية: يتم تحميل البيانات الحقيقية من الخادم عبر نفس واجهات API. الإجراءات الحساسة (الحظر/الحذف/الاعتماد) معطّلة مؤقتاً حتى تتوفر واجهات API آمنة لها.</p>
+      </main>
     </div>
-  </main>
-</div>
+  </div>
 
-<nav class="bottom-nav hidden" id="bottomNav">
-  <button class="active" data-view="overview"><span>⌂</span><span>الرئيسية</span></button>
-  <button data-view="users"><span>♙</span><span>المستخدمون</span></button>
-  <button data-view="kyc"><span>🛡</span><span>التحقق</span></button>
-  <button data-view="activity"><span>📊</span><span>النشاط</span></button>
-</nav>
+  <script>
+    /* ========================= STATE & DATA ========================= */
+    const state = {
+      page: 'overview',
+      overviewRange: '7d',
+      usersFilter: 'all',
+      kycFilter: 'pending',
+      chatsFilter: 'all',
+      activeChatId: 1,
+      modFilter: 'all',
+      kycCounts: { pending: 37, approved: 14, rejected: 5 },
+      users: [
+        { id: 1, name: 'سارة بن علي', initials: 'سب', color: 'bg-purple-100 text-purple-700', email: 'sara.b@example.com', country: 'ماليزيا', age: 28, plan: 'VIP', status: 'active', joined: '14 ديسمبر 2026', kyc: 'مقبول' },
+        { id: 2, name: 'رحيم كريم', initials: 'رك', color: 'bg-indigo-100 text-indigo-700', email: 'rahim.k@example.com', country: 'الجزائر', age: 32, plan: 'شهري', status: 'active', joined: '12 ديسمبر 2026', kyc: 'معلق' },
+        { id: 3, name: 'أمينة مراد', initials: 'أم', color: 'bg-pink-100 text-pink-700', email: 'amina.m@example.com', country: 'تونس', age: 27, plan: 'VIP', status: 'active', joined: '10 ديسمبر 2026', kyc: 'معلق' },
+        { id: 4, name: 'فريد لعريبي', initials: 'فل', color: 'bg-rose-100 text-rose-700', email: 'farid.l@example.com', country: 'الجزائر', age: 31, plan: 'أسبوعي', status: 'blocked', joined: '04 ديسمبر 2026', kyc: 'مرفوض' },
+        { id: 5, name: 'عادل ناصر', initials: 'عن', color: 'bg-emerald-100 text-emerald-700', email: 'adel.n@example.com', country: 'المغرب', age: 29, plan: 'VIP', status: 'active', joined: '01 ديسمبر 2026', kyc: 'مقبول' },
+        { id: 6, name: 'ليلى منصوري', initials: 'لم', color: 'bg-amber-100 text-amber-700', email: 'laila.m@example.com', country: 'الجزائر', age: 26, plan: 'شهري', status: 'active', joined: '28 نوفمبر 2026', kyc: 'مقبول' }
+      ],
+      kycItems: [
+        { id: 101, name: 'سارة بن علي', initials: 'سب', country: 'ماليزيا', age: 28, time: 'منذ 15 دقيقة', status: 'pending' },
+        { id: 102, name: 'رحيم كريم', initials: 'رك', country: 'الجزائر', age: 32, time: 'منذ 42 دقيقة', status: 'pending' },
+        { id: 103, name: 'أمينة مراد', initials: 'أم', country: 'تونس', age: 27, time: 'منذ ساعتين', status: 'pending' },
+        { id: 104, name: 'عادل ناصر', initials: 'عن', country: 'المغرب', age: 29, time: 'أمس', status: 'approved' },
+        { id: 105, name: 'فريد لعريبي', initials: 'فل', country: 'الجزائر', age: 31, time: 'قبل يومين', status: 'rejected' }
+      ],
+      chats: [
+        {
+          id: 1, pair: 'رحيم ↔ سارة', av1: 'رك', av2: 'سب', time: 'منذ 2 د', reported: false,
+          snippet: 'مرحباً سارة، هل يناسبك التنسيق غداً؟',
+          messages: [
+            { sender: 'رحيم', text: 'السلام عليكم سارة، سعيد بالتعارف معك عبر منصة AZUL.', time: '18:40', mine: false },
+            { sender: 'سارة', text: 'وعليكم السلام رحيم، أهلاً بك.', time: '18:42', mine: true },
+            { sender: 'رحيم', text: 'مرحباً سارة، هل يناسبك التنسيق غداً مع العائلة؟', time: '18:59', mine: false }
+          ]
+        },
+        {
+          id: 2, pair: 'فريد ↔ مريم', av1: 'فل', av2: 'مم', time: 'منذ 12 د', reported: true, reportReason: 'إرسال رسائل متكررة غير مرغوب فيها',
+          snippet: 'هل ما زلتِ مهتمة بالتواصل خارج المنصة؟',
+          messages: [
+            { sender: 'فريد', text: 'أرسلي لي رقم هاتفك فوراً حتى نتحدث خارج التطبيق.', time: '18:20', mine: false },
+            { sender: 'مريم', text: 'أفضّل البقاء داخل المنصة حتى يتم التحقق الرسمي.', time: '18:23', mine: true },
+            { sender: 'فريد', text: 'هل ما زلتِ مهتمة بالتواصل خارج المنصة؟', time: '18:48', mine: false }
+          ]
+        },
+        {
+          id: 3, pair: 'أمين ↔ ليلى', av1: 'أك', av2: 'لم', time: 'منذ 25 د', reported: true, reportReason: 'مخالفة آداب المحادثة',
+          snippet: 'السلام عليكم، أود التعرف أكثر...',
+          messages: [
+            { sender: 'أمين', text: 'السلام عليكم، أود التعرف أكثر حول أهدافك من الزواج.', time: '18:10', mine: false },
+            { sender: 'ليلى', text: 'تم إرسال بلاغ للمراجعة من طرف الإشراف.', time: '18:14', mine: true }
+          ]
+        }
+      ],
+      moderation: [
+        { id: 1, name: 'فريد لعريبي', initials: 'فل', age: 31, country: 'الجزائر', reason: 'حساب وهمي', severity: 'high', reports: 5 },
+        { id: 2, name: 'مروان كريم', initials: 'مك', age: 29, country: 'تونس', reason: 'محتوى غير لائق', severity: 'high', reports: 4 },
+        { id: 3, name: 'دينا سعيد', initials: 'دس', age: 26, country: 'المغرب', reason: 'انتحال هوية', severity: 'medium', reports: 2 }
+      ],
+      activities: [
+        { icon: 'crown', bg: 'bg-brand-50 text-brand-600', title: 'اشتراك VIP جديد', desc: 'سارة بن علي فعّلت الباقة السنوية', time: 'منذ 5 دقائق' },
+        { icon: 'shield-check', bg: 'bg-amber-50 text-amber-600', title: 'طلب توثيق KYC', desc: 'رحيم كريم أرسل البطاقة الوطنية', time: 'منذ 18 دقيقة' },
+        { icon: 'flag', bg: 'bg-rose-50 text-rose-600', title: 'بلاغ على محادثة', desc: 'تم الإبلاغ عن محادثة فريد ↔ مريم', time: 'منذ 32 دقيقة' },
+        { icon: 'user-plus', bg: 'bg-emerald-50 text-emerald-600', title: 'تسجيل مستخدم جديد', desc: 'انضمام ليلى منصوري من الجزائر', time: 'منذ ساعة' }
+      ]
+    };
 
-<script>
-const API='/api',TOKEN_KEY='azul_admin_token';
-let token=localStorage.getItem(TOKEN_KEY)||'',allUsers=[];
-const $=id=>document.getElementById(id),
-fmt=v=>Number(v||0).toLocaleString('ar'),
-safe=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
-date=v=>v?new Date(v).toLocaleDateString('ar',{year:'numeric',month:'short',day:'numeric'}):'—';
+    const pageMeta = {
+      overview: { title: 'لوحة التحكم الرئيسية', crumb: 'الرئيسية' },
+      users: { title: 'إدارة المستخدمين', crumb: 'المستخدمون' },
+      kyc: { title: 'التوثيق من الهوية (KYC)', crumb: 'التوثيق KYC' },
+      subscriptions: { title: 'الاشتراكات والإيرادات', crumb: 'الاشتراكات' },
+      chats: { title: 'المحادثات والبلاغات', crumb: 'المحادثات' },
+      reports: { title: 'التقارير والتحليلات', crumb: 'التقارير' },
+      accounts: { title: 'إدارة الحسابات', crumb: 'إدارة الحسابات' },
+      settings: { title: 'إعدادات التطبيق', crumb: 'الإعدادات' }
+    };
 
-async function api(path,options={}){
-  const r=await fetch(API+path,{
-    method:options.method||'GET',
-    headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
-    ...(options.body?{body:JSON.stringify(options.body)}:{})
-  });
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw Error(d.error||('HTTP '+r.status));
-  return d;
-}
+    /* ========================= HELPERS ========================= */
+    function toast(message, type = 'success') {
+      const stack = document.getElementById('toastStack');
+      const iconMap = {
+        success: { name: 'check-circle-2', cls: 'text-emerald-400' },
+        danger: { name: 'trash-2', cls: 'text-rose-400' },
+        info: { name: 'info', cls: 'text-purple-300' }
+      };
+      const ico = iconMap[type] || iconMap.success;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2.5 bg-sidebar text-white text-xs font-bold px-4 py-3 rounded-xl shadow-elevated border border-white/10 transition-all duration-300';
+      el.innerHTML = `<i data-lucide="${ico.name}" class="w-4 h-4 ${ico.cls} shrink-0"></i><span class="flex-1">${message}</span>`;
+      stack.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
 
-function showLogin(msg=''){
-  $('app').classList.add('hidden');
-  $('bottomNav').classList.add('hidden');
-  $('loginPage').classList.remove('hidden');
-  $('loginMessage').textContent=msg;
-}
-function showApp(){
-  $('loginPage').classList.add('hidden');
-  $('app').classList.remove('hidden');
-  $('bottomNav').classList.remove('hidden');
-}
-function statusBadge(v){
-  let s=String(v||'—').toLowerCase(),
-      cls=/pending|معلق/.test(s)?'pending':/block|suspend|محظور/.test(s)?'blocked':'';
-  return `<span class="status ${cls}">${safe(v)}</span>`;
-}
-function renderUsers(rows){
-  $('userRows').innerHTML=rows.map(x=>`<tr><td><b>${safe(x.full_name)}</b></td><td>${safe(x.email)}</td><td>${safe(x.country)}</td><td>${safe(x.age)}</td><td>${statusBadge(x.status)}</td><td>${date(x.created_at)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">لا توجد نتائج</td></tr>';
-}
+    let pendingConfirmFn = null;
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmDesc').textContent = desc;
+      pendingConfirmFn = onConfirm;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeConfirmModal() {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      pendingConfirmFn = null;
+    }
+    document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+      if (typeof pendingConfirmFn === 'function') pendingConfirmFn();
+      closeConfirmModal();
+    });
 
-async function loadData(){
-  try{
-    const [o,u,k]=await Promise.all([api('/admin/overview'),api('/admin/users'),api('/admin/kyc')]);
-    const m=o.metrics||{},users=u.users||[],requests=k.requests||[];
-    allUsers=users;
-    $('totalUsers').textContent=fmt(m.totalUsers);
-    $('activeUsers').textContent=fmt(m.activeUsers);
-    $('pendingKyc').textContent=fmt(m.pendingKyc);
-    $('chats').textContent=fmt(m.chats);
-    $('notifCount').textContent=fmt(m.pendingKyc);
-    $('activityLikes').textContent=fmt(m.likes);
-    $('activityMatches').textContent=fmt(m.matches);
-    $('activityChats').textContent=fmt(m.chats);
-    $('activityPosts').textContent=fmt(m.posts);
+    function openSidebar() {
+      document.getElementById('sidebar').classList.remove('translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.remove('hidden');
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.add('translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
 
-    const pending=requests.filter(x=>/pending|معلق/i.test(String(x.status||''))).length || Number(m.pendingKyc||0);
-    const approved=requests.filter(x=>/approve|verified|مقبول|موثق/i.test(String(x.status||''))).length;
-    const rejected=requests.filter(x=>/reject|مرفوض/i.test(String(x.status||''))).length;
-    $('kycPendingLegend').textContent=fmt(pending);
-    $('kycApprovedLegend').textContent=fmt(approved);
-    $('kycRejectedLegend').textContent=fmt(rejected);
-    $('kycTotalCenter').textContent=fmt(requests.length || m.pendingKyc);
+    function toggleNotifMenu(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('notifMenu').classList.toggle('hidden');
+    }
+    document.addEventListener('click', () => {
+      const menu = document.getElementById('notifMenu');
+      if (menu && !menu.classList.contains('hidden')) menu.classList.add('hidden');
+    });
+    function markAllRead() {
+      document.getElementById('notifBadge').classList.add('hidden');
+      document.getElementById('notifMenu').classList.add('hidden');
+      toast('تم تعيين جميع التنبيهات كمقروءة', 'info');
+    }
 
-    $('recentRows').innerHTML=users.slice(0,8).map(x=>`<tr><td><b>${safe(x.full_name)}</b><div style="font-size:10px;color:#7b7396">${safe(x.email)}</div></td><td>${safe(x.country)}</td><td>${statusBadge(x.status)}</td><td>${date(x.created_at)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">لا يوجد مستخدمون</td></tr>';
-    renderUsers(users);
-    $('kycRows').innerHTML=requests.map(x=>`<tr><td>${safe(x.full_name)}</td><td>${safe(x.email)}</td><td>${statusBadge(x.status)}</td><td>${date(x.submitted_at)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">لا توجد طلبات KYC</td></tr>';
-  }catch(err){
-    if(/401|403/.test(err.message)){
-      token='';localStorage.removeItem(TOKEN_KEY);
-      showLogin('انتهت الجلسة أو لا تملك صلاحية المدير');
-    }else alert('تعذر تحميل البيانات: '+err.message);
-  }
-}
+    function switchPage(page) {
+      state.page = page;
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('page-' + page).classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      const meta = pageMeta[page] || pageMeta.overview;
+      document.getElementById('topbarTitle').textContent = meta.title;
+      document.getElementById('topbarBreadcrumb').textContent = meta.crumb;
+      closeSidebar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      requestAnimationFrame(() => {
+        if (page === 'overview') { overviewMainChart?.resize(); overviewDonutChart?.resize(); }
+        if (page === 'reports') { reportsChart?.resize(); }
+      });
+    }
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => switchPage(btn.dataset.page));
+    });
 
-$('loginForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  let b=$('loginBtn');
-  b.disabled=true;b.textContent='جارٍ التحقق…';$('loginMessage').textContent='';
-  try{
-    const d=await api('/auth/login',{method:'POST',body:{email:$('email').value.trim(),password:$('password').value}});
-    token=d.token;
-    if(!token)throw Error('لم يتم إنشاء جلسة الدخول');
-    const me=await api('/admin/me');
-    if(!me.admin)throw Error('الحساب لا يملك صلاحية المدير');
-    localStorage.setItem(TOKEN_KEY,token);
-    showApp();
-    await loadData();
-  }catch(err){
-    token='';localStorage.removeItem(TOKEN_KEY);
-    $('loginMessage').textContent=err.message;
-  }finally{
-    b.disabled=false;b.textContent='دخول لوحة الإدارة';
-  }
-});
+    function jumpToUserSearch(q) {
+      switchPage('users');
+      document.getElementById('usersSearchInput').value = q;
+      renderUsersTable();
+    }
 
-function setView(view){
-  document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));
-  $(view+'View').classList.remove('hidden');
-  document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===view));
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
-document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.goto)));
-$('refreshBtn').addEventListener('click',loadData);
-$('refreshRail').addEventListener('click',loadData);
-$('logoutBtn').addEventListener('click',()=>{token='';localStorage.removeItem(TOKEN_KEY);showLogin('تم تسجيل الخروج')});
-$('logoutRail').addEventListener('click',()=>{token='';localStorage.removeItem(TOKEN_KEY);showLogin('تم تسجيل الخروج')});
-$('userSearch').addEventListener('input',e=>{
-  let q=e.target.value.trim().toLowerCase();
-  renderUsers(allUsers.filter(x=>[x.full_name,x.email,x.country].some(v=>String(v||'').toLowerCase().includes(q))));
-});
+    function syncCounters() {
+      document.getElementById('sidebarKycBadge').textContent = state.kycCounts.pending;
+      document.getElementById('kpiPendingKyc').textContent = state.kycCounts.pending;
+      document.getElementById('kycCountPending').textContent = state.kycCounts.pending;
+      document.getElementById('kycCountApproved').textContent = state.kycCounts.approved;
+      document.getElementById('kycCountRejected').textContent = state.kycCounts.rejected;
 
-if(token){showApp();loadData()}else showLogin();
-</script>
+      const reportedChatsCount = state.chats.filter(c => c.reported).length;
+      const chatsBadge = document.getElementById('sidebarChatsBadge');
+      chatsBadge.textContent = reportedChatsCount;
+      chatsBadge.classList.toggle('hidden', reportedChatsCount === 0);
+
+      document.getElementById('sidebarFlagBadge').textContent = state.moderation.length;
+    }
+
+    /* ========================= CHARTS ========================= */
+    let overviewMainChart = null;
+    let overviewDonutChart = null;
+    let reportsChart = null;
+
+    const rangeData = {
+      '7d': {
+        labels: ['11 ديسمبر', '12 ديسمبر', '13 ديسمبر', '14 ديسمبر', '15 ديسمبر', '16 ديسمبر', '17 ديسمبر'],
+        rev: [14200, 16800, 15900, 18400, 19200, 21500, 24600],
+        users: [4200, 5800, 6400, 7900, 8600, 9800, 11400],
+        kpiRev: '124,600'
+      },
+      '30d': {
+        labels: ['أسبوع 1', 'أسبوع 2', 'أسبوع 3', 'أسبوع 4'],
+        rev: [86000, 102000, 114000, 124600],
+        users: [24000, 31000, 37000, 44500],
+        kpiRev: '426,600'
+      },
+      'year': {
+        labels: ['يناير', 'مارس', 'مايو', 'يوليو', 'سبتمبر', 'نوفمبر', 'ديسمبر'],
+        rev: [62000, 78000, 89000, 95000, 108000, 117000, 124600],
+        users: [18000, 29000, 42000, 53000, 68000, 81000, 96000],
+        kpiRev: '1,480,000'
+      }
+    };
+
+    function initCharts() {
+      const f = "'Cairo', system-ui, sans-serif";
+      const mainCtx = document.getElementById('overviewMainChart').getContext('2d');
+      const grad = mainCtx.createLinearGradient(0, 0, 0, 260);
+      grad.addColorStop(0, 'rgba(109, 40, 217, 0.25)');
+      grad.addColorStop(1, 'rgba(109, 40, 217, 0.01)');
+
+      overviewMainChart = new Chart(mainCtx, {
+        type: 'line',
+        data: {
+          labels: rangeData['7d'].labels,
+          datasets: [
+            {
+              label: 'الإيرادات (د.ج)',
+              data: rangeData['7d'].rev,
+              borderColor: '#6d28d9',
+              backgroundColor: grad,
+              fill: true,
+              borderWidth: 2.5,
+              tension: 0.38,
+              pointRadius: 3.5,
+              pointBackgroundColor: '#6d28d9',
+              pointBorderColor: '#fff',
+              pointBorderWidth: 2
+            },
+            {
+              label: 'المستخدمون',
+              data: rangeData['7d'].users,
+              borderColor: '#a5b4fc',
+              backgroundColor: 'transparent',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              tension: 0.38,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              rtl: true,
+              backgroundColor: '#1e1040',
+              titleFont: { family: f, weight: 'bold' },
+              bodyFont: { family: f },
+              padding: 10,
+              cornerRadius: 10
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { family: f, size: 11, weight: '600' }, color: '#6e6685' } },
+            y: { grid: { color: '#f1eef8' }, ticks: { font: { family: f, size: 11, weight: '600' }, color: '#6e6685', callback: v => v >= 1000 ? (v / 1000) + 'K' : v } }
+          }
+        }
+      });
+
+      const donutCtx = document.getElementById('overviewDonutChart').getContext('2d');
+      overviewDonutChart = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['VIP', 'شهري', 'أسبوعي'],
+          datasets: [{
+            data: [62, 24, 14],
+            backgroundColor: ['#6d28d9', '#3b82f6', '#14b8a6'],
+            borderWidth: 0,
+            hoverOffset: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '74%',
+          plugins: { legend: { display: false }, tooltip: { rtl: true, backgroundColor: '#1e1040', bodyFont: { family: f, weight: 'bold' } } }
+        }
+      });
+
+      const repCtx = document.getElementById('reportsAnalyticsChart').getContext('2d');
+      const rGrad = repCtx.createLinearGradient(0, 0, 0, 300);
+      rGrad.addColorStop(0, 'rgba(124, 58, 237, 0.28)');
+      rGrad.addColorStop(1, 'rgba(124, 58, 237, 0.01)');
+
+      reportsChart = new Chart(repCtx, {
+        type: 'line',
+        data: {
+          labels: ['11 ديسمبر', '12 ديسمبر', '13 ديسمبر', '14 ديسمبر', '15 ديسمبر', '16 ديسمبر', '17 ديسمبر'],
+          datasets: [{
+            label: 'نمو المستخدمين',
+            data: [18, 26, 22, 34, 41, 49, 58],
+            borderColor: '#7c3aed',
+            backgroundColor: rGrad,
+            fill: true,
+            borderWidth: 3,
+            tension: 0.4,
+            pointRadius: 4,
+            pointBackgroundColor: '#fff',
+            pointBorderColor: '#7c3aed',
+            pointBorderWidth: 2.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { rtl: true, backgroundColor: '#1e1040', bodyFont: { family: f, weight: 'bold' } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { family: f, size: 11, weight: '600' }, color: '#6e6685' } },
+            y: { grid: { color: '#f1eef8' }, ticks: { font: { family: f, size: 11, weight: '600' }, color: '#6e6685' } }
+          }
+        }
+      });
+    }
+
+    function setOverviewRange(range, btn) {
+      state.overviewRange = range;
+      document.querySelectorAll('.range-btn').forEach(b => {
+        b.classList.remove('bg-sidebar', 'text-white');
+        b.classList.add('text-muted');
+      });
+      btn.classList.add('bg-sidebar', 'text-white');
+      btn.classList.remove('text-muted');
+      const d = rangeData[range];
+      overviewMainChart.data.labels = d.labels;
+      overviewMainChart.data.datasets[0].data = d.rev;
+      overviewMainChart.data.datasets[1].data = d.users;
+      overviewMainChart.update();
+      document.getElementById('kpiRevenue').innerHTML = `${d.kpiRev} <span class="text-xs font-bold text-muted">د.ج</span>`;
+      toast(`تم تحديث البيانات: ${btn.textContent}`, 'info');
+    }
+
+    function setReportMetric(metric, btn) {
+      document.querySelectorAll('.rep-tab').forEach(b => {
+        b.classList.remove('bg-sidebar', 'text-white');
+        b.classList.add('text-muted');
+      });
+      btn.classList.add('bg-sidebar', 'text-white');
+      btn.classList.remove('text-muted');
+      const cfg = {
+        growth: { title: 'نمو المستخدمين خلال الأسبوع', sub: 'إجمالي الحسابات الجديدة المسجلة يومياً', type: 'line', data: [18, 26, 22, 34, 41, 49, 58] },
+        subs: { title: 'الاشتراكات الجديدة', sub: 'مجموع الاشتراكات المفعلة يومياً (VIP + شهري + أسبوعي)', type: 'bar', data: [12, 19, 15, 24, 28, 33, 39] },
+        engagement: { title: 'معدل التفاعل اليومي', sub: 'آلاف الرسائل والإعجابات المسجلة على المنصة', type: 'line', data: [3.2, 3.8, 3.6, 4.1, 4.4, 4.6, 4.8] }
+      }[metric];
+      document.getElementById('reportChartHeading').textContent = cfg.title;
+      document.getElementById('reportChartSub').textContent = cfg.sub;
+      reportsChart.config.type = cfg.type;
+      reportsChart.data.datasets[0].data = cfg.data;
+      reportsChart.data.datasets[0].backgroundColor = cfg.type === 'bar' ? '#7c3aed' : 'rgba(124, 58, 237, 0.2)';
+      reportsChart.data.datasets[0].borderRadius = cfg.type === 'bar' ? 8 : 0;
+      reportsChart.update();
+    }
+
+    /* ========================= RENDERERS ========================= */
+    function renderQuickKyc() {
+      const pending = state.kycItems.filter(i => i.status === 'pending').slice(0, 4);
+      document.getElementById('quickKycTable').innerHTML = pending.length ? pending.map(i => `
+        <tr class="hover:bg-canvas/40">
+          <td class="px-5 py-3.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-brand-50 text-brand-700 font-extrabold flex items-center justify-center text-[11px]">${i.initials}</span>
+              <span class="font-bold text-ink">${i.name}</span>
+            </div>
+          </td>
+          <td class="px-5 py-3.5 text-muted">${i.country}</td>
+          <td class="px-5 py-3.5 text-muted">${i.time}</td>
+          <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100 font-bold text-[11px]">قيد المراجعة</span></td>
+          <td class="px-5 py-3.5 text-left">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="decideKyc(${i.id}, 'approved')" class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition" title="قبول"><i data-lucide="check" class="w-3.5 h-3.5"></i></button>
+              <button type="button" onclick="decideKyc(${i.id}, 'rejected')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition" title="رفض"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" class="px-5 py-8 text-center text-muted font-semibold">لا توجد طلبات KYC معلقة حالياً</td></tr>`;
+    }
+
+    function renderActivity() {
+      document.getElementById('activityTimeline').innerHTML = state.activities.map(a => `
+        <div class="flex items-start gap-3">
+          <span class="w-8 h-8 rounded-xl ${a.bg} flex items-center justify-center shrink-0"><i data-lucide="${a.icon}" class="w-4 h-4"></i></span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-ink">${a.title}</div>
+            <div class="text-[11px] text-muted mt-0.5">${a.desc}</div>
+          </div>
+          <span class="text-[10px] text-muted font-semibold whitespace-nowrap">${a.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function setUsersFilter(f, btn) {
+      state.usersFilter = f;
+      document.querySelectorAll('#page-users .pill-tab').forEach(b => {
+        b.classList.remove('active');
+        b.classList.add('bg-white', 'text-muted');
+      });
+      btn.classList.add('active');
+      btn.classList.remove('bg-white', 'text-muted');
+      renderUsersTable();
+    }
+
+    function renderUsersTable() {
+      const q = (document.getElementById('usersSearchInput').value || '').trim().toLowerCase();
+      const rows = state.users.filter(u => {
+        const matchFilter = state.usersFilter === 'all'
+          || (state.usersFilter === 'vip' && u.plan === 'VIP')
+          || u.status === state.usersFilter;
+        const matchQ = !q || [u.name, u.email, u.country].some(v => v.toLowerCase().includes(q));
+        return matchFilter && matchQ;
+      });
+      document.getElementById('usersTableBody').innerHTML = rows.length ? rows.map(u => `
+        <tr class="hover:bg-canvas/50 transition">
+          <td class="px-5 py-3.5">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-full ${u.color} font-extrabold text-[11px] flex items-center justify-center shrink-0">${u.initials}</span>
+              <div>
+                <div class="font-bold text-ink">${u.name}</div>
+                <div class="text-[11px] text-muted">${u.email}</div>
+              </div>
+            </div>
+          </td>
+          <td class="px-5 py-3.5 text-ink font-semibold">${u.country}</td>
+          <td class="px-5 py-3.5 tabular-nums text-muted">${u.age}</td>
+          <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full font-bold text-[11px] ${u.plan === 'VIP' ? 'bg-brand-50 text-brand-700' : 'bg-canvas text-muted'}">${u.plan}</span></td>
+          <td class="px-5 py-3.5">
+            <span class="px-2.5 py-0.5 rounded-full font-bold text-[11px] ${u.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${u.status === 'active' ? 'نشط' : 'محظور'}</span>
+          </td>
+          <td class="px-5 py-3.5 text-muted tabular-nums">${u.joined}</td>
+          <td class="px-5 py-3.5 text-left">
+            <button type="button" onclick="openUserDrawer(${u.id})" class="px-3 py-1.5 rounded-lg border border-borderSubtle bg-white text-[11px] font-bold text-ink hover:bg-canvas transition">التفاصيل</button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="7" class="px-5 py-8 text-center text-muted font-semibold">لا توجد نتائج مطابقة للبحث</td></tr>`;
+    }
+
+    function openUserDrawer(id) {
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById('userDrawerContent').innerHTML = `
+        <div class="flex items-center gap-4">
+          <span class="w-14 h-14 rounded-2xl ${u.color} text-base font-black flex items-center justify-center">${u.initials}</span>
+          <div>
+            <h4 class="text-base font-black text-ink">${u.name}</h4>
+            <p class="text-xs text-muted">${u.email}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-canvas border border-borderSubtle"><div class="text-muted">الدولة</div><div class="font-bold mt-1">${u.country}</div></div>
+          <div class="p-3 rounded-xl bg-canvas border border-borderSubtle"><div class="text-muted">العمر</div><div class="font-bold tabular-nums mt-1">${u.age} سنة</div></div>
+          <div class="p-3 rounded-xl bg-canvas border border-borderSubtle"><div class="text-muted">الباقة</div><div class="font-bold mt-1">${u.plan}</div></div>
+          <div class="p-3 rounded-xl bg-canvas border border-borderSubtle"><div class="text-muted">حالة KYC</div><div class="font-bold mt-1">${u.kyc}</div></div>
+        </div>
+        <div class="pt-4 border-t border-borderSubtle flex gap-2.5">
+          <button type="button" onclick="toggleUserBlock(${u.id})" class="flex-1 py-2.5 rounded-xl text-xs font-bold ${u.status === 'active' ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'} transition">
+            ${u.status === 'active' ? 'حظر الحساب مؤقتاً' : 'فك الحظر'}
+          </button>
+          <button type="button" onclick="closeUserDrawer()" class="px-4 py-2.5 rounded-xl bg-canvas text-ink text-xs font-bold hover:bg-borderSubtle transition">إغلاق</button>
+        </div>
+      `;
+      document.getElementById('userDrawerBackdrop').classList.remove('hidden');
+      document.getElementById('userDrawer').classList.remove('-translate-x-full');
+    }
+    function closeUserDrawer() {
+      document.getElementById('userDrawerBackdrop').classList.add('hidden');
+      document.getElementById('userDrawer').classList.add('-translate-x-full');
+    }
+    function toggleUserBlock(id) {
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      u.status = u.status === 'active' ? 'blocked' : 'active';
+      renderUsersTable();
+      closeUserDrawer();
+      toast(u.status === 'blocked' ? `تم حظر حساب ${u.name}` : `تم فك الحظر عن ${u.name}`, u.status === 'blocked' ? 'danger' : 'success');
+    }
+
+    function idSvg(label, accent = '#6d28d9') {
+      return `
+        <svg viewBox="0 0 320 190" class="w-full h-auto block bg-white">
+          <rect width="320" height="38" fill="${accent}"/>
+          <text x="160" y="24" fill="#ffffff" font-size="13" font-weight="800" text-anchor="middle" font-family="Cairo, sans-serif">${label}</text>
+          <rect x="218" y="56" width="78" height="96" rx="10" fill="#f5f2ff" stroke="#d8cbff"/>
+          <circle cx="257" cy="88" r="17" fill="#a78bfa"/>
+          <path d="M232 138c2-14 12-22 25-22s23 8 25 22" fill="${accent}"/>
+          <rect x="28" y="64" width="166" height="12" rx="6" fill="#ebe4ff"/>
+          <rect x="64" y="88" width="130" height="10" rx="5" fill="#f1eef8"/>
+          <rect x="44" y="110" width="150" height="10" rx="5" fill="#f1eef8"/>
+          <rect x="28" y="140" width="166" height="10" rx="5" fill="#f5f2ff"/>
+          <rect x="28" y="162" width="268" height="14" rx="4" fill="#f6f5fb"/>
+        </svg>
+      `;
+    }
+
+    function openDocModal(name, side) {
+      document.getElementById('docModalTitle').textContent = `معاينة ${side} • ${name}`;
+      document.getElementById('docModalSub').textContent = 'تحقق من وضوح الصورة وتطابق البيانات قبل القرار';
+      document.getElementById('docModalBody').innerHTML = idSvg(side, side.includes('الأمامي') ? '#6d28d9' : '#1e1040');
+      const m = document.getElementById('docModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeDocModal() {
+      const m = document.getElementById('docModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function setKycFilter(f, btn) {
+      state.kycFilter = f;
+      document.querySelectorAll('.kyc-tab').forEach(b => {
+        b.classList.remove('active');
+        b.classList.add('bg-white', 'text-muted');
+      });
+      btn.classList.add('active');
+      btn.classList.remove('bg-white', 'text-muted');
+      renderKycGrid();
+    }
+
+    function decideKyc(id, status) {
+      const item = state.kycItems.find(x => x.id === id);
+      if (!item || item.status === status) return;
+      state.kycCounts[item.status] = Math.max(0, state.kycCounts[item.status] - 1);
+      item.status = status;
+      state.kycCounts[status] += 1;
+      syncCounters();
+      renderQuickKyc();
+      renderKycGrid();
+      lucide.createIcons();
+      toast(status === 'approved' ? `تم قبول توثيق ${item.name}` : `تم رفض توثيق ${item.name}`, status === 'approved' ? 'success' : 'danger');
+    }
+
+    function renderKycGrid() {
+      const list = state.kycItems.filter(i => i.status === state.kycFilter);
+      document.getElementById('kycCardsGrid').innerHTML = list.length ? list.map(i => `
+        <div class="card p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-11 h-11 rounded-full bg-brand-50 text-brand-700 font-black text-xs flex items-center justify-center">${i.initials}</span>
+              <div>
+                <div class="text-sm font-extrabold text-ink">${i.name}</div>
+                <div class="text-[11px] text-muted">${i.age} سنة • ${i.country} • ${i.time}</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${i.status === 'pending' ? 'bg-amber-50 text-amber-700' : i.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+              ${i.status === 'pending' ? 'قيد المراجعة' : i.status === 'approved' ? 'مقبول' : 'مرفوض'}
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="openDocModal('${i.name}', 'الوجه الأمامي للبطاقة')" class="group relative rounded-xl overflow-hidden border border-borderSubtle hover:border-brand-500 transition text-right">
+              ${idSvg('الوجه الأمامي', '#6d28d9')}
+              <span class="absolute bottom-2 left-2 w-7 h-7 rounded-lg bg-sidebar/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></span>
+            </button>
+            <button type="button" onclick="openDocModal('${i.name}', 'الوجه الخلفي للبطاقة')" class="group relative rounded-xl overflow-hidden border border-borderSubtle hover:border-brand-500 transition text-right">
+              ${idSvg('الوجه الخلفي', '#1e1040')}
+              <span class="absolute bottom-2 left-2 w-7 h-7 rounded-lg bg-sidebar/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></span>
+            </button>
+          </div>
+          ${i.status === 'pending' ? `
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button type="button" onclick="decideKyc(${i.id}, 'approved')" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700 transition flex items-center justify-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i> قبول
+              </button>
+              <button type="button" onclick="decideKyc(${i.id}, 'rejected')" class="py-2.5 rounded-xl bg-white border border-rose-200 text-rose-600 text-xs font-extrabold hover:bg-rose-50 transition flex items-center justify-center gap-1.5">
+                <i data-lucide="x" class="w-4 h-4"></i> رفض
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('') : `<div class="card p-10 text-center text-sm font-bold text-muted lg:col-span-2">لا توجد طلبات في هذا القسم حالياً</div>`;
+      lucide.createIcons();
+    }
+
+    function setChatsFilter(f, btn) {
+      state.chatsFilter = f;
+      document.querySelectorAll('.chat-tab').forEach(b => {
+        b.classList.remove('active');
+        b.classList.add('bg-white', 'text-muted');
+      });
+      btn.classList.add('active');
+      btn.classList.remove('bg-white', 'text-muted');
+      renderChatList();
+    }
+
+    function selectChat(id) {
+      state.activeChatId = id;
+      renderChatList();
+      renderChatThread();
+    }
+
+    function renderChatList() {
+      const q = (document.getElementById('chatSearchInput').value || '').trim().toLowerCase();
+      const list = state.chats.filter(c => {
+        const matchF = state.chatsFilter === 'all'
+          || (state.chatsFilter === 'reported' && c.reported)
+          || (state.chatsFilter === 'active' && !c.reported);
+        const matchQ = !q || c.pair.toLowerCase().includes(q) || c.snippet.toLowerCase().includes(q);
+        return matchF && matchQ;
+      });
+      document.getElementById('chatListContainer').innerHTML = list.length ? list.map(c => `
+        <button type="button" onclick="selectChat(${c.id})" class="w-full p-3.5 text-right flex items-center justify-between gap-2.5 hover:bg-canvas/70 transition ${c.id === state.activeChatId ? 'bg-brand-50/70' : ''}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center shrink-0">
+              <span class="w-8 h-8 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">${c.av1}</span>
+              <span class="-ms-2.5 w-8 h-8 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">${c.av2}</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-ink flex items-center gap-1.5">
+                <span class="truncate">${c.pair}</span>
+                ${c.reported ? '<span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>' : ''}
+              </div>
+              <div class="text-[11px] text-muted truncate mt-0.5">${c.snippet}</div>
+            </div>
+          </div>
+          <span class="text-[10px] text-muted whitespace-nowrap">${c.time}</span>
+        </button>
+      `).join('') : `<div class="p-8 text-center text-xs text-muted font-semibold">لا توجد محادثات مطابقة</div>`;
+    }
+
+    function renderChatThread() {
+      const c = state.chats.find(x => x.id === state.activeChatId);
+      const wrap = document.getElementById('chatThreadViewer');
+      if (!c) {
+        wrap.innerHTML = `<div class="flex-1 flex items-center justify-center text-xs text-muted font-bold">اختر محادثة للعرض</div>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <div class="px-5 py-3.5 bg-white border-b border-borderSubtle flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 font-black text-xs flex items-center justify-center">${c.av1}</span>
+            <div>
+              <div class="text-sm font-extrabold text-ink">${c.pair}</div>
+              <div class="text-[11px] text-muted">${c.reported ? 'محادثة قيد المراجعة بسبب بلاغ' : 'محادثة نشطة ومراقبة'}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            ${c.reported ? `<button type="button" onclick="resolveChatReport(${c.id})" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold hover:bg-emerald-100 transition">إغلاق البلاغ</button>` : ''}
+            <button type="button" onclick="toast('تم إرسال تحذير رسمي للمستخدم', 'info')" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold hover:bg-amber-100 transition">تحذير</button>
+            <button type="button" onclick="openConfirmModal('حظر مؤقت', 'هل تريد حظر الطرف المبلّغ عنه مؤقتاً لمدة 7 أيام؟', () => toast('تم تطبيق الحظر المؤقت بنجاح', 'danger'))" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold hover:bg-rose-100 transition">حظر مؤقت</button>
+          </div>
+        </div>
+        ${c.reported ? `
+          <div class="mx-5 mt-4 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+            <span>سبب البلاغ: ${c.reportReason}</span>
+          </div>
+        ` : ''}
+        <div class="flex-1 p-5 space-y-3 overflow-y-auto">
+          ${c.messages.map(m => `
+            <div class="flex flex-col ${m.mine ? 'items-end' : 'items-start'}">
+              <div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed ${m.mine ? 'bg-brand-600 text-white rounded-tl-sm' : 'bg-white border border-borderSubtle text-ink rounded-tr-sm'}">
+                <div class="text-[10px] font-bold ${m.mine ? 'text-purple-200' : 'text-muted'} mb-1">${m.sender} • ${m.time}</div>
+                ${m.text}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function resolveChatReport(id) {
+      const c = state.chats.find(x => x.id === id);
+      if (!c) return;
+      c.reported = false;
+      syncCounters();
+      renderChatList();
+      renderChatThread();
+      toast('تم إغلاق البلاغ بنجاح', 'success');
+    }
+
+    function setModFilter(f, btn) {
+      state.modFilter = f;
+      document.querySelectorAll('.mod-tab').forEach(b => {
+        b.classList.remove('active');
+        b.classList.add('bg-white', 'text-muted');
+      });
+      btn.classList.add('active');
+      btn.classList.remove('bg-white', 'text-muted');
+      renderModeration();
+    }
+
+    function renderModeration() {
+      const q = (document.getElementById('modSearchInput').value || '').trim().toLowerCase();
+      const list = state.moderation.filter(m => {
+        const matchF = state.modFilter === 'all' || m.severity === state.modFilter;
+        const matchQ = !q || m.name.toLowerCase().includes(q) || m.reason.toLowerCase().includes(q);
+        return matchF && matchQ;
+      });
+      document.getElementById('moderationGrid').innerHTML = list.length ? list.map(m => `
+        <div class="card p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-11 h-11 rounded-full bg-rose-50 text-rose-700 font-black text-xs flex items-center justify-center border border-rose-100">${m.initials}</span>
+              <div>
+                <div class="text-sm font-extrabold text-ink">${m.name}</div>
+                <div class="text-[11px] text-muted">${m.age} سنة • ${m.country}</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${m.severity === 'high' ? 'bg-rose-50 text-rose-700 border border-rose-100' : 'bg-amber-50 text-amber-700 border border-amber-100'}">${m.reason}</span>
+          </div>
+          <div class="text-[11px] text-muted font-semibold flex items-center gap-2">
+            <i data-lucide="flag" class="w-3.5 h-3.5 text-rose-500"></i>
+            عدد البلاغات المسجلة: <strong class="text-ink tabular-nums">${m.reports}</strong>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="openConfirmModal('حظر مؤقت', 'تأكيد حظر حساب ${m.name} مؤقتاً؟', () => toast('تم حظر ${m.name} مؤقتاً', 'danger'))" class="py-2 rounded-xl bg-amber-50 text-amber-700 text-[11px] font-bold hover:bg-amber-100 transition">حظر مؤقت</button>
+            <button type="button" onclick="openConfirmModal('حذف نهائي', 'سيتم حذف حساب ${m.name} نهائياً ولا يمكن التراجع.', () => { state.moderation = state.moderation.filter(x => x.id !== ${m.id}); syncCounters(); renderModeration(); toast('تم حذف حساب ${m.name} نهائياً', 'danger'); })" class="py-2 rounded-xl bg-rose-600 text-white text-[11px] font-bold hover:bg-rose-700 transition">حذف نهائي</button>
+            <button type="button" onclick="state.moderation = state.moderation.filter(x => x.id !== ${m.id}); syncCounters(); renderModeration(); toast('تم تجاهل البلاغ', 'info')" class="py-2 rounded-xl border border-borderSubtle bg-white text-muted text-[11px] font-bold hover:bg-canvas transition">تجاهل</button>
+          </div>
+        </div>
+      `).join('') : `<div class="card p-10 text-center text-sm font-bold text-muted lg:col-span-2">لا توجد حسابات مبلّغ عنها</div>`;
+      lucide.createIcons();
+    }
+
+    function toggleCore(btn, name) {
+      btn.classList.toggle('on');
+      toast(`${name}: ${btn.classList.contains('on') ? 'مفعّل' : 'متوقف'}`, btn.classList.contains('on') ? 'success' : 'info');
+    }
+
+    /* ========================= BOOTSTRAP ========================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      syncCounters();
+      renderQuickKyc();
+      renderActivity();
+      renderUsersTable();
+      renderKycGrid();
+      renderChatList();
+      renderChatThread();
+      renderModeration();
+      initCharts();
+      lucide.createIcons();
+    });
+  </script>
 </body>
 </html>
