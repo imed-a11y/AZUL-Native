@@ -604,6 +604,17 @@
 #azul-incoming-compliments-strip .azul-incoming-compliment-new{position:absolute;right:1px;bottom:2px;width:13px;height:13px;border-radius:50%;background:#7C3AED;border:2px solid #fff}
 </style>
 
+<style id="azul-profile-photo-layer-fix">
+  /* Isolate discovery photos inside their own cards without resizing or recompressing them. */
+  #cards-wrapper .drag-card { isolation:isolate !important; contain:paint; overflow:hidden !important; background:#0F1115 !important; }
+  #cards-wrapper .drag-card > img {
+    position:absolute !important; inset:0 !important; z-index:0 !important; display:block !important;
+    width:100% !important; height:100% !important; max-width:none !important;
+    object-fit:cover !important; object-position:50% 50% !important; transform:none !important;
+  }
+  #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
+</style>
+
 <style id="azul-explore-polished-style">
   #view-explore { background:#FCFBFF !important; color:#21152F; font-family:'Cairo',sans-serif !important; }
   #view-explore * { font-family:'Cairo',sans-serif; }
@@ -3644,7 +3655,7 @@
                             ${profile.online ? '<span class="w-2 h-2 rounded-full glow-green-dot animate-pulse ms-1" title="متصل الآن"></span>' : ''}
                         </span>
                         <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full border border-white/15">
-                            <i class="fa-solid fa-ring text-AzulSoftLilac ml-1"></i> ${profile.intent}
+                            <i class="fa-solid fa-ring text-AzulSoftLilac ml-1"></i> ${azulT(profile.intent || profile.relationshipIntent || profile.onboardingProfile?.intent || profile.onboarding_profile?.intent || 'غير محدد')}
                         </span>
                     </div>
 
