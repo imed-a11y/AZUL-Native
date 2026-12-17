@@ -2829,13 +2829,36 @@
             if (!AZUL_API_BASE || AZUL_API_BASE.includes('REPLACE_WITH')) throw new Error('لم يتم إعداد رابط خادم AZUL بعد.');
             const headers = {'Content-Type':'application/json', ...(options.headers||{})};
             if (azulToken()) headers.Authorization = 'Bearer ' + azulToken();
-            const response = await fetch(AZUL_API_BASE + path, {...options, headers});
-            const data = await response.json().catch(()=>({}));
+            let response;
+            try {
+                response = await fetch(AZUL_API_BASE + path, {...options, headers});
+            } catch (networkError) {
+                const error = new Error('تعذر الوصول إلى خادم AZUL. تحقق من اتصال الإنترنت أو إعدادات الاتصال بالخادم.');
+                error.code = 'NETWORK_ERROR';
+                error.cause = networkError;
+                console.error('AZUL API network error:', path, networkError);
+                throw error;
+            }
+            const raw = await response.text().catch(()=> '');
+            let data = {};
+            if (raw) {
+                try { data = JSON.parse(raw); }
+                catch (_) { data = { rawResponse: raw.slice(0, 500) }; }
+            }
             if (!response.ok) {
-                const error = new Error(data.error || 'تعذر الاتصال بالخادم');
+                const serverMessage = typeof data.error === 'string' && data.error.trim() ? data.error.trim() : '';
+                const error = new Error(serverMessage || ('HTTP_' + response.status + (response.statusText ? ' ' + response.statusText : '') + (data.rawResponse ? ': ' + data.rawResponse.replace(/\s+/g,' ').slice(0,180) : '')));
                 error.status = response.status;
+                error.code = serverMessage || ('HTTP_' + response.status);
                 error.details = data.details || null;
                 console.error('AZUL API error:', path, response.status, data);
+                throw error;
+            }
+            if (data && data.rawResponse) {
+                const error = new Error('استجابة الخادم ليست JSON صالحاً (HTTP ' + response.status + ').');
+                error.status = response.status;
+                error.code = 'INVALID_SERVER_RESPONSE';
+                console.error('AZUL API invalid response:', path, response.status, data.rawResponse);
                 throw error;
             }
             return data;
