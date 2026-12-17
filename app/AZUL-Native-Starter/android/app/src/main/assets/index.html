@@ -2821,8 +2821,8 @@
         <div id="chat-options-modal" class="hidden absolute inset-0 bg-obsidian/70 backdrop-blur-sm z-50 flex items-end justify-center">
             <div class="w-full bg-white rounded-t-[32px] p-5 pb-7 space-y-2.5 animate-sheet-up">
                 <h4 class="text-sm font-black text-center text-neutral-400 mb-2">خيارات الأمان والمحادثة</h4>
-                <button onclick="closeModal('chat-options-modal'); openToast('تم إرسال دعوة لولي الأمر للانضمام للمحادثة 💍')" class="w-full py-3.5 rounded-2xl bg-AzulTint text-AzulRoyal font-extrabold text-xs">
-                    دعوة ولي الأمر / وسيط الزواج للمحادثة
+                <button onclick="blockCurrentPartner()" class="w-full py-3.5 rounded-2xl bg-red-50 text-red-600 font-extrabold text-xs">
+                    حظر هذا المستخدم 🚫
                 </button>
                 <button onclick="unmatchCurrentPartner()" class="w-full py-3.5 rounded-2xl bg-red-50 text-red-600 font-extrabold text-xs">
                     إلغاء التطابق وحذف المحادثة ✕
@@ -6919,6 +6919,43 @@ window.addEventListener('message', async function(event) {
             await window.azulRefreshComplimentStrip();
             openToast('تم حفظ ردك وفتح المحادثة الحقيقية 💬');
           }catch(e){openToast('تعذر إرسال الرد: '+e.message);}
+        };
+
+
+        // Persistent chat cleanup and user blocking (server-authoritative).
+        window.unmatchCurrentPartner = async function(){
+          const partnerId=activeChatPartnerId;
+          if(!partnerId){openToast('لا توجد محادثة محددة.');return;}
+          try{
+            await azulApi('/api/chats/partner/'+encodeURIComponent(partnerId),{method:'DELETE'});
+            appState.matches=(appState.matches||[]).filter(x=>String(x.id)!==String(partnerId));
+            appState.activeChatIds=(appState.activeChatIds||[]).filter(x=>String(x)!==String(partnerId));
+            appState.complimentedProfiles=(appState.complimentedProfiles||[]).filter(x=>String(x.profileId)!==String(partnerId));
+            saveState();
+            closeModal('chat-options-modal');
+            closeLiveChat();
+            await azulLoadCloudChats();
+            await window.azulRefreshComplimentStrip();
+            openToast('تم إلغاء التطابق وحذف المحادثة والمجاملة المرتبطة به.');
+          }catch(e){openToast('تعذر حذف المحادثة: '+e.message);}
+        };
+        window.blockCurrentPartner = async function(){
+          const partnerId=activeChatPartnerId;
+          if(!partnerId){openToast('لا يوجد مستخدم محدد للحظر.');return;}
+          if(!confirm('هل تريد حظر هذا المستخدم؟ سيتم حذف التطابق والمحادثة والمجاملات بينكما ولن يتمكن من مراسلتك.'))return;
+          try{
+            await azulApi('/api/users/'+encodeURIComponent(partnerId)+'/block',{method:'POST',body:'{}'});
+            appState.matches=(appState.matches||[]).filter(x=>String(x.id)!==String(partnerId));
+            appState.activeChatIds=(appState.activeChatIds||[]).filter(x=>String(x)!==String(partnerId));
+            appState.profiles=(appState.profiles||[]).filter(x=>String(x.id)!==String(partnerId));
+            appState.complimentedProfiles=(appState.complimentedProfiles||[]).filter(x=>String(x.profileId)!==String(partnerId));
+            saveState();
+            closeModal('chat-options-modal');
+            closeLiveChat();
+            await azulLoadCloudChats();
+            await window.azulRefreshComplimentStrip();
+            openToast('تم حظر المستخدم وحذف المحادثة والتطابق.');
+          }catch(e){openToast('تعذر حظر المستخدم: '+e.message);}
         };
 
         document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&azulToken()){azulLoadCloudChats().catch(()=>{});if(azulActiveChatId)azulRefreshMessages();}});
