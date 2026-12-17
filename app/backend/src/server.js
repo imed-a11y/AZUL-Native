@@ -39,6 +39,39 @@ app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeade
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const tokenFor = user => jwt.sign({ sub: user.id, email: user.email }, jwtSecret, { expiresIn: '7d', issuer: 'azul-api', audience: 'azul-android' });
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'datingbayra@gmail.com').trim().toLowerCase();
+let adminSchemaPromise;
+async function ensureAdminSchema() {
+  if (!adminSchemaPromise) adminSchemaPromise = pool.query(`
+    CREATE TABLE IF NOT EXISTS admin_accounts (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      email varchar(254) NOT NULL UNIQUE,
+      password_hash varchar(100) NOT NULL,
+      full_name varchar(80) NOT NULL DEFAULT 'AZUL Administrator',
+      status varchar(16) NOT NULL DEFAULT 'active' CHECK (status IN ('active','disabled')),
+      created_at timestamptz NOT NULL DEFAULT now(),
+      last_login_at timestamptz
+    );
+  `);
+  return adminSchemaPromise;
+}
+const adminTokenFor = admin => jwt.sign(
+  { sub: admin.id, email: admin.email, role: 'admin' }, jwtSecret,
+  { expiresIn: '8h', issuer: 'azul-admin-api', audience: 'azul-admin' }
+);
+const adminAuth = asyncRoute(async (req, res, next) => {
+  const value = req.headers.authorization || '';
+  if (!value.startsWith('Bearer ')) return res.status(401).json({error:'ADMIN_AUTH_REQUIRED'});
+  try {
+    const payload = jwt.verify(value.slice(7), jwtSecret, {issuer:'azul-admin-api', audience:'azul-admin'});
+    await ensureAdminSchema();
+    const found = await pool.query('SELECT id,email,full_name FROM admin_accounts WHERE id=$1 AND email=$2 AND status=$3', [payload.sub, ADMIN_EMAIL, 'active']);
+    if (!found.rowCount) return res.status(403).json({error:'ADMIN_ACCESS_DENIED'});
+    req.admin = found.rows[0];
+    next();
+  } catch { return res.status(401).json({error:'INVALID_ADMIN_SESSION'}); }
+});
+
 const auth = asyncRoute(async (req, res, next) => {
   const value = req.headers.authorization || '';
   if (!value.startsWith('Bearer ')) return res.status(401).json({ error: 'AUTH_REQUIRED' });
@@ -93,6 +126,36 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
   delete user.password_hash;
   res.json({ token: tokenFor(user), user });
+}));
+
+app.post('/api/admin/login', asyncRoute(async (req, res) => {
+  await ensureAdminSchema();
+  const parsed = z.object({email:z.string().trim().email().transform(v=>v.toLowerCase()), password:z.string().min(1).max(72)}).strict().safeParse(req.body);
+  if (!parsed.success || parsed.data.email !== ADMIN_EMAIL) return res.status(401).json({error:'INVALID_ADMIN_CREDENTIALS'});
+  const found = await pool.query('SELECT id,email,full_name,password_hash FROM admin_accounts WHERE email=$1 AND status=$2', [ADMIN_EMAIL,'active']);
+  const admin = found.rows[0];
+  if (!admin || !(await bcrypt.compare(parsed.data.password, admin.password_hash))) return res.status(401).json({error:'INVALID_ADMIN_CREDENTIALS'});
+  await pool.query('UPDATE admin_accounts SET last_login_at=now() WHERE id=$1',[admin.id]);
+  res.json({token:adminTokenFor(admin),admin:{id:admin.id,email:admin.email,full_name:admin.full_name}});
+}));
+
+app.get('/api/admin/me', adminAuth, (req,res) => res.json({admin:req.admin}));
+app.get('/api/admin/overview', adminAuth, asyncRoute(async (_req,res) => {
+  const [total,active,disabled,recent] = await Promise.all([
+    pool.query('SELECT count(*)::int AS count FROM users'),
+    pool.query("SELECT count(*)::int AS count FROM users WHERE status='active'"),
+    pool.query("SELECT count(*)::int AS count FROM users WHERE status<>'active'"),
+    pool.query('SELECT id,full_name,email,status,created_at FROM users ORDER BY created_at DESC LIMIT 10')
+  ]);
+  res.json({stats:{totalUsers:total.rows[0].count,activeUsers:active.rows[0].count,otherUsers:disabled.rows[0].count},recentUsers:recent.rows});
+}));
+app.get('/api/admin/users', adminAuth, asyncRoute(async (req,res) => {
+  const limit=Math.min(Math.max(Number(req.query.limit)||50,1),100);
+  const q=String(req.query.q||'').trim().slice(0,100);
+  const result=await pool.query(`SELECT id,full_name,email,status,created_at FROM users
+    WHERE ($1='' OR email ILIKE '%'||$1||'%' OR full_name ILIKE '%'||$1||'%')
+    ORDER BY created_at DESC LIMIT $2`,[q,limit]);
+  res.json({users:result.rows});
 }));
 
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
