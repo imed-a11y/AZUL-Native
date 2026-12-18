@@ -6232,6 +6232,7 @@ window.addEventListener('message', async function(event) {
 (function () {
   'use strict';
   const SELECTOR = [
+    '#active-card-photo',
     '#ob-photo-img',
     '#ob-photo-gallery .azul-photo-preview-image',
     '#edit-avatar-preview',
@@ -6285,8 +6286,37 @@ window.addEventListener('message', async function(event) {
     if (!box.width || !box.height || !iw || !ih) return;
 
     img.style.objectFit = 'cover';
+
+    if (img.id === 'active-card-photo') {
+      const coverScale = Math.max(box.width / iw, box.height / ih);
+      const renderedW = iw * coverScale;
+      const renderedH = ih * coverScale;
+      const faceX = face.x * renderedW - (renderedW - box.width) / 2;
+      const faceY = face.y * renderedH - (renderedH - box.height) / 2;
+      const faceWidth = Math.max(0.01, face.width || 0.25);
+      const zoom = Math.max(1, Math.min(1.35, 0.42 / faceWidth));
+
+      const centerX = box.width * 0.5;
+      const centerY = box.height * 0.5;
+      const targetX = box.width * 0.5;
+      const targetY = box.height * 0.56;
+
+      const moveX = targetX - (centerX + (faceX - centerX) * zoom);
+      const moveY = targetY - (centerY + (faceY - centerY) * zoom);
+
+      img.style.objectPosition = '50% 50%';
+      img.style.transformOrigin = '50% 50%';
+      img.style.willChange = 'transform';
+      img.style.transform =
+        'translate3d(' + moveX.toFixed(1) + 'px,' +
+        moveY.toFixed(1) + 'px,0) scale(' + zoom.toFixed(3) + ')';
+
+      img.dataset.azulFaceCenter = JSON.stringify(face);
+      img.dataset.azulFaceZoom = String(zoom);
+      return;
+    }
+
     if (!img.closest('.azul-avatar-photo-clip')) {
-      // Other photo previews keep their existing size and only adjust the crop position.
       const scale = Math.max(box.width / iw, box.height / ih);
       const renderedW = iw * scale, renderedH = ih * scale;
       const overflowX = Math.max(0, renderedW - box.width);
@@ -6299,8 +6329,6 @@ window.addEventListener('message', async function(event) {
       return;
     }
 
-    // object-position alone cannot move a face far enough when it is near
-    // the top edge. Zoom the displayed image inside a clipped circular frame.
     const baseScale = Math.max(box.width / iw, box.height / ih);
     const renderedW = iw * baseScale, renderedH = ih * baseScale;
     const faceWidth = Math.max(0.01, face.width || 0.18);
@@ -6325,6 +6353,10 @@ window.addEventListener('message', async function(event) {
       delete img.dataset.azulFaceCheck;
       delete img.dataset.azulFaceCenter;
       img.style.objectPosition = '50% 50%';
+      img.style.transform = '';
+      img.style.transformOrigin = '';
+      img.style.willChange = '';
+      delete img.dataset.azulFaceZoom;
     }
     if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
     if (!img.complete || !img.naturalWidth) return;
@@ -6343,7 +6375,7 @@ window.addEventListener('message', async function(event) {
       const detection = results && results.detections && results.detections[0];
       const bounds = detection && detection.boundingBox;
       if (bounds) {
-        const center = { x: bounds.xCenter, y: bounds.yCenter };
+        const center = { x: bounds.xCenter, y: bounds.yCenter, width: bounds.width, height: bounds.height };
         img.dataset.azulFaceCenter = JSON.stringify(center);
         applyCenteredPosition(img, center);
         if (faceResizeObserver) faceResizeObserver.observe(img);
