@@ -2100,7 +2100,7 @@
                     <button onclick="closeLiveChat()" class="w-9 h-9 rounded-full hover:bg-neutral-100 flex items-center justify-center text-obsidian">
                         <i class="fa-solid fa-arrow-right"></i>
                     </button>
-                    <img id="chat-partner-avatar" src="" class="w-10 h-10 rounded-full object-cover border border-AzulViolet" crossorigin="anonymous">
+                    <img id="chat-partner-avatar" src="" class="w-10 h-10 rounded-full object-cover border border-AzulViolet">
                     <div>
                         <div class="flex items-center gap-1">
                             <h3 id="chat-partner-name" data-no-translate="1" class="text-sm font-black text-obsidian">خديجة</h3>
@@ -2178,7 +2178,7 @@
                 <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-AzulViolet to-AzulLavender text-white flex items-center justify-center text-lg shadow-xl z-10 border-2 border-white">
                     <i class="fa-solid fa-heart"></i>
                 </div>
-                <img id="match-partner-img" src="" class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-2xl -mr-4" crossorigin="anonymous">
+                <img id="match-partner-img" src="" class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-2xl -mr-4">
             </div>
 
             <div class="w-full max-w-[320px] space-y-2.5">
@@ -2685,7 +2685,7 @@
 
                 <div id="edit-profile-scroll-content" class="azul-edit-scroll-content">
                 <div class="flex items-center gap-3.5 mb-4 p-3 rounded-2xl bg-AzulTint/70 border border-purple-100">
-                    <img id="edit-avatar-preview" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" class="w-16 h-16 rounded-full object-cover border-2 border-AzulViolet" crossorigin="anonymous">
+                    <img id="edit-avatar-preview" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" class="w-16 h-16 rounded-full object-cover border-2 border-AzulViolet">
                     <div class="flex-1">
                         <p class="text-xs font-black text-AzulRoyal">الصورة الشخصية الرئيسية</p>
                         <p class="text-[10px] text-neutral-500 mt-0.5">اختر صورة واضحة من جهازك وسيتم حفظها تلقائياً</p>
@@ -3663,7 +3663,7 @@
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" crossorigin="anonymous" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
@@ -3749,12 +3749,8 @@
                 const requestId = `${profile.id}:${nextIndex}:${++azulPhotoRequestSequence}`;
                 imgEl.dataset.requestedPhoto = requestId;
                 const preload = new Image();
-                preload.crossOrigin = 'anonymous';
                 preload.decoding = 'async';
-                let photoCommitted = false;
                 const commitPhoto = async () => {
-                    if (photoCommitted) return;
-                    photoCommitted = true;
                     try { if (preload.decode) await preload.decode(); } catch (_) {}
                     const stillActive = document.getElementById('active-profile-card');
                     if (!imgEl.isConnected || stillActive?.dataset.profileId !== String(profile.id) || imgEl.dataset.requestedPhoto !== requestId) return;
@@ -3765,11 +3761,6 @@
                     imgEl.style.objectPosition = '50% 50%';
                     imgEl.style.transform = 'none';
                     imgEl.style.transition = 'none';
-                    imgEl.crossOrigin = 'anonymous';
-                    imgEl.onload = () => {
-                        imgEl.style.opacity = '1';
-                        if (window.azulRunFaceAI) window.azulRunFaceAI(imgEl);
-                    };
                     imgEl.src = nextSrc;
                 };
                 preload.onload = commitPhoto;
@@ -4124,7 +4115,6 @@
         function triggerMatchCelebration(profile, complimentText = null) {
             activeMatchPartner = profile;
             document.getElementById('match-subtitle').innerText = `أنت و${azulName(profile.name)} أعجبتما ببعضكما البعض في Azul.`;
-            document.getElementById('match-partner-img').crossOrigin = 'anonymous';
             document.getElementById('match-partner-img').src = profile.photos[0];
             document.getElementById('match-instant-msg').value = complimentText || '';
             document.getElementById('match-modal').classList.remove('hidden');
@@ -4494,7 +4484,6 @@
             }
 
             activeChatPartnerId = partner.id;
-            document.getElementById('chat-partner-avatar').crossOrigin = 'anonymous';
             document.getElementById('chat-partner-avatar').src = partner.img;
             document.getElementById('chat-partner-name').setAttribute('data-azul-name-source',encodeURIComponent(partner.name||'')); document.getElementById('chat-partner-name').innerText = azulName(partner.name);
             renderChatMessages();
@@ -5585,14 +5574,14 @@
             if (count) count.textContent = `${photos.length} / 5`;
             if (grid) grid.innerHTML = photos.map(photo => `
                 <div class="relative aspect-square rounded-xl overflow-hidden bg-white border ${photo.isPrimary ? 'border-AzulRoyal ring-2 ring-purple-300' : 'border-purple-100'}">
-                    <img crossorigin="anonymous" src="${photo.url}" alt="صورة من ألبومك" loading="lazy" class="w-full h-full object-cover">
+                    <img src="${photo.url}" alt="صورة من ألبومك" loading="lazy" class="w-full h-full object-cover">
                     ${photo.isPrimary ? '<span class="absolute bottom-0 inset-x-0 text-center bg-AzulRoyal/90 text-white text-[9px] py-1">رئيسية</span>' : `<button type="button" onclick="setPrimaryPhoto('${photo.id}')" class="absolute bottom-1 inset-x-1 rounded-lg bg-white/90 text-AzulRoyal text-[9px] font-bold py-1">اجعلها رئيسية</button>`}
                     <button type="button" onclick="deleteAlbumPhoto('${photo.id}')" aria-label="حذف الصورة" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/65 text-white text-xs">×</button>
                 </div>`).join('');
             if (photos.length) {
                 const primary = photos.find(x => x.isPrimary) || photos[0];
                 appState.userProfile.avatar = primary.url;
-                const preview = document.getElementById('edit-avatar-preview'); if (preview) { preview.crossOrigin = 'anonymous'; preview.src = primary.url; }
+                const preview = document.getElementById('edit-avatar-preview'); if (preview) preview.src = primary.url;
                 syncUserProfileUI();
             }
         }
@@ -6173,7 +6162,7 @@ window.addEventListener('message', async function(event) {
 <div class="azul-ob-photo-zone">
   <div class="azul-ob-photo-circle" id="ob-photo-preview-box" role="button" tabindex="0"
        aria-label="إضافة أو تعديل الصور الشخصية">
-    <img alt="الصورة الشخصية" hidden id="ob-photo-img" crossorigin="anonymous"/>
+    <img alt="الصورة الشخصية" hidden id="ob-photo-img"/>
     <div class="azul-ob-photo-placeholder" id="ob-photo-placeholder"
          style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5B21B6;font-weight:800">
       <img src="./01-add-photo.png" alt="إضافة صورة" style="width:96px;height:96px;object-fit:contain;">
@@ -6475,7 +6464,211 @@ window.addEventListener('message', async function(event) {
 </div>
 
 
+<!-- AZUL: center the face in profile photo frames without changing the original image -->
+<script>
+(function () {
+  'use strict';
+  const SELECTOR = [
+    '#active-card-photo',
+    '#ob-photo-img',
+    '#ob-photo-gallery .azul-photo-preview-image',
+    '#edit-avatar-preview',
+    '#azul-photo-album img',
+    '.azul-avatar-wrap img'
+  ].join(',');
 
+  let detectorPromise;
+  let detectionQueue = Promise.resolve();
+  const faceResizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
+    entries.forEach(entry => {
+      const img = entry.target;
+      try {
+        if (img.dataset.azulFaceCenter) applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter));
+      } catch (_) {}
+    });
+  }) : null;
+
+  function loadFaceDetector() {
+    if (detectorPromise) return detectorPromise;
+    detectorPromise = new Promise((resolve, reject) => {
+      if (window.FaceDetection) return resolve();
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js';
+      script.crossOrigin = 'anonymous';
+      script.onload = () => window.FaceDetection ? resolve() : reject(new Error('Face detector unavailable'));
+      script.onerror = () => reject(new Error('Face detector failed to load'));
+      document.head.appendChild(script);
+    }).then(() => {
+      const detector = new window.FaceDetection({
+        locateFile: file => 'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/' + file
+      });
+      detector.setOptions({ model: 'short', minDetectionConfidence: 0.55 });
+      let pending = null;
+      detector.onResults(results => {
+        if (pending) { const done = pending; pending = null; done(results); }
+      });
+      window.__azulFaceDisplayDetector = detector;
+      window.__azulDetectFaceForDisplay = image => new Promise((resolve, reject) => {
+        pending = resolve;
+        Promise.resolve(detector.send({ image })).catch(error => { pending = null; reject(error); });
+      });
+    });
+    return detectorPromise;
+  }
+
+  function applyCenteredPosition(img, face) {
+    const clip = img.closest('.azul-avatar-photo-clip') || img.parentElement;
+    const box = clip ? clip.getBoundingClientRect() : img.getBoundingClientRect();
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    if (!box.width || !box.height || !iw || !ih) return;
+
+    img.style.objectFit = 'cover';
+    if (!img.closest('.azul-avatar-photo-clip')) {
+      // Other photo previews keep their existing size and only adjust the crop position.
+      const scale = Math.max(box.width / iw, box.height / ih);
+      const renderedW = iw * scale, renderedH = ih * scale;
+      const overflowX = Math.max(0, renderedW - box.width);
+      const overflowY = Math.max(0, renderedH - box.height);
+      const posX = overflowX ? Math.max(0, Math.min(1, (face.x * renderedW - box.width / 2) / overflowX)) : 0.5;
+      const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - box.height / 2) / overflowY)) : 0.5;
+      img.style.objectPosition = (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%';
+      img.style.transform = '';
+      img.dataset.azulFaceCenter = JSON.stringify(face);
+      return;
+    }
+
+    // object-position alone cannot move a face far enough when it is near
+    // the top edge. Zoom the displayed image inside a clipped circular frame.
+    const baseScale = Math.max(box.width / iw, box.height / ih);
+    const renderedW = iw * baseScale, renderedH = ih * baseScale;
+    const overflowX = Math.max(0, renderedW - box.width);
+    const overflowY = Math.max(0, renderedH - box.height);
+    const faceX = face.x * renderedW - overflowX / 2;
+    const faceY = face.y * renderedH - overflowY / 2;
+    const faceWidth = Math.max(0.01, Number(face.width) || 0.18);
+    const zoom = Math.max(1, Math.min(2.5, 0.42 / faceWidth));
+    // Center the detected face in the circular clip, accounting for the
+    // crop already applied by object-fit:cover before adding the zoom.
+    const rawMoveX = -(faceX - box.width / 2) * zoom;
+    const rawMoveY = -(faceY - box.height / 2) * zoom;
+    // Keep the transformed image covering the circle; never expose empty edges.
+    const maxMoveX = box.width * (zoom - 1) / 2;
+    const maxMoveY = box.height * (zoom - 1) / 2;
+    const moveX = Math.max(-maxMoveX, Math.min(maxMoveX, rawMoveX));
+    const moveY = Math.max(-maxMoveY, Math.min(maxMoveY, rawMoveY));
+    img.style.objectPosition = '50% 50%';
+    img.style.transformOrigin = '50% 50%';
+    img.style.transform = 'translate3d(' + moveX.toFixed(1) + 'px,' + moveY.toFixed(1) + 'px,0) scale(' + zoom.toFixed(3) + ')';
+    img.dataset.azulFaceCenter = JSON.stringify(face);
+    img.dataset.azulFaceZoom = String(zoom);
+  }
+
+  async function centerFaceForDisplay(img) {
+    if (!img) return;
+    const currentSrc = img.currentSrc || img.src || '';
+    // The profile avatar URL is often replaced after the page first renders.
+    // Never keep a detection result that belongs to the previous/placeholder photo.
+    if (img.dataset.azulFaceSrc !== currentSrc) {
+      img.dataset.azulFaceSrc = currentSrc;
+      delete img.dataset.azulFaceCheck;
+      delete img.dataset.azulFaceCenter;
+      img.style.objectPosition = '50% 50%';
+    }
+    if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
+    if (!img.complete || !img.naturalWidth) return;
+    img.dataset.azulFaceCheck = 'running';
+    try {
+      await loadFaceDetector();
+      // Ignore a result if the image changed while the detector was loading.
+      const checkedSrc = img.currentSrc || img.src || '';
+      const task = detectionQueue.then(() => window.__azulDetectFaceForDisplay(img));
+      detectionQueue = task.catch(() => {});
+      const results = await task;
+      if ((img.currentSrc || img.src || '') !== checkedSrc) {
+        delete img.dataset.azulFaceCheck;
+        return;
+      }
+      const detections = results && Array.isArray(results.detections) ? results.detections : [];
+      const detection = detections.reduce((best, item) => {
+        const a = item && item.boundingBox;
+        const b = best && best.boundingBox;
+        return a && (!best || (Number(a.width) * Number(a.height) > Number(b.width) * Number(b.height))) ? item : best;
+      }, null);
+      const bounds = detection && detection.boundingBox;
+      if (bounds && Number.isFinite(bounds.xCenter) && Number.isFinite(bounds.yCenter)) {
+        const face = {
+          x: bounds.xCenter,
+          y: bounds.yCenter,
+          width: bounds.width,
+          height: bounds.height
+        };
+        applyCenteredPosition(img, face);
+        img.dataset.azulFaceCenter = JSON.stringify(face);
+        if (faceResizeObserver) faceResizeObserver.observe(img);
+      }
+    } catch (error) {
+      console.warn('AZUL face positioning unavailable; using default centered crop.', error);
+    } finally {
+      if ((img.currentSrc || img.src || '') === (img.dataset.azulFaceSrc || '')) {
+        img.dataset.azulFaceCheck = 'done';
+      }
+    }
+  }
+
+  function isDisplayable(img) {
+    if (!img || !img.isConnected || !img.getClientRects().length) return false;
+    const style = window.getComputedStyle(img);
+    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+    const r = img.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
+  }
+
+  function scan(root) {
+    if (root && root.matches && root.matches(SELECTOR) && isDisplayable(root)) centerFaceForDisplay(root);
+    if (root && root.querySelectorAll) root.querySelectorAll(SELECTOR).forEach(img => { if (isDisplayable(img)) centerFaceForDisplay(img); });
+  }
+  // Explore and other screens can explicitly request a pass after swapping a photo.
+  window.azulRunFaceAI = function (img) {
+    const target = img || document.querySelector('#active-card-photo');
+    if (target && target.matches && target.matches(SELECTOR) && isDisplayable(target)) centerFaceForDisplay(target);
+  };
+
+  document.addEventListener('load', event => {
+    if (event.target && event.target.matches && event.target.matches(SELECTOR)) {
+      const img = event.target;
+      delete img.dataset.azulFaceCheck;
+      centerFaceForDisplay(img);
+    }
+  }, true);
+  document.addEventListener('DOMContentLoaded', () => scan(document));
+  const observer = new MutationObserver(records => records.forEach(record => {
+    if (record.type === 'attributes' && record.target && record.target.matches && record.target.matches(SELECTOR)) {
+      const img = record.target;
+      delete img.dataset.azulFaceCheck;
+      delete img.dataset.azulFaceCenter;
+      img.style.objectPosition = '50% 50%';
+      if (isDisplayable(img)) centerFaceForDisplay(img);
+    }
+    record.addedNodes.forEach(node => {
+      if (node.nodeType !== 1) return;
+      if (node.matches && node.matches(SELECTOR)) { if (isDisplayable(node)) centerFaceForDisplay(node); }
+      else if (node.querySelector) scan(node);
+    });
+  }));
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['src']
+  });
+  window.addEventListener('resize', () => {
+    document.querySelectorAll(SELECTOR + '[data-azul-face-center]').forEach(img => {
+      try { applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter)); } catch (_) {}
+    });
+  }, { passive: true });
+  scan(document);
+})();
+</script>
 
 
 <script id="azul-navigation-back-fix">
@@ -6621,7 +6814,7 @@ window.addEventListener('message', async function(event) {
             azulActiveChatId=r.chat.id;activeChatPartnerId=partnerId;
             if(!appState.matches.some(m=>String(m.id)===String(partnerId))){appState.matches.unshift({...partner,chatId:r.chat.id,messages:[]});}
             const m=appState.matches.find(x=>String(x.id)===String(partnerId));m.chatId=r.chat.id;
-            document.getElementById('chat-partner-avatar').crossOrigin='anonymous';document.getElementById('chat-partner-avatar').src=m.img||'';document.getElementById('chat-partner-name').innerText=azulName(m.name||'AZUL member');
+            document.getElementById('chat-partner-avatar').src=m.img||'';document.getElementById('chat-partner-name').innerText=azulName(m.name||'AZUL member');
             document.getElementById('live-chat-screen').classList.remove('hidden');
             await azulRefreshMessages();
           }catch(e){openToast(e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'يجب وجود تطابق حقيقي أو رد فعلي على مجاملة لفتح المحادثة.':'تعذر فتح المحادثة: '+e.message);}
@@ -6859,222 +7052,19 @@ window.addEventListener('message', async function(event) {
 </script>
 
 
-
-
-<!-- AZUL: unified face-aware framing for member photos; image files and swipe-card motion stay unchanged -->
-<script id="azul-unified-face-framing">
+<script id="azul-explore-ai-smart-framing">
+/* Explore uses the shared, queued FaceDetection engine above; no second model or observer. */
 (function () {
   'use strict';
-  if (window.__azulUnifiedFaceFraming) return;
-  window.__azulUnifiedFaceFraming = true;
-
-  const SELECTOR = [
-    '#active-card-photo',
-    '#ob-photo-img',
-    '#ob-photo-gallery .azul-photo-preview-image',
-    '#edit-avatar-preview',
-    '#azul-photo-album img',
-    '.azul-avatar-wrap img',
-    '#chat-partner-avatar',
-    '#match-partner-img',
-    '.azul-incoming-compliment-avatar',
-    '.explore-shelf-card img'
-  ].join(',');
-
-  const cache = new Map();
-  const inFlight = new Map();
-  let detectorPromise = null;
-  let requestId = 0;
-
-  function loadDetector() {
-    if (detectorPromise) return detectorPromise;
-    detectorPromise = (async function () {
-      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-      const files = await vision.FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-      );
-      return vision.FaceDetector.createFromOptions(files, {
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
-          delegate: 'CPU'
-        },
-        runningMode: 'IMAGE',
-        minDetectionConfidence: 0.55
-      });
-    })().catch(function (error) {
-      detectorPromise = null;
-      throw error;
-    });
-    return detectorPromise;
-  }
-
-  function currentUrl(img) {
-    return img.currentSrc || img.src || '';
-  }
-
-  function frameBox(img) {
-    if (img.id === 'active-card-photo') {
-      return img.closest('#active-profile-card') || img.closest('.drag-card') || img.parentElement;
-    }
-    return img.closest('.azul-avatar-photo-clip') || img.parentElement || img;
-  }
-
-  function applyFacePosition(img, face) {
-    const box = frameBox(img);
-    const iw = img.naturalWidth;
-    const ih = img.naturalHeight;
-    const rect = box && box.getBoundingClientRect();
-    if (!rect || !rect.width || !rect.height || !iw || !ih) return false;
-
-    const scale = Math.max(rect.width / iw, rect.height / ih);
-    const renderedW = iw * scale;
-    const renderedH = ih * scale;
-    const freeX = rect.width - renderedW;
-    const freeY = rect.height - renderedH;
-    const faceX = face.x * scale;
-    const faceY = face.y * scale;
-
-    // Place the face slightly above center on Explore to keep profile details visible.
-    const targetY = img.id === 'active-card-photo' ? rect.height * 0.39 : rect.height * 0.46;
-    const px = Math.abs(freeX) < 1 ? 50 : Math.max(0, Math.min(100, ((rect.width * 0.5 - faceX) / freeX) * 100));
-    const py = Math.abs(freeY) < 1 ? 50 : Math.max(0, Math.min(100, ((targetY - faceY) / freeY) * 100));
-
-    img.style.objectFit = 'cover';
-    img.style.objectPosition = px.toFixed(1) + '% ' + py.toFixed(1) + '%';
-    img.dataset.azulFaceResult = 'detected';
-    return true;
-  }
-
-  async function detectAndFrame(img) {
-    if (!img || !img.isConnected || !img.complete || !img.naturalWidth) return;
-    const url = currentUrl(img);
-    if (!url) return;
-
-    const thisRequest = String(++requestId);
-    img.dataset.azulFaceRequest = thisRequest;
-    if (img.dataset.azulFaceProcessedSrc === url) return;
-
-    // Reset only the image crop. Never write to .drag-card or swipe transforms.
-    img.style.objectPosition = '50% 50%';
-
-    try {
-      let face = cache.get(url);
-      if (face === undefined) {
-        let task = inFlight.get(url);
-        if (!task) {
-          task = (async function () {
-            const detector = await loadDetector();
-            const result = detector.detect(img);
-            const detections = result && Array.isArray(result.detections) ? result.detections : [];
-            let best = null;
-            for (const item of detections) {
-              const bb = item && item.boundingBox;
-              if (!bb) continue;
-              const score = item.categories && item.categories[0] ? Number(item.categories[0].score) || 0 : 0;
-              const area = Number(bb.width) * Number(bb.height);
-              if (!best || area > best.area) {
-                best = {
-                  x: Number(bb.originX) + Number(bb.width) / 2,
-                  y: Number(bb.originY) + Number(bb.height) / 2,
-                  width: Number(bb.width),
-                  height: Number(bb.height),
-                  area: area,
-                  score: score
-                };
-              }
-            }
-            return best || null;
-          })();
-          inFlight.set(url, task);
-        }
-        try {
-          face = await task;
-          cache.set(url, face);
-          if (cache.size > 240) cache.delete(cache.keys().next().value);
-        } finally {
-          if (inFlight.get(url) === task) inFlight.delete(url);
-        }
-      }
-
-      if (!img.isConnected || img.dataset.azulFaceRequest !== thisRequest || currentUrl(img) !== url) return;
-      if (face) {
-        applyFacePosition(img, face);
-        img.dataset.azulFaceResult = 'detected';
-      } else {
-        img.dataset.azulFaceResult = 'no-face';
-      }
-      img.dataset.azulFaceProcessedSrc = url;
-    } catch (error) {
-      if (img.isConnected && img.dataset.azulFaceRequest === thisRequest) {
-        img.dataset.azulFaceResult = 'unavailable';
-        delete img.dataset.azulFaceProcessedSrc; // allow a later retry
-      }
-      console.warn('AZUL face framing unavailable; keeping the normal image crop.', error);
-    }
-  }
-
-  function schedule(img) {
-    if (!img || !img.matches(SELECTOR)) return;
-    delete img.dataset.azulFaceProcessedSrc;
-    if (img.complete && img.naturalWidth) {
-      const run = function () { detectAndFrame(img); };
-      if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 1200 });
-      else window.setTimeout(run, 80);
-    }
-  }
-
-  function scan(root) {
-    if (!root) return;
-    if (root.nodeType === 1 && root.matches && root.matches(SELECTOR)) schedule(root);
-    if (root.querySelectorAll) root.querySelectorAll(SELECTOR).forEach(schedule);
-  }
-
-  document.addEventListener('load', function (event) {
-    const img = event.target;
-    if (img && img.matches && img.matches(SELECTOR)) schedule(img);
-  }, true);
-
-  const observer = new MutationObserver(function (records) {
-    for (const record of records) {
-      if (record.type === 'attributes' && record.target && record.target.matches && record.target.matches(SELECTOR)) {
-        schedule(record.target);
-      }
-      if (record.type === 'childList') {
-        record.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1) scan(node);
-        });
-      }
-    }
-  });
-
+  if (window.__azulExploreAISmartFraming) return;
+  window.__azulExploreAISmartFraming = true;
   window.azulRunFaceAI = function (img) {
     const target = img || document.querySelector('#active-card-photo');
-    if (!target) return Promise.resolve(false);
-    delete target.dataset.azulFaceProcessedSrc;
-    return detectAndFrame(target);
+    if (target && target.isConnected && typeof window.__azulDetectFaceForDisplay === 'function') {
+      // The shared engine's observer/load handler owns detection and crop positioning.
+      target.dispatchEvent(new Event('load'));
+    }
   };
-
-  function start() {
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['src']
-    });
-    scan(document);
-    window.addEventListener('resize', function () {
-      document.querySelectorAll(SELECTOR).forEach(function (img) {
-        if (img.dataset.azulFaceResult === 'detected') {
-          const url = currentUrl(img);
-          const face = cache.get(url);
-          if (face) applyFacePosition(img, face);
-        }
-      });
-    }, { passive: true });
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-  else start();
 })();
 </script>
 
