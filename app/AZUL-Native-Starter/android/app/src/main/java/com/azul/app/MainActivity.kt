@@ -108,6 +108,10 @@ class MainActivity : ComponentActivity() {
             }
         }, "AzulNative")
 
+        if (BuildConfig.DEBUG) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
+
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
