@@ -6569,13 +6569,13 @@ window.addEventListener('message', async function(event) {
     // Keep a natural portrait scale; enlarge only enough to make a small face legible.
     const desiredFaceW = rect.width * 0.27;
     const desiredFaceH = rect.height * 0.24;
-    const zoom = clamp(Math.max(1, desiredFaceW / facePixelW, desiredFaceH / facePixelH), 1, 1.75);
+    const zoom = clamp(Math.max(1, desiredFaceW / facePixelW, desiredFaceH / facePixelH), 1, 1.35);
 
     const faceX = face.x * renderedW - (renderedW - rect.width) / 2;
     const faceY = face.y * renderedH - (renderedH - rect.height) / 2;
     const targetX = rect.width * 0.50;
     // The safe face target sits below AZUL's top controls and above profile details.
-    const targetY = rect.height * 0.37;
+    const targetY = rect.height * 0.56;
     let dx = targetX - rect.width / 2 - (faceX - rect.width / 2) * zoom;
     let dy = targetY - rect.height / 2 - (faceY - rect.height / 2) * zoom;
 
@@ -6589,6 +6589,7 @@ window.addEventListener('message', async function(event) {
     img.style.transformOrigin = '50% 50%';
     img.style.transition = 'transform 180ms ease-out';
     img.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0) scale(' + zoom.toFixed(3) + ')';
+    img.dataset.azulFaceCenter = face.x.toFixed(4) + ',' + face.y.toFixed(4);
     img.dataset.azulFaceZoom = zoom.toFixed(3);
     img.dataset.azulFaceResult = 'detected';
     return true;
