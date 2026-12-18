@@ -7010,143 +7010,195 @@ window.addEventListener('message', async function(event) {
 
 
 <script id="azul-explore-ai-smart-framing">
-/* AZUL Explore AI Smart Framing.
-   Detects faces on the active discovery photo and adjusts only CSS object-position.
-   Original photo bytes, dimensions, quality and all non-Explore images remain untouched. */
+/* AZUL Explore AI Smart Framing v2.
+   Face detection is applied to every active Explore photo only.
+   Source image bytes and quality are never modified. */
 (function () {
   'use strict';
-  if (window.__azulExploreAISmartFraming) return;
-  window.__azulExploreAISmartFraming = true;
+  if (window.__azulExploreAISmartFramingV2) return;
+  window.__azulExploreAISmartFramingV2 = true;
 
-  const IMAGE_SELECTOR = '#active-card-photo';
-  const cache = new Map();
+  const SELECTOR = '#active-card-photo';
+  const faceCache = new Map();
   let detectorPromise = null;
   let requestVersion = 0;
-  let scheduled = false;
+  const ZOOM = 1.14;
+  const TARGET_Y = 0.34;
 
-  function loadDetector() {
-    if (detectorPromise) return detectorPromise;
-    detectorPromise = (async function () {
-      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-      const files = await vision.FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-      );
-      return vision.FaceDetector.createFromOptions(files, {
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
-          delegate: 'CPU'
-        },
-        runningMode: 'IMAGE',
-        minDetectionConfidence: 0.55
+  function resetFrame(img) {
+    img.style.setProperty('object-position', '50% 50%', 'important');
+    img.style.setProperty('transform', 'none', 'important');
+    img.style.setProperty('transform-origin', '50% 50%', 'important');
+  }
+
+  function getDetector() {
+    if (!detectorPromise) {
+      detectorPromise = (async () => {
+        const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+        const files = await vision.FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        );
+        return vision.FaceDetector.createFromOptions(files, {
+          baseOptions: {
+            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
+            delegate: 'CPU'
+          },
+          runningMode: 'IMAGE',
+          minDetectionConfidence: 0.50
+        });
+      })().catch(error => {
+        detectorPromise = null;
+        throw error;
       });
-    })().catch(function (error) {
-      detectorPromise = null;
-      throw error;
-    });
+    }
     return detectorPromise;
   }
 
-  function setCentered(img) {
-    img.style.setProperty('object-position', '50% 50%', 'important');
+  function getFaceBox(result) {
+    const detections = result && result.detections ? result.detections : [];
+    let best = null;
+    for (const detection of detections) {
+      const box = detection && detection.boundingBox;
+      const score = detection && detection.categories && detection.categories[0]
+        ? detection.categories[0].score || 0 : 0;
+      if (box && box.width > 0 && box.height > 0 && (!best || score > best.score)) {
+        best = {
+          x: box.originX, y: box.originY,
+          width: box.width, height: box.height, score
+        };
+      }
+    }
+    return best;
   }
 
-  function applyFacePosition(img, box) {
+  async function detectFace(detector, img) {
+    // A CORS-readable bitmap is more reliable in WebView for remote Spaces images.
+    try {
+      const response = await fetch(img.currentSrc || img.src, { mode: 'cors', credentials: 'omit' });
+      if (response.ok) {
+        const blob = await response.blob();
+        if (window.createImageBitmap) {
+          const bitmap = await createImageBitmap(blob);
+          try { return getFaceBox(detector.detect(bitmap)); }
+          finally { bitmap.close && bitmap.close(); }
+        }
+      }
+    } catch (_) {
+      // Try the already displayed image; some image hosts allow display but deny fetch.
+    }
+    return getFaceBox(detector.detect(img));
+  }
+
+  function applySmartCrop(img, face) {
     const card = img.closest('.drag-card') || img.parentElement;
-    if (!card) return;
+    if (!card || !face) return false;
+
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const cw = card.clientWidth, ch = card.clientHeight;
-    if (!iw || !ih || !cw || !ch) return;
+    if (!iw || !ih || !cw || !ch) return false;
 
-    const scale = Math.max(cw / iw, ch / ih);
-    const renderedW = iw * scale, renderedH = ih * scale;
-    const faceCenterX = (box.originX + box.width / 2) * scale;
-    const faceCenterY = (box.originY + box.height / 2) * scale;
-    const targetX = cw * 0.5;
-    const targetY = ch * 0.39;
+    // Match object-fit:cover geometry, then solve object-position with a small CSS-only zoom.
+    const coverScale = Math.max(cw / iw, ch / ih);
+    const renderedW = iw * coverScale;
+    const renderedH = ih * coverScale;
     const freeX = cw - renderedW;
     const freeY = ch - renderedH;
-    const px = Math.abs(freeX) < 1 ? 50 : Math.max(0, Math.min(100, ((targetX - faceCenterX) / freeX) * 100));
-    const py = Math.abs(freeY) < 1 ? 50 : Math.max(0, Math.min(100, ((targetY - faceCenterY) / freeY) * 100));
-    img.style.setProperty('object-position', px.toFixed(1) + '% ' + py.toFixed(1) + '%', 'important');
+    const faceX = (face.x + face.width * 0.5) * coverScale;
+    const faceY = (face.y + face.height * 0.5) * coverScale;
+    const zoom = ZOOM;
+
+    // Place the face center slightly below the top controls, while retaining horizontal centering.
+    const targetX = cw * 0.5;
+    const targetY = ch * TARGET_Y;
+    const desiredBeforeZoomX = cw * 0.5 + (targetX - cw * 0.5) / zoom;
+    const desiredBeforeZoomY = ch * 0.5 + (targetY - ch * 0.5) / zoom;
+    const px = Math.abs(freeX) < 1 ? 50 : Math.max(0, Math.min(100, ((desiredBeforeZoomX - faceX) / freeX) * 100));
+    const py = Math.abs(freeY) < 1 ? 50 : Math.max(0, Math.min(100, ((desiredBeforeZoomY - faceY) / freeY) * 100));
+
+    img.style.setProperty('object-fit', 'cover', 'important');
+    img.style.setProperty('object-position', px.toFixed(2) + '% ' + py.toFixed(2) + '%', 'important');
+    img.style.setProperty('transform-origin', '50% 50%', 'important');
+    img.style.setProperty('transform', 'scale(' + zoom + ')', 'important');
+    return true;
   }
 
-  async function frameImage(img, version) {
+  async function processImage(img, version) {
     if (!img || !img.isConnected || !img.complete || !img.naturalWidth) return;
     const url = img.currentSrc || img.src;
     if (!url) return;
-    setCentered(img);
-
-    if (cache.has(url)) {
-      const cached = cache.get(url);
-      if (cached && version === requestVersion && img.isConnected && (img.currentSrc || img.src) === url) {
-        applyFacePosition(img, cached);
-      }
-      return;
-    }
+    resetFrame(img);
 
     try {
-      const detector = await loadDetector();
+      let face;
+      if (faceCache.has(url)) {
+        face = faceCache.get(url);
+      } else {
+        const detector = await getDetector();
+        if (version !== requestVersion || !img.isConnected || (img.currentSrc || img.src) !== url) return;
+        face = await detectFace(detector, img);
+        faceCache.set(url, face || null);
+        if (faceCache.size > 220) faceCache.delete(faceCache.keys().next().value);
+      }
       if (version !== requestVersion || !img.isConnected || (img.currentSrc || img.src) !== url) return;
-      const result = detector.detect(img);
-      const detections = result && result.detections || [];
-      let best = null;
-      for (const item of detections) {
-        const bb = item.boundingBox;
-        if (bb && (!best || (item.categories?.[0]?.score || 0) > (best.score || 0))) {
-          best = { originX: bb.originX, originY: bb.originY, width: bb.width, height: bb.height, score: item.categories?.[0]?.score || 0 };
-        }
-      }
-      cache.set(url, best);
-      if (cache.size > 180) cache.delete(cache.keys().next().value);
-      if (best && version === requestVersion && img.isConnected && (img.currentSrc || img.src) === url) {
-        applyFacePosition(img, best);
-      }
+      if (face) applySmartCrop(img, face);
     } catch (error) {
-      /* CDN, model, CORS or WebView limitations: preserve the original centered image. */
-      setCentered(img);
-      console.warn('AZUL AI Smart Framing unavailable; using default photo framing.', error);
+      resetFrame(img);
+      console.warn('AZUL AI Smart Framing: face detection unavailable; default crop retained.', error);
     }
   }
 
   function schedule(img) {
     if (!img || img.id !== 'active-card-photo') return;
     const version = ++requestVersion;
-    setCentered(img);
-    const run = function () { frameImage(img, version); };
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(run, { timeout: 1800 });
-    } else {
-      window.setTimeout(run, 250);
-    }
+    resetFrame(img);
+    const run = () => processImage(img, version);
+    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 2200 });
+    else window.setTimeout(run, 180);
   }
 
-  function observeActivePhoto() {
-    const img = document.querySelector(IMAGE_SELECTOR);
-    if (!img) return;
-    if (img.dataset.azulAiFramingBound !== '1') {
-      img.dataset.azulAiFramingBound = '1';
-      img.addEventListener('load', function () { schedule(img); });
+  function bindImage(img) {
+    if (!img || img.id !== 'active-card-photo') return;
+    if (img.dataset.azulAiFramingBound !== 'v2') {
+      img.dataset.azulAiFramingBound = 'v2';
+      img.addEventListener('load', () => schedule(img));
     }
     if (img.complete && img.naturalWidth) schedule(img);
   }
 
-  const observer = new MutationObserver(function (mutations) {
-    for (const mutation of mutations) {
-      if (mutation.type === 'attributes' && mutation.target.id === 'active-card-photo') {
-        schedule(mutation.target);
-        return;
-      }
-      if (mutation.type === 'childList') {
-        observeActivePhoto();
-        return;
-      }
-    }
-  });
-
   function start() {
     const wrapper = document.getElementById('cards-wrapper');
-    if (wrapper) observer.observe(wrapper, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
-    observeActivePhoto();
+    if (!wrapper) {
+      const wait = new MutationObserver(() => {
+        const found = document.getElementById('cards-wrapper');
+        if (found) { wait.disconnect(); observe(found); bindImage(document.querySelector(SELECTOR)); }
+      });
+      wait.observe(document.documentElement, { childList: true, subtree: true });
+      return;
+    }
+    observe(wrapper);
+    bindImage(document.querySelector(SELECTOR));
+  }
+
+  function observe(wrapper) {
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes' && record.target.id === 'active-card-photo') {
+          schedule(record.target);
+        }
+        for (const node of record.addedNodes || []) {
+          if (node.nodeType === 1) {
+            if (node.matches && node.matches(SELECTOR)) bindImage(node);
+            const nested = node.querySelector && node.querySelector(SELECTOR);
+            if (nested) bindImage(nested);
+          }
+        }
+      }
+      bindImage(document.querySelector(SELECTOR));
+    });
+    observer.observe(wrapper, {
+      childList: true, subtree: true,
+      attributes: true, attributeFilter: ['src']
+    });
   }
 
   if (document.readyState === 'loading') {
