@@ -153,6 +153,14 @@ class MainActivity : ComponentActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+                android.util.Log.d(
+                    "AZUL_WEB",
+                    "${message.message()} -- ${message.sourceId()}:${message.lineNumber()} [${message.messageLevel()}]"
+                )
+                return true
+            }
+
             override fun onShowFileChooser(
                 webView: WebView?,
                 filePathCallback: ValueCallback<Array<Uri>>?,
