@@ -610,7 +610,13 @@
   #cards-wrapper .drag-card > img {
     position:absolute !important; inset:0 !important; z-index:0 !important; display:block !important;
     width:100% !important; height:100% !important; max-width:none !important;
-    object-fit:cover !important; object-position:50% 50% !important; transform:translate3d(0,0,0) scale(1) !important; transform-origin:50% 50% !important; will-change:transform;
+    object-fit:cover !important; object-position:50% 50% !important;
+    /* Reliable Explore framing: move photo content DOWN inside the clipped card.
+       This is CSS-only and does not depend on external AI/CDN/model loading. */
+    transform:translate3d(0, 6%, 0) scale(1.12) !important;
+    transform-origin:50% 50% !important;
+    transition:transform .22s ease-out !important;
+    will-change:transform;
   }
   #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
 </style>
@@ -7008,164 +7014,6 @@ window.addEventListener('message', async function(event) {
 
 </script>
 
-
-<script id="azul-explore-ai-smart-framing">
-/* AZUL Explore face-aware framing.
-   Only changes the displayed crop of the active Explore photo.
-   It never edits, resizes, recompresses or uploads the source image. */
-(function () {
-  'use strict';
-  if (window.__azulExploreFaceFramingV3) return;
-  window.__azulExploreFaceFramingV3 = true;
-
-  const SELECTOR = '#active-profile-card #active-card-photo';
-  const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
-  const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
-  let detectorPromise = null;
-  let generation = 0;
-  const cache = new Map();
-
-  function resetImage(img) {
-    img.style.setProperty('transform', 'translate3d(0,0,0) scale(1)', 'important');
-    img.style.setProperty('transform-origin', '50% 50%', 'important');
-    img.style.setProperty('object-position', '50% 50%', 'important');
-  }
-
-  function loadDetector() {
-    if (!detectorPromise) {
-      detectorPromise = (async () => {
-        const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-        const files = await vision.FilesetResolver.forVisionTasks(WASM_URL);
-        return vision.FaceDetector.createFromOptions(files, {
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
-          runningMode: 'IMAGE',
-          minDetectionConfidence: 0.5
-        });
-      })().catch(error => {
-        detectorPromise = null;
-        throw error;
-      });
-    }
-    return detectorPromise;
-  }
-
-  function faceCenter(detections) {
-    const boxes = (detections || []).map(item => item && item.boundingBox).filter(b =>
-      b && Number.isFinite(b.originX) && Number.isFinite(b.originY) &&
-      Number.isFinite(b.width) && Number.isFinite(b.height) && b.width > 0 && b.height > 0
-    );
-    if (!boxes.length) return null;
-    // For group photos, frame the union of the detected faces rather than only one person.
-    const left = Math.min(...boxes.map(b => b.originX));
-    const top = Math.min(...boxes.map(b => b.originY));
-    const right = Math.max(...boxes.map(b => b.originX + b.width));
-    const bottom = Math.max(...boxes.map(b => b.originY + b.height));
-    return { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
-  }
-
-  function applyFaceFrame(img, face) {
-    const card = img.closest('.drag-card');
-    if (!card || !face) return;
-    const cw = card.clientWidth, ch = card.clientHeight;
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    if (!cw || !ch || !iw || !ih) return;
-
-    // The image already uses object-fit:cover. Apply a controlled visual zoom,
-    // then translate the detected face down into the unobstructed photo area.
-    const faceY = Math.max(0.02, Math.min(0.98, face.y));
-    const targetY = 0.40;
-    const zoomY = targetY / faceY;
-    const faceW = Math.max(0.04, Math.min(0.95, face.width));
-    const zoomFace = 0.48 / faceW;
-    const zoom = Math.max(1.12, Math.min(2.25, Math.max(zoomY, Math.min(zoomFace, 1.85))));
-
-    const targetX = cw * 0.5, targetPixelY = ch * targetY;
-    const currentFaceX = cw * 0.5 + (face.x - 0.5) * cw * zoom;
-    const currentFaceY = ch * 0.5 + (face.y - 0.5) * ch * zoom;
-    let dx = targetX - currentFaceX;
-    let dy = targetPixelY - currentFaceY;
-
-    // Keep the scaled image covering the complete card (no blank edges).
-    const maxX = (zoom - 1) * cw * 0.5;
-    const maxY = (zoom - 1) * ch * 0.5;
-    dx = Math.max(-maxX, Math.min(maxX, dx));
-    dy = Math.max(-maxY, Math.min(maxY, dy));
-
-    img.style.setProperty('object-position', '50% 50%', 'important');
-    img.style.setProperty('transform-origin', '50% 50%', 'important');
-    img.style.setProperty('transform', `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${zoom.toFixed(3)})`, 'important');
-    img.dataset.azulFaceFramed = '1';
-  }
-
-  async function process(img, ticket) {
-    if (!img || !img.isConnected || !img.complete || !img.naturalWidth) return;
-    const src = img.currentSrc || img.src;
-    if (!src) return;
-
-    const cached = cache.get(src);
-    if (cached) {
-      if (ticket === generation && img.isConnected && (img.currentSrc || img.src) === src) applyFaceFrame(img, cached);
-      return;
-    }
-
-    try {
-      const detector = await loadDetector();
-      if (ticket !== generation || !img.isConnected || (img.currentSrc || img.src) !== src) return;
-      const result = detector.detect(img);
-      const face = faceCenter(result && result.detections);
-      cache.set(src, face || null);
-      if (cache.size > 120) cache.delete(cache.keys().next().value);
-      if (face && ticket === generation && img.isConnected && (img.currentSrc || img.src) === src) {
-        applyFaceFrame(img, face);
-      } else if (!face && ticket === generation) {
-        resetImage(img);
-      }
-    } catch (error) {
-      if (ticket === generation && img.isConnected) resetImage(img);
-      console.warn('AZUL Explore face framing could not run; keeping the original crop.', error);
-    }
-  }
-
-  function schedule(img) {
-    if (!img || img.id !== 'active-card-photo') return;
-    const ticket = ++generation;
-    resetImage(img);
-    const run = () => process(img, ticket);
-    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 1400 });
-    else window.setTimeout(run, 120);
-  }
-
-  function bindCurrent() {
-    const img = document.querySelector(SELECTOR);
-    if (!img) return;
-    if (img.dataset.azulFaceFrameBound !== '1') {
-      img.dataset.azulFaceFrameBound = '1';
-      img.addEventListener('load', () => schedule(img));
-    }
-    if (img.complete && img.naturalWidth) schedule(img);
-  }
-
-  const observer = new MutationObserver(records => {
-    for (const record of records) {
-      if (record.type === 'attributes' && record.target.id === 'active-card-photo') {
-        schedule(record.target);
-        continue;
-      }
-      if (record.type === 'childList') bindCurrent();
-    }
-  });
-
-  function start() {
-    const wrapper = document.getElementById('cards-wrapper');
-    if (wrapper) observer.observe(wrapper, {
-      subtree: true, childList: true, attributes: true, attributeFilter: ['src']
-    });
-    bindCurrent();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-  else start();
-})();
-</script>
 
 </body>
 </html>
