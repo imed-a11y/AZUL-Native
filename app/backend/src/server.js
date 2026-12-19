@@ -281,57 +281,45 @@ app.delete('/api/me/location', auth, asyncRoute(async (req, res) => {
 }));
 
 app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
-  // Partial updates are required by the five-step onboarding flow:
-  // it sends bio/city only. Never require or overwrite unrelated account fields.
+  // Accept the current app's camelCase payload and common legacy aliases.
+  // Normalize values before validation so Android WebView string values do not
+  // cause a false INVALID_INPUT response.
   const body = req.body && typeof req.body === 'object' ? req.body : {};
-  const fullNameRaw = body.fullName ?? body.name;
-  const ageRaw = body.age;
-  const genderRaw = body.gender;
-  const countryRaw = body.country ?? body.location;
-  const cityRaw = body.city;
-  const bioRaw = body.bio ?? body.about ?? body.marriageBio ?? body.introduction;
-
-  const fullName = fullNameRaw == null ? null : String(fullNameRaw).trim();
-  const age = ageRaw == null || ageRaw === '' ? null : Number(ageRaw);
-  const normalizedGender = genderRaw == null ? null : String(genderRaw).trim().toLowerCase();
-  const gender = normalizedGender == null ? null :
-    (['female', 'أنثى', 'انثى', 'woman'].includes(normalizedGender) ? 'female' :
-     ['male', 'ذكر', 'رجل', 'man'].includes(normalizedGender) ? 'male' : '');
-  const country = countryRaw == null ? null : String(countryRaw).trim();
-  const city = cityRaw == null ? null : String(cityRaw).trim();
-  const bio = bioRaw == null ? null : String(bioRaw).trim();
+  // Partial profile edits are valid: fill omitted core fields from the current
+  // database record instead of rejecting an otherwise valid bio/preferences save.
+  const currentResult = await pool.query(
+    'SELECT full_name, age, gender, country FROM users WHERE id=$1', [req.user.id]
+  );
+  const currentUser = currentResult.rows[0] || {};
+  const fullName = String(body.fullName ?? body.name ?? currentUser.full_name ?? '').trim();
+  const ageRaw = body.age ?? currentUser.age;
+  const age = Number(ageRaw);
+  const genderRaw = String(body.gender ?? currentUser.gender ?? '').trim().toLowerCase();
+  const gender = ['female', 'أنثى', 'انثى', 'woman'].includes(genderRaw) ? 'female' :
+                 ['male', 'ذكر', 'رجل', 'man'].includes(genderRaw) ? 'male' : '';
+  const country = String(body.country ?? body.city ?? body.location ?? currentUser.country ?? '').trim();
+  const bioValue = body.bio ?? body.about ?? body.marriageBio ?? body.introduction;
+  const bio = bioValue == null ? null : String(bioValue).trim();
 
   const errors = {};
-  if (fullName !== null && (fullName.length < 2 || fullName.length > 80))
-    errors.fullName = ['يجب أن يتكون الاسم من 2 إلى 80 حرفاً'];
-  if (ageRaw != null && ageRaw !== '' && (!Number.isInteger(age) || age < 18 || age > 100))
-    errors.age = ['العمر يجب أن يكون بين 18 و100'];
-  if (genderRaw != null && !gender)
-    errors.gender = ['قيمة الجنس غير صحيحة'];
-  if (country !== null && (country.length < 2 || country.length > 80))
-    errors.country = ['يرجى اختيار بلد صحيح'];
-  if (city !== null && city.length > 100)
-    errors.city = ['اسم المدينة طويل جداً'];
-  if (bio !== null && bio.length > 500)
-    errors.bio = ['النبذة لا يجب أن تتجاوز 500 حرف'];
-  if (Object.keys(errors).length)
-    return res.status(400).json({ error: 'INVALID_INPUT', details: { fieldErrors: errors } });
+  if (fullName.length < 2 || fullName.length > 80) errors.fullName = ['يجب أن يتكون الاسم من 2 إلى 80 حرفاً'];
+  if (!Number.isInteger(age) || age < 18 || age > 100) errors.age = ['العمر يجب أن يكون بين 18 و100'];
+  if (!gender) errors.gender = ['قيمة الجنس غير صحيحة'];
+  if (country.length < 2 || country.length > 80) errors.country = ['يرجى اختيار بلد صحيح'];
+  if (bio !== null && bio.length > 500) errors.bio = ['النبذة لا يجب أن تتجاوز 500 حرف'];
+  if (Object.keys(errors).length) return res.status(400).json({ error: 'INVALID_INPUT', details: { fieldErrors: errors } });
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     const userResult = await client.query(
       `UPDATE users
-          SET full_name=COALESCE($2,full_name),
-              age=COALESCE($3,age),
-              gender=COALESCE($4,gender),
-              country=COALESCE($5,country)
-        WHERE id=$1
-        RETURNING id,full_name,age,gender,country`,
+         SET full_name=$2, age=$3, gender=$4, country=$5
+       WHERE id=$1
+       RETURNING id,full_name,age,gender,country`,
       [req.user.id, fullName, age, gender, country]
     );
     if (!userResult.rowCount) throw new Error('USER_NOT_FOUND');
-
     const profileResult = await client.query(
       `INSERT INTO profiles(user_id,bio,city)
        VALUES($1,$2,$3)
@@ -340,7 +328,7 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
          city=COALESCE(EXCLUDED.city,profiles.city),
          updated_at=now()
        RETURNING user_id,bio,city,avatar_url,verified`,
-      [req.user.id, bio, city]
+      [req.user.id, bio, country]
     );
     await client.query('COMMIT');
     res.json({ user: userResult.rows[0], profile: profileResult.rows[0] });
