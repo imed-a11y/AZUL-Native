@@ -41,7 +41,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 
 const PHOTO_MAX_EDGE = 2048;
-const PHOTO_AI_MIN_EDGE = 1400;
+const PHOTO_AI_MIN_EDGE = 2048;
 const PHOTO_UPSCALER_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/upscale_profile_photo.py');
 const PHOTO_UPSCALER_PYTHON = process.env.AZUL_PHOTO_AI_PYTHON || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.venv-face-ai/bin/python');
 

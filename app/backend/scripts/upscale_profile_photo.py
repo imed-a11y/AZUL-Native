@@ -10,7 +10,7 @@ if not raw or len(raw)>12*1024*1024: raise SystemExit('invalid_input')
 image=cv2.imdecode(np.frombuffer(raw,dtype=np.uint8),cv2.IMREAD_COLOR)
 if image is None: raise SystemExit('decode_failed')
 h,w=image.shape[:2]; edge=max(w,h)
-if edge>=1400: raise SystemExit('not_low_resolution')
+if edge>=2048: raise SystemExit('not_low_resolution')
 model_dir=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','models'))
 scale=4 if edge<=512 else 2
 model=os.path.join(model_dir,f'FSRCNN_x{scale}.pb')
