@@ -1179,6 +1179,13 @@
   }
 </style>
 
+<style id="azul-render-performance">
+  /* Defer painting off-screen Explore shelves without changing their layout or content. */
+  #explore-sections > .explore-shelf-section { content-visibility:auto; contain-intrinsic-size:auto 230px; }
+  #explore-sections .explore-history-card { content-visibility:auto; contain-intrinsic-size:150px 210px; }
+  /* Keep gesture-driven cards on the compositor; avoid promoting every image. */
+  #cards-wrapper .drag-card { backface-visibility:hidden; }
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -6008,13 +6015,26 @@ host.innerHTML='';
     });
   }
 
+  // Batch DOM additions into one animation frame. The previous observer walked
+  // every added subtree immediately, often walking the same nested images more
+  // than once during a single screen render.
   prepareImages(document);
+  const pendingRoots = new Set();
+  let imageScanFrame = 0;
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node.nodeType === 1) prepareImages(node);
+        if (node.nodeType === 1) pendingRoots.add(node);
       }
     }
+    if (imageScanFrame || !pendingRoots.size) return;
+    imageScanFrame = requestAnimationFrame(() => {
+      imageScanFrame = 0;
+      const roots = Array.from(pendingRoots);
+      pendingRoots.clear();
+      const outerRoots = roots.filter(node => !roots.some(other => other !== node && other.contains(node)));
+      outerRoots.forEach(prepareImages);
+    });
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
   window.azulPrepareImages = prepareImages;
@@ -6634,16 +6654,32 @@ window.addEventListener('message', async function(event) {
     }
   }, true);
   document.addEventListener('DOMContentLoaded', () => scan(document));
+  // Coalesce DOM mutations so a card/profile render triggers one face scan,
+  // not many overlapping querySelectorAll walks in the same frame.
+  const pendingFaceRoots = new Set();
+  const pendingFaceImages = new Set();
+  let faceScanFrame = 0;
   const observer = new MutationObserver(records => {
     records.forEach(record => {
-      if (record.type === 'attributes' && record.target.matches && record.target.matches(SELECTOR)) {
-        delete record.target.dataset.azulFaceCheck;
-        centerFaceForDisplay(record.target);
+      if (record.type === 'attributes') {
+        if (record.target.matches && record.target.matches(SELECTOR)) pendingFaceImages.add(record.target);
       } else {
-        record.addedNodes.forEach(node => {
-          if (node.nodeType === 1) scan(node);
-        });
+        record.addedNodes.forEach(node => { if (node.nodeType === 1) pendingFaceRoots.add(node); });
       }
+    });
+    if (faceScanFrame || (!pendingFaceRoots.size && !pendingFaceImages.size)) return;
+    faceScanFrame = requestAnimationFrame(() => {
+      faceScanFrame = 0;
+      pendingFaceImages.forEach(img => {
+        if (img.isConnected) {
+          delete img.dataset.azulFaceCheck;
+          centerFaceForDisplay(img);
+        }
+      });
+      pendingFaceImages.clear();
+      const roots = Array.from(pendingFaceRoots);
+      pendingFaceRoots.clear();
+      roots.filter(node => !roots.some(other => other !== node && other.contains(node))).forEach(scan);
     });
   });
   observer.observe(document.documentElement, {
