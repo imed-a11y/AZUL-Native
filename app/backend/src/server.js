@@ -7,7 +7,7 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, PutObjectAclCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectAclCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -32,77 +32,62 @@ const PHOTO_MAX_COUNT = 5;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 
-// Server-side face framing (OpenCV YuNet). The original image is never modified.
-// Detection is performed once at upload-completion and only normalized coordinates
-// are stored in PostgreSQL; clients merely apply a display crop.
-const FACE_AI_SCRIPT = process.env.AZUL_FACE_AI_SCRIPT ||
-  fileURLToPath(new URL('./face_detector.py', import.meta.url));
-const FACE_AI_MODEL = process.env.AZUL_FACE_AI_MODEL ||
-  path.resolve(path.dirname(FACE_AI_SCRIPT), '../models/face_detection_yunet_2023mar.onnx');
+const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const faceProcessorPath = path.join(backendDir, 'src', 'process_profile_photo.py');
+const faceModelPath = path.join(backendDir, 'models', 'face_detection_yunet_2023mar.onnx');
 
-async function detectFaceForPhotoObject(objectKey) {
-  if (!spaces || !process.env.SPACES_BUCKET) return { status: 'unavailable', face: null };
-  let child;
-  try {
-    const object = await spaces.send(new GetObjectCommand({
-      Bucket: process.env.SPACES_BUCKET, Key: objectKey
-    }));
-    if (!object.Body || typeof object.Body.transformToByteArray !== 'function')
-      return { status: 'unavailable', face: null };
-    const bytes = Buffer.from(await object.Body.transformToByteArray());
-    if (!bytes.length || bytes.length > PHOTO_MAX_BYTES)
-      return { status: 'unavailable', face: null };
+async function streamToBuffer(body) {
+  const chunks = [];
+  for await (const chunk of body) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks);
+}
 
-    const result = await new Promise((resolve) => {
-      let stdout = '';
-      let stderr = '';
-      let settled = false;
-      const finish = value => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(value);
-      };
-      child = spawn(process.env.AZUL_PYTHON || 'python3', [FACE_AI_SCRIPT, FACE_AI_MODEL], {
-        stdio: ['pipe', 'pipe', 'pipe']
-      });
-      child.stdout.setEncoding('utf8');
-      child.stderr.setEncoding('utf8');
-      child.stdout.on('data', chunk => { stdout += chunk; if (stdout.length > 12000) finish(null); });
-      child.stderr.on('data', chunk => { stderr += chunk; if (stderr.length > 4000) stderr = stderr.slice(-4000); });
-      child.on('error', error => {
-        console.warn('AZUL face AI could not start:', error.message);
-        finish(null);
-      });
-      child.on('close', code => {
-        if (code !== 0) {
-          if (stderr) console.warn('AZUL face AI unavailable:', stderr.slice(-1200));
-          return finish(null);
-        }
-        try {
-          const parsed = JSON.parse(stdout.trim());
-          if (parsed.detected && parsed.face &&
-              [parsed.face.x, parsed.face.y, parsed.face.width, parsed.face.height].every(Number.isFinite)) {
-            return finish({ status: 'detected', face: parsed.face });
-          }
-          finish({ status: 'not_found', face: null });
-        } catch {
-          finish(null);
-        }
-      });
-      const timer = setTimeout(() => {
-        try { child.kill('SIGKILL'); } catch {}
-        finish(null);
-      }, 15000);
-      child.stdin.on('error', () => {});
-      child.stdin.end(bytes);
+async function createFinalDisplayPhoto(originalKey, contentType) {
+  const object = await spaces.send(new GetObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: originalKey
+  }));
+  const original = await streamToBuffer(object.Body);
+  const python = process.env.AZUL_PYTHON || path.join(backendDir, '.venv', 'bin', 'python');
+  const result = await new Promise((resolve, reject) => {
+    const child = spawn(python, [faceProcessorPath, faceModelPath, contentType], {
+      stdio: ['pipe', 'pipe', 'pipe']
     });
-    return result || { status: 'unavailable', face: null };
-  } catch (error) {
-    console.warn('AZUL face detection skipped:', error.message);
-    try { child?.kill('SIGKILL'); } catch {}
-    return { status: 'unavailable', face: null };
-  }
+    const chunks = [], errors = [];
+    let settled = false;
+    const timeout = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.kill('SIGKILL');
+      reject(new Error('PHOTO_PROCESSOR_TIMEOUT'));
+    }, 20000);
+    child.stdout.on('data', chunk => chunks.push(chunk));
+    child.stderr.on('data', chunk => errors.push(chunk));
+    child.on('error', error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      reject(error);
+    });
+    child.on('close', code => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (code === 0) resolve(Buffer.concat(chunks));
+      else reject(new Error(Buffer.concat(errors).toString('utf8') || 'PHOTO_PROCESSOR_FAILED'));
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.end(original);
+  });
+  // Empty stdout means detection succeeded but this image needs no movement.
+  // Store an explicit final display object anyway, byte-for-byte identical.
+  const finalBytes = result.length ? result : original;
+  const displayKey = originalKey.replace(/(\.[^.]+)$/, `.display-${crypto.randomUUID()}$1`);
+  await spaces.send(new PutObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: displayKey, Body: finalBytes,
+    ContentType: contentType, ACL: 'public-read',
+    CacheControl: 'public, max-age=31536000, immutable'
+  }));
+  return { key: displayKey, url: `${cdnBase()}/${displayKey}` };
 }
 
 
@@ -127,15 +112,10 @@ async function ensureOnboardingTables() {
       is_primary BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS display_object_key TEXT;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS display_url TEXT;
     CREATE INDEX IF NOT EXISTS idx_profile_photos_user_position
       ON profile_photos(user_id, position, created_at);
-    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_x REAL;
-    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_y REAL;
-    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_width REAL;
-    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_height REAL;
-    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detection_status VARCHAR(20) NOT NULL DEFAULT 'pending';
-    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_model VARCHAR(50);
-    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detected_at TIMESTAMPTZ;
     CREATE UNIQUE INDEX IF NOT EXISTS idx_profile_photos_one_primary
       ON profile_photos(user_id) WHERE is_primary = TRUE;
 
@@ -491,39 +471,11 @@ app.put('/api/me/settings', auth, asyncRoute(async (req, res) => {
   res.json({ success: true, ...result.rows[0] });
 }));
 
-// Return stored face coordinates for a public profile photo.
-// The URL must already belong to a registered profile_photos row.
-app.get('/api/photos/face', auth, asyncRoute(async (req, res) => {
-  const photoUrl = String(req.query.url || '');
-  if (!photoUrl || photoUrl.length > 2048)
-    return res.status(400).json({ error: 'INVALID_PHOTO_URL' });
-  const result = await pool.query(
-    `SELECT face_x, face_y, face_width, face_height, face_detection_status
-       FROM profile_photos WHERE public_url=$1 LIMIT 1`,
-    [photoUrl]
-  );
-  if (!result.rowCount) return res.status(404).json({ error: 'PHOTO_NOT_FOUND' });
-  const row = result.rows[0];
-  const detected = row.face_detection_status === 'detected' &&
-    [row.face_x, row.face_y, row.face_width, row.face_height].every(v => v !== null && Number.isFinite(Number(v)));
-  res.set('Cache-Control', 'private, max-age=300');
-  res.json({
-    detected,
-    status: row.face_detection_status,
-    face: detected ? {
-      x: Number(row.face_x), y: Number(row.face_y),
-      width: Number(row.face_width), height: Number(row.face_height)
-    } : null
-  });
-}));
-
 // List the signed-in user's public profile photos.
 app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT id, public_url AS url, position, is_primary AS "isPrimary",
-            content_type AS "contentType", byte_size AS "byteSize", created_at,
-            face_x AS "faceX", face_y AS "faceY", face_width AS "faceWidth",
-            face_height AS "faceHeight", face_detection_status AS "faceDetectionStatus"
+    `SELECT id, COALESCE(display_url, public_url) AS url, position, is_primary AS "isPrimary",
+            content_type AS "contentType", byte_size AS "byteSize", created_at
        FROM profile_photos WHERE user_id=$1 ORDER BY position, created_at`,
     [req.user.id]
   );
@@ -554,7 +506,7 @@ app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
     ContentType: parsed.data.contentType
   });
   const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
-  res.json({ uploadUrl, publicUrl: `${cdnBase()}/${key}`, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
+  res.json({ uploadUrl, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
 }));
 
 app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
@@ -575,19 +527,10 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
     return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
 
-  // Run server-side AI on the exact uploaded bytes. If the model is not installed
-  // yet, the upload still succeeds and is marked unavailable for later reprocessing.
-  const faceResult = await detectFaceForPhotoObject(parsed.data.key);
-  const face = faceResult.face;
+  // The uploaded original stays private and is never used by Explore.
+  // Only the finalized display object is published from the server.
 
-  // Profile photos are public in the app. Apply the ACL with server credentials,
-  // not from the customer's phone. Verification selfies remain private.
-  await spaces.send(new PutObjectAclCommand({
-    Bucket: process.env.SPACES_BUCKET,
-    Key: parsed.data.key,
-    ACL: 'public-read'
-  }));
-
+  let display = null;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -597,29 +540,56 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
     );
     if (count.rows[0].n >= PHOTO_MAX_COUNT) {
       await client.query('ROLLBACK');
+      await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key })).catch(() => {});
       return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
     }
     const position = count.rows[0].n;
     const isPrimary = position === 0;
+
+    // Finalize the display image on the server before the photo is committed to
+    // the user's profile. The original object remains untouched in Spaces.
+    // A processing failure must not silently publish the unadjusted original.
+    try {
+      display = await createFinalDisplayPhoto(parsed.data.key, head.ContentType);
+    } catch (processingError) {
+      await client.query('ROLLBACK');
+      await spaces.send(new DeleteObjectCommand({
+        Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
+      })).catch(() => {});
+      console.error('AZUL mandatory photo finalization failed:', processingError.message);
+      return res.status(503).json({ error: 'PHOTO_FINALIZATION_FAILED', message: 'تعذر تجهيز الصورة وحفظ نسختها النهائية. أعد المحاولة بعد قليل.' });
+    }
     if (isPrimary) await client.query(
       'UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]
     );
-    const publicUrl = `${cdnBase()}/${parsed.data.key}`;
+    const originalUrl = `${cdnBase()}/${parsed.data.key}`;
+    const finalUrl = display?.url || originalUrl;
     const inserted = await client.query(
       `INSERT INTO profile_photos
-         (user_id, object_key, public_url, content_type, byte_size, position, is_primary)
-       VALUES($1,$2,$3,$4,$5,$6,$7)
-       RETURNING id, public_url AS url, position, is_primary AS "isPrimary"`,
-      [req.user.id, parsed.data.key, publicUrl, head.ContentType, head.ContentLength, position, isPrimary]
+         (user_id, object_key, public_url, display_object_key, display_url,
+          content_type, byte_size, position, is_primary)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       RETURNING id, COALESCE(display_url, public_url) AS url,
+                 position, is_primary AS "isPrimary"`,
+      [req.user.id, parsed.data.key, originalUrl, display?.key || null,
+       display?.url || null, head.ContentType, head.ContentLength, position, isPrimary]
     );
     if (isPrimary) await client.query(
       'UPDATE profiles SET avatar_url=$2, updated_at=now() WHERE user_id=$1',
-      [req.user.id, publicUrl]
+      [req.user.id, finalUrl]
     );
     await client.query('COMMIT');
-    res.status(201).json({ photo: inserted.rows[0], faceDetection: faceResult.status });
+    res.status(201).json({ photo: inserted.rows[0] });
   } catch (error) {
     await client.query('ROLLBACK');
+    if (display?.key) {
+      await spaces.send(new DeleteObjectCommand({
+        Bucket: process.env.SPACES_BUCKET, Key: display.key
+      })).catch(() => {});
+    }
+    await spaces.send(new DeleteObjectCommand({
+      Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
+    })).catch(() => {});
     throw error;
   } finally {
     client.release();
@@ -634,7 +604,7 @@ app.patch('/api/me/photos/:photoId/primary', auth, asyncRoute(async (req, res) =
   try {
     await client.query('BEGIN');
     const selected = await client.query(
-      'SELECT id, public_url FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE',
+      'SELECT id, COALESCE(display_url, public_url) AS public_url FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE',
       [req.params.photoId, req.user.id]
     );
     if (!selected.rowCount) {
@@ -665,7 +635,7 @@ app.delete('/api/me/photos/:photoId', auth, asyncRoute(async (req, res) => {
   try {
     await client.query('BEGIN');
     const found = await client.query(
-      'SELECT id, object_key, is_primary FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE',
+      'SELECT id, object_key, display_object_key, is_primary FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE',
       [req.params.photoId, req.user.id]
     );
     if (!found.rowCount) {
@@ -699,8 +669,10 @@ app.delete('/api/me/photos/:photoId', auth, asyncRoute(async (req, res) => {
     throw error;
   } finally { client.release(); }
   if (spaces && process.env.SPACES_BUCKET && removed?.object_key) {
-    try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: removed.object_key })); }
-    catch (error) { console.error('AZUL photo object cleanup failed:', error); }
+    for (const key of [removed.object_key, removed.display_object_key].filter(Boolean)) {
+      try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: key })); }
+      catch (error) { console.error('AZUL photo object cleanup failed:', key, error); }
+    }
   }
   res.json({ success: true, deletedPhotoId: req.params.photoId, primaryPhoto: nextPrimary ? { id: nextPrimary.id, url: nextPrimary.public_url } : null });
 }));
@@ -762,19 +734,18 @@ app.use((err, _req, res, _next) => {
 });
 async function repairExistingProfilePhotoPermissions() {
   if (!spaces || !process.env.SPACES_BUCKET) return;
-  const result = await pool.query('SELECT object_key FROM profile_photos ORDER BY created_at');
+  const result = await pool.query('SELECT object_key, display_object_key FROM profile_photos ORDER BY created_at');
   let repaired = 0;
   for (const row of result.rows) {
-    try {
-      await spaces.send(new PutObjectAclCommand({
-        Bucket: process.env.SPACES_BUCKET,
-        Key: row.object_key,
-        ACL: 'public-read'
-      }));
-      repaired++;
-    } catch (error) {
-      // Do not prevent the API from starting if an old object cannot be updated.
-      console.error('Could not make profile photo public:', row.object_key, error.name, error.message);
+    for (const key of [row.object_key, row.display_object_key].filter(Boolean)) {
+      try {
+        await spaces.send(new PutObjectAclCommand({
+          Bucket: process.env.SPACES_BUCKET, Key: key, ACL: 'public-read'
+        }));
+        repaired++;
+      } catch (error) {
+        console.error('Could not make profile photo public:', key, error.name, error.message);
+      }
     }
   }
   console.log(`Profile photo permissions checked: ${repaired}/${result.rows.length}`);
