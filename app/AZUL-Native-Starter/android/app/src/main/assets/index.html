@@ -3622,7 +3622,7 @@
         function scheduleMarriagePhotoPrefetch(profiles) {
             const urls = [profiles[0]?.photos?.[1], profiles[1]?.photos?.[0]].filter(Boolean);
             const run = () => urls.forEach(prefetchMarriagePhoto);
-            if (window.requestIdleCallback) window.requestIdleCallback(run, {timeout:700}); else setTimeout(run,120);
+            run();
         }
         function refreshExploreIfVisible() { if (appState.activeTab === 'explore') renderExploreGrid(); }
 
@@ -3758,41 +3758,23 @@
             if (upcomingSrc && upcomingSrc !== nextSrc) prefetchMarriagePhoto(upcomingSrc);
             const imgEl = activeCard?.querySelector('#active-card-photo');
 
-            // Bind every asynchronous image request to both its account and its request generation.
+            // Change the visible image source immediately. The browser handles the cached/network fetch and async decode.
             currentPhotoIndex = nextIndex;
             if (imgEl && nextSrc) {
-                const requestId = `${profile.id}:${nextIndex}:${++azulPhotoRequestSequence}`;
+                const requestId = String(profile.id) + ':' + nextIndex + ':' + (++azulPhotoRequestSequence);
                 imgEl.dataset.requestedPhoto = requestId;
-                // Reuse the already-prefetched image object when available; do not
-                // create a second Image request/decode for the same photo.
-                const preload = azulMarriagePhotoPreload.get(nextSrc) || new Image();
-                preload.decoding = 'async';
-                try { preload.fetchPriority = 'high'; } catch (_) {}
-                const commitPhoto = async () => {
-                    try { if (preload.decode) await preload.decode(); } catch (_) {}
-                    const stillActive = document.getElementById('active-profile-card');
-                    if (!imgEl.isConnected || stillActive?.dataset.profileId !== String(profile.id) || imgEl.dataset.requestedPhoto !== requestId) return;
-                    imgEl.style.width = '100%';
-                    imgEl.style.height = '100%';
-                    imgEl.style.maxWidth = 'none';
-                    imgEl.style.objectFit = 'cover';
-                    // Reveal immediately on image load; remote face metadata must never block photo switching.
+                imgEl.style.objectPosition = '50% 50%';
+                imgEl.style.transform = 'none';
+                imgEl.style.transition = 'none';
+                imgEl.style.animation = 'none';
+                imgEl.classList.remove('azul-face-safe-band');
+                delete imgEl.dataset.azulFaceSrc;
+                delete imgEl.dataset.azulFaceCheck;
+                delete imgEl.dataset.azulFaceCenter;
+                if (imgEl.src !== nextSrc) imgEl.src = nextSrc;
+                if (imgEl.complete && imgEl.naturalWidth > 0) {
                     imgEl.style.opacity = '1';
-                    imgEl.style.objectPosition = '50% 50%';
-                    imgEl.style.transform = 'none';
-                    imgEl.style.transition = 'none';
-                    imgEl.style.animation = 'none';
-                    imgEl.classList.remove('azul-face-safe-band');
-                    delete imgEl.dataset.azulFaceSrc;
-                    delete imgEl.dataset.azulFaceCheck;
-                    delete imgEl.dataset.azulFaceCenter;
-                    imgEl.src = nextSrc;
-                };
-                if (preload.complete && preload.naturalWidth > 0) commitPhoto();
-                else {
-                    preload.onload = commitPhoto;
-                    preload.onerror = () => {};
-                    if (preload.src !== nextSrc) preload.src = nextSrc;
+                    if (window.azulRunFaceAI) window.azulRunFaceAI(imgEl);
                 }
             }
 
