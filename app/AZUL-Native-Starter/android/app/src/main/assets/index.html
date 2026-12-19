@@ -615,7 +615,7 @@
   #cards-wrapper .drag-card > img#active-card-photo {
     position:absolute !important; inset:0 !important; z-index:0 !important; display:block !important;
     width:100% !important; height:100% !important; max-width:none !important;
-    object-fit:cover !important; transform:none !important;
+    object-fit:cover !important;
   }
   #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
 </style>
@@ -3663,7 +3663,7 @@
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1'; if(window.azulRunFaceAI) window.azulRunFaceAI(this)" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="if(window.azulRunFaceAI) window.azulRunFaceAI(this); else this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
@@ -3761,6 +3761,9 @@
                     imgEl.style.objectPosition = '50% 50%';
                     imgEl.style.transform = 'none';
                     imgEl.style.transition = 'none';
+                    // Keep the next photo hidden until its saved face framing is ready.
+                    imgEl.style.opacity = '0';
+                    delete imgEl.dataset.azulFaceCheck;
                     imgEl.src = nextSrc;
                 };
                 preload.onload = commitPhoto;
@@ -6544,7 +6547,10 @@ window.addEventListener('message', async function(event) {
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
     const currentSrc = img.currentSrc || img.src || '';
-    if (!isAzulStoredPhoto(currentSrc)) return;
+    if (!isAzulStoredPhoto(currentSrc)) {
+      img.style.opacity = '1';
+      return;
+    }
     if (img.dataset.azulFaceSrc !== currentSrc) {
       img.dataset.azulFaceSrc = currentSrc;
       delete img.dataset.azulFaceCheck;
@@ -6566,14 +6572,18 @@ window.addEventListener('message', async function(event) {
     } catch (error) {
       console.warn('AZUL server face metadata unavailable; using centered crop.', error);
     } finally {
-      if ((img.currentSrc || img.src || '') === checkedSrc) img.dataset.azulFaceCheck = 'done';
+      if ((img.currentSrc || img.src || '') === checkedSrc) {
+        img.dataset.azulFaceCheck = 'done';
+        // Reveal only after the saved face crop has been applied (or fallback is ready).
+        img.style.opacity = '1';
+      }
     }
   }
 
   function isDisplayable(img) {
     if (!img || !img.isConnected || !img.getClientRects().length) return false;
     const style = window.getComputedStyle(img);
-    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false;
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
     const r = img.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
   }
