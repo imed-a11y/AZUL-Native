@@ -3674,7 +3674,7 @@
             image.src = url;
             // Keep up to eight prepared photos for the active album. Requests
             // are still started one at a time below to avoid parallel downloads.
-            while (azulMarriagePhotoPreload.size > 9) {
+            while (azulMarriagePhotoPreload.size > 21) {
                 const oldest = azulMarriagePhotoPreload.keys().next().value;
                 if (oldest === url) break;
                 azulMarriagePhotoPreload.delete(oldest);
@@ -3698,7 +3698,7 @@
                 // Prepare up to eight photos from this profile's album, serially.
                 // The next photo gets high priority; remaining photos stay low.
                 // Original image URLs and upload quality are never modified.
-                const queue = currentPhotos.slice(1, 8);
+                const queue = currentPhotos.slice(1, 20);
                 const warmNext = () => {
                     if (azulAlbumPrefetchProfileId !== profileId || !queue.length) return;
                     const url = queue.shift();
