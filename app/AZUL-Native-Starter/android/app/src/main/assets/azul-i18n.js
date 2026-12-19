@@ -466,12 +466,15 @@
       function azulApplyLanguage(lang){
         if(!AZUL_LANGUAGES.some(x=>x[0]===lang)) return;
         try{localStorage.setItem('azul_app_language',lang);}catch(e){}
-        const languageChanged=azulCurrentLanguage!==lang;
         azulCurrentLanguage=lang;
         document.documentElement.lang=lang;
         document.documentElement.dir=AZUL_RTL.includes(lang)?'rtl':'ltr';
         document.body.classList.toggle('azul-rtl',AZUL_RTL.includes(lang));
-        if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); azulOnlineSweep(document.body,lang); }
+        // Re-apply on every explicit selection, even when the selected language
+        // is already active. This also catches UI parsed after this script loaded.
+        azulRefreshNames();
+        azulTranslateTree(document.body,lang);
+        azulOnlineSweep(document.body,lang);
         ['app-language-select','auth-language-select'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=lang;});
         document.querySelectorAll('#azul-language-panel button').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
         if(typeof refreshCountryPickerLanguage==='function') refreshCountryPickerLanguage();
@@ -485,7 +488,13 @@
         const dict=AZUL_TEXT[lang]||{};
         return azulReplaceText(String(source??''),dict,lang);
       }
-      document.addEventListener('DOMContentLoaded',()=>{if(typeof refreshCountryPickerLanguage==='function') refreshCountryPickerLanguage();},{once:true});
+      document.addEventListener('DOMContentLoaded',()=>{
+        const lang=document.documentElement.lang||'ar';
+        azulRefreshNames();
+        azulTranslateTree(document.body,lang);
+        azulOnlineSweep(document.body,lang);
+        if(typeof refreshCountryPickerLanguage==='function') refreshCountryPickerLanguage();
+      },{once:true});
       (function azulInitLanguage(){
         const panel=document.getElementById('azul-language-panel');
         if(panel) panel.innerHTML=AZUL_LANGUAGES.map(([code,native,english])=>`<button type="button" role="menuitem" data-lang="${code}" onclick="azulApplyLanguage('${code}')"><span>${native}</span><small style="color:#64748b;font-weight:500">${english}</small></button>`).join('');
