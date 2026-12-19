@@ -235,7 +235,10 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const hasLocation = Number.isFinite(Number(own.latitude)) && Number.isFinite(Number(own.longitude)) &&
     own.latitude !== null && own.longitude !== null;
   const result = await pool.query(
-    `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,
+       COALESCE(photo_set.primary_photo, p.avatar_url) AS avatar_url,
+       COALESCE(photo_set.photos, '[]'::json) AS photos,
+       p.city,p.verified,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        p.latitude,p.longitude,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
@@ -246,6 +249,14 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
          )) ELSE NULL END AS distance_km
      FROM users u JOIN profiles p ON p.user_id=u.id
      LEFT JOIN user_settings us ON us.user_id=u.id
+     LEFT JOIN LATERAL (
+       SELECT
+         json_agg(COALESCE(pp.display_url, pp.public_url) ORDER BY pp.position, pp.created_at)
+           FILTER (WHERE COALESCE(pp.display_url, pp.public_url) IS NOT NULL) AS photos,
+         MAX(CASE WHEN pp.is_primary THEN COALESCE(pp.display_url, pp.public_url) END) AS primary_photo
+       FROM profile_photos pp
+       WHERE pp.user_id=u.id
+     ) photo_set ON TRUE
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
