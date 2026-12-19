@@ -270,8 +270,22 @@ class MainActivity : ComponentActivity() {
               function tune(img) {
                 if (!img || img.tagName !== 'IMG') return;
                 img.decoding = 'async';
+                var activeCard = img.closest('#active-profile-card');
+                var nextCard = img.closest('#next-profile-card');
                 var r = img.getBoundingClientRect();
                 var near = r.bottom >= -window.innerHeight && r.top <= window.innerHeight * 1.5;
+                // The hidden next card must never compete at high priority with
+                // the photo currently being viewed. Keep it warm at low priority.
+                if (activeCard) {
+                  img.loading = 'eager';
+                  if ('fetchPriority' in img) img.fetchPriority = 'high';
+                  return;
+                }
+                if (nextCard) {
+                  img.loading = 'eager';
+                  if ('fetchPriority' in img) img.fetchPriority = 'low';
+                  return;
+                }
                 img.loading = near ? 'eager' : 'lazy';
                 if ('fetchPriority' in img) img.fetchPriority = near ? 'high' : 'low';
               }
