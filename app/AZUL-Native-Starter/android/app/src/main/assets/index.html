@@ -619,7 +619,8 @@
   }
   #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
   #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute; inset:0 0 auto 0; height:36%; z-index:2; pointer-events:none; background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.96) 28%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,0) 100%); }
-  #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; }
+  #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; }
+  #cards-wrapper .drag-card > img#active-card-photo.azul-face-loading { opacity:0 !important; }
   /* Override the base inset/height !important rules only when AI detects a top-edge face. */
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-safe-band {
     top:18% !important; bottom:auto !important; height:82% !important; inset-inline:0 !important;
@@ -3768,9 +3769,17 @@
                     imgEl.style.height = '100%';
                     imgEl.style.maxWidth = 'none';
                     imgEl.style.objectFit = 'cover';
+                    // Keep the new photo invisible until its final AI frame is ready.
+                    // This prevents the visible center-crop -> safe-band reposition jump.
+                    imgEl.style.opacity = '0';
                     imgEl.style.objectPosition = '50% 50%';
                     imgEl.style.transform = 'none';
                     imgEl.style.transition = 'none';
+                    imgEl.style.animation = 'none';
+                    imgEl.classList.remove('azul-face-safe-band');
+                    delete imgEl.dataset.azulFaceSrc;
+                    delete imgEl.dataset.azulFaceCheck;
+                    delete imgEl.dataset.azulFaceCenter;
                     imgEl.src = nextSrc;
                 };
                 preload.onload = commitPhoto;
@@ -6635,7 +6644,9 @@ window.addEventListener('message', async function(event) {
   }
   window.azulRunFaceAI = function (img) {
     const target = img || document.querySelector('#active-card-photo');
-    if (target && target.matches && isDisplayable(target)) {
+    // Explicit image-load entry point must accept opacity:0. The hero stays
+    // hidden while metadata is fetched, then is revealed once at final position.
+    if (target && target.matches && target.isConnected) {
       delete target.dataset.azulFaceCheck;
       centerFaceForDisplay(target);
     }
@@ -6647,9 +6658,7 @@ window.addEventListener('message', async function(event) {
       // The inline onload handler reveals the image at the target phase. Defer
       // the visibility check one frame so opacity is no longer zero; otherwise
       // the AI request is skipped permanently on the first image load.
-      window.requestAnimationFrame(() => {
-        if (img.isConnected) centerFaceForDisplay(img);
-      });
+      if (img.isConnected) centerFaceForDisplay(img);
     }
   }, true);
   document.addEventListener('DOMContentLoaded', () => scan(document));
