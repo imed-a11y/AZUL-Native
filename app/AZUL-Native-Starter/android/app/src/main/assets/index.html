@@ -3643,22 +3643,32 @@
             });
         }
 
-        // Keep a tiny image window around the visible Marriage card to reduce decode stalls and RAM use.
+        // Keep the visible profile's photo set decoded in a small bounded cache.
+        // This avoids switching the card to an image that has not finished downloading.
         const azulMarriagePhotoPreload = new Map();
         function prefetchMarriagePhoto(url) {
-            if (!url || azulMarriagePhotoPreload.has(url)) return;
-            const image = new Image(); image.decoding = 'async';
+            if (!url) return null;
+            if (azulMarriagePhotoPreload.has(url)) return azulMarriagePhotoPreload.get(url);
+            const image = new Image();
+            image.decoding = 'async';
             try { image.fetchPriority = 'low'; } catch (_) {}
-            azulMarriagePhotoPreload.set(url, image);
-            image.onload = () => { if (typeof image.decode === 'function') image.decode().catch(() => {}); };
-            image.onerror = () => azulMarriagePhotoPreload.delete(url);
+            let resolveReady;
+            const ready = new Promise(resolve => { resolveReady = resolve; });
+            const entry = { image, ready };
+            azulMarriagePhotoPreload.set(url, entry);
+            image.onload = async () => {
+                try { if (typeof image.decode === 'function') await image.decode(); } catch (_) {}
+                resolveReady(image);
+            };
+            image.onerror = () => { resolveReady(null); azulMarriagePhotoPreload.delete(url); };
             image.src = url;
-            while (azulMarriagePhotoPreload.size > 2) azulMarriagePhotoPreload.delete(azulMarriagePhotoPreload.keys().next().value);
+            while (azulMarriagePhotoPreload.size > 8) azulMarriagePhotoPreload.delete(azulMarriagePhotoPreload.keys().next().value);
+            return entry;
         }
         function scheduleMarriagePhotoPrefetch(profiles) {
-            const urls = [profiles[0]?.photos?.[1], profiles[1]?.photos?.[0]].filter(Boolean);
-            const run = () => urls.forEach(prefetchMarriagePhoto);
-            run();
+            const current = Array.isArray(profiles[0]?.photos) ? profiles[0].photos.slice(0, 6) : [];
+            const next = profiles[1]?.photos?.[0] ? [profiles[1].photos[0]] : [];
+            [...current, ...next].filter(Boolean).forEach(prefetchMarriagePhoto);
         }
         function refreshExploreIfVisible() { if (appState.activeTab === 'explore') renderExploreGrid(); }
 
@@ -3796,12 +3806,15 @@
             const upcomingSrc = photos[(nextIndex + delta + photos.length) % photos.length];
             if (upcomingSrc && upcomingSrc !== nextSrc) prefetchMarriagePhoto(upcomingSrc);
             const imgEl = activeCard?.querySelector('#active-card-photo');
+            if (!imgEl || !nextSrc) return;
 
-            // Change the visible image source immediately. The browser handles the cached/network fetch and async decode.
+            const requestId = String(profile.id) + ':' + nextIndex + ':' + (++azulPhotoRequestSequence);
+            imgEl.dataset.requestedPhoto = requestId;
             currentPhotoIndex = nextIndex;
-            if (imgEl && nextSrc) {
-                const requestId = String(profile.id) + ':' + nextIndex + ':' + (++azulPhotoRequestSequence);
-                imgEl.dataset.requestedPhoto = requestId;
+            const cached = prefetchMarriagePhoto(nextSrc);
+            const applyPhoto = () => {
+                if (!activeCard.isConnected || imgEl.dataset.requestedPhoto !== requestId ||
+                    activeCard.dataset.profileId !== String(profile.id)) return;
                 imgEl.style.objectPosition = '50% 50%';
                 imgEl.style.transform = 'none';
                 imgEl.style.transition = 'none';
@@ -3811,16 +3824,25 @@
                 delete imgEl.dataset.azulFaceCheck;
                 delete imgEl.dataset.azulFaceCenter;
                 if (imgEl.src !== nextSrc) imgEl.src = nextSrc;
-                if (imgEl.complete && imgEl.naturalWidth > 0) {
-                    imgEl.style.opacity = '1';
-                    if (window.azulRunFaceAI) window.azulRunFaceAI(imgEl);
-                }
-            }
+                imgEl.style.opacity = '1';
+                if (window.azulRunFaceAI) window.azulRunFaceAI(imgEl);
+                photos.forEach((_, idx) => {
+                    const bar = document.getElementById(`story-bar-${idx}`);
+                    if (bar) bar.style.width = idx <= nextIndex ? '100%' : '0%';
+                });
+            };
 
-            photos.forEach((_, idx) => {
-                const bar = document.getElementById(`story-bar-${idx}`);
-                if (bar) bar.style.width = idx <= nextIndex ? '100%' : '0%';
-            });
+            // Keep the current photo visible until the requested one is fully loaded and decoded.
+            if (cached?.image?.complete && cached.image.naturalWidth > 0) {
+                applyPhoto();
+            } else if (cached?.ready) {
+                cached.ready.then(image => {
+                    if (image && image.naturalWidth > 0) applyPhoto();
+                    else applyPhoto(); // Let the card's normal onerror handler handle a failed URL.
+                });
+            } else {
+                imgEl.src = nextSrc;
+            }
         }
 
         function attachPhysicsDrag(card) {
