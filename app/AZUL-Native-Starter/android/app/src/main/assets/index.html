@@ -3617,7 +3617,7 @@
             azulMarriagePhotoPreload.set(url, image);
             image.onerror = () => azulMarriagePhotoPreload.delete(url);
             image.src = url;
-            while (azulMarriagePhotoPreload.size > 3) azulMarriagePhotoPreload.delete(azulMarriagePhotoPreload.keys().next().value);
+            while (azulMarriagePhotoPreload.size > 2) azulMarriagePhotoPreload.delete(azulMarriagePhotoPreload.keys().next().value);
         }
         function scheduleMarriagePhotoPrefetch(profiles) {
             const urls = [profiles[0]?.photos?.[1], profiles[1]?.photos?.[0]].filter(Boolean);
@@ -3763,7 +3763,9 @@
             if (imgEl && nextSrc) {
                 const requestId = `${profile.id}:${nextIndex}:${++azulPhotoRequestSequence}`;
                 imgEl.dataset.requestedPhoto = requestId;
-                const preload = new Image();
+                // Reuse the already-prefetched image object when available; do not
+                // create a second Image request/decode for the same photo.
+                const preload = azulMarriagePhotoPreload.get(nextSrc) || new Image();
                 preload.decoding = 'async';
                 const commitPhoto = async () => {
                     try { if (preload.decode) await preload.decode(); } catch (_) {}
@@ -3786,10 +3788,12 @@
                     delete imgEl.dataset.azulFaceCenter;
                     imgEl.src = nextSrc;
                 };
-                preload.onload = commitPhoto;
-                preload.onerror = () => {};
-                preload.src = nextSrc;
                 if (preload.complete && preload.naturalWidth > 0) commitPhoto();
+                else {
+                    preload.onload = commitPhoto;
+                    preload.onerror = () => {};
+                    if (preload.src !== nextSrc) preload.src = nextSrc;
+                }
             }
 
             photos.forEach((_, idx) => {
