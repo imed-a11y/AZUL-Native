@@ -6489,8 +6489,16 @@ window.addEventListener('message', async function(event) {
   }
 
   function applyCenteredPosition(img, face) {
+    const isExploreHero = img.id === 'active-card-photo';
+    // If the detected head is close to the top edge, create a dark safe band
+    // above the photo exactly like the approved reference: header/icons stay
+    // on black, while the photo starts lower so hair/head cannot sit beneath them.
+    // This changes only the display frame, never the uploaded image bytes.
+    const needsTopSafeBand = isExploreHero && Number(face.y) < 0.38;
+    img.style.top = needsTopSafeBand ? '18%' : '0';
+    img.style.height = needsTopSafeBand ? '82%' : '100%';
     const clip = img.closest('.azul-avatar-photo-clip') || img.parentElement;
-    const box = clip ? clip.getBoundingClientRect() : img.getBoundingClientRect();
+    const box = img.getBoundingClientRect();
     const iw = img.naturalWidth, ih = img.naturalHeight;
     if (!box.width || !box.height || !iw || !ih) return;
     img.style.objectFit = 'cover';
@@ -6503,7 +6511,7 @@ window.addEventListener('message', async function(event) {
       const posX = overflowX ? Math.max(0, Math.min(1, (face.x * renderedW - box.width / 2) / overflowX)) : 0.5;
       // Keep the detected face below the top story/status controls, rather than
       // centering it behind the AZUL header. The original image remains untouched.
-      const faceTargetY = box.height * (img.id === 'active-card-photo' ? 0.42 : 0.46);
+      const faceTargetY = box.height * (img.id === 'active-card-photo' ? 0.38 : 0.46);
       const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - faceTargetY) / overflowY)) : 0.5;
       img.style.objectPosition = (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%';
       // Very tall Explore frames often have no vertical object-fit overflow, so
@@ -6566,6 +6574,8 @@ window.addEventListener('message', async function(event) {
       delete img.dataset.azulFaceCenter;
       img.style.objectPosition = '50% 50%';
       img.style.transform = '';
+      img.style.top = '0';
+      img.style.height = '100%';
     }
     if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
     if (!img.complete || !img.naturalWidth) return;
