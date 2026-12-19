@@ -265,6 +265,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        p.latitude,p.longitude,
+       COALESCE(photo_data.photos, '[]'::jsonb) AS photos,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
          THEN 6371 * 2 * ASIN(SQRT(
            POWER(SIN(RADIANS(p.latitude - $3::float8)/2),2) +
@@ -273,6 +274,16 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
          )) ELSE NULL END AS distance_km
      FROM users u JOIN profiles p ON p.user_id=u.id
      LEFT JOIN user_settings us ON us.user_id=u.id
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(jsonb_build_object(
+         'url',pp.public_url,'position',pp.position,
+         'face',CASE WHEN pp.face_detection_status='detected' AND pp.face_x IS NOT NULL
+           AND pp.face_y IS NOT NULL AND pp.face_width IS NOT NULL AND pp.face_height IS NOT NULL
+           THEN jsonb_build_object('x',pp.face_x,'y',pp.face_y,'width',pp.face_width,'height',pp.face_height) ELSE NULL END,
+         'faceStatus',pp.face_detection_status
+       ) ORDER BY pp.position,pp.created_at) AS photos
+       FROM profile_photos pp WHERE pp.user_id=u.id
+     ) photo_data ON TRUE
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
