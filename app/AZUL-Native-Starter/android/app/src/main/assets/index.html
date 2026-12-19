@@ -3674,7 +3674,7 @@
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="if(this.id!=='active-card-photo')this.style.opacity='1';else window.azulRunFaceAI&&window.azulRunFaceAI(this)" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunFaceAI)window.azulRunFaceAI(this)" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
                     <div class="azul-face-top-blend" hidden></div>
 
@@ -3767,6 +3767,7 @@
                 // create a second Image request/decode for the same photo.
                 const preload = azulMarriagePhotoPreload.get(nextSrc) || new Image();
                 preload.decoding = 'async';
+                try { preload.fetchPriority = 'high'; } catch (_) {}
                 const commitPhoto = async () => {
                     try { if (preload.decode) await preload.decode(); } catch (_) {}
                     const stillActive = document.getElementById('active-profile-card');
@@ -3775,9 +3776,8 @@
                     imgEl.style.height = '100%';
                     imgEl.style.maxWidth = 'none';
                     imgEl.style.objectFit = 'cover';
-                    // Keep the new photo invisible until its final AI frame is ready.
-                    // This prevents the visible center-crop -> safe-band reposition jump.
-                    imgEl.style.opacity = '0';
+                    // Reveal immediately on image load; remote face metadata must never block photo switching.
+                    imgEl.style.opacity = '1';
                     imgEl.style.objectPosition = '50% 50%';
                     imgEl.style.transform = 'none';
                     imgEl.style.transition = 'none';
@@ -6574,7 +6574,7 @@ window.addEventListener('message', async function(event) {
       img.style.height = '100%';
       const blend = img.id === 'active-card-photo' ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
       if (blend) blend.hidden = true;
-      if (img.id === 'active-card-photo') img.style.opacity = '0';
+      if (img.id === 'active-card-photo') img.style.opacity = '1';
     }
     if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
     if (!img.complete || !img.naturalWidth) return;
