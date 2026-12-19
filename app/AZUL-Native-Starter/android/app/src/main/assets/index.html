@@ -605,7 +605,10 @@
   }
   #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
   #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute; inset:0 0 auto 0; height:36%; z-index:2; pointer-events:none; background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.96) 28%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,0) 100%); }
-  #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; }
+  #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; filter:brightness(1.12) contrast(1.035) saturate(1.08) !important; }
+  #cards-wrapper .drag-card > img:not(#active-card-photo) { filter:brightness(1.12) contrast(1.035) saturate(1.08) !important; }
+  /* A softer top fade keeps faces visible while preserving contrast for the header. */
+  #cards-wrapper .drag-card > .azul-face-top-blend { background:linear-gradient(to bottom,rgba(12,7,22,.68) 0%,rgba(12,7,22,.48) 32%,rgba(12,7,22,.18) 68%,rgba(12,7,22,0) 100%) !important; }
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-loading { opacity:0 !important; }
   /* Override the base inset/height !important rules only when AI detects a top-edge face. */
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-safe-band {
@@ -3680,7 +3683,7 @@
 
                 card.innerHTML = `
                     <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunFaceAI)window.azulRunFaceAI(this)" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/72 via-black/08 to-black/12 pointer-events-none"></div>
                     <div class="azul-face-top-blend" hidden></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
