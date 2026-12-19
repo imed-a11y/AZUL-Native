@@ -6501,7 +6501,10 @@ window.addEventListener('message', async function(event) {
       const overflowX = Math.max(0, renderedW - box.width);
       const overflowY = Math.max(0, renderedH - box.height);
       const posX = overflowX ? Math.max(0, Math.min(1, (face.x * renderedW - box.width / 2) / overflowX)) : 0.5;
-      const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - box.height / 2) / overflowY)) : 0.5;
+      // Keep the detected face below the top story/status controls, rather than
+      // centering it behind the AZUL header. The original image remains untouched.
+      const faceTargetY = box.height * (img.id === 'active-card-photo' ? 0.42 : 0.46);
+      const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - faceTargetY) / overflowY)) : 0.5;
       img.style.objectPosition = (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%';
       img.style.transform = '';
     } else {
@@ -6603,8 +6606,14 @@ window.addEventListener('message', async function(event) {
   };
   document.addEventListener('load', event => {
     if (event.target && event.target.matches && event.target.matches(SELECTOR)) {
-      delete event.target.dataset.azulFaceCheck;
-      centerFaceForDisplay(event.target);
+      const img = event.target;
+      delete img.dataset.azulFaceCheck;
+      // The inline onload handler reveals the image at the target phase. Defer
+      // the visibility check one frame so opacity is no longer zero; otherwise
+      // the AI request is skipped permanently on the first image load.
+      window.requestAnimationFrame(() => {
+        if (img.isConnected) centerFaceForDisplay(img);
+      });
     }
   }, true);
   document.addEventListener('DOMContentLoaded', () => scan(document));
