@@ -153,6 +153,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        p.latitude,p.longitude,
+       COALESCE(photo_album.photos, '[]'::json) AS photos,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
          THEN 6371 * 2 * ASIN(SQRT(
            POWER(SIN(RADIANS(p.latitude - $3::float8)/2),2) +
@@ -160,6 +161,20 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) ELSE NULL END AS distance_km
      FROM users u JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN LATERAL (
+       SELECT json_agg(
+         json_build_object(
+           'url', pp.public_url,
+           'position', pp.position,
+           'isPrimary', pp.is_primary,
+           'contentType', pp.content_type,
+           'byteSize', pp.byte_size,
+           'createdAt', pp.created_at
+         ) ORDER BY pp.position ASC, pp.created_at ASC
+       ) AS photos
+       FROM profile_photos pp
+       WHERE pp.user_id = u.id
+     ) photo_album ON TRUE
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
