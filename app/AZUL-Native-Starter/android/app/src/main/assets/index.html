@@ -621,20 +621,6 @@
     transition:none !important; animation:none !important; pointer-events:none !important;
   }
   #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
-  /* Conditional top fill: only enabled when Explore face framing moves the image down. */
-  #cards-wrapper .drag-card.azul-face-needs-top-fill::before {
-    content:"" !important; position:absolute !important; z-index:2 !important;
-    top:0 !important; left:0 !important; right:0 !important;
-    height:var(--azul-face-fill-height,0px) !important;
-    pointer-events:none !important;
-    background:linear-gradient(to bottom,
-      #000 0px,
-      #000 var(--azul-face-fill-shift,0px),
-      rgba(0,0,0,.96) var(--azul-face-fill-shift,0px),
-      rgba(0,0,0,.76) var(--azul-face-fill-stop2,0px),
-      rgba(0,0,0,.32) var(--azul-face-fill-stop3,0px),
-      rgba(0,0,0,0) var(--azul-face-fill-height,0px)) !important;
-  }
 </style>
 
 <style id="azul-explore-polished-style">
@@ -3680,7 +3666,7 @@
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="if(window.azulRunFaceAI) window.azulRunFaceAI(this); else this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
@@ -6517,217 +6503,10 @@ window.addEventListener('message', async function(event) {
 
 
 <!-- AZUL: center the face in profile photo frames without changing the original image -->
-<script id="azul-server-face-framing">
+<script id="azul-final-photo-display">
 (function () {
   'use strict';
-  // Face inference is done once on the AZUL server at upload time.
-  // This script only positions the already-uploaded original image in its frame.
-  const SELECTOR = 'img';
-  const faceCache = new Map();
-  const faceResizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
-    entries.forEach(entry => {
-      const img = entry.target;
-      try {
-        if (img.dataset.azulFaceCenter) applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter));
-      } catch (_) {}
-    });
-  }) : null;
-
-  function isAzulStoredPhoto(src) {
-    try {
-      const url = new URL(src, location.href);
-      return /^https?:$/.test(url.protocol) && /\/users\/[^/]+\/[^/]+\.(jpg|jpeg|png|webp)$/i.test(url.pathname);
-    } catch (_) { return false; }
-  }
-
-  function applyCenteredPosition(img, face) {
-    const clip = img.closest('.azul-avatar-photo-clip') || img.parentElement;
-    const box = clip ? clip.getBoundingClientRect() : img.getBoundingClientRect();
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    if (!box.width || !box.height || !iw || !ih) return;
-    img.style.objectFit = 'cover';
-
-    if (!img.closest('.azul-avatar-photo-clip')) {
-      const scale = Math.max(box.width / iw, box.height / ih);
-      const renderedW = iw * scale, renderedH = ih * scale;
-      const overflowX = Math.max(0, renderedW - box.width);
-      const overflowY = Math.max(0, renderedH - box.height);
-      if (img.id === 'active-card-photo') {
-        const card = img.closest('.drag-card');
-        const statusPill = card ? card.querySelector('.glass-dark-4k') : null;
-        const statusRow = statusPill ? statusPill.parentElement : null;
-        const cardRect = card ? card.getBoundingClientRect() : null;
-        const rowRect = statusRow ? statusRow.getBoundingClientRect() : null;
-        const cropTop = overflowY / 2;
-        const faceHeight = Math.max(0.01, Number(face.height) || 0.18);
-        const faceCenterY = Math.max(0, Math.min(1, Number(face.y) || 0.5));
-        // Estimate the top of the head (YuNet's face box excludes some hair).
-        const headTopNorm = Math.max(0, faceCenterY - faceHeight * 0.68);
-        const headTopInCard = headTopNorm * renderedH - cropTop;
-        const safeHeadTop = (cardRect && rowRect) ? rowRect.bottom - cardRect.top + 10 : box.height * 0.22;
-        const neededShift = Math.max(0, safeHeadTop - headTopInCard);
-        // Move only enough to clear the actual location/intent pills; never make a large jump.
-        const maxShift = box.height * 0.095;
-        const shiftDown = Math.min(neededShift, maxShift);
-        img.style.objectPosition = '50% 50%';
-        if (shiftDown > 2 && card) {
-          const fade = Math.max(85, Math.min(155, box.height * 0.14));
-          const stop2 = shiftDown + fade * 0.35;
-          const stop3 = shiftDown + fade * 0.72;
-          const fillHeight = shiftDown + fade;
-          const zoom = Math.max(1, box.height / (box.height - shiftDown));
-          img.style.transformOrigin = '50% 0%';
-          img.style.transform = 'translate3d(0,' + shiftDown.toFixed(1) + 'px,0) scale(' + zoom.toFixed(4) + ')';
-          card.classList.add('azul-face-needs-top-fill');
-          card.style.setProperty('--azul-face-fill-shift', shiftDown.toFixed(1) + 'px');
-          card.style.setProperty('--azul-face-fill-stop2', stop2.toFixed(1) + 'px');
-          card.style.setProperty('--azul-face-fill-stop3', stop3.toFixed(1) + 'px');
-          card.style.setProperty('--azul-face-fill-height', fillHeight.toFixed(1) + 'px');
-          card.style.background = '#000';
-          img.dataset.azulExploreShift = shiftDown.toFixed(1);
-        } else {
-          img.style.transformOrigin = '50% 50%';
-          img.style.transform = 'none';
-          if (card) {
-            card.classList.remove('azul-face-needs-top-fill');
-            card.style.removeProperty('--azul-face-fill-shift');
-            card.style.removeProperty('--azul-face-fill-stop2');
-            card.style.removeProperty('--azul-face-fill-stop3');
-            card.style.removeProperty('--azul-face-fill-height');
-            card.style.background = '#0F1115';
-          }
-          delete img.dataset.azulExploreShift;
-        }
-      } else {
-        const posX = overflowX ? Math.max(0, Math.min(1, (face.x * renderedW - box.width / 2) / overflowX)) : 0.5;
-        img.style.objectPosition = (posX * 100).toFixed(1) + '% 50%';
-        img.style.transform = '';
-      }
-    } else {
-      const baseScale = Math.max(box.width / iw, box.height / ih);
-      const renderedW = iw * baseScale, renderedH = ih * baseScale;
-      const overflowX = Math.max(0, renderedW - box.width);
-      const overflowY = Math.max(0, renderedH - box.height);
-      const faceX = face.x * renderedW - overflowX / 2;
-      const faceY = face.y * renderedH - overflowY / 2;
-      const faceWidth = Math.max(0.01, Number(face.width) || 0.18);
-      const zoom = Math.max(1, Math.min(2.5, 0.42 / faceWidth));
-      const rawMoveX = -(faceX - box.width / 2) * zoom;
-      const rawMoveY = -(faceY - box.height / 2) * zoom;
-      const maxMoveX = box.width * (zoom - 1) / 2;
-      const maxMoveY = box.height * (zoom - 1) / 2;
-      const moveX = Math.max(-maxMoveX, Math.min(maxMoveX, rawMoveX));
-      const moveY = Math.max(-maxMoveY, Math.min(maxMoveY, rawMoveY));
-      img.style.objectPosition = '50% 50%';
-      img.style.transformOrigin = '50% 50%';
-      img.style.transform = 'translate3d(' + moveX.toFixed(1) + 'px,' + moveY.toFixed(1) + 'px,0) scale(' + zoom.toFixed(3) + ')';
-      img.dataset.azulFaceZoom = String(zoom);
-    }
-    img.dataset.azulFaceCenter = JSON.stringify(face);
-    if (faceResizeObserver) faceResizeObserver.observe(img);
-  }
-
-  async function requestFace(src) {
-    if (faceCache.has(src)) return faceCache.get(src);
-    const task = (async () => {
-      if (typeof window.azulApi !== 'function') return null;
-      try {
-        const result = await window.azulApi('/api/photos/face?url=' + encodeURIComponent(src));
-        return result && result.detected && result.face ? result.face : null;
-      } catch (_) { return null; }
-    })();
-    faceCache.set(src, task);
-    return task;
-  }
-
-  async function centerFaceForDisplay(img) {
-    if (!img || !img.isConnected) return;
-    const currentSrc = img.currentSrc || img.src || '';
-    if (!isAzulStoredPhoto(currentSrc)) {
-      img.style.opacity = '1';
-      return;
-    }
-    if (img.dataset.azulFaceSrc !== currentSrc) {
-      img.dataset.azulFaceSrc = currentSrc;
-      delete img.dataset.azulFaceCheck;
-      delete img.dataset.azulFaceCenter;
-      img.style.objectPosition = '50% 50%';
-      img.style.transform = '';
-      img.closest('.drag-card')?.classList.remove('azul-face-needs-top-fill');
-    }
-    if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
-    if (!img.complete || !img.naturalWidth) return;
-    img.dataset.azulFaceCheck = 'running';
-    const checkedSrc = currentSrc;
-    try {
-      const face = await requestFace(checkedSrc);
-      if ((img.currentSrc || img.src || '') !== checkedSrc) {
-        delete img.dataset.azulFaceCheck;
-        return;
-      }
-      if (face) applyCenteredPosition(img, face);
-      else img.closest('.drag-card')?.classList.remove('azul-face-needs-top-fill');
-    } catch (error) {
-      console.warn('AZUL server face metadata unavailable; using centered crop.', error);
-    } finally {
-      if ((img.currentSrc || img.src || '') === checkedSrc) {
-        img.dataset.azulFaceCheck = 'done';
-        // Reveal only after the saved face crop has been applied (or fallback is ready).
-        img.style.transition = 'none';
-        img.style.animation = 'none';
-        img.style.opacity = '1';
-        const swapCover = img.closest('.drag-card')?.querySelector('#azul-photo-swap-cover');
-        if (swapCover) swapCover.remove();
-      }
-    }
-  }
-
-  function isDisplayable(img) {
-    if (!img || !img.isConnected || !img.getClientRects().length) return false;
-    const style = window.getComputedStyle(img);
-    if (style.display === 'none' || style.visibility === 'hidden') return false;
-    const r = img.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
-  }
-  function scan(root) {
-    if (root && root.matches && root.matches(SELECTOR) && isDisplayable(root)) centerFaceForDisplay(root);
-    if (root && root.querySelectorAll) root.querySelectorAll(SELECTOR).forEach(img => { if (isDisplayable(img)) centerFaceForDisplay(img); });
-  }
-  window.azulRunFaceAI = function (img) {
-    const target = img || document.querySelector('#active-card-photo');
-    if (target && target.matches && isDisplayable(target)) {
-      delete target.dataset.azulFaceCheck;
-      centerFaceForDisplay(target);
-    }
-  };
-  document.addEventListener('load', event => {
-    if (event.target && event.target.matches && event.target.matches(SELECTOR)) {
-      delete event.target.dataset.azulFaceCheck;
-      centerFaceForDisplay(event.target);
-    }
-  }, true);
-  document.addEventListener('DOMContentLoaded', () => scan(document));
-  const observer = new MutationObserver(records => {
-    records.forEach(record => {
-      if (record.type === 'attributes' && record.target.matches && record.target.matches(SELECTOR)) {
-        delete record.target.dataset.azulFaceCheck;
-        centerFaceForDisplay(record.target);
-      } else {
-        record.addedNodes.forEach(node => {
-          if (node.nodeType === 1) scan(node);
-        });
-      }
-    });
-  });
-  observer.observe(document.documentElement, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['src']
-  });
-  window.addEventListener('resize', () => {
-    document.querySelectorAll('img[data-azul-face-center]').forEach(img => {
-      try { applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter)); } catch (_) {}
-    });
-  }, { passive: true });
-  scan(document);
+  window.azulRunFaceAI = function (img) { const target = img || document.querySelector('#active-card-photo'); if (target) target.style.opacity = '1'; };
 })();
 </script>
 
@@ -7113,18 +6892,12 @@ window.addEventListener('message', async function(event) {
 </script>
 
 
-<script id="azul-explore-ai-smart-framing">
-/* Explore uses the shared, queued FaceDetection engine above; no second model or observer. */
+<script id="azul-explore-final-image-hook">
 (function () {
   'use strict';
-  if (window.__azulExploreAISmartFraming) return;
-  window.__azulExploreAISmartFraming = true;
   window.azulRunFaceAI = function (img) {
     const target = img || document.querySelector('#active-card-photo');
-    if (target && target.isConnected && typeof window.__azulDetectFaceForDisplay === 'function') {
-      // The shared engine's observer/load handler owns detection and crop positioning.
-      target.dispatchEvent(new Event('load'));
-    }
+    if (target) target.style.opacity = '1';
   };
 })();
 </script>
