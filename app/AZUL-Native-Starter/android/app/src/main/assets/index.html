@@ -3672,23 +3672,65 @@
             };
             image.onerror = () => { resolveReady(null); azulMarriagePhotoPreload.delete(url); };
             image.src = url;
-            // Keep a small five-image working set: one active album plus
-            // the immediately upcoming images. This avoids re-downloading each
-            // photo only after the user taps through the album.
-            while (azulMarriagePhotoPreload.size > 2) {
+            // Keep up to eight prepared photos for the active album. Requests
+            // are still started one at a time below to avoid parallel downloads.
+            while (azulMarriagePhotoPreload.size > 9) {
                 const oldest = azulMarriagePhotoPreload.keys().next().value;
                 if (oldest === url) break;
                 azulMarriagePhotoPreload.delete(oldest);
             }
             return entry;
         }
+        let azulAlbumPrefetchProfileId = '';
+        let azulAlbumPrefetchTimer = 0;
         function scheduleMarriagePhotoPrefetch(profiles) {
-            const currentPhotos = Array.isArray(profiles[0]?.photos) ? profiles[0].photos : [];
-            const nextPhoto = currentPhotos[1];
-            // Mobile-friendly policy: keep only the single next image warm.
-            // Full-resolution originals are large; preloading an entire album
-            // increases memory pressure and can make WebView rendering sluggish.
-            if (nextPhoto) prefetchMarriagePhoto(nextPhoto, 'high');
+            const visibleProfile = profiles[0];
+            const currentPhotos = Array.isArray(visibleProfile?.photos)
+                ? visibleProfile.photos.filter(url => typeof url === 'string' && url.trim())
+                : [];
+            const nextProfilePhoto = profiles[1]?.photos?.[0];
+            const profileId = String(visibleProfile?.id || '');
+
+            if (azulAlbumPrefetchProfileId !== profileId) {
+                azulAlbumPrefetchProfileId = profileId;
+                if (azulAlbumPrefetchTimer) clearTimeout(azulAlbumPrefetchTimer);
+
+                // Prepare up to eight photos from this profile's album, serially.
+                // The next photo gets high priority; remaining photos stay low.
+                // Original image URLs and upload quality are never modified.
+                const queue = currentPhotos.slice(1, 8);
+                const warmNext = () => {
+                    if (azulAlbumPrefetchProfileId !== profileId || !queue.length) return;
+                    const url = queue.shift();
+                    const entry = prefetchMarriagePhoto(url, 'low');
+                    if (!entry) {
+                        azulAlbumPrefetchTimer = setTimeout(warmNext, 120);
+                        return;
+                    }
+                    entry.ready.then(() => {
+                        if (azulAlbumPrefetchProfileId === profileId && queue.length) {
+                            azulAlbumPrefetchTimer = setTimeout(warmNext, 120);
+                        }
+                    });
+                };
+
+                if (queue.length) {
+                    const first = queue.shift();
+                    const firstEntry = prefetchMarriagePhoto(first, 'high');
+                    if (firstEntry) {
+                        firstEntry.ready.then(() => {
+                            if (azulAlbumPrefetchProfileId === profileId && queue.length) {
+                                azulAlbumPrefetchTimer = setTimeout(warmNext, 120);
+                            }
+                        });
+                    }
+                }
+            }
+
+            // Also prepare the next profile's cover at low priority.
+            if (nextProfilePhoto && !currentPhotos.includes(nextProfilePhoto)) {
+                prefetchMarriagePhoto(nextProfilePhoto, 'low');
+            }
         }
 
         function refreshExploreIfVisible() { if (appState.activeTab === 'explore') renderExploreGrid(); }
