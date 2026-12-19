@@ -292,19 +292,22 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
   );
   const currentUser = currentResult.rows[0] || {};
   const fullName = String(body.fullName ?? body.name ?? currentUser.full_name ?? '').trim();
-  const ageRaw = body.age ?? currentUser.age;
-  const age = Number(ageRaw);
+  // Onboarding currently sends only bio/city here; age and gender are
+  // persisted moments later in onboardingProfile via /api/me/settings.
+  // Treat omitted values as unchanged instead of converting NULL to age 0.
+  const ageRaw = body.age ?? currentUser.age ?? null;
+  const age = ageRaw === null || ageRaw === '' ? null : Number(ageRaw);
   const genderRaw = String(body.gender ?? currentUser.gender ?? '').trim().toLowerCase();
   const gender = ['female', 'أنثى', 'انثى', 'woman'].includes(genderRaw) ? 'female' :
-                 ['male', 'ذكر', 'رجل', 'man'].includes(genderRaw) ? 'male' : '';
+                 ['male', 'ذكر', 'رجل', 'man'].includes(genderRaw) ? 'male' : null;
   const country = String(body.country ?? body.city ?? body.location ?? currentUser.country ?? '').trim();
   const bioValue = body.bio ?? body.about ?? body.marriageBio ?? body.introduction;
   const bio = bioValue == null ? null : String(bioValue).trim();
 
   const errors = {};
   if (fullName.length < 2 || fullName.length > 80) errors.fullName = ['يجب أن يتكون الاسم من 2 إلى 80 حرفاً'];
-  if (!Number.isInteger(age) || age < 18 || age > 100) errors.age = ['العمر يجب أن يكون بين 18 و100'];
-  if (!gender) errors.gender = ['قيمة الجنس غير صحيحة'];
+  if (age !== null && (!Number.isInteger(age) || age < 18 || age > 100)) errors.age = ['العمر يجب أن يكون بين 18 و100'];
+  if (body.gender != null && !gender) errors.gender = ['قيمة الجنس غير صحيحة'];
   if (country.length < 2 || country.length > 80) errors.country = ['يرجى اختيار بلد صحيح'];
   if (bio !== null && bio.length > 500) errors.bio = ['النبذة لا يجب أن تتجاوز 500 حرف'];
   if (Object.keys(errors).length) return res.status(400).json({ error: 'INVALID_INPUT', details: { fieldErrors: errors } });
@@ -314,7 +317,7 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
     await client.query('BEGIN');
     const userResult = await client.query(
       `UPDATE users
-         SET full_name=$2, age=$3, gender=$4, country=$5
+         SET full_name=$2, age=COALESCE($3, age), gender=COALESCE($4, gender), country=$5
        WHERE id=$1
        RETURNING id,full_name,age,gender,country`,
       [req.user.id, fullName, age, gender, country]
@@ -468,6 +471,21 @@ app.put('/api/me/settings', auth, asyncRoute(async (req, res) => {
      RETURNING settings, updated_at`,
     [req.user.id, JSON.stringify(settings)]
   );
+
+  // The five-step onboarding form stores age/gender in onboardingProfile.
+  // Sync valid values to users so Explore and matching can use them.
+  const onboarding = settings.onboardingProfile && typeof settings.onboardingProfile === 'object'
+    ? settings.onboardingProfile : {};
+  const onboardingAge = Number(onboarding.age);
+  const rawGender = String(onboarding.gender || '').trim().toLowerCase();
+  const onboardingGender = ['male', 'ذكر', 'رجل', 'man'].includes(rawGender) ? 'male' :
+    ['female', 'أنثى', 'انثى', 'woman'].includes(rawGender) ? 'female' : null;
+  if (Number.isInteger(onboardingAge) && onboardingAge >= 18 && onboardingAge <= 100 && onboardingGender) {
+    await pool.query(
+      'UPDATE users SET age=$2, gender=$3 WHERE id=$1',
+      [req.user.id, onboardingAge, onboardingGender]
+    );
+  }
   res.json({ success: true, ...result.rows[0] });
 }));
 
