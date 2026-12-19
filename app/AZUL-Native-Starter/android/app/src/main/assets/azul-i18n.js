@@ -474,7 +474,7 @@
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); azulOnlineSweep(document.body,lang); }
         ['app-language-select','auth-language-select'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=lang;});
         document.querySelectorAll('#azul-language-panel button').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
-        refreshCountryPickerLanguage();
+        if(typeof refreshCountryPickerLanguage==='function') refreshCountryPickerLanguage();
         const panel=document.getElementById('azul-language-panel'); if(panel)panel.classList.remove('open');
         const fab=document.getElementById('azul-language-fab'); if(fab)fab.title=AZUL_LANGUAGES.find(x=>x[0]===lang)[1];
       }
@@ -485,6 +485,7 @@
         const dict=AZUL_TEXT[lang]||{};
         return azulReplaceText(String(source??''),dict,lang);
       }
+      document.addEventListener('DOMContentLoaded',()=>{if(typeof refreshCountryPickerLanguage==='function') refreshCountryPickerLanguage();},{once:true});
       (function azulInitLanguage(){
         const panel=document.getElementById('azul-language-panel');
         if(panel) panel.innerHTML=AZUL_LANGUAGES.map(([code,native,english])=>`<button type="button" role="menuitem" data-lang="${code}" onclick="azulApplyLanguage('${code}')"><span>${native}</span><small style="color:#64748b;font-weight:500">${english}</small></button>`).join('');
