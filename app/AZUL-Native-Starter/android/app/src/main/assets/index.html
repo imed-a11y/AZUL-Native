@@ -3672,9 +3672,9 @@
             };
             image.onerror = () => { resolveReady(null); azulMarriagePhotoPreload.delete(url); };
             image.src = url;
-            // Keep up to eight prepared photos for the active album. Requests
+            // Keep up to fourteen prepared album photos plus a small cache allowance. Requests
             // are still started one at a time below to avoid parallel downloads.
-            while (azulMarriagePhotoPreload.size > 11) {
+            while (azulMarriagePhotoPreload.size > 15) {
                 const oldest = azulMarriagePhotoPreload.keys().next().value;
                 if (oldest === url) break;
                 azulMarriagePhotoPreload.delete(oldest);
@@ -3695,10 +3695,10 @@
                 azulAlbumPrefetchProfileId = profileId;
                 if (azulAlbumPrefetchTimer) clearTimeout(azulAlbumPrefetchTimer);
 
-                // Prepare up to eight photos from this profile's album, serially.
+                // Prepare up to fourteen photos from this profile's album, serially.
                 // The next photo gets high priority; remaining photos stay low.
                 // Original image URLs and upload quality are never modified.
-                const queue = currentPhotos.slice(1, 10);
+                const queue = currentPhotos.slice(1, 14);
                 const warmNext = () => {
                     if (azulAlbumPrefetchProfileId !== profileId || !queue.length) return;
                     const url = queue.shift();
