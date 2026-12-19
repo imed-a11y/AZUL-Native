@@ -3672,7 +3672,10 @@
             };
             image.onerror = () => { resolveReady(null); azulMarriagePhotoPreload.delete(url); };
             image.src = url;
-            while (azulMarriagePhotoPreload.size > 4) {
+            // Keep a small five-image working set: one active album plus
+            // the immediately upcoming images. This avoids re-downloading each
+            // photo only after the user taps through the album.
+            while (azulMarriagePhotoPreload.size > 5) {
                 const oldest = azulMarriagePhotoPreload.keys().next().value;
                 if (oldest === url) break;
                 azulMarriagePhotoPreload.delete(oldest);
@@ -3681,10 +3684,13 @@
         }
         function scheduleMarriagePhotoPrefetch(profiles) {
             const currentPhotos = Array.isArray(profiles[0]?.photos) ? profiles[0].photos : [];
-            const nextPhoto = currentPhotos[1];
             const nextProfilePhoto = profiles[1]?.photos?.[0];
-            if (nextPhoto) prefetchMarriagePhoto(nextPhoto, 'high');
-            if (nextProfilePhoto && nextProfilePhoto !== nextPhoto) prefetchMarriagePhoto(nextProfilePhoto, 'low');
+            // Warm the next two photos of the visible profile, not its whole
+            // album. This makes the first two photo changes responsive while
+            // keeping mobile bandwidth and memory use bounded.
+            if (currentPhotos[1]) prefetchMarriagePhoto(currentPhotos[1], 'high');
+            if (currentPhotos[2]) prefetchMarriagePhoto(currentPhotos[2], 'low');
+            if (nextProfilePhoto && !currentPhotos.includes(nextProfilePhoto)) prefetchMarriagePhoto(nextProfilePhoto, 'low');
         }
         function refreshExploreIfVisible() { if (appState.activeTab === 'explore') renderExploreGrid(); }
 
