@@ -41,20 +41,39 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 
 const PHOTO_MAX_EDGE = 2048;
-async function normalizeProfilePhoto2K(objectKey, contentType) {
+const PHOTO_AI_MIN_EDGE = 1400;
+const PHOTO_UPSCALER_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/upscale_profile_photo.py');
+const PHOTO_UPSCALER_PYTHON = process.env.AZUL_PHOTO_AI_PYTHON || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.venv-face-ai/bin/python');
+
+async function runPhotoAiUpscaler(input) {
+  return await new Promise((resolve, reject) => {
+    const child = spawn(PHOTO_UPSCALER_PYTHON, [PHOTO_UPSCALER_SCRIPT], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' } });
+    const chunks = []; let stderr = ''; let total = 0; let settled = false;
+    const finish = (error, value) => { if (settled) return; settled = true; clearTimeout(timer); error ? reject(error) : resolve(value); };
+    const timer = setTimeout(() => { child.kill('SIGKILL'); finish(new Error('PHOTO_AI_TIMEOUT')); }, 30000);
+    child.stdout.on('data', chunk => { total += chunk.length; if (total > 24 * 1024 * 1024) { child.kill('SIGKILL'); finish(new Error('PHOTO_AI_OUTPUT_TOO_LARGE')); } else chunks.push(chunk); });
+    child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-2000); });
+    child.on('error', error => finish(error));
+    child.on('close', code => code === 0 ? finish(null, Buffer.concat(chunks)) : finish(new Error(`PHOTO_AI_FAILED:${stderr.trim() || code}`)));
+    child.stdin.on('error', error => { if (error.code !== 'EPIPE') finish(error); });
+    child.stdin.end(input);
+  });
+}
+
+async function prepareProfilePhotoForDisplay(objectKey, contentType) {
   const object = await spaces.send(new GetObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey }));
   if (!object.Body || typeof object.Body.transformToByteArray !== 'function') throw new Error('PHOTO_SOURCE_UNREADABLE');
   const input = Buffer.from(await object.Body.transformToByteArray());
   if (!input.length || input.length > PHOTO_MAX_BYTES) throw new Error('PHOTO_SOURCE_SIZE_INVALID');
-  let pipeline = sharp(input, { limitInputPixels: 40_000_000, failOn: 'error' }).rotate()
-    .resize({ width: PHOTO_MAX_EDGE, height: PHOTO_MAX_EDGE, fit: 'inside', withoutEnlargement: true });
-  if (contentType === 'image/jpeg') pipeline = pipeline.jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: '4:4:4' });
-  else if (contentType === 'image/png') pipeline = pipeline.png({ compressionLevel: 9, adaptiveFiltering: true });
-  else if (contentType === 'image/webp') pipeline = pipeline.webp({ quality: 92, effort: 4 });
-  else throw new Error('PHOTO_FORMAT_UNSUPPORTED');
-  const { data, info } = await pipeline.toBuffer({ resolveWithObject: true });
-  await spaces.send(new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey, Body: data, ContentLength: data.length, ContentType: contentType, CacheControl: 'public, max-age=31536000, immutable' }));
-  return { byteSize: data.length, width: info.width, height: info.height, format: info.format };
+  const oriented = await sharp(input, { limitInputPixels: 40_000_000, failOn: 'error' }).rotate().jpeg({ quality: 98, chromaSubsampling: '4:4:4' }).toBuffer();
+  const metadata = await sharp(oriented).metadata();
+  const edge = Math.max(metadata.width || 0, metadata.height || 0);
+  if (edge >= PHOTO_AI_MIN_EDGE) return { objectKey, originalObjectKey: null, contentType, byteSize: input.length, width: metadata.width, height: metadata.height, format: metadata.format, enhanced: false };
+  const enhanced = await runPhotoAiUpscaler(oriented);
+  const output = await sharp(enhanced, { limitInputPixels: 40_000_000, failOn: 'error' }).jpeg({ quality: 94, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer({ resolveWithObject: true });
+  const displayKey = `${objectKey}.ai2k.jpg`;
+  await spaces.send(new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: displayKey, Body: output.data, ContentLength: output.data.length, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
+  return { objectKey: displayKey, originalObjectKey: objectKey, contentType: 'image/jpeg', byteSize: output.data.length, width: output.info.width, height: output.info.height, format: output.info.format, enhanced: true };
 }
 
 // Server-side face framing (OpenCV YuNet). The original image is never modified.
@@ -650,18 +669,18 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
     return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
 
-  // Normalize the uploaded profile photo before saving it or running face detection.
-  // The longest edge is capped at 2048px; smaller images are never enlarged.
-  const normalizedPhoto = await normalizeProfilePhoto2K(parsed.data.key, parsed.data.contentType);
-  // Detect on the final stored image so face coordinates match the displayed image.
-  const faceResult = await detectFaceForPhotoObject(parsed.data.key);
+  // Keep the uploaded original immutable. Only low-resolution photos (<1400px long edge)
+  // receive an AI-generated display derivative; higher-resolution originals remain untouched.
+  const displayPhoto = await prepareProfilePhotoForDisplay(parsed.data.key, parsed.data.contentType);
+  // Detect on the final display image so face coordinates match what users see.
+  const faceResult = await detectFaceForPhotoObject(displayPhoto.objectKey);
   const face = faceResult.face;
 
   // Profile photos are public in the app. Apply the ACL with server credentials,
   // not from the customer's phone. Verification selfies remain private.
   await spaces.send(new PutObjectAclCommand({
     Bucket: process.env.SPACES_BUCKET,
-    Key: parsed.data.key,
+    Key: displayPhoto.objectKey,
     ACL: 'public-read'
   }));
 
@@ -674,6 +693,10 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
     );
     if (count.rows[0].n >= PHOTO_MAX_COUNT) {
       await client.query('ROLLBACK');
+      for (const key of new Set([displayPhoto.objectKey, displayPhoto.originalObjectKey || parsed.data.key])) {
+        try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: key })); }
+        catch (cleanupError) { console.error('AZUL rejected photo cleanup failed:', cleanupError); }
+      }
       return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
     }
     const position = count.rows[0].n;
@@ -681,18 +704,18 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
     if (isPrimary) await client.query(
       'UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]
     );
-    const publicUrl = `${cdnBase()}/${parsed.data.key}`;
+    const publicUrl = `${cdnBase()}/${displayPhoto.objectKey}`;
     const inserted = await client.query(
       `INSERT INTO profile_photos
-         (user_id, object_key, public_url, content_type, byte_size, position, is_primary,
+         (user_id, object_key, original_object_key, public_url, content_type, byte_size, position, is_primary,
           face_x, face_y, face_width, face_height, face_detection_status, face_model, face_detected_at)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
-              CASE WHEN $14 THEN now() ELSE NULL END)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
+              CASE WHEN $15 THEN now() ELSE NULL END)
        RETURNING id, public_url AS url, position, is_primary AS "isPrimary",
                  face_x AS "faceX", face_y AS "faceY",
                  face_width AS "faceWidth", face_height AS "faceHeight",
                  face_detection_status AS "faceDetectionStatus"`,
-      [req.user.id, parsed.data.key, publicUrl, head.ContentType, normalizedPhoto.byteSize,
+      [req.user.id, displayPhoto.objectKey, displayPhoto.originalObjectKey, publicUrl, displayPhoto.contentType, displayPhoto.byteSize,
        position, isPrimary, face?.x ?? null, face?.y ?? null,
        face?.width ?? null, face?.height ?? null, faceResult.status,
        faceResult.status === 'detected' ? 'yunet_2023mar' : null,
@@ -703,9 +726,13 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       [req.user.id, publicUrl]
     );
     await client.query('COMMIT');
-    res.status(201).json({ photo: inserted.rows[0], faceDetection: faceResult.status, image: { width: normalizedPhoto.width, height: normalizedPhoto.height, format: normalizedPhoto.format, byteSize: normalizedPhoto.byteSize, maxEdge: PHOTO_MAX_EDGE } });
+    res.status(201).json({ photo: inserted.rows[0], faceDetection: faceResult.status, image: { width: displayPhoto.width, height: displayPhoto.height, format: displayPhoto.format, byteSize: displayPhoto.byteSize, maxEdge: displayPhoto.enhanced ? PHOTO_MAX_EDGE : Math.max(displayPhoto.width, displayPhoto.height), aiUpscaled: displayPhoto.enhanced, originalPreserved: Boolean(displayPhoto.originalObjectKey) } });
   } catch (error) {
     await client.query('ROLLBACK');
+    if (displayPhoto.originalObjectKey) {
+      try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: displayPhoto.objectKey })); }
+      catch (cleanupError) { console.error('AZUL failed derivative cleanup:', cleanupError); }
+    }
     throw error;
   } finally {
     client.release();
@@ -751,7 +778,7 @@ app.delete('/api/me/photos/:photoId', auth, asyncRoute(async (req, res) => {
   try {
     await client.query('BEGIN');
     const found = await client.query(
-      'SELECT id, object_key, is_primary FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE',
+      'SELECT id, object_key, original_object_key, is_primary FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE',
       [req.params.photoId, req.user.id]
     );
     if (!found.rowCount) {
@@ -785,8 +812,10 @@ app.delete('/api/me/photos/:photoId', auth, asyncRoute(async (req, res) => {
     throw error;
   } finally { client.release(); }
   if (spaces && process.env.SPACES_BUCKET && removed?.object_key) {
-    try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: removed.object_key })); }
-    catch (error) { console.error('AZUL photo object cleanup failed:', error); }
+    for (const key of new Set([removed.object_key, removed.original_object_key].filter(Boolean))) {
+      try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: key })); }
+      catch (error) { console.error('AZUL photo object cleanup failed:', error); }
+    }
   }
   res.json({ success: true, deletedPhotoId: req.params.photoId, primaryPhoto: nextPrimary ? { id: nextPrimary.id, url: nextPrimary.public_url } : null });
 }));

@@ -1,0 +1,2 @@
+# CPU-only OpenCV super-resolution module used by AZUL profile photo uploads.
+opencv-contrib-python-headless==4.10.0.84

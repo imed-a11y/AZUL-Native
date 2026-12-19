@@ -36,3 +36,6 @@ WHERE p.avatar_url IS NOT NULL
   );
 
 COMMIT;
+
+ALTER TABLE profile_photos
+  ADD COLUMN IF NOT EXISTS original_object_key TEXT;
