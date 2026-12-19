@@ -41,20 +41,19 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 
 const PHOTO_MAX_EDGE = 2048;
-const PHOTO_AI_MIN_EDGE = 2048;
-const PHOTO_UPSCALER_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/upscale_profile_photo.py');
+const PHOTO_UPSCALER_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/enhance_profile_photo_natural.py');
 const PHOTO_UPSCALER_PYTHON = process.env.AZUL_PHOTO_AI_PYTHON || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.venv-face-ai/bin/python');
 
-async function runPhotoAiUpscaler(input) {
+async function runNaturalPhotoEnhancer(input) {
   return await new Promise((resolve, reject) => {
     const child = spawn(PHOTO_UPSCALER_PYTHON, [PHOTO_UPSCALER_SCRIPT], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' } });
     const chunks = []; let stderr = ''; let total = 0; let settled = false;
     const finish = (error, value) => { if (settled) return; settled = true; clearTimeout(timer); error ? reject(error) : resolve(value); };
-    const timer = setTimeout(() => { child.kill('SIGKILL'); finish(new Error('PHOTO_AI_TIMEOUT')); }, 90000);
+    const timer = setTimeout(() => { child.kill('SIGKILL'); finish(new Error('PHOTO_ENHANCEMENT_TIMEOUT')); }, 90000);
     child.stdout.on('data', chunk => { total += chunk.length; if (total > 24 * 1024 * 1024) { child.kill('SIGKILL'); finish(new Error('PHOTO_AI_OUTPUT_TOO_LARGE')); } else chunks.push(chunk); });
     child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-2000); });
     child.on('error', error => finish(error));
-    child.on('close', code => code === 0 ? finish(null, Buffer.concat(chunks)) : finish(new Error(`PHOTO_AI_FAILED:${stderr.trim() || code}`)));
+    child.on('close', code => code === 0 ? finish(null, Buffer.concat(chunks)) : finish(new Error(`PHOTO_ENHANCEMENT_FAILED:${stderr.trim() || code}`)));
     child.stdin.on('error', error => { if (error.code !== 'EPIPE') finish(error); });
     child.stdin.end(input);
   });
@@ -68,10 +67,9 @@ async function prepareProfilePhotoForDisplay(objectKey, contentType) {
   const oriented = await sharp(input, { limitInputPixels: 40_000_000, failOn: 'error' }).rotate().jpeg({ quality: 98, chromaSubsampling: '4:4:4' }).toBuffer();
   const metadata = await sharp(oriented).metadata();
   const edge = Math.max(metadata.width || 0, metadata.height || 0);
-  if (edge >= PHOTO_AI_MIN_EDGE) return { objectKey, originalObjectKey: null, contentType, byteSize: input.length, width: metadata.width, height: metadata.height, format: metadata.format, enhanced: false };
-  const enhanced = await runPhotoAiUpscaler(oriented);
+  const enhanced = await runNaturalPhotoEnhancer(oriented);
   const output = await sharp(enhanced, { limitInputPixels: 40_000_000, failOn: 'error' }).jpeg({ quality: 94, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer({ resolveWithObject: true });
-  const displayKey = `${objectKey}.ai2k.jpg`;
+  const displayKey = `${objectKey}.natural2k.jpg`;
   await spaces.send(new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: displayKey, Body: output.data, ContentLength: output.data.length, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
   return { objectKey: displayKey, originalObjectKey: objectKey, contentType: 'image/jpeg', byteSize: output.data.length, width: output.info.width, height: output.info.height, format: output.info.format, enhanced: true };
 }
@@ -669,8 +667,8 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
     return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
 
-  // Keep the uploaded original immutable. Every profile photo below 2K receives the Real-ESRGAN
-  // display derivative; already-2K originals remain untouched.
+  // Keep the uploaded original immutable. Apply conservative, non-generative sharpening
+  // to every profile photo; only enlarge images whose long edge is below 2K.
   const displayPhoto = await prepareProfilePhotoForDisplay(parsed.data.key, parsed.data.contentType);
   // Detect on the final display image so face coordinates match what users see.
   const faceResult = await detectFaceForPhotoObject(displayPhoto.objectKey);
@@ -726,7 +724,7 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       [req.user.id, publicUrl]
     );
     await client.query('COMMIT');
-    res.status(201).json({ photo: inserted.rows[0], faceDetection: faceResult.status, image: { width: displayPhoto.width, height: displayPhoto.height, format: displayPhoto.format, byteSize: displayPhoto.byteSize, maxEdge: displayPhoto.enhanced ? PHOTO_MAX_EDGE : Math.max(displayPhoto.width, displayPhoto.height), aiUpscaled: displayPhoto.enhanced, originalPreserved: Boolean(displayPhoto.originalObjectKey) } });
+    res.status(201).json({ photo: inserted.rows[0], faceDetection: faceResult.status, image: { width: displayPhoto.width, height: displayPhoto.height, format: displayPhoto.format, byteSize: displayPhoto.byteSize, maxEdge: displayPhoto.enhanced ? PHOTO_MAX_EDGE : Math.max(displayPhoto.width, displayPhoto.height), aiUpscaled: false, naturallyEnhanced: displayPhoto.enhanced, originalPreserved: Boolean(displayPhoto.originalObjectKey) } });
   } catch (error) {
     await client.query('ROLLBACK');
     if (displayPhoto.originalObjectKey) {
