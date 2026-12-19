@@ -605,8 +605,8 @@
   }
   #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
   #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute; inset:0 0 auto 0; height:36%; z-index:2; pointer-events:none; background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.96) 28%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,0) 100%); }
-  #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; filter:brightness(1.06) contrast(1.035) saturate(1.08) !important; }
-  #cards-wrapper .drag-card > img:not(#active-card-photo) { filter:brightness(1.06) contrast(1.035) saturate(1.08) !important; }
+  #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; filter:none !important; }
+  #cards-wrapper .drag-card > img:not(#active-card-photo) { filter:none !important; }
   /* A softer top fade keeps faces visible while preserving contrast for the header. */
   #cards-wrapper .drag-card > .azul-face-top-blend { background:linear-gradient(to bottom,rgba(12,7,22,.68) 0%,rgba(12,7,22,.48) 32%,rgba(12,7,22,.18) 68%,rgba(12,7,22,0) 100%) !important; }
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-loading { opacity:0 !important; }
@@ -1607,7 +1607,9 @@
         const original=azulOriginalText(node);
         if(!azulContainsArabic(original)) return;
         const local=azulReplaceText(original,AZUL_TEXT[lang]||{},lang);
-        if(local!==original) return;
+        // A dictionary may translate only part of a sentence. Send the full
+        // original text to the online fallback whenever Arabic remains.
+        if(!azulContainsArabic(local)) return;
         const stamp=lang+'|'+original;
         if(node.__azulOnlineStamp===stamp) return;
         node.__azulOnlineStamp=stamp;
@@ -1622,7 +1624,8 @@
         const key='azulOriginal'+attr.replace(/-/g,'_');
         if(!Object.prototype.hasOwnProperty.call(el.dataset,key)) el.dataset[key]=el.getAttribute(attr)||'';
         const original=el.dataset[key]; if(!azulContainsArabic(original)) return;
-        if(azulReplaceText(original,AZUL_TEXT[lang]||{},lang)!==original) return;
+        const local=azulReplaceText(original,AZUL_TEXT[lang]||{},lang);
+        if(!azulContainsArabic(local)) return;
         const stamp=lang+'|'+attr+'|'+original;
         if(el.dataset['azulOnline_'+attr]===stamp) return;
         el.dataset['azulOnline_'+attr]=stamp;
@@ -1635,9 +1638,10 @@
         if(root.nodeType===3){ azulQueueOnlineNode(root,lang); return; }
         const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
         let node; while((node=walker.nextNode())) azulQueueOnlineNode(node,lang);
-        const attrs='[placeholder],[title],[aria-label]';
-        if(root.nodeType===1 && root.matches(attrs)) ['placeholder','title','aria-label'].forEach(a=>azulQueueOnlineAttribute(root,a,lang));
-        if(root.querySelectorAll) root.querySelectorAll(attrs).forEach(el=>['placeholder','title','aria-label'].forEach(a=>azulQueueOnlineAttribute(el,a,lang)));
+        const attrs='[placeholder],[title],[aria-label],input[type=button][value],input[type=submit][value],input[type=reset][value]';
+        const translatableAttrs=['placeholder','title','aria-label','value'];
+        if(root.nodeType===1 && root.matches(attrs)) translatableAttrs.forEach(a=>{if(root.hasAttribute(a)) azulQueueOnlineAttribute(root,a,lang)});
+        if(root.querySelectorAll) root.querySelectorAll(attrs).forEach(el=>translatableAttrs.forEach(a=>{if(el.hasAttribute(a)) azulQueueOnlineAttribute(el,a,lang)}));
       }
       function azulTranslateTextNode(node,dict,lang){
         if(!node || !node.parentElement || node.parentElement.closest(AZUL_SKIP)) return;
