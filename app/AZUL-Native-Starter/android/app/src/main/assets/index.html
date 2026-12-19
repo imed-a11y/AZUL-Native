@@ -6565,7 +6565,11 @@ window.addEventListener('message', async function(event) {
       img.dataset.azulFaceZoom = String(zoom);
     }
     img.dataset.azulFaceCenter = JSON.stringify(face);
-    if (faceResizeObserver) faceResizeObserver.observe(img);
+    // Explore hero is deliberately positioned once per source. Observing its
+    // own size caused a second pass after the 18% safe-band height change,
+    // recalculating object-fit against the already-shifted box and visibly
+    // moving the photo again. Other profile frames may still respond to resize.
+    if (faceResizeObserver && !isExploreHero) faceResizeObserver.observe(img);
   }
 
   async function requestFace(src) {
@@ -6678,7 +6682,7 @@ window.addEventListener('message', async function(event) {
     childList: true, subtree: true, attributes: true, attributeFilter: ['src']
   });
   window.addEventListener('resize', () => {
-    document.querySelectorAll('img[data-azul-face-center]').forEach(img => {
+    document.querySelectorAll('img[data-azul-face-center]:not(#active-card-photo)').forEach(img => {
       try { applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter)); } catch (_) {}
     });
   }, { passive: true });
