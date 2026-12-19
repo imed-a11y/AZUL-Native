@@ -7,9 +7,12 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, PutObjectAclCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const { Pool } = pg;
 const app = express();
@@ -18,12 +21,144 @@ const port = Number(process.env.PORT || 8080);
 const jwtSecret = process.env.JWT_SECRET;
 if (!jwtSecret || jwtSecret.length < 32) throw new Error('JWT_SECRET must be at least 32 characters.');
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: false });
+const databaseUrl = new URL(process.env.DATABASE_URL);
+const databaseHost = databaseUrl.hostname.replace(/^\[|\]$/g, '');
+const databaseIsLocal = ['127.0.0.1', 'localhost', '::1'].includes(databaseHost);
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: databaseIsLocal ? false : (process.env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : false)
+});
 const spaces = process.env.SPACES_ENDPOINT && process.env.SPACES_BUCKET ? new S3Client({
   endpoint: process.env.SPACES_ENDPOINT, region: process.env.SPACES_REGION || 'us-east-1',
   credentials: { accessKeyId: process.env.SPACES_KEY || '', secretAccessKey: process.env.SPACES_SECRET || '' },
   forcePathStyle: false
 }) : null;
+
+const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
+const PHOTO_MAX_COUNT = 5;
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
+
+// Server-side face framing (OpenCV YuNet). The original image is never modified.
+// Detection is performed once at upload-completion and only normalized coordinates
+// are stored in PostgreSQL; clients merely apply a display crop.
+const FACE_AI_SCRIPT = process.env.AZUL_FACE_AI_SCRIPT ||
+  fileURLToPath(new URL('./face_detector.py', import.meta.url));
+const FACE_AI_MODEL = process.env.AZUL_FACE_AI_MODEL ||
+  path.resolve(path.dirname(FACE_AI_SCRIPT), '../models/face_detection_yunet_2023mar.onnx');
+
+async function detectFaceForPhotoObject(objectKey) {
+  if (!spaces || !process.env.SPACES_BUCKET) return { status: 'unavailable', face: null };
+  let child;
+  try {
+    const object = await spaces.send(new GetObjectCommand({
+      Bucket: process.env.SPACES_BUCKET, Key: objectKey
+    }));
+    if (!object.Body || typeof object.Body.transformToByteArray !== 'function')
+      return { status: 'unavailable', face: null };
+    const bytes = Buffer.from(await object.Body.transformToByteArray());
+    if (!bytes.length || bytes.length > PHOTO_MAX_BYTES)
+      return { status: 'unavailable', face: null };
+
+    const result = await new Promise((resolve) => {
+      let stdout = '';
+      let stderr = '';
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      };
+      child = spawn(process.env.AZUL_PYTHON || path.resolve(path.dirname(FACE_AI_SCRIPT), '../.venv-face-ai/bin/python'), [FACE_AI_SCRIPT, FACE_AI_MODEL], {
+        stdio: ['pipe', 'pipe', 'pipe']
+      });
+      child.stdout.setEncoding('utf8');
+      child.stderr.setEncoding('utf8');
+      child.stdout.on('data', chunk => { stdout += chunk; if (stdout.length > 12000) finish(null); });
+      child.stderr.on('data', chunk => { stderr += chunk; if (stderr.length > 4000) stderr = stderr.slice(-4000); });
+      child.on('error', error => {
+        console.warn('AZUL face AI could not start:', error.message);
+        finish(null);
+      });
+      child.on('close', code => {
+        if (code !== 0) {
+          if (stderr) console.warn('AZUL face AI unavailable:', stderr.slice(-1200));
+          return finish(null);
+        }
+        try {
+          const parsed = JSON.parse(stdout.trim());
+          if (parsed.detected && parsed.face &&
+              [parsed.face.x, parsed.face.y, parsed.face.width, parsed.face.height].every(Number.isFinite)) {
+            return finish({ status: 'detected', face: parsed.face });
+          }
+          finish({ status: 'not_found', face: null });
+        } catch {
+          finish(null);
+        }
+      });
+      const timer = setTimeout(() => {
+        try { child.kill('SIGKILL'); } catch {}
+        finish(null);
+      }, 15000);
+      child.stdin.on('error', () => {});
+      child.stdin.end(bytes);
+    });
+    return result || { status: 'unavailable', face: null };
+  } catch (error) {
+    console.warn('AZUL face detection skipped:', error.message);
+    try { child?.kill('SIGKILL'); } catch {}
+    return { status: 'unavailable', face: null };
+  }
+}
+
+
+// Create only the storage tables used by the onboarding API. This is safe to run
+// on every deployment and does not modify existing user/profile records.
+async function ensureOnboardingTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_settings (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS profile_photos (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      object_key TEXT NOT NULL UNIQUE,
+      public_url TEXT NOT NULL,
+      content_type VARCHAR(30) NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
+      byte_size BIGINT NOT NULL CHECK (byte_size > 0 AND byte_size <= 12582912),
+      position SMALLINT NOT NULL DEFAULT 0,
+      is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_profile_photos_user_position
+      ON profile_photos(user_id, position, created_at);
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_x REAL;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_y REAL;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_width REAL;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_height REAL;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detection_status VARCHAR(20) NOT NULL DEFAULT 'pending';
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_model VARCHAR(50);
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detected_at TIMESTAMPTZ;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_profile_photos_one_primary
+      ON profile_photos(user_id) WHERE is_primary = TRUE;
+
+    CREATE TABLE IF NOT EXISTS verification_submissions (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      selfie_object_key TEXT NOT NULL UNIQUE,
+      content_type VARCHAR(30) NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
+      byte_size BIGINT NOT NULL CHECK (byte_size > 0 AND byte_size <= 12582912),
+      status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending','approved','rejected')),
+      submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      reviewed_at TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+  `);
+}
 
 app.disable('x-powered-by');
 app.use(helmet());
@@ -34,7 +169,7 @@ app.use(cors({ origin: (origin, cb) => {
 } }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
-// TEMPORARILY DISABLED: auth rate limiter
+app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const tokenFor = user => jwt.sign({ sub: user.id, email: user.email }, jwtSecret, { expiresIn: '7d', issuer: 'azul-api', audience: 'azul-android' });
@@ -58,8 +193,8 @@ const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254).transform(v => v.toLowerCase()),
   password: z.string().min(10).max(72),
-  age: z.number().int().min(18).max(100).optional().nullable(),
-  gender: z.enum(['male', 'female']).optional().nullable(),
+  age: z.number().int().min(18).max(100).nullable().optional(),
+  gender: z.enum(['male', 'female']).nullable().optional(),
   country: z.string().trim().min(2).max(80).optional(),
   city: z.string().trim().min(2).max(100).optional()
 });
@@ -95,11 +230,28 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
-  const result = await pool.query(`SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
-    COALESCE((SELECT json_agg(json_build_object('id',ph.id,'url',ph.public_url,'position',ph.position,'isPrimary',ph.is_primary) ORDER BY ph.position,ph.created_at)
-      FROM profile_photos ph WHERE ph.user_id=u.id), '[]'::json) AS photos
-    FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1`, [req.user.id]);
+  const result = await pool.query('SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1', [req.user.id]);
   res.json({ user: result.rows[0] });
+}));
+
+// Boost activation is stored in PostgreSQL so it survives app restarts and devices.
+app.get('/api/me/boost', auth, asyncRoute(async (req, res) => {
+  const r = await pool.query(
+    'SELECT boost_until FROM profiles WHERE user_id=$1',
+    [req.user.id]
+  );
+  const until = r.rows[0]?.boost_until || null;
+  res.json({ boostUntil: until, active: !!until && new Date(until).getTime() > Date.now() });
+}));
+
+app.post('/api/me/boost', auth, asyncRoute(async (req, res) => {
+  const r = await pool.query(
+    `UPDATE profiles SET boost_until=now() + interval '30 minutes', updated_at=now()
+     WHERE user_id=$1 RETURNING boost_until`,
+    [req.user.id]
+  );
+  if (!r.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
+  res.status(201).json({ success: true, boostUntil: r.rows[0].boost_until, durationSeconds: 1800 });
 }));
 
 app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
@@ -111,7 +263,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     own.latitude !== null && own.longitude !== null;
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
-       COALESCE((SELECT json_agg(ph.public_url ORDER BY ph.position,ph.created_at) FROM profile_photos ph WHERE ph.user_id=u.id), CASE WHEN p.avatar_url IS NULL THEN '[]'::json ELSE json_build_array(p.avatar_url) END) AS photos,
+       COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        p.latitude,p.longitude,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
          THEN 6371 * 2 * ASIN(SQRT(
@@ -120,6 +272,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) ELSE NULL END AS distance_km
      FROM users u JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
@@ -128,7 +281,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            COS(RADIANS($3::float8))*COS(RADIANS(p.latitude))*
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) <= $5::float8))
-     ORDER BY distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
+     ORDER BY (p.boost_until IS NOT NULL AND p.boost_until > now()) DESC, distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
     [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0, radiusKm, limit]);
   res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm });
 }));
@@ -155,84 +308,98 @@ app.delete('/api/me/location', auth, asyncRoute(async (req, res) => {
 }));
 
 app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
-  const schema = z.object({
-    fullName: z.string().trim().min(1).max(80).optional(),
-    age: z.number().int().min(18).max(100).optional(),
-    bio: z.string().max(500).optional(),
-    city: z.string().max(100).optional(),
-    avatarUrl: z.string().url().max(1000).optional(),
-    onboardingProfile: z.record(z.string(), z.unknown()).optional()
-  }).strict();
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+    ? req.body : {};
+  const has = (...keys) => keys.some(key =>
+    Object.prototype.hasOwnProperty.call(body, key) && body[key] !== null
+  );
+  const value = (...keys) => {
+    for (const key of keys) {
+      if (Object.prototype.hasOwnProperty.call(body, key) && body[key] !== null)
+        return body[key];
+    }
+    return null;
+  };
+  const asText = v => (typeof v === 'string' || typeof v === 'number')
+    ? String(v).trim() : '';
 
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
+  const errors = {};
+  let fullName = null, age = null, gender = null, country = null;
 
-  const { fullName, age, bio, city, avatarUrl, onboardingProfile } = parsed.data;
+  if (has('fullName', 'name')) {
+    fullName = asText(value('fullName', 'name'));
+    if (fullName.length < 2 || fullName.length > 80)
+      errors.fullName = ['يجب أن يتكون الاسم من 2 إلى 80 حرفاً'];
+  }
+
+  if (has('age')) {
+    const rawAge = value('age');
+    age = typeof rawAge === 'number' || (typeof rawAge === 'string' && rawAge.trim() !== '')
+      ? Number(rawAge) : NaN;
+    if (!Number.isInteger(age) || age < 18 || age > 100)
+      errors.age = ['العمر يجب أن يكون بين 18 و100'];
+  }
+
+  if (has('gender')) {
+    const rawGender = asText(value('gender')).toLowerCase();
+    gender = ['female', 'أنثى', 'انثى', 'woman'].includes(rawGender) ? 'female' :
+             ['male', 'ذكر', 'رجل', 'man'].includes(rawGender) ? 'male' : '';
+    if (!gender) errors.gender = ['قيمة الجنس غير صحيحة'];
+  }
+
+  if (has('country', 'location')) {
+    country = asText(value('country', 'location'));
+    if (country.length < 2 || country.length > 80)
+      errors.country = ['يرجى اختيار بلد صحيح'];
+  }
+
+  const bioProvided = has('bio', 'about', 'marriageBio', 'introduction');
+  const cityProvided = has('city');
+  const bio = bioProvided ? asText(value('bio', 'about', 'marriageBio', 'introduction')) : null;
+  const city = cityProvided ? asText(value('city')) : null;
+
+  if (bio !== null && bio.length > 500)
+    errors.bio = ['النبذة لا يجب أن تتجاوز 500 حرف'];
+  if (city !== null && city.length > 80)
+    errors.city = ['اسم المدينة طويل جداً'];
+
+  if (Object.keys(errors).length)
+    return res.status(400).json({ error: 'INVALID_INPUT', details: { fieldErrors: errors } });
+
   const client = await pool.connect();
-
   try {
     await client.query('BEGIN');
 
     const userResult = await client.query(
       `UPDATE users
-       SET full_name=COALESCE($2,full_name),
-           age=COALESCE($3,age)
+         SET full_name=COALESCE($2,full_name),
+             age=COALESCE($3,age),
+             gender=COALESCE($4,gender),
+             country=COALESCE($5,country)
        WHERE id=$1
-       RETURNING id,full_name,age`,
-      [req.user.id, fullName ?? null, age ?? null]
+       RETURNING id,full_name,age,gender,country`,
+      [req.user.id, fullName, age, gender, country]
     );
 
-    if (!userResult.rowCount) {
-      const error = new Error('USER_NOT_FOUND');
-      error.status = 404;
-      throw error;
-    }
+    if (!userResult.rowCount) throw new Error('USER_NOT_FOUND');
 
     const profileResult = await client.query(
-      `INSERT INTO profiles (user_id,bio,city,avatar_url)
-       VALUES ($1,$2,$3,$4)
-       ON CONFLICT (user_id) DO UPDATE SET
-         bio=CASE WHEN $2::text IS NULL THEN profiles.bio ELSE EXCLUDED.bio END,
-         city=CASE WHEN $3::text IS NULL THEN profiles.city ELSE EXCLUDED.city END,
-         avatar_url=CASE WHEN $4::text IS NULL THEN profiles.avatar_url ELSE EXCLUDED.avatar_url END,
+      `INSERT INTO profiles(user_id,bio,city)
+       VALUES($1,
+         CASE WHEN $2::boolean THEN $3::text ELSE NULL END,
+         CASE WHEN $4::boolean THEN $5::text ELSE NULL END)
+       ON CONFLICT(user_id) DO UPDATE SET
+         bio=CASE WHEN $2::boolean THEN $3::text ELSE profiles.bio END,
+         city=CASE WHEN $4::boolean THEN $5::text ELSE profiles.city END,
          updated_at=now()
        RETURNING user_id,bio,city,avatar_url,verified`,
-      [req.user.id, bio ?? null, city ?? null, avatarUrl ?? null]
+      [req.user.id, bioProvided, bio, cityProvided, city]
     );
 
-    let savedSettings = null;
-    if (onboardingProfile !== undefined) {
-      const settingsResult = await client.query(
-        'SELECT settings FROM user_settings WHERE user_id=$1 FOR UPDATE',
-        [req.user.id]
-      );
-      const currentSettings = settingsResult.rows[0]?.settings || {};
-      const currentOnboarding = currentSettings.onboardingProfile || {};
-      const nextSettings = {
-        ...currentSettings,
-        onboardingProfile: { ...currentOnboarding, ...onboardingProfile }
-      };
-      delete nextSettings.passcode;
-
-      const saved = await client.query(
-        `INSERT INTO user_settings(user_id,settings,updated_at)
-         VALUES($1,$2::jsonb,now())
-         ON CONFLICT(user_id) DO UPDATE
-         SET settings=EXCLUDED.settings,updated_at=now()
-         RETURNING settings`,
-        [req.user.id, JSON.stringify(nextSettings)]
-      );
-      savedSettings = saved.rows[0].settings;
-    }
-
     await client.query('COMMIT');
-    res.json({
-      user: userResult.rows[0],
-      profile: profileResult.rows[0],
-      ...(savedSettings ? { settings: savedSettings } : {})
-    });
+    res.json({ user: userResult.rows[0], profile: profileResult.rows[0] });
   } catch (error) {
-    await client.query('ROLLBACK');
+    await client.query('ROLLBACK').catch(() => {});
     throw error;
   } finally {
     client.release();
@@ -345,189 +512,336 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
   res.status(201).json({ success: true, action: parsed.data.action });
 }));
 
-// Cloud photo album. Upload bytes go directly to Spaces; the API stores verified metadata only after upload.
-const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
-const PHOTO_MAX_COUNT = 5;
-const photoTypes = ['image/jpeg','image/png','image/webp'];
-const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
-
-app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
-  const result = await pool.query(`SELECT id,public_url AS url,position,is_primary AS "isPrimary",content_type AS "contentType",byte_size AS "byteSize",created_at
-    FROM profile_photos WHERE user_id=$1 ORDER BY position,created_at`, [req.user.id]);
-  res.json({ photos: result.rows });
-}));
-
-app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
-  if (!spaces || !process.env.SPACES_BUCKET || !process.env.SPACES_CDN_BASE)
-    return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
-  const parsed = z.object({ contentType: z.enum(photoTypes), size: z.number().int().positive().max(PHOTO_MAX_BYTES) }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_IMAGE' });
-  const count = await pool.query('SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1', [req.user.id]);
-  if (count.rows[0].n >= PHOTO_MAX_COUNT) return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
-  const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[parsed.data.contentType];
-  const key = `users/${req.user.id}/${crypto.randomUUID()}.${ext}`;
-  const command = new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: key, ContentType: parsed.data.contentType, ACL: 'public-read' });
-  const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
-  res.json({ uploadUrl, publicUrl: `${cdnBase()}/${key}`, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
-}));
-
-app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
-  if (!spaces || !process.env.SPACES_BUCKET || !process.env.SPACES_CDN_BASE) return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
-  const parsed = z.object({ key: z.string().min(1).max(500), contentType: z.enum(photoTypes), size: z.number().int().positive().max(PHOTO_MAX_BYTES) }).strict().safeParse(req.body);
-  if (!parsed.success || !parsed.data.key.startsWith(`users/${req.user.id}/`)) return res.status(400).json({ error: 'INVALID_PHOTO_UPLOAD' });
-  const head = await spaces.send(new HeadObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key }));
-  if (!head.ContentLength || head.ContentLength > PHOTO_MAX_BYTES || head.ContentLength !== parsed.data.size || head.ContentType !== parsed.data.contentType)
-    return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [req.user.id]);
-    const count = await client.query('SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1', [req.user.id]);
-    if (count.rows[0].n >= PHOTO_MAX_COUNT) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT }); }
-    const primary = true;
-    await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
-    const inserted = await client.query(`INSERT INTO profile_photos(user_id,object_key,public_url,content_type,byte_size,position,is_primary)
-      VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,public_url AS url,position,is_primary AS "isPrimary"`,
-      [req.user.id, parsed.data.key, `${cdnBase()}/${parsed.data.key}`, head.ContentType, head.ContentLength, count.rows[0].n, primary]);
-    if (primary) await client.query('UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1', [req.user.id, `${cdnBase()}/${parsed.data.key}`]);
-    await client.query('COMMIT');
-    res.status(201).json({ photo: inserted.rows[0] });
-  } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
-}));
-
-
-// Private selfie verification uploads. Selfies are never public.
-app.post('/api/me/verification/selfie-upload-url', auth, asyncRoute(async (req, res) => {
-  if (!spaces || !process.env.SPACES_BUCKET)
-    return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
-  const parsed = z.object({
-    contentType: z.enum(photoTypes),
-    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
-  }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_IMAGE' });
-  const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[parsed.data.contentType];
-  const key = `verification/${req.user.id}/${crypto.randomUUID()}.${ext}`;
-  const command = new PutObjectCommand({
-    Bucket: process.env.SPACES_BUCKET,
-    Key: key,
-    ContentType: parsed.data.contentType
-  });
-  const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
-  res.json({ uploadUrl, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
-}));
-
-app.post('/api/me/verification/selfie-complete', auth, asyncRoute(async (req, res) => {
-  if (!spaces || !process.env.SPACES_BUCKET)
-    return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
-  const parsed = z.object({
-    key: z.string().min(1).max(500),
-    contentType: z.enum(photoTypes),
-    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
-  }).strict().safeParse(req.body);
-  if (!parsed.success || !parsed.data.key.startsWith(`verification/${req.user.id}/`))
-    return res.status(400).json({ error: 'INVALID_SELFIE_UPLOAD' });
-  const head = await spaces.send(new HeadObjectCommand({
-    Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
-  }));
-  if (head.ContentLength !== parsed.data.size || head.ContentType !== parsed.data.contentType)
-    return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
-  await pool.query(`
-    INSERT INTO profile_verifications(user_id,selfie_object_key,status,submitted_at)
-    VALUES($1,$2,'pending',now())
-    ON CONFLICT(user_id) DO UPDATE SET
-      selfie_object_key=EXCLUDED.selfie_object_key,
-      status='pending', submitted_at=now(),
-      reviewed_at=NULL, reviewed_by=NULL, review_note=NULL
-  `, [req.user.id, parsed.data.key]);
-  res.status(201).json({ success: true, status: 'pending' });
-}));
-
-app.patch('/api/me/photos/:photoId/primary', auth, asyncRoute(async (req, res) => {
-  if (!z.string().uuid().safeParse(req.params.photoId).success) return res.status(400).json({ error: 'INVALID_PHOTO_ID' });
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const chosen = await client.query('SELECT id,public_url FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE', [req.params.photoId, req.user.id]);
-    if (!chosen.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'PHOTO_NOT_FOUND' }); }
-    await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
-    await client.query('UPDATE profile_photos SET is_primary=true WHERE id=$1', [req.params.photoId]);
-    await client.query('UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1', [req.user.id, chosen.rows[0].public_url]);
-    await client.query('COMMIT'); res.json({ success: true, avatarUrl: chosen.rows[0].public_url });
-  } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
-}));
-
-app.patch('/api/me/photos/reorder', auth, asyncRoute(async (req, res) => {
-  const parsed = z.object({ photoIds: z.array(z.string().uuid()).min(1).max(PHOTO_MAX_COUNT) }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_PHOTO_ORDER' });
-  const existing = await pool.query('SELECT id FROM profile_photos WHERE user_id=$1 AND id=ANY($2::uuid[])', [req.user.id, parsed.data.photoIds]);
-  if (existing.rowCount !== parsed.data.photoIds.length) return res.status(400).json({ error: 'INVALID_PHOTO_ORDER' });
-  const client = await pool.connect();
-  try { await client.query('BEGIN'); for (let i=0;i<parsed.data.photoIds.length;i++) await client.query('UPDATE profile_photos SET position=$3 WHERE user_id=$1 AND id=$2',[req.user.id,parsed.data.photoIds[i],i]); await client.query('COMMIT'); }
-  catch(e){ await client.query('ROLLBACK'); throw e; } finally { client.release(); }
-  res.json({ success: true });
-}));
-
-app.delete('/api/me/photos/:photoId', auth, asyncRoute(async (req, res) => {
-  if (!z.string().uuid().safeParse(req.params.photoId).success) return res.status(400).json({ error: 'INVALID_PHOTO_ID' });
-  const client = await pool.connect();
-  let removed;
-  try {
-    await client.query('BEGIN');
-    const found = await client.query('SELECT id,object_key,is_primary FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE', [req.params.photoId, req.user.id]);
-    if (!found.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'PHOTO_NOT_FOUND' }); }
-    removed = found.rows[0];
-    await client.query('DELETE FROM profile_photos WHERE id=$1 AND user_id=$2', [req.params.photoId, req.user.id]);
-    const remaining = await client.query('SELECT id,public_url FROM profile_photos WHERE user_id=$1 ORDER BY position,created_at', [req.user.id]);
-    if (remaining.rowCount) {
-      await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
-      await client.query('UPDATE profile_photos SET is_primary=true,position=0 WHERE id=$1', [remaining.rows[0].id]);
-      await client.query('UPDATE profiles SET avatar_url=$2,updated_at=now() WHERE user_id=$1', [req.user.id, remaining.rows[0].public_url]);
-      for (let i=1;i<remaining.rows.length;i++) await client.query('UPDATE profile_photos SET position=$2 WHERE id=$1',[remaining.rows[i].id,i]);
-    } else {
-      await client.query('UPDATE profiles SET avatar_url=NULL,updated_at=now() WHERE user_id=$1', [req.user.id]);
-    }
-    await client.query('COMMIT');
-  } catch(e){ await client.query('ROLLBACK'); throw e; } finally { client.release(); }
-  // Legacy avatar placeholders are database references, not Spaces object keys.
-  if (spaces && removed.object_key && !removed.object_key.startsWith('legacy:')) {
-    try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: removed.object_key })); }
-    catch (e) { console.error('Spaces photo delete failed:', e.message); }
-  }
-  res.json({ success: true });
-}));
-
-
-// Cloud-persisted account settings
+// Cloud-persisted onboarding settings. The client merges onboardingProfile into
+// the existing JSON object before PUT, so unrelated settings remain intact.
 app.get('/api/me/settings', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    'SELECT settings FROM user_settings WHERE user_id=$1',
-    [req.user.id]
+    'SELECT settings FROM user_settings WHERE user_id=$1', [req.user.id]
   );
   res.json({ settings: result.rows[0]?.settings || {} });
 }));
 
 app.put('/api/me/settings', auth, asyncRoute(async (req, res) => {
-  const parsed = z.object({
-    settings: z.record(z.string(), z.unknown())
-  }).strict().safeParse(req.body);
+  const parsed = z.object({ settings: z.record(z.string(), z.unknown()) }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_SETTINGS' });
-
   const settings = { ...parsed.data.settings };
   delete settings.passcode;
-
   const result = await pool.query(
     `INSERT INTO user_settings(user_id, settings, updated_at)
      VALUES($1, $2::jsonb, now())
      ON CONFLICT(user_id) DO UPDATE
-     SET settings=EXCLUDED.settings, updated_at=now()
+       SET settings=EXCLUDED.settings, updated_at=now()
      RETURNING settings, updated_at`,
     [req.user.id, JSON.stringify(settings)]
   );
   res.json({ success: true, ...result.rows[0] });
 }));
 
+// Return stored face coordinates for a public profile photo.
+// The URL must already belong to a registered profile_photos row.
+app.get('/api/photos/face', auth, asyncRoute(async (req, res) => {
+  const photoUrl = String(req.query.url || '');
+  if (!photoUrl || photoUrl.length > 2048)
+    return res.status(400).json({ error: 'INVALID_PHOTO_URL' });
+  const result = await pool.query(
+    `SELECT face_x, face_y, face_width, face_height, face_detection_status
+       FROM profile_photos WHERE public_url=$1 LIMIT 1`,
+    [photoUrl]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: 'PHOTO_NOT_FOUND' });
+  const row = result.rows[0];
+  const detected = row.face_detection_status === 'detected' &&
+    [row.face_x, row.face_y, row.face_width, row.face_height].every(v => v !== null && Number.isFinite(Number(v)));
+  res.set('Cache-Control', 'private, max-age=300');
+  res.json({
+    detected,
+    status: row.face_detection_status,
+    face: detected ? {
+      x: Number(row.face_x), y: Number(row.face_y),
+      width: Number(row.face_width), height: Number(row.face_height)
+    } : null
+  });
+}));
+
+// List the signed-in user's public profile photos.
+app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT id, public_url AS url, position, is_primary AS "isPrimary",
+            content_type AS "contentType", byte_size AS "byteSize", created_at,
+            face_x AS "faceX", face_y AS "faceY", face_width AS "faceWidth",
+            face_height AS "faceHeight", face_detection_status AS "faceDetectionStatus"
+       FROM profile_photos WHERE user_id=$1 ORDER BY position, created_at`,
+    [req.user.id]
+  );
+  res.json({ photos: result.rows });
+}));
+
+// Public profile photo upload: browser uploads directly to Spaces, then /complete
+// verifies the object before it is added to the user's album.
+app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET || !cdnBase())
+    return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    contentType: z.enum(PHOTO_TYPES),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_IMAGE' });
+  const count = await pool.query(
+    'SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1', [req.user.id]
+  );
+  if (count.rows[0].n >= PHOTO_MAX_COUNT)
+    return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
+  const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[parsed.data.contentType];
+  const key = `users/${req.user.id}/${crypto.randomUUID()}.${ext}`;
+  // Upload first; /complete applies public-read server-side.
+  // The mobile client does not need to send an x-amz-acl header.
+  const command = new PutObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: key,
+    ContentType: parsed.data.contentType
+  });
+  const uploadUrl = await getSignedUrl(spaces, command, { expiresIn: 300 });
+  res.json({ uploadUrl, publicUrl: `${cdnBase()}/${key}`, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
+}));
+
+app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET || !cdnBase())
+    return res.status(503).json({ error: 'PHOTO_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    key: z.string().min(1).max(500),
+    contentType: z.enum(PHOTO_TYPES),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success || !parsed.data.key.startsWith(`users/${req.user.id}/`))
+    return res.status(400).json({ error: 'INVALID_PHOTO_UPLOAD' });
+
+  const head = await spaces.send(new HeadObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
+  }));
+  if (!head.ContentLength || head.ContentLength !== parsed.data.size ||
+      head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
+    return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
+
+  // Run server-side AI on the exact uploaded bytes. If the model is not installed
+  // yet, the upload still succeeds and is marked unavailable for later reprocessing.
+  const faceResult = await detectFaceForPhotoObject(parsed.data.key);
+  const face = faceResult.face;
+
+  // Profile photos are public in the app. Apply the ACL with server credentials,
+  // not from the customer's phone. Verification selfies remain private.
+  await spaces.send(new PutObjectAclCommand({
+    Bucket: process.env.SPACES_BUCKET,
+    Key: parsed.data.key,
+    ACL: 'public-read'
+  }));
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [req.user.id]);
+    const count = await client.query(
+      'SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1', [req.user.id]
+    );
+    if (count.rows[0].n >= PHOTO_MAX_COUNT) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'PHOTO_LIMIT_REACHED', maxPhotos: PHOTO_MAX_COUNT });
+    }
+    const position = count.rows[0].n;
+    const isPrimary = position === 0;
+    if (isPrimary) await client.query(
+      'UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]
+    );
+    const publicUrl = `${cdnBase()}/${parsed.data.key}`;
+    const inserted = await client.query(
+      `INSERT INTO profile_photos
+         (user_id, object_key, public_url, content_type, byte_size, position, is_primary,
+          face_x, face_y, face_width, face_height, face_detection_status, face_model, face_detected_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
+              CASE WHEN $14 THEN now() ELSE NULL END)
+       RETURNING id, public_url AS url, position, is_primary AS "isPrimary",
+                 face_x AS "faceX", face_y AS "faceY",
+                 face_width AS "faceWidth", face_height AS "faceHeight",
+                 face_detection_status AS "faceDetectionStatus"`,
+      [req.user.id, parsed.data.key, publicUrl, head.ContentType, head.ContentLength,
+       position, isPrimary, face?.x ?? null, face?.y ?? null,
+       face?.width ?? null, face?.height ?? null, faceResult.status,
+       faceResult.status === 'detected' ? 'yunet_2023mar' : null,
+       faceResult.status === 'detected']
+    );
+    if (isPrimary) await client.query(
+      'UPDATE profiles SET avatar_url=$2, updated_at=now() WHERE user_id=$1',
+      [req.user.id, publicUrl]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ photo: inserted.rows[0], faceDetection: faceResult.status });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
+
+// Change the primary photo using a database transaction and keep profiles.avatar_url in sync.
+app.patch('/api/me/photos/:photoId/primary', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.photoId).success)
+    return res.status(400).json({ error: 'INVALID_PHOTO_ID' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const selected = await client.query(
+      'SELECT id, public_url FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE',
+      [req.params.photoId, req.user.id]
+    );
+    if (!selected.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'PHOTO_NOT_FOUND' });
+    }
+    await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
+    await client.query('UPDATE profile_photos SET is_primary=true WHERE id=$1 AND user_id=$2', [req.params.photoId, req.user.id]);
+    await client.query(
+      'UPDATE profiles SET avatar_url=$2, updated_at=now() WHERE user_id=$1',
+      [req.user.id, selected.rows[0].public_url]
+    );
+    await client.query('COMMIT');
+    res.json({ success: true, photoId: req.params.photoId, avatarUrl: selected.rows[0].public_url });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { client.release(); }
+}));
+
+// Delete only a photo owned by the signed-in user; promote the next photo if needed.
+app.delete('/api/me/photos/:photoId', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.photoId).success)
+    return res.status(400).json({ error: 'INVALID_PHOTO_ID' });
+  const client = await pool.connect();
+  let removed;
+  let nextPrimary;
+  try {
+    await client.query('BEGIN');
+    const found = await client.query(
+      'SELECT id, object_key, is_primary FROM profile_photos WHERE id=$1 AND user_id=$2 FOR UPDATE',
+      [req.params.photoId, req.user.id]
+    );
+    if (!found.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'PHOTO_NOT_FOUND' });
+    }
+    removed = found.rows[0];
+    await client.query('DELETE FROM profile_photos WHERE id=$1 AND user_id=$2', [req.params.photoId, req.user.id]);
+    const remaining = await client.query(
+      'SELECT id, object_key, public_url FROM profile_photos WHERE user_id=$1 ORDER BY position, created_at FOR UPDATE',
+      [req.user.id]
+    );
+    if (removed.is_primary && remaining.rowCount) {
+      nextPrimary = remaining.rows[0];
+      await client.query('UPDATE profile_photos SET is_primary=false WHERE user_id=$1', [req.user.id]);
+      await client.query('UPDATE profile_photos SET is_primary=true, position=0 WHERE id=$1', [nextPrimary.id]);
+      await client.query('UPDATE profiles SET avatar_url=$2, updated_at=now() WHERE user_id=$1', [req.user.id, nextPrimary.public_url]);
+    } else if (removed.is_primary) {
+      await client.query('UPDATE profiles SET avatar_url=NULL, updated_at=now() WHERE user_id=$1', [req.user.id]);
+    }
+    // Compact positions without changing image bytes or quality.
+    await client.query(
+      `WITH ordered AS (SELECT id, row_number() OVER (ORDER BY is_primary DESC, position, created_at)-1 AS new_position
+                        FROM profile_photos WHERE user_id=$1)
+       UPDATE profile_photos p SET position=ordered.new_position FROM ordered WHERE p.id=ordered.id`,
+      [req.user.id]
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { client.release(); }
+  if (spaces && process.env.SPACES_BUCKET && removed?.object_key) {
+    try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: removed.object_key })); }
+    catch (error) { console.error('AZUL photo object cleanup failed:', error); }
+  }
+  res.json({ success: true, deletedPhotoId: req.params.photoId, primaryPhoto: nextPrimary ? { id: nextPrimary.id, url: nextPrimary.public_url } : null });
+}));
+
+// Private selfie verification upload. The object is deliberately NOT public-read
+// and no CDN/public URL is returned to the app.
+app.post('/api/me/verification/selfie-upload-url', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET)
+    return res.status(503).json({ error: 'VERIFICATION_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    contentType: z.enum(PHOTO_TYPES),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_SELFIE' });
+  const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[parsed.data.contentType];
+  const key = `verification/${req.user.id}/${crypto.randomUUID()}.${ext}`;
+  const uploadUrl = await getSignedUrl(spaces, new PutObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: key, ContentType: parsed.data.contentType
+  }), { expiresIn: 300 });
+  res.json({ uploadUrl, key, contentType: parsed.data.contentType, size: parsed.data.size, expiresIn: 300 });
+}));
+
+app.post('/api/me/verification/selfie-complete', auth, asyncRoute(async (req, res) => {
+  if (!spaces || !process.env.SPACES_BUCKET)
+    return res.status(503).json({ error: 'VERIFICATION_STORAGE_NOT_CONFIGURED' });
+  const parsed = z.object({
+    key: z.string().min(1).max(500),
+    contentType: z.enum(PHOTO_TYPES),
+    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
+  }).strict().safeParse(req.body);
+  if (!parsed.success || !parsed.data.key.startsWith(`verification/${req.user.id}/`))
+    return res.status(400).json({ error: 'INVALID_SELFIE_UPLOAD' });
+
+  const head = await spaces.send(new HeadObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
+  }));
+  if (!head.ContentLength || head.ContentLength !== parsed.data.size ||
+      head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
+    return res.status(400).json({ error: 'SELFIE_METADATA_MISMATCH' });
+
+  await pool.query(
+    `INSERT INTO verification_submissions
+       (user_id, selfie_object_key, content_type, byte_size, status, submitted_at, reviewed_at, updated_at)
+     VALUES($1,$2,$3,$4,'pending',now(),NULL,now())
+     ON CONFLICT(user_id) DO UPDATE SET
+       selfie_object_key=EXCLUDED.selfie_object_key,
+       content_type=EXCLUDED.content_type,
+       byte_size=EXCLUDED.byte_size,
+       status='pending', submitted_at=now(), reviewed_at=NULL, updated_at=now()`,
+    [req.user.id, parsed.data.key, head.ContentType, head.ContentLength]
+  );
+  res.status(201).json({ success: true, status: 'pending' });
+}));
+
 app.use((err, _req, res, _next) => {
   console.error(err);
+  if (err && err.message === 'Origin not allowed') return res.status(403).json({ error: 'CORS_ORIGIN_NOT_ALLOWED' });
   res.status(500).json({ error: 'INTERNAL_SERVER_ERROR' });
 });
-app.listen(port, () => console.log(`AZUL API listening on ${port}`));
+async function repairExistingProfilePhotoPermissions() {
+  if (!spaces || !process.env.SPACES_BUCKET) return;
+  const result = await pool.query('SELECT object_key FROM profile_photos ORDER BY created_at');
+  let repaired = 0;
+  for (const row of result.rows) {
+    try {
+      await spaces.send(new PutObjectAclCommand({
+        Bucket: process.env.SPACES_BUCKET,
+        Key: row.object_key,
+        ACL: 'public-read'
+      }));
+      repaired++;
+    } catch (error) {
+      // Do not prevent the API from starting if an old object cannot be updated.
+      console.error('Could not make profile photo public:', row.object_key, error.name, error.message);
+    }
+  }
+  console.log(`Profile photo permissions checked: ${repaired}/${result.rows.length}`);
+}
+
+ensureOnboardingTables()
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`AZUL API listening on ${port}`);
+      repairExistingProfilePhotoPermissions().catch(error =>
+        console.error('Profile photo permission repair failed:', error.message)
+      );
+    });
+  })
+  .catch(error => { console.error('AZUL database initialization failed:', error); process.exit(1); });
