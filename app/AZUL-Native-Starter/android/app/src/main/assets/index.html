@@ -6506,7 +6506,16 @@ window.addEventListener('message', async function(event) {
       const faceTargetY = box.height * (img.id === 'active-card-photo' ? 0.42 : 0.46);
       const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - faceTargetY) / overflowY)) : 0.5;
       img.style.objectPosition = (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%';
-      img.style.transform = '';
+      // Very tall Explore frames often have no vertical object-fit overflow, so
+      // object-position alone cannot move a face away from the top overlay.
+      // A restrained display-only zoom/shift creates safe crop room without
+      // altering, recompressing, or replacing the stored original image.
+      if (img.id === 'active-card-photo' && overflowY < 1) {
+        img.style.transformOrigin = '50% 50%';
+        img.style.transform = 'translate3d(0,5%,0) scale(1.08)';
+      } else {
+        img.style.transform = '';
+      }
     } else {
       const baseScale = Math.max(box.width / iw, box.height / ih);
       const renderedW = iw * baseScale, renderedH = ih * baseScale;
