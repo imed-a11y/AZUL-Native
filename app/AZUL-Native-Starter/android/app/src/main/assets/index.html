@@ -3809,8 +3809,10 @@
                 if (!isDragging) return;
                 const point = e.touches ? e.touches[0] : e;
                 currentX = point.clientX - startX;
-                const currentY = (point.clientY - startY) * 0.25;
-                card.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${currentX * 0.055}deg)`;
+                // Keep the photo at a constant scale while swiping: move the whole card
+                // horizontally only, without vertical drift or rotation that can look
+                // like the image is zooming as it crosses the viewport.
+                card.style.transform = `translate3d(${currentX}px, 0, 0)`;
 
                 const ratio = Math.min(1, Math.abs(currentX) / 110);
                 if (currentX > 15) {
