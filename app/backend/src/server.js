@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const { Pool } = pg;
 const app = express();
@@ -38,6 +39,23 @@ const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
 const PHOTO_MAX_COUNT = 5;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
+
+const PHOTO_MAX_EDGE = 2048;
+async function normalizeProfilePhoto2K(objectKey, contentType) {
+  const object = await spaces.send(new GetObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey }));
+  if (!object.Body || typeof object.Body.transformToByteArray !== 'function') throw new Error('PHOTO_SOURCE_UNREADABLE');
+  const input = Buffer.from(await object.Body.transformToByteArray());
+  if (!input.length || input.length > PHOTO_MAX_BYTES) throw new Error('PHOTO_SOURCE_SIZE_INVALID');
+  let pipeline = sharp(input, { limitInputPixels: 40_000_000, failOn: 'error' }).rotate()
+    .resize({ width: PHOTO_MAX_EDGE, height: PHOTO_MAX_EDGE, fit: 'inside', withoutEnlargement: true });
+  if (contentType === 'image/jpeg') pipeline = pipeline.jpeg({ quality: 92, mozjpeg: true, chromaSubsampling: '4:4:4' });
+  else if (contentType === 'image/png') pipeline = pipeline.png({ compressionLevel: 9, adaptiveFiltering: true });
+  else if (contentType === 'image/webp') pipeline = pipeline.webp({ quality: 92, effort: 4 });
+  else throw new Error('PHOTO_FORMAT_UNSUPPORTED');
+  const { data, info } = await pipeline.toBuffer({ resolveWithObject: true });
+  await spaces.send(new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey, Body: data, ContentLength: data.length, ContentType: contentType, CacheControl: 'public, max-age=31536000, immutable' }));
+  return { byteSize: data.length, width: info.width, height: info.height, format: info.format };
+}
 
 // Server-side face framing (OpenCV YuNet). The original image is never modified.
 // Detection is performed once at upload-completion and only normalized coordinates
@@ -632,8 +650,10 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
     return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
 
-  // Run server-side AI on the exact uploaded bytes. If the model is not installed
-  // yet, the upload still succeeds and is marked unavailable for later reprocessing.
+  // Normalize the uploaded profile photo before saving it or running face detection.
+  // The longest edge is capped at 2048px; smaller images are never enlarged.
+  const normalizedPhoto = await normalizeProfilePhoto2K(parsed.data.key, parsed.data.contentType);
+  // Detect on the final stored image so face coordinates match the displayed image.
   const faceResult = await detectFaceForPhotoObject(parsed.data.key);
   const face = faceResult.face;
 
@@ -672,7 +692,7 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
                  face_x AS "faceX", face_y AS "faceY",
                  face_width AS "faceWidth", face_height AS "faceHeight",
                  face_detection_status AS "faceDetectionStatus"`,
-      [req.user.id, parsed.data.key, publicUrl, head.ContentType, head.ContentLength,
+      [req.user.id, parsed.data.key, publicUrl, head.ContentType, normalizedPhoto.byteSize,
        position, isPrimary, face?.x ?? null, face?.y ?? null,
        face?.width ?? null, face?.height ?? null, faceResult.status,
        faceResult.status === 'detected' ? 'yunet_2023mar' : null,
@@ -683,7 +703,7 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       [req.user.id, publicUrl]
     );
     await client.query('COMMIT');
-    res.status(201).json({ photo: inserted.rows[0], faceDetection: faceResult.status });
+    res.status(201).json({ photo: inserted.rows[0], faceDetection: faceResult.status, image: { width: normalizedPhoto.width, height: normalizedPhoto.height, format: normalizedPhoto.format, byteSize: normalizedPhoto.byteSize, maxEdge: PHOTO_MAX_EDGE } });
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
