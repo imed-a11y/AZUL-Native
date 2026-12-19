@@ -6885,5 +6885,125 @@ window.addEventListener('message', async function(event) {
 })();
 </script>
 
+<script>
+(function () {
+  'use strict';
+  const SELECTOR = [
+    '#active-card-photo','#ob-photo-img','#ob-photo-gallery .azul-photo-preview-image',
+    '#edit-avatar-preview','#azul-photo-album img','.azul-avatar-wrap img',
+    '#profile-detail-modal img.object-cover','#chat-partner-avatar','#match-my-img',
+    '#match-partner-img','#call-partner-photo','#view-chat img.rounded-full.object-cover',
+    '#live-chat-screen img.rounded-full.object-cover','.explore-history-card img',
+    '.explore-shelf-card img','#azul-incoming-compliments-strip img',
+    'img[data-azul-user-photo]','img.azul-user-photo'
+  ].join(',');
+  let detectorPromise;
+  let detectionQueue = Promise.resolve();
+  const FACE_CACHE_PREFIX = 'azul_face_focus_v1:';
+  function faceCacheKey(url) {
+    let hash=2166136261; const value=String(url||'');
+    for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
+    return FACE_CACHE_PREFIX+(hash>>>0).toString(36);
+  }
+  function readFaceCache(url){
+    try{const raw=localStorage.getItem(faceCacheKey(url));if(!raw)return null;const v=JSON.parse(raw);
+      return v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Number.isFinite(v.width)&&Number.isFinite(v.height)?v:null;
+    }catch(_){return null;}
+  }
+  function writeFaceCache(url,face){try{localStorage.setItem(faceCacheKey(url),JSON.stringify(face));}catch(_){}}
+  const faceResizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(entries=>{
+    entries.forEach(entry=>{const img=entry.target;try{if(img.dataset.azulFaceCenter)applyCenteredPosition(img,JSON.parse(img.dataset.azulFaceCenter));}catch(_){}});
+  }):null;
+  function loadFaceDetector(){
+    if(detectorPromise)return detectorPromise;
+    detectorPromise=new Promise((resolve,reject)=>{
+      if(window.FaceDetection)return resolve();
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js';
+      script.crossOrigin='anonymous';
+      script.onload=()=>window.FaceDetection?resolve():reject(new Error('Face detector unavailable'));
+      script.onerror=()=>reject(new Error('Face detector failed to load'));
+      document.head.appendChild(script);
+    }).then(()=>{
+      const detector=new window.FaceDetection({locateFile:file=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/'+file});
+      detector.setOptions({model:'short',minDetectionConfidence:0.55});
+      let pending=null;
+      detector.onResults(results=>{if(pending){const done=pending;pending=null;done(results);}});
+      window.__azulFaceDisplayDetector=detector;
+      window.__azulDetectFaceForDisplay=image=>new Promise((resolve,reject)=>{
+        pending=resolve;Promise.resolve(detector.send({image})).catch(error=>{pending=null;reject(error);});
+      });
+    });
+    return detectorPromise;
+  }
+  function applyCenteredPosition(img,face){
+    const clip=img.closest('.azul-avatar-photo-clip')||img.parentElement;
+    const box=clip?clip.getBoundingClientRect():img.getBoundingClientRect();
+    const iw=img.naturalWidth,ih=img.naturalHeight;if(!box.width||!box.height||!iw||!ih)return;
+    img.style.objectFit='cover';
+    if(!img.closest('.azul-avatar-photo-clip')){
+      const scale=Math.max(box.width/iw,box.height/ih),rw=iw*scale,rh=ih*scale;
+      const ox=Math.max(0,rw-box.width),oy=Math.max(0,rh-box.height);
+      const px=ox?Math.max(0,Math.min(1,(face.x*rw-box.width/2)/ox)):0.5;
+      const py=oy?Math.max(0,Math.min(1,(face.y*rh-box.height/2)/oy)):0.5;
+      img.style.objectPosition=(px*100).toFixed(1)+'% '+(py*100).toFixed(1)+'%';img.style.transform='';
+      img.dataset.azulFaceCenter=JSON.stringify(face);return;
+    }
+    const scale=Math.max(box.width/iw,box.height/ih),rw=iw*scale,rh=ih*scale;
+    const ox=Math.max(0,rw-box.width),oy=Math.max(0,rh-box.height);
+    const fx=face.x*rw-ox/2,fy=face.y*rh-oy/2;
+    const fw=Math.max(0.01,Number(face.width)||0.18),zoom=Math.max(1,Math.min(2.5,0.42/fw));
+    const rawX=-(fx-box.width/2)*zoom,rawY=-(fy-box.height/2)*zoom;
+    const maxX=box.width*(zoom-1)/2,maxY=box.height*(zoom-1)/2;
+    const moveX=Math.max(-maxX,Math.min(maxX,rawX)),moveY=Math.max(-maxY,Math.min(maxY,rawY));
+    img.style.objectPosition='50% 50%';img.style.transformOrigin='50% 50%';
+    img.style.transform='translate3d('+moveX.toFixed(1)+'px,'+moveY.toFixed(1)+'px,0) scale('+zoom.toFixed(3)+')';
+    img.dataset.azulFaceCenter=JSON.stringify(face);img.dataset.azulFaceZoom=String(zoom);
+  }
+  async function centerFaceForDisplay(img){
+    if(!img)return;const src=img.currentSrc||img.src||'';
+    if(img.dataset.azulFaceSrc!==src){img.dataset.azulFaceSrc=src;delete img.dataset.azulFaceCheck;delete img.dataset.azulFaceCenter;img.style.objectPosition='50% 50%';img.style.transform='';}
+    if(img.dataset.azulFaceCheck==='done'||img.dataset.azulFaceCheck==='running')return;
+    if(!img.complete||!img.naturalWidth)return;
+    const cached=readFaceCache(src);if(cached){applyCenteredPosition(img,cached);img.dataset.azulFaceCheck='done';return;}
+    img.dataset.azulFaceCheck='running';
+    try{
+      await loadFaceDetector();const checkedSrc=img.currentSrc||img.src||'';
+      const task=detectionQueue.then(()=>window.__azulDetectFaceForDisplay(img));detectionQueue=task.catch(()=>{});
+      const results=await task;if((img.currentSrc||img.src||'')!==checkedSrc){delete img.dataset.azulFaceCheck;return;}
+      const detections=results&&Array.isArray(results.detections)?results.detections:[];
+      const detection=detections.reduce((best,item)=>{const a=item&&item.boundingBox,b=best&&best.boundingBox;return a&&(!best||Number(a.width)*Number(a.height)>Number(b.width)*Number(b.height))?item:best;},null);
+      const b=detection&&detection.boundingBox;
+      if(b&&Number.isFinite(b.xCenter)&&Number.isFinite(b.yCenter)){
+        const face={x:b.xCenter,y:b.yCenter,width:b.width,height:b.height};applyCenteredPosition(img,face);writeFaceCache(checkedSrc,face);
+        img.dataset.azulFaceCenter=JSON.stringify(face);if(faceResizeObserver)faceResizeObserver.observe(img);
+      }
+    }catch(error){console.warn('AZUL face positioning unavailable; using default centered crop.',error);}
+    finally{if((img.currentSrc||img.src||'')===(img.dataset.azulFaceSrc||''))img.dataset.azulFaceCheck='done';}
+  }
+  function isDisplayable(img){
+    if(!img||!img.isConnected||!img.getClientRects().length)return false;
+    const st=window.getComputedStyle(img);if(st.display==='none'||st.visibility==='hidden'||Number(st.opacity)===0)return false;
+    const r=img.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&r.top<window.innerHeight&&r.left<window.innerWidth;
+  }
+  function scan(root){
+    if(root&&root.matches&&root.matches(SELECTOR)&&isDisplayable(root))centerFaceForDisplay(root);
+    if(root&&root.querySelectorAll)root.querySelectorAll(SELECTOR).forEach(img=>{if(isDisplayable(img))centerFaceForDisplay(img);});
+  }
+  window.azulRunFaceAI=function(img){const target=img||document.querySelector('#active-card-photo');if(target&&target.matches&&target.matches(SELECTOR)&&isDisplayable(target))centerFaceForDisplay(target);};
+  document.addEventListener('load',event=>{if(event.target&&event.target.matches&&event.target.matches(SELECTOR)){delete event.target.dataset.azulFaceCheck;centerFaceForDisplay(event.target);}},true);
+  document.addEventListener('DOMContentLoaded',()=>scan(document));
+  const observer=new MutationObserver(records=>records.forEach(record=>{
+    if(record.type==='attributes'&&record.target&&record.target.matches&&record.target.matches(SELECTOR)){
+      const img=record.target;delete img.dataset.azulFaceCheck;delete img.dataset.azulFaceCenter;img.style.objectPosition='50% 50%';img.style.transform='';if(isDisplayable(img))centerFaceForDisplay(img);
+    }
+    record.addedNodes.forEach(node=>{if(node.nodeType!==1)return;if(node.matches&&node.matches(SELECTOR)){if(isDisplayable(node))centerFaceForDisplay(node);}else if(node.querySelector)scan(node);});
+  }));
+  observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+  window.addEventListener('resize',()=>document.querySelectorAll(SELECTOR+'[data-azul-face-center]').forEach(img=>{try{applyCenteredPosition(img,JSON.parse(img.dataset.azulFaceCenter));}catch(_){}}),{passive:true});
+  scan(document);
+})();
+</script>
+
 </body>
 </html>
