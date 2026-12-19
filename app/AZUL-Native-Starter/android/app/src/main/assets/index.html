@@ -623,6 +623,9 @@
   /* Override the base inset/height !important rules only when AI detects a top-edge face. */
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-safe-band {
     top:18% !important; bottom:auto !important; height:82% !important; inset-inline:0 !important;
+    -webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.10) 5%, rgba(0,0,0,.42) 12%, rgba(0,0,0,.82) 20%, #000 29%) !important;
+    mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.10) 5%, rgba(0,0,0,.42) 12%, rgba(0,0,0,.82) 20%, #000 29%) !important;
+    -webkit-mask-repeat:no-repeat !important; mask-repeat:no-repeat !important;
   }
 </style>
 
@@ -6508,7 +6511,7 @@ window.addEventListener('message', async function(event) {
     img.style.transition = 'none';
     img.style.animation = 'none';
     const blend = isExploreHero ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
-    if (blend) blend.hidden = !needsTopSafeBand;
+    if (blend) blend.hidden = true;
     const clip = img.closest('.azul-avatar-photo-clip') || img.parentElement;
     const box = img.getBoundingClientRect();
     const iw = img.naturalWidth, ih = img.naturalHeight;
