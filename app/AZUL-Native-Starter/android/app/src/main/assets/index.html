@@ -107,9 +107,13 @@
             display: flex;
         }
 
-        /* Explore cards switch instantly: no flight, rotation, zoom, or snap animation. */
-        .drag-card { will-change:auto; transform:none !important; transition:none !important; animation:none !important; transform-origin:50% 50%; touch-action:pan-y; user-select:none; }
-        .card-fly-right, .card-fly-left, .card-snap-back { transform:none !important; transition:none !important; animation:none !important; opacity:1 !important; }
+        /* Marriage deck: preserve the original horizontal drag interaction.
+           Keep the drag transform on the card compositor layer; snap back smoothly. */
+        #cards-wrapper .drag-card { will-change:transform; transform-origin:50% 50%; transition:transform 220ms cubic-bezier(.2,.75,.25,1); touch-action:pan-y; user-select:none; }
+        #cards-wrapper .drag-card.card-snap-back { transition:transform 220ms cubic-bezier(.2,.75,.25,1); }
+        #cards-wrapper .drag-card:not(.card-snap-back) { transition:none; }
+        #cards-wrapper .drag-card.card-fly-right { transform:translate3d(120vw,0,0) rotate(18deg); opacity:0; transition:transform 180ms ease-out,opacity 180ms ease-out; }
+        #cards-wrapper .drag-card.card-fly-left { transform:translate3d(-120vw,0,0) rotate(-18deg); opacity:0; transition:transform 180ms ease-out,opacity 180ms ease-out; }
 
         @keyframes modalSheetUp {
             from { transform: translateY(100%); opacity: 0.6; }
