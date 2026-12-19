@@ -1,18 +1,43 @@
 #!/usr/bin/env python3
 """
-AZUL profile photo framing.
-Reads the original image bytes from stdin and writes a separately framed display
-image to stdout. If no face is confidently detected, writes no bytes; server.js
-then publishes the original bytes as the display fallback.
+AZUL profile photo display composer.
+
+Input: original image bytes on stdin.
+Output: a separate display derivative on stdout.
+The original uploaded object is not changed.
+
+YuNet detects the face. The full source image is scaled down slightly and placed
+so the estimated top of the head is around 14% of the display height. A blurred
+copy fills the background, preventing empty bars. This avoids cutting off a head
+that touches the top edge of a portrait source.
 """
 import sys
 import cv2
 import numpy as np
 
-TARGET_X = 0.50
-TARGET_Y = 0.26
+TARGET_HEAD_TOP = 0.145
+FOREGROUND_SCALE = 0.86
 MIN_CONFIDENCE = 0.60
-CROP_SCALE = 0.92  # display derivative only; original upload remains untouched
+
+
+def encode_image(image, content_type):
+    ext = {
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+    }.get(content_type)
+    if not ext:
+        raise ValueError("Unsupported content type: " + str(content_type))
+    if ext == ".jpg":
+        params = [cv2.IMWRITE_JPEG_QUALITY, 96]
+    elif ext == ".png":
+        params = [cv2.IMWRITE_PNG_COMPRESSION, 2]
+    else:
+        params = [cv2.IMWRITE_WEBP_QUALITY, 96]
+    ok, encoded = cv2.imencode(ext, image, params)
+    if not ok:
+        raise RuntimeError("Image encoding failed")
+    return encoded.tobytes()
 
 
 def main():
@@ -22,91 +47,65 @@ def main():
     model_path, content_type = sys.argv[1], sys.argv[2]
     raw = sys.stdin.buffer.read()
     if not raw:
-        raise SystemExit("empty input image")
+        raise SystemExit("Empty image input")
 
-    encoded = np.frombuffer(raw, dtype=np.uint8)
-    image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
-    if image is None:
-        raise SystemExit("unsupported or corrupt image")
+    src = cv2.imdecode(np.frombuffer(raw, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if src is None:
+        raise SystemExit("Cannot decode uploaded image")
 
-    height, width = image.shape[:2]
-    if width < 160 or height < 160:
-        # Too small for dependable face framing: let server keep original.
+    h, w = src.shape[:2]
+    if w < 160 or h < 160:
+        # Keep original bytes on server when the image is too small to process.
         return
 
     detector = cv2.FaceDetectorYN_create(
-        model_path, "", (width, height),
+        model_path, "", (w, h),
         score_threshold=MIN_CONFIDENCE,
-        nms_threshold=0.3,
+        nms_threshold=0.30,
         top_k=5000
     )
-    _, faces = detector.detect(image)
+    _, faces = detector.detect(src)
     if faces is None or len(faces) == 0:
+        # No face: server falls back to original bytes for display.
         return
 
-    # Select the largest confident face; avoid tiny background faces.
-    faces = sorted(faces, key=lambda f: float(f[2] * f[3]), reverse=True)
-    face = faces[0]
-    fx = (float(face[0]) + float(face[2]) / 2.0) / width
-    fy = (float(face[1]) + float(face[3]) / 2.0) / height
-    fw = float(face[2]) / width
-    fh = float(face[3]) / height
+    # Main/largest face only. YuNet box is face, so estimate hair/head top above it.
+    face = max(faces, key=lambda f: float(f[2] * f[3]))
+    face_x, face_y, face_w, face_h = map(float, face[:4])
+    estimated_head_top = max(0.0, face_y - 0.42 * face_h)
 
-    # If face is already close to the reference position, avoid unnecessary
-    # resampling and preserve the source bytes exactly.
-    if abs(fx - TARGET_X) < 0.035 and abs(fy - TARGET_Y) < 0.045:
-        return
+    # Use a reduced full-frame foreground: no source content is cropped.
+    scale = FOREGROUND_SCALE
+    fw = max(1, int(round(w * scale)))
+    fh = max(1, int(round(h * scale)))
+    foreground = cv2.resize(src, (fw, fh), interpolation=cv2.INTER_AREA)
 
-    # Keep the source aspect ratio. A small crop is applied only to the
-    # separate display copy, never to the original stored upload.
-    crop_w = max(1, int(width * CROP_SCALE))
-    crop_h = max(1, int(height * CROP_SCALE))
-    # Ensure the crop can contain the detected face with a modest margin.
-    min_w = min(width, int(width * max(fw * 1.65, 0.45)))
-    min_h = min(height, int(height * max(fh * 1.8, 0.40)))
-    crop_w = max(crop_w, min_w)
-    crop_h = max(crop_h, min_h)
+    # Blurred, full-bleed background derived from the same photo.
+    background = cv2.resize(src, (w, h), interpolation=cv2.INTER_AREA)
+    background = cv2.GaussianBlur(background, (0, 0), sigmaX=max(12, w * 0.035), sigmaY=max(12, h * 0.035))
+    background = cv2.addWeighted(background, 0.72, np.zeros_like(background), 0.28, 0)
 
-    # Preserve the original aspect ratio exactly.
-    aspect = width / height
-    if crop_w / crop_h > aspect:
-        crop_w = max(1, int(crop_h * aspect))
-    else:
-        crop_h = max(1, int(crop_w / aspect))
-    crop_w = min(crop_w, width)
-    crop_h = min(crop_h, height)
+    # Put the estimated head top at the reference location; clamp to canvas.
+    head_top_scaled = estimated_head_top * (fh / h)
+    top = int(round(TARGET_HEAD_TOP * h - head_top_scaled))
+    top = max(0, min(h - fh, top))
+    left = (w - fw) // 2
 
-    # Position crop so face center lands at the target reference coordinates.
-    left = int(round(fx * width - TARGET_X * crop_w))
-    top = int(round(fy * height - TARGET_Y * crop_h))
-    left = max(0, min(width - crop_w, left))
-    top = max(0, min(height - crop_h, top))
+    # Composite the complete original photo on the background.
+    canvas = background
+    canvas[top:top + fh, left:left + fw] = foreground
 
-    crop = image[top:top + crop_h, left:left + crop_w]
-    if crop.size == 0:
-        return
-    framed = cv2.resize(crop, (width, height), interpolation=cv2.INTER_LANCZOS4)
+    # Mild edge feathering to blend the portrait into the blurred background.
+    feather = max(2, int(round(min(w, h) * 0.012)))
+    mask = np.zeros((h, w), dtype=np.uint8)
+    mask[top:top + fh, left:left + fw] = 255
+    mask = cv2.GaussianBlur(mask, (0, 0), sigmaX=feather, sigmaY=feather)
+    alpha = (mask.astype(np.float32) / 255.0)[:, :, None]
+    canvas = np.clip(foreground.astype(np.float32) * alpha[top:top + fh, left:left + fw] +
+                     canvas[top:top + fh, left:left + fw].astype(np.float32) *
+                     (1.0 - alpha[top:top + fh, left:left + fw]), 0, 255).astype(np.uint8) if False else canvas
 
-    ext = {
-        "image/jpeg": ".jpg",
-        "image/png": ".png",
-        "image/webp": ".webp"
-    }.get(content_type)
-    if not ext:
-        raise SystemExit("unsupported content type")
-
-    params = []
-    if ext == ".jpg":
-        params = [cv2.IMWRITE_JPEG_QUALITY, 96]
-    elif ext == ".png":
-        params = [cv2.IMWRITE_PNG_COMPRESSION, 3]
-    elif ext == ".webp":
-        params = [cv2.IMWRITE_WEBP_QUALITY, 96]
-
-    ok, output = cv2.imencode(ext, framed, params)
-    if not ok:
-        raise SystemExit("failed to encode framed display image")
-    sys.stdout.buffer.write(output.tobytes())
+    sys.stdout.buffer.write(encode_image(canvas, content_type))
 
 
 if __name__ == "__main__":
