@@ -682,7 +682,7 @@ body.auth-register-mode .hero-title {
   function scan(root){if(!root)return;let w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())tn(n);let q='[placeholder],[title],[aria-label]';if(root.nodeType===1&&root.matches(q))['placeholder','title','aria-label'].forEach(a=>at(root,a));if(root.querySelectorAll)root.querySelectorAll(q).forEach(e=>['placeholder','title','aria-label'].forEach(a=>at(e,a)))}
   function set(l){lang=l;document.documentElement.lang=l;document.documentElement.dir=rtl.includes(l)?'rtl':'ltr';scan(document.body)}
   addEventListener('message',e=>{if(e.data?.type==='azul-set-language')set(e.data.lang)});
-  document.addEventListener('DOMContentLoaded',()=>{let l='ar';try{l=localStorage.getItem('azul_app_language')||'ar'}catch(e){}set(l);new MutationObserver(rs=>rs.forEach(r=>{if(r.type==='characterData')tn(r.target);else if(r.type==='attributes')at(r.target,r.attributeName);else r.addedNodes.forEach(n=>n.nodeType===1?scan(n):n.nodeType===3&&tn(n))})).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']})});})();
+  document.addEventListener('DOMContentLoaded',()=>{let l='ar';try{l=localStorage.getItem('azul_app_language')||'ar'}catch(e){}set(l);new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>n.nodeType===1?scan(n):n.nodeType===3&&tn(n)))).observe(document.body,{subtree:true,childList:true})});})();
   </script>
 </body>
 </html>
