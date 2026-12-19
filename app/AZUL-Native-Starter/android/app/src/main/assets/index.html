@@ -3663,8 +3663,10 @@
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="if(window.azulRunFaceAI) window.azulRunFaceAI(this); else this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="if(window.azulRunFaceAI) window.azulRunFaceAI(this); else this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 58%;transform:none;transition:none;display:block;opacity:0" class="pointer-events-none">
+                    <div class="absolute inset-0 z-[1] bg-gradient-to-t from-black/95 via-black/15 to-black/35 pointer-events-none"></div>
+                    <!-- Soft black headroom: blends the upper photo into black without a hard edge. -->
+                    <div class="absolute inset-x-0 top-0 h-[42%] z-[2] pointer-events-none" style="background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.98) 24%,rgba(0,0,0,.76) 55%,rgba(0,0,0,0) 100%)"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
                     <div class="absolute top-14 inset-x-3.5 flex gap-1.5 z-20 pointer-events-none" style="top:calc(3.5rem + var(--azul-native-status-inset, 0px))">
@@ -3758,7 +3760,7 @@
                     imgEl.style.height = '100%';
                     imgEl.style.maxWidth = 'none';
                     imgEl.style.objectFit = 'cover';
-                    imgEl.style.objectPosition = '50% 50%';
+                    imgEl.style.objectPosition = '50% 58%';
                     imgEl.style.transform = 'none';
                     imgEl.style.transition = 'none';
                     // Keep the next photo hidden until its saved face framing is ready.
@@ -6504,7 +6506,8 @@ window.addEventListener('message', async function(event) {
       const overflowX = Math.max(0, renderedW - box.width);
       const overflowY = Math.max(0, renderedH - box.height);
       const posX = overflowX ? Math.max(0, Math.min(1, (face.x * renderedW - box.width / 2) / overflowX)) : 0.5;
-      const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - box.height / 2) / overflowY)) : 0.5;
+      const faceTargetY = img.id === 'active-card-photo' ? box.height * 0.58 : box.height / 2;
+      const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - faceTargetY) / overflowY)) : 0.5;
       img.style.objectPosition = (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%';
       img.style.transform = '';
     } else {
@@ -6548,6 +6551,7 @@ window.addEventListener('message', async function(event) {
     if (!img || !img.isConnected) return;
     const currentSrc = img.currentSrc || img.src || '';
     if (!isAzulStoredPhoto(currentSrc)) {
+      if (img.id === 'active-card-photo') img.style.objectPosition = '50% 58%';
       img.style.opacity = '1';
       return;
     }
@@ -6555,7 +6559,7 @@ window.addEventListener('message', async function(event) {
       img.dataset.azulFaceSrc = currentSrc;
       delete img.dataset.azulFaceCheck;
       delete img.dataset.azulFaceCenter;
-      img.style.objectPosition = '50% 50%';
+      img.style.objectPosition = img.id === 'active-card-photo' ? '50% 58%' : '50% 50%';
       img.style.transform = '';
     }
     if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
@@ -6569,6 +6573,7 @@ window.addEventListener('message', async function(event) {
         return;
       }
       if (face) applyCenteredPosition(img, face);
+      else if (img.id === 'active-card-photo') img.style.objectPosition = '50% 58%';
     } catch (error) {
       console.warn('AZUL server face metadata unavailable; using centered crop.', error);
     } finally {
