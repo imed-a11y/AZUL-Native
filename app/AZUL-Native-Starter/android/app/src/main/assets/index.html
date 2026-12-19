@@ -3745,6 +3745,9 @@
                 fragment.appendChild(card);
             });
             wrapper.replaceChildren(fragment);
+            // Bind horizontal like/pass dragging to the newly rendered top card.
+            const activeCard = document.getElementById('active-profile-card');
+            if (activeCard) attachPhysicsDrag(activeCard);
             scheduleMarriagePhotoPrefetch(available);
         }
 
