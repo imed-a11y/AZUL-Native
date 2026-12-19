@@ -3738,64 +3738,62 @@
                 event.stopPropagation();
                 if (typeof event.preventDefault === 'function') event.preventDefault();
             }
-            const activeCard = document.getElementById('active-profile-card');
-            const profileId = activeCard?.dataset.profileId || '';
-            const profile = getFilteredProfiles().find(item => String(item.id) === String(profileId));
-            const photos = Array.isArray(profile?.photos)
-                ? profile.photos.filter(url => typeof url === 'string' && url.trim())
-                : [];
-            if (!profile || photos.length <= 1) return;
+            const card = document.getElementById('active-profile-card');
+            const profileId = card?.dataset.profileId || '';
+            const profile = getFilteredProfiles().find(p => String(p.id) === String(profileId));
+            const photos = Array.isArray(profile?.photos) ? profile.photos.filter(x => typeof x === 'string' && x.trim()) : [];
+            const img = card?.querySelector('#active-card-photo');
+            if (!img || photos.length < 2 || img.dataset.azulPhotoBusy === '1') return;
 
-            const nextIndex = (currentPhotoIndex + delta + photos.length) % photos.length;
-            const nextSrc = photos[nextIndex];
-            const imgEl = activeCard?.querySelector('#active-card-photo');
-            if (!imgEl || !nextSrc || imgEl.dataset.azulPhotoSwitching === '1') return;
+            const next = (currentPhotoIndex + delta + photos.length) % photos.length;
+            const url = photos[next];
+            if (!url) return;
 
-            const requestId = `${profile.id}:${nextIndex}:${++azulPhotoRequestSequence}`;
-            imgEl.dataset.requestedPhoto = requestId;
-            imgEl.dataset.azulPhotoSwitching = '1';
+            const token = `${profileId}:${next}:${++azulPhotoRequestSequence}`;
+            img.dataset.azulPhotoBusy = '1';
+            img.dataset.azulPhotoRequest = token;
 
-            // Keep the currently visible image in place until the next one is decoded.
             const preload = new Image();
             preload.decoding = 'async';
-            const commit = async () => {
+
+            const showNext = async () => {
                 try {
                     if (preload.decode) await preload.decode();
-                    if (!preload.naturalWidth) throw new Error('PHOTO_NOT_DECODED');
-                } catch (error) {
-                    delete imgEl.dataset.azulPhotoSwitching;
-                    console.warn('AZUL: next photo not ready; previous photo retained.', error);
+                    if (!preload.naturalWidth) throw new Error('Image decode returned no pixels');
+                } catch (err) {
+                    delete img.dataset.azulPhotoBusy;
+                    console.warn('AZUL photo switch: keeping current image; next image not ready.', err);
                     return;
                 }
 
-                const currentCard = document.getElementById('active-profile-card');
-                if (!imgEl.isConnected ||
-                    currentCard?.dataset.profileId !== String(profile.id) ||
-                    imgEl.dataset.requestedPhoto !== requestId) return;
+                const active = document.getElementById('active-profile-card');
+                if (!img.isConnected || active?.dataset.profileId !== String(profileId) ||
+                    img.dataset.azulPhotoRequest !== token) return;
 
-                imgEl.src = nextSrc;
-                imgEl.style.opacity = '1';
-                imgEl.style.objectFit = 'cover';
-                imgEl.style.transition = 'none';
-                imgEl.style.animation = 'none';
-                currentPhotoIndex = nextIndex;
-                delete imgEl.dataset.azulFaceCheck;
-                delete imgEl.dataset.azulFaceCenter;
-                delete imgEl.dataset.azulPhotoSwitching;
+                img.src = url;
+                img.style.opacity = '1';
+                img.style.objectFit = 'cover';
+                img.style.objectPosition = '50% 50%';
+                img.style.transform = 'none';
+                img.style.transition = 'none';
+                img.style.animation = 'none';
+                currentPhotoIndex = next;
+                delete img.dataset.azulPhotoBusy;
+                if (typeof window.azulRunFaceAI === 'function') window.azulRunFaceAI(img);
 
-                if (typeof window.azulRunFaceAI === 'function') window.azulRunFaceAI(imgEl);
-                photos.forEach((_, idx) => {
-                    const bar = document.getElementById(`story-bar-${idx}`);
-                    if (bar) bar.style.width = idx <= nextIndex ? '100%' : '0%';
+                photos.forEach((_, i) => {
+                    const bar = document.getElementById(`story-bar-${i}`);
+                    if (bar) bar.style.width = i <= next ? '100%' : '0%';
                 });
             };
-            preload.onload = () => commit();
+
+            preload.onload = showNext;
             preload.onerror = () => {
-                delete imgEl.dataset.azulPhotoSwitching;
-                console.warn('AZUL: next photo failed; previous photo retained.');
+                delete img.dataset.azulPhotoBusy;
+                console.warn('AZUL photo switch: failed to load next image; previous image retained.');
             };
-            preload.src = nextSrc;
-            if (preload.complete && preload.naturalWidth > 0) commit();
+            preload.src = url;
+            if (preload.complete && preload.naturalWidth > 0) showNext();
         }
 
         function attachPhysicsDrag(card) {
@@ -6873,11 +6871,11 @@ window.addEventListener('message', async function(event) {
 
 
 
-<script id="azul-face-reference-display">
+<script id="azul-face-display-visibility">
 (function () {
   'use strict';
-  if (window.__azulFaceReferenceDisplayInstalled) return;
-  window.__azulFaceReferenceDisplayInstalled = true;
+  if (window.__azulFaceDisplayVisibility) return;
+  window.__azulFaceDisplayVisibility = true;
   window.azulRunFaceAI = function (img) {
     const target = img || document.querySelector('#active-card-photo');
     if (!target) return;
