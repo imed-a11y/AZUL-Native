@@ -3689,7 +3689,7 @@
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunFaceAI)window.azulRunFaceAI(this)" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1'" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/72 via-black/08 to-black/12 pointer-events-none"></div>
                     <div class="azul-face-top-blend" hidden></div>
 
@@ -3761,8 +3761,8 @@
             scheduleMarriagePhotoPrefetch(available);
         }
 
-        function cycleCardPhoto(delta, event) {
-            event.stopPropagation();
+        async function cycleCardPhoto(delta, event) {
+            event?.stopPropagation();
             const activeCard = document.getElementById('active-profile-card');
             const profileId = activeCard?.dataset.profileId || '';
             const profile = (appState.profiles || []).find(item => String(item.id) === String(profileId));
@@ -3771,28 +3771,36 @@
 
             const nextIndex = (currentPhotoIndex + delta + photos.length) % photos.length;
             const nextSrc = photos[nextIndex];
-            const upcomingSrc = photos[(nextIndex + delta + photos.length) % photos.length];
-            if (upcomingSrc && upcomingSrc !== nextSrc) prefetchMarriagePhoto(upcomingSrc);
             const imgEl = activeCard?.querySelector('#active-card-photo');
-
-            // Change the visible image source immediately. The browser handles the cached/network fetch and async decode.
             currentPhotoIndex = nextIndex;
+
             if (imgEl && nextSrc) {
                 const requestId = String(profile.id) + ':' + nextIndex + ':' + (++azulPhotoRequestSequence);
                 imgEl.dataset.requestedPhoto = requestId;
+                let ready = azulMarriagePhotoPreload.get(nextSrc);
+                if (!ready || !ready.complete || !ready.naturalWidth) {
+                    ready = new Image();
+                    ready.decoding = 'async';
+                    try { ready.fetchPriority = 'high'; } catch (_) {}
+                    ready.src = nextSrc;
+                    azulMarriagePhotoPreload.set(nextSrc, ready);
+                }
+                try {
+                    if (typeof ready.decode === 'function') await ready.decode();
+                    else if (!ready.complete) await new Promise((resolve, reject) => {
+                        ready.onload = resolve; ready.onerror = reject;
+                    });
+                } catch (_) {}
+                if (!imgEl.isConnected || imgEl.dataset.requestedPhoto !== requestId) return;
                 imgEl.style.objectPosition = '50% 50%';
                 imgEl.style.transform = 'none';
-                imgEl.style.transition = 'none';
-                imgEl.style.animation = 'none';
                 imgEl.classList.remove('azul-face-safe-band');
                 delete imgEl.dataset.azulFaceSrc;
                 delete imgEl.dataset.azulFaceCheck;
                 delete imgEl.dataset.azulFaceCenter;
                 if (imgEl.src !== nextSrc) imgEl.src = nextSrc;
-                if (imgEl.complete && imgEl.naturalWidth > 0) {
-                    imgEl.style.opacity = '1';
-                    if (window.azulRunFaceAI) window.azulRunFaceAI(imgEl);
-                }
+                imgEl.style.opacity = '1';
+                prefetchMarriagePhoto(photos[(nextIndex + 1) % photos.length]);
             }
 
             photos.forEach((_, idx) => {
@@ -6577,6 +6585,9 @@ window.addEventListener('message', async function(event) {
 
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
+    // Keep the marriage deck crop fixed during photo navigation; face framing
+    // remains active on profile, gallery, chat and Explore images.
+    if (img.id === 'active-card-photo') return;
     const currentSrc = img.currentSrc || img.src || '';
     if (!isAzulStoredPhoto(currentSrc)) return;
     if (img.dataset.azulFaceSrc !== currentSrc) {
