@@ -1562,7 +1562,7 @@
       // Limit translation network work so a language switch cannot flood the WebView.
       const AZUL_ONLINE_QUEUE=[];
       let AZUL_ONLINE_ACTIVE=0;
-      const AZUL_ONLINE_MAX_ACTIVE=4;
+      const AZUL_ONLINE_MAX_ACTIVE=1;
       const AZUL_ONLINE_LANG={'en-GB':'en','ms':'ms','id':'id','ur':'ur','fa':'fa','bn':'bn','hi':'hi'};
       function azulOnlineTarget(lang){return AZUL_ONLINE_LANG[lang]||lang;}
       function azulContainsArabic(s){return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s||'');}
@@ -1586,11 +1586,13 @@
         const task=new Promise(resolve=>{
           AZUL_ONLINE_QUEUE.push({resolve,run:async()=>{
             try{
-              const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(target)+'&dt=t&q='+encodeURIComponent(text);
+              const pair='ar|'+target;
+              const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+encodeURIComponent(pair);
               const response=await fetch(url,{method:'GET',mode:'cors',cache:'force-cache'});
               if(!response.ok) return null;
               const data=await response.json();
-              const result=Array.isArray(data?.[0])?data[0].map(x=>x?.[0]||'').join(''):'';
+              const result=data?.responseStatus===200 && !data?.quotaFinished ? String(data?.responseData?.translatedText||'') : '';
+              if(result && /MYMEMORY WARNING|PLEASE SELECT/i.test(result)) return null;
               if(result){AZUL_ONLINE_CACHE[key]=result;try{localStorage.setItem('azul_online_tr_'+key,result);}catch(e){} return result;}
             }catch(e){}
             return null;
