@@ -3481,6 +3481,7 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
+            if (tabName === 'explore') renderExploreGrid();
         }
         window.switchMainTab = switchMainTab;
 
@@ -3607,13 +3608,31 @@
             });
         }
 
+        // Keep a tiny image window around the visible Marriage card to reduce decode stalls and RAM use.
+        const azulMarriagePhotoPreload = new Map();
+        function prefetchMarriagePhoto(url) {
+            if (!url || azulMarriagePhotoPreload.has(url)) return;
+            const image = new Image(); image.decoding = 'async';
+            try { image.fetchPriority = 'low'; } catch (_) {}
+            azulMarriagePhotoPreload.set(url, image);
+            image.onerror = () => azulMarriagePhotoPreload.delete(url);
+            image.src = url;
+            while (azulMarriagePhotoPreload.size > 3) azulMarriagePhotoPreload.delete(azulMarriagePhotoPreload.keys().next().value);
+        }
+        function scheduleMarriagePhotoPrefetch(profiles) {
+            const urls = [profiles[0]?.photos?.[1], profiles[1]?.photos?.[0]].filter(Boolean);
+            const run = () => urls.forEach(prefetchMarriagePhoto);
+            if (window.requestIdleCallback) window.requestIdleCallback(run, {timeout:700}); else setTimeout(run,120);
+        }
+        function refreshExploreIfVisible() { if (appState.activeTab === 'explore') renderExploreGrid(); }
+
         function renderDiscoveryCards() {
             const wrapper = document.getElementById('cards-wrapper');
             if (!wrapper) {
                 console.error('AZUL: cards-wrapper element is missing');
                 return;
             }
-            wrapper.innerHTML = '';
+            const fragment = document.createDocumentFragment();
             currentPhotoIndex = 0;
 
             const available = getFilteredProfiles();
@@ -3718,8 +3737,10 @@
                     </div>
                 `;
 
-                wrapper.appendChild(card);
+                fragment.appendChild(card);
             });
+            wrapper.replaceChildren(fragment);
+            scheduleMarriagePhotoPrefetch(available);
         }
 
         function cycleCardPhoto(delta, event) {
@@ -3733,6 +3754,8 @@
 
             const nextIndex = (currentPhotoIndex + delta + photos.length) % photos.length;
             const nextSrc = photos[nextIndex];
+            const upcomingSrc = photos[(nextIndex + delta + photos.length) % photos.length];
+            if (upcomingSrc && upcomingSrc !== nextSrc) prefetchMarriagePhoto(upcomingSrc);
             const imgEl = activeCard?.querySelector('#active-card-photo');
 
             // Bind every asynchronous image request to both its account and its request generation.
@@ -3847,13 +3870,13 @@
                     if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
                     saveState();
                     renderDiscoveryCards();
-                    renderExploreGrid();
+                    refreshExploreIfVisible();
                     triggerMatchCelebration(currentProfile, customComplimentText);
                 } else {
                     if (!appState.passedProfiles.includes(currentProfile.id)) appState.passedProfiles.unshift(currentProfile.id);
                     saveState();
                     renderDiscoveryCards();
-                    renderExploreGrid();
+                    refreshExploreIfVisible();
                 }
             } catch (error) {
                 console.error('AZUL instant profile switch failed:', error);
@@ -3992,7 +4015,7 @@
             appState.passedProfiles = appState.passedProfiles.filter(id => id !== lastId);
             saveState();
             renderDiscoveryCards();
-            renderExploreGrid();
+            refreshExploreIfVisible();
             openToast(`تم استرجاع ملف ${targetName} بنجاح 💜`);
         }
 
@@ -4001,7 +4024,7 @@
             appState.passedProfiles = [];
             saveState();
             renderDiscoveryCards();
-            renderExploreGrid();
+            refreshExploreIfVisible();
             openToast('تمت إعادة ضبط سجل التمرير بنجاح ✨');
         }
 
