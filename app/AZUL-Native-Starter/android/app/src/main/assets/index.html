@@ -3615,6 +3615,7 @@
             const image = new Image(); image.decoding = 'async';
             try { image.fetchPriority = 'low'; } catch (_) {}
             azulMarriagePhotoPreload.set(url, image);
+            image.onload = () => { if (typeof image.decode === 'function') image.decode().catch(() => {}); };
             image.onerror = () => azulMarriagePhotoPreload.delete(url);
             image.src = url;
             while (azulMarriagePhotoPreload.size > 2) azulMarriagePhotoPreload.delete(azulMarriagePhotoPreload.keys().next().value);
@@ -3746,9 +3747,8 @@
         function cycleCardPhoto(delta, event) {
             event.stopPropagation();
             const activeCard = document.getElementById('active-profile-card');
-            const available = getFilteredProfiles();
             const profileId = activeCard?.dataset.profileId || '';
-            const profile = available.find(item => String(item.id) === String(profileId));
+            const profile = (appState.profiles || []).find(item => String(item.id) === String(profileId));
             const photos = Array.isArray(profile?.photos) ? profile.photos.filter(url => typeof url === 'string' && url.trim()) : [];
             if (!profile || photos.length <= 1) return;
 
@@ -6526,6 +6526,8 @@ window.addEventListener('message', async function(event) {
   async function requestFace(src) {
     const prefetched=window.azulFaceMetadataByUrl&&window.azulFaceMetadataByUrl.get(src);
     if(prefetched&&prefetched.face)return prefetched;
+    const marriagePhoto = document.getElementById('active-card-photo');
+    if (marriagePhoto && (marriagePhoto.currentSrc === src || marriagePhoto.src === src)) return {status:'not_prefetched',detected:false,face:null};
     if (faceCache.has(src)) return faceCache.get(src);
     const task = (async () => {
       if (typeof window.azulApi !== 'function') return { status: 'unavailable', face: null };
@@ -6571,6 +6573,7 @@ window.addEventListener('message', async function(event) {
       }
       if (result && result.detected && result.face) applyCenteredPosition(img, result.face);
       retryNeeded = !result || result.status === 'pending' || result.status === 'unavailable';
+      if (result?.status === 'not_prefetched') retryNeeded = false;
     } catch (error) {
       retryNeeded = true;
       console.warn('AZUL server face metadata unavailable; using centered crop.', error);
