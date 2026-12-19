@@ -50,7 +50,7 @@ async function runPhotoAiUpscaler(input) {
     const child = spawn(PHOTO_UPSCALER_PYTHON, [PHOTO_UPSCALER_SCRIPT], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' } });
     const chunks = []; let stderr = ''; let total = 0; let settled = false;
     const finish = (error, value) => { if (settled) return; settled = true; clearTimeout(timer); error ? reject(error) : resolve(value); };
-    const timer = setTimeout(() => { child.kill('SIGKILL'); finish(new Error('PHOTO_AI_TIMEOUT')); }, 30000);
+    const timer = setTimeout(() => { child.kill('SIGKILL'); finish(new Error('PHOTO_AI_TIMEOUT')); }, 90000);
     child.stdout.on('data', chunk => { total += chunk.length; if (total > 24 * 1024 * 1024) { child.kill('SIGKILL'); finish(new Error('PHOTO_AI_OUTPUT_TOO_LARGE')); } else chunks.push(chunk); });
     child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-2000); });
     child.on('error', error => finish(error));
@@ -669,8 +669,8 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
     return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
 
-  // Keep the uploaded original immutable. Only low-resolution photos (<1400px long edge)
-  // receive an AI-generated display derivative; higher-resolution originals remain untouched.
+  // Keep the uploaded original immutable. Every profile photo below 2K receives the Real-ESRGAN
+  // display derivative; already-2K originals remain untouched.
   const displayPhoto = await prepareProfilePhotoForDisplay(parsed.data.key, parsed.data.contentType);
   // Detect on the final display image so face coordinates match what users see.
   const faceResult = await detectFaceForPhotoObject(displayPhoto.objectKey);
