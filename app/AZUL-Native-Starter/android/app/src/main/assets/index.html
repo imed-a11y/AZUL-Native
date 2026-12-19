@@ -3643,15 +3643,21 @@
             });
         }
 
-        // Keep the visible profile's photo set decoded in a small bounded cache.
-        // This avoids switching the card to an image that has not finished downloading.
+        // Keep only the immediately-needed images in flight. Preloading every
+        // photo in the current card used to compete with the image being displayed.
         const azulMarriagePhotoPreload = new Map();
-        function prefetchMarriagePhoto(url) {
+        function prefetchMarriagePhoto(url, priority = 'low') {
             if (!url) return null;
-            if (azulMarriagePhotoPreload.has(url)) return azulMarriagePhotoPreload.get(url);
+            if (azulMarriagePhotoPreload.has(url)) {
+                const existing = azulMarriagePhotoPreload.get(url);
+                if (priority === 'high' && existing?.image) {
+                    try { existing.image.fetchPriority = 'high'; } catch (_) {}
+                }
+                return existing;
+            }
             const image = new Image();
             image.decoding = 'async';
-            try { image.fetchPriority = 'low'; } catch (_) {}
+            try { image.fetchPriority = priority; } catch (_) {}
             let resolveReady;
             const ready = new Promise(resolve => { resolveReady = resolve; });
             const entry = { image, ready };
@@ -3662,13 +3668,19 @@
             };
             image.onerror = () => { resolveReady(null); azulMarriagePhotoPreload.delete(url); };
             image.src = url;
-            while (azulMarriagePhotoPreload.size > 8) azulMarriagePhotoPreload.delete(azulMarriagePhotoPreload.keys().next().value);
+            while (azulMarriagePhotoPreload.size > 4) {
+                const oldest = azulMarriagePhotoPreload.keys().next().value;
+                if (oldest === url) break;
+                azulMarriagePhotoPreload.delete(oldest);
+            }
             return entry;
         }
         function scheduleMarriagePhotoPrefetch(profiles) {
-            const current = Array.isArray(profiles[0]?.photos) ? profiles[0].photos.slice(0, 6) : [];
-            const next = profiles[1]?.photos?.[0] ? [profiles[1].photos[0]] : [];
-            [...current, ...next].filter(Boolean).forEach(prefetchMarriagePhoto);
+            const currentPhotos = Array.isArray(profiles[0]?.photos) ? profiles[0].photos : [];
+            const nextPhoto = currentPhotos[1];
+            const nextProfilePhoto = profiles[1]?.photos?.[0];
+            if (nextPhoto) prefetchMarriagePhoto(nextPhoto, 'high');
+            if (nextProfilePhoto && nextProfilePhoto !== nextPhoto) prefetchMarriagePhoto(nextProfilePhoto, 'low');
         }
         function refreshExploreIfVisible() { if (appState.activeTab === 'explore') renderExploreGrid(); }
 
@@ -3804,14 +3816,13 @@
             const nextIndex = (currentPhotoIndex + delta + photos.length) % photos.length;
             const nextSrc = photos[nextIndex];
             const upcomingSrc = photos[(nextIndex + delta + photos.length) % photos.length];
-            if (upcomingSrc && upcomingSrc !== nextSrc) prefetchMarriagePhoto(upcomingSrc);
             const imgEl = activeCard?.querySelector('#active-card-photo');
             if (!imgEl || !nextSrc) return;
 
             const requestId = String(profile.id) + ':' + nextIndex + ':' + (++azulPhotoRequestSequence);
             imgEl.dataset.requestedPhoto = requestId;
             currentPhotoIndex = nextIndex;
-            const cached = prefetchMarriagePhoto(nextSrc);
+            const cached = prefetchMarriagePhoto(nextSrc, 'high');
             const applyPhoto = () => {
                 if (!activeCard.isConnected || imgEl.dataset.requestedPhoto !== requestId ||
                     activeCard.dataset.profileId !== String(profile.id)) return;
@@ -3830,6 +3841,8 @@
                     const bar = document.getElementById(`story-bar-${idx}`);
                     if (bar) bar.style.width = idx <= nextIndex ? '100%' : '0%';
                 });
+                const followingPhoto = photos[(nextIndex + delta + photos.length) % photos.length];
+                if (followingPhoto && followingPhoto !== nextSrc) prefetchMarriagePhoto(followingPhoto, 'low');
             };
 
             // Keep the current photo visible until the requested one is fully loaded and decoded.
