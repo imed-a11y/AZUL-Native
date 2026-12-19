@@ -620,6 +620,10 @@
   #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
   #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute; inset:0 0 auto 0; height:36%; z-index:2; pointer-events:none; background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.96) 28%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,0) 100%); }
   #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; }
+  /* Override the base inset/height !important rules only when AI detects a top-edge face. */
+  #cards-wrapper .drag-card > img#active-card-photo.azul-face-safe-band {
+    top:18% !important; bottom:auto !important; height:82% !important; inset-inline:0 !important;
+  }
 </style>
 
 <style id="azul-explore-polished-style">
@@ -6498,6 +6502,7 @@ window.addEventListener('message', async function(event) {
     // on black, while the photo starts lower so hair/head cannot sit beneath them.
     // This changes only the display frame, never the uploaded image bytes.
     const needsTopSafeBand = isExploreHero && Number(face.y) < 0.38;
+    img.classList.toggle('azul-face-safe-band', needsTopSafeBand);
     img.style.top = needsTopSafeBand ? '18%' : '0';
     img.style.height = needsTopSafeBand ? '82%' : '100%';
     img.style.transition = 'none';
@@ -6577,6 +6582,7 @@ window.addEventListener('message', async function(event) {
       delete img.dataset.azulFaceCenter;
       img.style.objectPosition = '50% 50%';
       img.style.transform = '';
+      img.classList.remove('azul-face-safe-band');
       img.style.top = '0';
       img.style.height = '100%';
       const blend = img.id === 'active-card-photo' ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
