@@ -1,0 +1,53 @@
+name: Generate AZUL offline translations
+on:
+  push:
+    branches: [safe-merge-back-navigation]
+    paths:
+      - 'translation-tools/extract_ui_strings.py'
+      - 'translation-tools/generate_locales.py'
+      - '.github/workflows/azul-offline-translations.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: azul-offline-translations
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: safe-merge-back-navigation
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install translation engine
+        run: python -m pip install --disable-pip-version-check argostranslate
+      - name: Extract UI strings
+        run: python translation-tools/extract_ui_strings.py
+      - name: Generate static locale dictionaries
+        run: python translation-tools/generate_locales.py
+      - name: Validate generated JSON
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('app/AZUL-Native-Starter/android/app/src/main/assets/locales')
+          expected=['en','en-GB','fr','de','es','tr','ru','ms','id','it','nl','ur','fa','hi','bn']
+          for lang in expected:
+              f=p/f'{lang}.json'
+              data=json.loads(f.read_text(encoding='utf-8'))
+              if not data: raise SystemExit(f'Empty locale: {lang}')
+              print(lang,len(data),'entries',f.stat().st_size,'bytes')
+          PY
+      - name: Commit locale files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/AZUL-Native-Starter/android/app/src/main/assets/locales
+          if git diff --cached --quiet; then echo 'No locale changes'; exit 0; fi
+          git commit -m 'Generate AZUL offline locale dictionaries'
+          git push origin HEAD:safe-merge-back-navigation
