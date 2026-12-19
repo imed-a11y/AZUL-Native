@@ -1606,6 +1606,8 @@
         if(node.parentElement.closest('[data-no-translate="1"]')) return;
         const original=azulOriginalText(node);
         if(!azulContainsArabic(original)) return;
+        const local=azulReplaceText(original,AZUL_TEXT[lang]||{},lang);
+        if(local!==original) return;
         const stamp=lang+'|'+original;
         if(node.__azulOnlineStamp===stamp) return;
         node.__azulOnlineStamp=stamp;
@@ -1615,16 +1617,33 @@
           }
         });
       }
+      function azulQueueOnlineAttribute(el,attr,lang){
+        if(!el || el.matches(AZUL_SKIP) || el.closest(AZUL_SKIP) || el.closest('[data-no-translate="1"]')) return;
+        const key='azulOriginal'+attr.replace(/-/g,'_');
+        if(!Object.prototype.hasOwnProperty.call(el.dataset,key)) el.dataset[key]=el.getAttribute(attr)||'';
+        const original=el.dataset[key]; if(!azulContainsArabic(original)) return;
+        if(azulReplaceText(original,AZUL_TEXT[lang]||{},lang)!==original) return;
+        const stamp=lang+'|'+attr+'|'+original;
+        if(el.dataset['azulOnline_'+attr]===stamp) return;
+        el.dataset['azulOnline_'+attr]=stamp;
+        azulOnlineTranslate(original,lang).then(result=>{
+          if(result && el.isConnected && document.documentElement.lang===lang && el.dataset['azulOnline_'+attr]===stamp){ el.dataset['azulOnlineValue_'+attr]=result; el.setAttribute(attr,result); }
+        });
+      }
       function azulOnlineSweep(root,lang){
         if(lang==='ar' || !root) return;
         if(root.nodeType===3){ azulQueueOnlineNode(root,lang); return; }
         const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
         let node; while((node=walker.nextNode())) azulQueueOnlineNode(node,lang);
+        const attrs='[placeholder],[title],[aria-label]';
+        if(root.nodeType===1 && root.matches(attrs)) ['placeholder','title','aria-label'].forEach(a=>azulQueueOnlineAttribute(root,a,lang));
+        if(root.querySelectorAll) root.querySelectorAll(attrs).forEach(el=>['placeholder','title','aria-label'].forEach(a=>azulQueueOnlineAttribute(el,a,lang)));
       }
       function azulTranslateTextNode(node,dict,lang){
         if(!node || !node.parentElement || node.parentElement.closest(AZUL_SKIP)) return;
         const raw=azulOriginalText(node);
         if(!raw || !raw.trim()) return;
+        if(node.__azulOnlineStamp===lang+'|'+raw && node.__azulLastTranslated===node.nodeValue) return;
         const translated=azulReplaceText(raw,dict,lang);
         if(node.nodeValue!==translated){node.__azulLastTranslated=translated;node.nodeValue=translated;}
         else node.__azulLastTranslated=translated;
@@ -1636,6 +1655,8 @@
           const dataKey='azulOriginal'+attr.replace(/-/g,'_');
           if(!Object.prototype.hasOwnProperty.call(el.dataset,dataKey)) el.dataset[dataKey]=el.getAttribute(attr);
           const original=el.dataset[dataKey];
+          const onlineKey='azulOnline_'+attr, onlineValueKey='azulOnlineValue_'+attr;
+          if(el.dataset[onlineKey]?.startsWith(lang+'|') && el.dataset[onlineValueKey] && el.getAttribute(attr)===el.dataset[onlineValueKey]) continue;
           const translated=azulReplaceText(original,dict,lang);
           if(el.getAttribute(attr)!==translated) el.setAttribute(attr,translated);
         }
@@ -1666,6 +1687,8 @@
         document.documentElement.dir=AZUL_RTL.includes(lang)?'rtl':'ltr';
         document.body.classList.toggle('azul-rtl',AZUL_RTL.includes(lang));
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); azulOnlineSweep(document.body,lang); }
+        const authFrame=document.getElementById('azul-auth-frame');
+        if(authFrame?.contentWindow) authFrame.contentWindow.postMessage({type:'azul-set-language',lang},'*');
         ['app-language-select','auth-language-select'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=lang;});
         document.querySelectorAll('#azul-language-panel button').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
         refreshCountryPickerLanguage();
@@ -1690,11 +1713,13 @@
         let flushScheduled=false;
         const observer=new MutationObserver(records=>{
           for(const record of records){
-            if(record.type!=='childList' || !record.addedNodes.length) continue;
-            for(const node of record.addedNodes){
-              if(node.nodeType===1 && !node.closest('#azul-language-panel')) queuedNodes.add(node);
-              else if(node.nodeType===3 && node.parentElement && !node.parentElement.closest(AZUL_SKIP)) queuedNodes.add(node);
-            }
+            if(record.type==='childList'){
+              for(const node of record.addedNodes){
+                if(node.nodeType===1 && !node.closest('#azul-language-panel')) queuedNodes.add(node);
+                else if(node.nodeType===3 && node.parentElement && !node.parentElement.closest(AZUL_SKIP)) queuedNodes.add(node);
+              }
+            } else if(record.type==='characterData' && record.target.parentElement && !record.target.parentElement.closest(AZUL_SKIP)) azulQueueOnlineNode(record.target,document.documentElement.lang||'ar');
+            else if(record.type==='attributes' && record.target.nodeType===1 && !record.target.closest(AZUL_SKIP)) azulQueueOnlineAttribute(record.target,record.attributeName,document.documentElement.lang||'ar');
           }
           if(flushScheduled || !queuedNodes.size) return;
           flushScheduled=true;
@@ -1702,12 +1727,11 @@
             flushScheduled=false;
             const lang=document.documentElement.lang||'ar';
             const batch=Array.from(queuedNodes); queuedNodes.clear();
-            // Process only outermost added nodes; their descendants are included in the same walk.
             const roots=batch.filter(node=>!batch.some(parent=>parent!==node && parent.nodeType===1 && parent.contains(node)));
             for(const node of roots){ azulTranslateTree(node,lang); azulOnlineSweep(node,lang); }
           });
         });
-        observer.observe(document.body,{childList:true,subtree:true});
+        observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
         window.addEventListener('pagehide',azulSaveOnlineCache);
         window.addEventListener('online',()=>{const lang=document.documentElement.lang||'ar';azulTranslateTree(document.body,lang);azulOnlineSweep(document.body,lang);});
         document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')azulSaveOnlineCache();});
