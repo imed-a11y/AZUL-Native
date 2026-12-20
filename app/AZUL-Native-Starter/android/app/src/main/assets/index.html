@@ -819,6 +819,32 @@
   #view-explore .explore-history-card {position:relative;overflow:hidden;border-radius:17px;background:#fff;border:1px solid #EEE8F6;box-shadow:0 4px 14px rgba(80,40,120,.06);cursor:pointer}
   #view-explore .explore-history-liked-badge {position:absolute;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:3px;width:58%;height:40px;min-height:40px;box-sizing:border-box;padding:6px 10px 6px 24px;background:#6D28D9;color:#fff;border:0;border-radius:0;direction:ltr;font-size:13px;font-weight:900;line-height:1;box-shadow:none;pointer-events:none;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22white%22 d=%22M0 60 C30 60 39 53 46 39 C54 20 66 5 84 1 Q90 0 98 0 H240 V60 Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22white%22 d=%22M0 60 C30 60 39 53 46 39 C54 20 66 5 84 1 Q90 0 98 0 H240 V60 Z%22/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   #view-explore .explore-history-liked-check {display:block;flex:0 0 22px;width:22px;height:22px;color:#fff;overflow:visible}
+
+  /* Compliment read-state ticket: scoped only to Complimented history cards. */
+  #view-explore .explore-history-card .explore-compliment-status {
+    position:absolute;left:7px;right:7px;bottom:9px;z-index:4;
+    min-height:38px;box-sizing:border-box;padding:6px 8px;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    border:2px solid #A855F7;outline:1px solid rgba(255,255,255,.95);
+    border-radius:8px;background:rgba(91,28,170,.96);color:#fff;
+    box-shadow:0 3px 12px rgba(70,25,130,.28);
+    font-size:clamp(10px,2.8vw,13px);font-weight:900;line-height:1.2;
+    text-align:center;direction:rtl;pointer-events:none;
+  }
+  #view-explore .explore-history-card .explore-compliment-status::before,
+  #view-explore .explore-history-card .explore-compliment-status::after {
+    content:"";position:absolute;top:50%;width:8px;height:8px;
+    border:2px solid #A855F7;border-radius:50%;background:#fff;
+    transform:translateY(-50%);
+  }
+  #view-explore .explore-history-card .explore-compliment-status::before {left:-5px}
+  #view-explore .explore-history-card .explore-compliment-status::after {right:-5px}
+  #view-explore .explore-history-card .explore-compliment-status i {flex:0 0 auto;font-size:18px}
+  #view-explore .explore-history-card .explore-compliment-status.is-pending {
+    background:rgba(255,255,255,.97);color:#6425B8;border-color:#A855F7;
+  }
+  #view-explore .explore-history-card .explore-compliment-status.is-pending::before,
+  #view-explore .explore-history-card .explore-compliment-status.is-pending::after {background:#fff}
   #view-explore .explore-history-liked-badge i {display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border:1.6px solid #fff;border-radius:50%;font-size:10px;line-height:1}
   #view-explore .explore-history-card > img,
   #view-explore .explore-history-avatar-placeholder {width:100%;height:190px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#F1E9FA;color:#8B45E8;font-size:28px}
