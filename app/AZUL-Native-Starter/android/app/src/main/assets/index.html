@@ -7363,11 +7363,12 @@ window.addEventListener('message', async function(event) {
 <!-- Explore uses the shared AZUL face framing engine above. -->
 
 <style id="azul-liked-second-look-cards-plus-50">
-/* Keep the two VIP shelves fully visible; size the tiles themselves, not section gaps. */
+/* Profile tiles keep their intended size; empty states stay compact and fully visible. */
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
   max-height:none!important;
   overflow-y:visible!important;
+  padding-bottom:4px!important;
   align-items:flex-start!important;
 }
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf .explore-shelf-card,
@@ -7379,10 +7380,14 @@ window.addEventListener('message', async function(event) {
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf .explore-shelf-empty,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf .explore-shelf-empty {
   box-sizing:border-box!important;
-  flex:0 0 177px!important;width:177px!important;min-width:177px!important;max-width:177px!important;
-  height:239px!important;min-height:239px!important;max-height:239px!important;
-  padding:18px 15px!important;border-radius:25px!important;
+  flex:0 0 100%!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;min-height:76px!important;max-height:none!important;
+  padding:14px 16px!important;border-radius:18px!important;
   white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="liked"],
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] {
+  margin-bottom:10px!important;padding-bottom:0!important;
 }
 </style>
 
