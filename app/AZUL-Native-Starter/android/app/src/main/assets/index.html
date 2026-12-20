@@ -607,12 +607,6 @@
   #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute; inset:0 0 auto 0; height:36%; z-index:2; pointer-events:none; background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.96) 28%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,0) 100%); }
   #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; filter:none !important; }
   #cards-wrapper .drag-card > img:not(#active-card-photo) { filter:none !important; }
-  /* Marriage page only: very subtle face-bounds lighting, enabled only for blended/top-safe photos. */
-  #cards-wrapper .drag-card > .azul-head-soft-glow {
-    position:absolute; z-index:3; pointer-events:none; border-radius:48% 48% 46% 46%;
-    background:radial-gradient(ellipse at 50% 48%,rgba(255,244,220,.13) 0%,rgba(255,235,200,.07) 58%,rgba(255,235,200,0) 100%);
-    mix-blend-mode:screen; opacity:.72;
-  }
   /* A softer top fade keeps faces visible while preserving contrast for the header. */
   #cards-wrapper .drag-card > .azul-face-top-blend { background:linear-gradient(to bottom,rgba(12,7,22,.68) 0%,rgba(12,7,22,.48) 32%,rgba(12,7,22,.18) 68%,rgba(12,7,22,0) 100%) !important; }
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-loading { opacity:0 !important; }
@@ -6659,38 +6653,6 @@ window.addEventListener('message', async function(event) {
       img.style.transform = 'translate3d(' + moveX.toFixed(1) + 'px,' + moveY.toFixed(1) + 'px,0) scale(' + zoom.toFixed(3) + ')';
       img.dataset.azulFaceZoom = String(zoom);
     }
-    // Apply a restrained face-shaped light only when the existing top blend/safe-band is active.
-    // The overlay follows the detected face bounds; no broad halo and no source-image edits.
-    if (isExploreHero && needsTopSafeBand) {
-      const card = img.parentElement;
-      if (card) {
-        let glow = card.querySelector(':scope > .azul-head-soft-glow');
-        if (!glow) {
-          glow = document.createElement('div');
-          glow.className = 'azul-head-soft-glow';
-          card.appendChild(glow);
-        }
-        const cardRect = card.getBoundingClientRect();
-        const imageRect = img.getBoundingClientRect();
-        const scale = Math.max(imageRect.width / iw, imageRect.height / ih);
-        const renderedW = iw * scale, renderedH = ih * scale;
-        const overflowX = Math.max(0, renderedW - imageRect.width);
-        const overflowY = Math.max(0, renderedH - imageRect.height);
-        const positions = (img.style.objectPosition || '50% 50%').split(/\\s+/);
-        const px = Math.max(0, Math.min(1, parseFloat(positions[0]) / 100 || 0.5));
-        const py = Math.max(0, Math.min(1, parseFloat(positions[1]) / 100 || 0.5));
-        const faceW = Math.max(1, Number(face.width) * renderedW);
-        const faceH = Math.max(1, Number(face.height || face.width * 1.25) * renderedH);
-        const centerX = imageRect.left - cardRect.left + face.x * renderedW - overflowX * px;
-        const centerY = imageRect.top - cardRect.top + face.y * renderedH - overflowY * py;
-        glow.style.left = (centerX - faceW * .54) + 'px';
-        glow.style.top = (centerY - faceH * .54) + 'px';
-        glow.style.width = (faceW * 1.08) + 'px';
-        glow.style.height = (faceH * 1.08) + 'px';
-      }
-    } else {
-      img.parentElement?.querySelector(':scope > .azul-head-soft-glow')?.remove();
-    }
     img.dataset.azulFaceCenter = JSON.stringify(face);
     // Explore hero is deliberately positioned once per source. Observing its
     // own size caused a second pass after the 18% safe-band height change,
@@ -6730,7 +6692,6 @@ window.addEventListener('message', async function(event) {
       img.style.objectPosition = '50% 50%';
       img.style.transform = '';
       img.classList.remove('azul-face-safe-band');
-      img.parentElement?.querySelector(':scope > .azul-head-soft-glow')?.remove();
       img.style.top = '0';
       img.style.height = '100%';
       const blend = img.id === 'active-card-photo' ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
