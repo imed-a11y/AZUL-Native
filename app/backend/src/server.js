@@ -185,6 +185,26 @@ async function ensureOnboardingTables() {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_profile_photos_one_primary
       ON profile_photos(user_id) WHERE is_primary = TRUE;
 
+
+    CREATE TABLE IF NOT EXISTS compliments (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      receiver_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      body TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 1000),
+      status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending','replied','rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      opened_at TIMESTAMPTZ,
+      reply_body TEXT,
+      replied_at TIMESTAMPTZ,
+      CHECK (sender_id <> receiver_id)
+    );
+    ALTER TABLE compliments ADD COLUMN IF NOT EXISTS opened_at TIMESTAMPTZ;
+    CREATE INDEX IF NOT EXISTS idx_compliments_sender_created
+      ON compliments(sender_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_compliments_receiver_created
+      ON compliments(receiver_id, created_at DESC);
+
     CREATE TABLE IF NOT EXISTS verification_submissions (
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       selfie_object_key TEXT NOT NULL UNIQUE,
@@ -499,6 +519,116 @@ app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
   res.status(201).json({ liked: true, match });
 }));
 
+// Compliments: persistent delivery, inbox, sent history, and reply-to-chat flow.
+const complimentSchema = z.object({
+  receiverId: z.string().uuid(),
+  body: z.string().trim().min(1).max(1000)
+}).strict();
+
+app.post('/api/compliments', auth, asyncRoute(async (req, res) => {
+  const parsed = complimentSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
+  const { receiverId, body } = parsed.data;
+  if (receiverId === req.user.id) return res.status(400).json({ error: 'CANNOT_COMPLIMENT_SELF' });
+  const receiver = await pool.query(
+    `SELECT u.id FROM users u JOIN profiles p ON p.user_id=u.id
+     WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'`,
+    [receiverId]
+  );
+  if (!receiver.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_AVAILABLE' });
+  const inserted = await pool.query(
+    `INSERT INTO compliments(sender_id,receiver_id,body,status)
+     VALUES($1,$2,$3,'pending')
+     RETURNING id,sender_id,receiver_id,body,status,created_at`,
+    [req.user.id, receiverId, body]
+  );
+  res.status(201).json({ success: true, compliment: inserted.rows[0] });
+}));
+
+app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT c.id,c.sender_id,c.receiver_id,c.body,c.status,c.created_at,c.opened_at,c.reply_body,c.replied_at,
+            u.full_name AS sender_name
+     FROM compliments c JOIN users u ON u.id=c.sender_id
+     WHERE c.receiver_id=$1 ORDER BY c.created_at DESC LIMIT 100`,
+    [req.user.id]
+  );
+  res.json({ compliments: result.rows });
+}));
+
+app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT c.id,c.sender_id,c.receiver_id,c.body,c.status,c.created_at,c.opened_at,c.reply_body,c.replied_at,
+            u.full_name AS receiver_name
+     FROM compliments c JOIN users u ON u.id=c.receiver_id
+     WHERE c.sender_id=$1 ORDER BY c.created_at DESC LIMIT 100`,
+    [req.user.id]
+  );
+  res.json({ compliments: result.rows });
+}));
+
+app.post('/api/compliments/:complimentId/open', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.complimentId).success)
+    return res.status(400).json({ error: 'INVALID_COMPLIMENT_ID' });
+  const result = await pool.query(
+    `UPDATE compliments SET opened_at=COALESCE(opened_at,now())
+     WHERE id=$1 AND receiver_id=$2
+     RETURNING id,opened_at,status`,
+    [req.params.complimentId, req.user.id]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: 'COMPLIMENT_NOT_FOUND' });
+  res.json({ success: true, compliment: result.rows[0] });
+}));
+
+app.post('/api/compliments/:complimentId/reply', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.complimentId).success)
+    return res.status(400).json({ error: 'INVALID_COMPLIMENT_ID' });
+  const parsed = z.object({ body: z.string().trim().min(1).max(1000) }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const found = await client.query(
+      `SELECT id,sender_id,receiver_id,status FROM compliments
+       WHERE id=$1 AND receiver_id=$2 FOR UPDATE`,
+      [req.params.complimentId, req.user.id]
+    );
+    if (!found.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'COMPLIMENT_NOT_FOUND' });
+    }
+    const compliment = found.rows[0];
+    if (compliment.status !== 'pending') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'COMPLIMENT_ALREADY_HANDLED' });
+    }
+
+    const ids = [compliment.sender_id, compliment.receiver_id].sort();
+    const chatResult = await client.query(
+      `INSERT INTO chats(user_a,user_b) VALUES($1,$2)
+       ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a
+       RETURNING id,user_a,user_b,created_at`, ids
+    );
+    const chat = chatResult.rows[0];
+    await client.query(
+      `UPDATE compliments SET status='replied',opened_at=COALESCE(opened_at,now()),reply_body=$2,replied_at=now() WHERE id=$1`,
+      [compliment.id, parsed.data.body]
+    );
+    const messageResult = await client.query(
+      `INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3)
+       RETURNING id,sender_id,body,created_at`,
+      [chat.id, req.user.id, parsed.data.body]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ success: true, chat, message: messageResult.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
 app.post('/api/chats', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({ partnerId: z.string().uuid() }).safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId === req.user.id) return res.status(400).json({ error: 'INVALID_INPUT' });
