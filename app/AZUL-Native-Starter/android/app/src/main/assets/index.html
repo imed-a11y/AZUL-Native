@@ -7369,8 +7369,7 @@ window.addEventListener('message', async function(event) {
 
 
 <style id="azul-liked-secondlook-compact-empty-cards">
-/* Enlarge only the empty-state cards in Likes and Second Look by 30%.
-   Keep the card proportions, natural text layout, and a tight section rhythm. */
+/* Reduce the two Explore empty-state cards to half the last oversized dimensions. */
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
   display:flex !important;
@@ -7388,15 +7387,15 @@ window.addEventListener('message', async function(event) {
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-empty {
   box-sizing:border-box !important;
   display:block !important;
-  width:91% !important;
+  width:45.5% !important;
   min-width:0 !important;
-  max-width:91% !important;
-  min-height:455px !important;
-  height:455px !important;
-  max-height:none !important;
-  padding:21px 18px !important;
+  max-width:45.5% !important;
+  height:228px !important;
+  min-height:228px !important;
+  max-height:228px !important;
+  padding:16px 14px !important;
   margin:0 0 8px auto !important;
-  border-radius:22px !important;
+  border-radius:20px !important;
 }
 #view-explore .explore-shelf-section[data-explore-section="liked"],
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] {
