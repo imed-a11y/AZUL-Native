@@ -1297,6 +1297,14 @@
 #view-explore .azul-compliment-profile-name{width:100%!important;justify-content:flex-start!important}
 #view-explore .azul-compliment-country,#view-explore .azul-compliment-city{width:100%!important;justify-content:flex-start!important}
 #view-explore .azul-compliment-send{align-self:flex-start!important;margin-inline-start:0!important}
+
+/* Center the send-compliment action at the bottom of the text column */
+#view-explore .azul-compliment-profile-info{padding-bottom:43px!important}
+#view-explore .azul-compliment-send{
+ position:absolute!important;left:50%!important;right:auto!important;bottom:9px!important;
+ transform:translateX(-50%)!important;align-self:auto!important;margin:0!important;
+ width:max-content!important;max-width:calc(100% - 8px)!important;
+}
 </style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
