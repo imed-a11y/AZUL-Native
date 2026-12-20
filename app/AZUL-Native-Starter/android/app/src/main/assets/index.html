@@ -3077,6 +3077,7 @@
             activeTab: 'marriage',
             isGold: false,
             receivedLikes: [],
+            pendingReceivedLikes: [],
             profileVisitors: [],
             recentProfiles: [],
             likedProfileIds: [],
@@ -4135,6 +4136,12 @@
                     if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
                     if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
                     saveState();
+                    if (azulToken() && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(currentProfile.id||''))) {
+                        azulApiJson('/api/likes/' + encodeURIComponent(currentProfile.id), {}).then(async () => {
+                            await azulLoadCloudReceivedLikes();
+                            refreshExploreIfVisible();
+                        }).catch(error => console.warn('Cloud like save failed:', error.message));
+                    }
                     renderDiscoveryCards();
                     refreshExploreIfVisible();
                     triggerMatchCelebration(currentProfile, customComplimentText);
@@ -4473,7 +4480,7 @@
         // --- EXPLORE SECTIONS: show profile files directly under every heading ---
         const exploreSectionsConfig = [
             { key:'liked', title:'كل من أعجب بك', icon:'fa-heart', vip:true, lockText:'اشترك في Azul VIP لكشف هوية من أعجب بك.' },
-            { key:'secondLook', title:'خذ نظرة ثانية', icon:'fa-rotate-left', vip:true, lockText:'اشترك في Azul VIP لمراجعة الملفات التي لم تعجبك سابقاً.' },
+            { key:'secondLook', title:'خذ نظرة ثانية', icon:'fa-rotate-left', vip:true, lockText:'اشترك في Azul VIP لمراجعة الأشخاص الذين أعجبوا بك ولم تُعجب بهم بعد.' },
             { key:'interacted', title:'الأشخاص المتفاعلون', icon:'fa-comments', vip:true, lockText:'معلومات الأشخاص الذين ردّوا عليك برسالة متاحة لأعضاء VIP.' },
             { key:'visitors', title:'زاروا ملفك', icon:'fa-eye', vip:true, lockText:'اشترك في Azul VIP لمعرفة من زار ملفك.' },
             { key:'recent', title:'المنضمون حديثاً', icon:'fa-user-plus', vip:false, lockText:'افتح الصور والتواصل مع الأعضاء الجدد عبر Azul VIP.' },
@@ -4494,9 +4501,8 @@
             const recent = Array.isArray(appState.recentProfiles) ? appState.recentProfiles : [];
             if (section === 'liked') return liked;
             if (section === 'secondLook') {
-                // Show profiles the current user explicitly passed (swiped left), not people who liked them.
-                const passedIds = new Set((Array.isArray(appState.passedProfiles) ? appState.passedProfiles : []).map(id => String(id)));
-                return profiles.filter(p => passedIds.has(String(p.id)));
+                const pendingLikes = Array.isArray(appState.pendingReceivedLikes) ? appState.pendingReceivedLikes : [];
+                return pendingLikes;
             }
             if (section === 'interacted') {
                 const matches = appState.exploreDemoMode && Array.isArray(appState.demoExploreMatches) ? appState.demoExploreMatches : (appState.matches || []);
@@ -4598,7 +4604,7 @@
                 const countLabel = String(people.length);
                 let emptyText = 'لا توجد ملفات في هذا القسم حالياً.';
                 if (section.key === 'liked') emptyText = 'لا توجد إعجابات جديدة حالياً.';
-                if (section.key === 'secondLook') emptyText = 'لا توجد ملفات مررت عليها دون إعجاب حتى الآن.';
+                if (section.key === 'secondLook') emptyText = 'لا يوجد أشخاص أعجبوا بك ولم تُعجب بهم بعد.';
                 if (section.key === 'interacted') emptyText = 'سيظهر هنا من ردّ عليك برسالة واحدة على الأقل.';
                 if (section.key === 'visitors') emptyText = 'ستظهر هنا الملفات التي زارت ملفك.';
                 if (section.key === 'recent') emptyText = 'سيظهر هنا الأعضاء الذين انضموا حديثاً.';
@@ -7066,6 +7072,32 @@ window.addEventListener('message', async function(event) {
           });
           appState.exploreDemoMode=false;
         }
+        async function azulLoadCloudReceivedLikes(){
+          if(!azulToken()) return;
+          const r=await azulApi('/api/me/likes/received');
+          const rows=Array.isArray(r.likes)?r.likes:[];
+          appState.receivedLikes=rows.map(x=>{
+            const photoRows=Array.isArray(x.photos)?x.photos:[];
+            const urls=photoRows.filter(row=>row&&typeof row.url==='string'&&row.url.trim()).map(row=>row.url.trim());
+            const avatar=typeof x.avatar_url==='string'&&x.avatar_url.trim()?x.avatar_url.trim():'';
+            const photos=urls.length?urls:(avatar?[avatar]:[]);
+            return {
+              id:x.id,
+              name:x.full_name||'عضو AZUL',
+              age:x.age??'',
+              gender:x.gender||'',
+              country:x.country||'',
+              city:x.city||'',
+              verified:!!x.verified,
+              img:photos[0]||'',
+              avatar_url:avatar,
+              photos,
+              likedBack:x.liked_back===true,
+              likedAt:x.liked_at||null
+            };
+          });
+          appState.pendingReceivedLikes=appState.receivedLikes.filter(person=>!person.likedBack);
+        }
         async function azulLoadCloudChats(){
           if(!azulToken()) return;
           const r=await azulApi('/api/chats');
@@ -7142,7 +7174,7 @@ window.addEventListener('message', async function(event) {
         }
         function azulCurrentUserId(){return appState.userProfile?.id||window.azulCurrentUserIdValue||'';}
         const azulOriginalLoadCloudMe2=loadCloudMe;
-        loadCloudMe=async function(){await azulOriginalLoadCloudMe2();try{const r=await azulApi('/api/me');window.azulCurrentUserIdValue=r.user?.id||'';}catch{}try{await azulRefreshComplimentStrip();}catch(e){console.warn('Compliment strip unavailable',e.message);}};
+        loadCloudMe=async function(){await azulOriginalLoadCloudMe2();try{const r=await azulApi('/api/me');window.azulCurrentUserIdValue=r.user?.id||'';}catch{}try{await azulLoadCloudReceivedLikes();if(typeof refreshExploreIfVisible==='function')refreshExploreIfVisible();}catch(e){console.warn('Received likes unavailable',e.message);}try{await azulRefreshComplimentStrip();}catch(e){console.warn('Compliment strip unavailable',e.message);}};
 
         sendChatMessage=async function(){
           const input=document.getElementById('chat-input-field');const body=input.value.trim();if(!body)return;
