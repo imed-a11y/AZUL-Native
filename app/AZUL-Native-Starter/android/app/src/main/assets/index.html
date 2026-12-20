@@ -6665,7 +6665,7 @@ window.addEventListener('message', async function(event) {
         const renderedScale = Math.max(photo.width / iw, photo.height / ih);
         const renderedW = iw * renderedScale;
         const renderedH = ih * renderedScale;
-        const pos = (img.style.objectPosition || '50% 50%').split(/\\s+/);
+        const pos = (img.style.objectPosition || '50% 50%').split(/\s+/);
         const px = Math.max(0, Math.min(1, parseFloat(pos[0]) / 100 || 0.5));
         const py = Math.max(0, Math.min(1, parseFloat(pos[1]) / 100 || 0.5));
         const faceX = photo.left - card.left + face.x * renderedW + (photo.width - renderedW) * px;
