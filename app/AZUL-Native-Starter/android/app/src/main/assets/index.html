@@ -7377,26 +7377,42 @@ window.addEventListener('message', async function(event) {
 
 
 <style id="azul-native-explore-card-size-match">
-/* Native Android: empty states and profile cards in both first shelves share the top card footprint. */
+/* Increase every card in the two requested Explore sections by 25%: 136x184 -> 170x230 CSS px. */
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  display:flex!important; flex-direction:row!important; flex-wrap:nowrap!important;
-  align-items:flex-start!important; gap:11px!important;
-  overflow-x:auto!important; overflow-y:hidden!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:flex-start!important;
+  gap:11px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  max-height:none!important;
+  min-height:241px!important;
 }
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-card,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card,
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty {
-  box-sizing:border-box!important; flex:0 0 136px!important;
-  width:136px!important; min-width:136px!important; max-width:136px!important;
-  height:184px!important; min-height:184px!important; max-height:184px!important;
-  border-radius:19px!important;
+  box-sizing:border-box!important;
+  display:block;
+  flex:0 0 170px!important;
+  width:170px!important;
+  min-width:170px!important;
+  max-width:170px!important;
+  height:230px!important;
+  min-height:230px!important;
+  max-height:230px!important;
+  border-radius:22px!important;
 }
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty {
-  display:flex!important; align-items:flex-start!important; justify-content:flex-end!important;
-  text-align:right!important; padding:16px 14px!important; background:#fff!important;
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:flex-end!important;
+  text-align:right!important;
+  padding:20px 17px!important;
+  background:#fff!important;
 }
 </style>
 
