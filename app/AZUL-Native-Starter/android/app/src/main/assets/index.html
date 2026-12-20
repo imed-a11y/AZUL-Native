@@ -608,7 +608,7 @@
   #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; filter:none !important; }
   #cards-wrapper .drag-card > img:not(#active-card-photo) { filter:none !important; }
   /* A softer top fade keeps faces visible while preserving contrast for the header. */
-  
+  #cards-wrapper .drag-card > .azul-face-top-blend { background:linear-gradient(to bottom,rgba(12,7,22,.68) 0%,rgba(12,7,22,.48) 32%,rgba(12,7,22,.18) 68%,rgba(12,7,22,0) 100%) !important; }
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-loading { opacity:0 !important; }
   /* Override the base inset/height !important rules only when AI detects a top-edge face. */
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-safe-band {
@@ -6654,31 +6654,6 @@ window.addEventListener('message', async function(event) {
       img.dataset.azulFaceZoom = String(zoom);
     }
     img.dataset.azulFaceCenter = JSON.stringify(face);
-    // Preserve the original safe-band fade, but add an opaque mask island
-    // over the detected head so the fade never darkens hair or face.
-    if (isExploreHero && needsTopSafeBand) {
-      const maskScale = Math.max(box.width / iw, box.height / ih);
-      const maskRenderedW = iw * maskScale;
-      const maskRenderedH = ih * maskScale;
-      const faceW = Math.max(0.01, Number(face.width) || 0.18) * maskRenderedW;
-      const faceH = Math.max(0.01, Number(face.height) || 0.22) * maskRenderedH;
-      const px = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\s+/)[0]) / 100 || 0.5));
-      const py = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\s+/)[1]) / 100 || 0.5));
-      const offsetX = (box.width - maskRenderedW) * px;
-      const offsetY = (box.height - maskRenderedH) * py;
-      const cx = ((Number(face.x) + Number(face.width) / 2) * maskRenderedW + offsetX) / box.width * 100;
-      const cy = ((Number(face.y) + Number(face.height) / 2) * maskRenderedH + offsetY - faceH * 0.20) / box.height * 100;
-      const rx = Math.min(48, Math.max(7, faceW * 0.95 / box.width * 100));
-      const ry = Math.min(42, Math.max(8, faceH * 1.02 / box.height * 100));
-      const headMask = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${Math.max(0,Math.min(100,cx)).toFixed(1)}% ${Math.max(0,Math.min(100,cy)).toFixed(1)}%, #fff 0%, #fff 76%, transparent 100%), linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.12) 4%, rgba(0,0,0,.38) 9%, rgba(0,0,0,.72) 14%, #000 18%)`;
-      img.style.webkitMaskImage = headMask;
-      img.style.webkitMaskComposite = 'source-over';
-      img.style.maskImage = headMask;
-      img.style.maskComposite = 'add';
-    } else {
-      img.style.webkitMaskImage = '';
-      img.style.maskImage = '';
-    }
     // Explore hero is deliberately positioned once per source. Observing its
     // own size caused a second pass after the 18% safe-band height change,
     // recalculating object-fit against the already-shifted box and visibly
@@ -6689,6 +6664,8 @@ window.addEventListener('message', async function(event) {
   async function requestFace(src) {
     const prefetched=window.azulFaceMetadataByUrl&&window.azulFaceMetadataByUrl.get(src);
     if(prefetched&&prefetched.face)return prefetched;
+    const marriagePhoto = document.getElementById('active-card-photo');
+    if (marriagePhoto && (marriagePhoto.currentSrc === src || marriagePhoto.src === src)) return {status:'not_prefetched',detected:false,face:null};
     if (faceCache.has(src)) return faceCache.get(src);
     const task = (async () => {
       if (typeof window.azulApi !== 'function') return { status: 'unavailable', face: null };
@@ -6707,7 +6684,7 @@ window.addEventListener('message', async function(event) {
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
     const currentSrc = img.currentSrc || img.src || '';
-    if (!isAzulStoredPhoto(currentSrc) && img.id !== 'active-card-photo') return;
+    if (!isAzulStoredPhoto(currentSrc)) return;
     if (img.dataset.azulFaceSrc !== currentSrc) {
       img.dataset.azulFaceSrc = currentSrc;
       delete img.dataset.azulFaceCheck;
@@ -6719,12 +6696,6 @@ window.addEventListener('message', async function(event) {
       img.style.height = '100%';
       const blend = img.id === 'active-card-photo' ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
       if (blend) blend.hidden = true;
-      img.style.webkitMaskImage = '';
-      img.style.maskImage = '';
-      if (img.id === 'active-card-photo') {
-        const fade = img.parentElement?.querySelector('.bg-gradient-to-t');
-        if (fade) { fade.style.webkitMaskImage = ''; fade.style.maskImage = ''; }
-      }
       if (img.id === 'active-card-photo') img.style.opacity = '1';
     }
     if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
