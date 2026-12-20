@@ -638,19 +638,6 @@
   .explore-shelf { display:flex; gap:11px; overflow-x:auto; padding:2px 1px 9px; scrollbar-width:none; }
   .explore-shelf::-webkit-scrollbar { display:none; }
   .explore-shelf-card { position:relative; flex:0 0 136px; width:136px; height:184px; overflow:hidden; border-radius:19px; background:#21152F; box-shadow:0 5px 16px rgba(74,24,48,.10); }
-  /* Second look: show passed profiles as larger portrait cards, without changing other Explore shelves. */
-  .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-card {
-    flex-basis: 220px;
-    width: 220px;
-    height: 300px;
-  }
-  @media (max-width: 380px) {
-    .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-card {
-      flex-basis: 200px;
-      width: 200px;
-      height: 273px;
-    }
-  }
   .explore-shelf-card img { width:100%; height:100%; object-fit:cover; object-position:top; }
   .explore-shelf-card .explore-shelf-overlay { position:absolute; inset:34% 0 0; background:linear-gradient(transparent,rgba(25,12,42,.86)); }
   .explore-shelf-card .explore-shelf-lock { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; text-align:center; background:rgba(22,12,38,.27); }
@@ -4658,7 +4645,7 @@
                             ${person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white"></span>' : ''}
                             <div class="explore-shelf-person-name">${azulName(person.name || person.full_name || 'عضو AZUL')}${person.age ? '، '+person.age : ''}${subline ? `<div class="text-[10px] font-medium text-white/85 mt-1">${subline}</div>` : ''}</div>`}
                     </article>`;
-                }).join('') : `<div class="explore-shelf-empty">${emptyText}</div>`;
+                }).join('') : `<article class="explore-shelf-card explore-shelf-empty">${emptyText}</article>`;
 
                 const lockBadge = locked ? `<span class="explore-shelf-vip" aria-label="عضوية مميزة">${azulExploreCrownSvg()}</span>` : '';
                 const lockNote = locked && !isGold ? `<p class="text-[11px] text-AzulRoyal mt-1 mb-2">${section.lockText}</p>` : '';
@@ -7384,75 +7371,32 @@ window.addEventListener('message', async function(event) {
 
 
 
-<style id="azul-liked-secondlook-compact-empty-cards">
-/* Reduce the two Explore empty-state cards to half the last oversized dimensions. */
+
+
+
+
+
+<style id="azul-native-explore-card-size-match">
+/* Native Android: empty states and profile cards in both first shelves share the top card footprint. */
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:stretch !important;
-  gap:0 !important;
-  height:auto !important;
-  min-height:0 !important;
-  max-height:none !important;
-  overflow:visible !important;
-  padding:0 !important;
-  margin:0 !important;
+  display:flex!important; flex-direction:row!important; flex-wrap:nowrap!important;
+  align-items:flex-start!important; gap:11px!important;
+  overflow-x:auto!important; overflow-y:hidden!important;
 }
-#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-empty,
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-empty {
-  box-sizing:border-box !important;
-  display:block !important;
-  width:56.875% !important;
-  min-width:0 !important;
-  max-width:56.875% !important;
-  height:285px !important;
-  min-height:285px !important;
-  max-height:285px !important;
-  padding:16px 14px !important;
-  margin:0 0 8px auto !important;
-  border-radius:20px !important;
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-card,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card,
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty {
+  box-sizing:border-box!important; flex:0 0 136px!important;
+  width:136px!important; min-width:136px!important; max-width:136px!important;
+  height:184px!important; min-height:184px!important; max-height:184px!important;
+  border-radius:19px!important;
 }
-#view-explore .explore-shelf-section[data-explore-section="liked"],
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] {
-  padding:2px 0 !important;
-  margin:0 0 8px !important;
-}
-#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-heading,
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-heading {
-  margin-bottom:8px !important;
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty {
+  display:flex!important; align-items:flex-start!important; justify-content:flex-end!important;
+  text-align:right!important; padding:16px 14px!important; background:#fff!important;
 }
 </style>
 
-<style id="azul-secondlook-match-liked-card-size">
-/* Second Look: profile photos use the same footprint as the liked empty-state card above. */
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  display:flex !important;
-  flex-direction:row !important;
-  flex-wrap:nowrap !important;
-  align-items:flex-start !important;
-  gap:11px !important;
-  width:100% !important;
-  height:297px !important;
-  min-height:297px !important;
-  max-height:297px !important;
-  overflow-x:auto !important;
-  overflow-y:hidden !important;
-  padding:2px 1px 10px !important;
-  margin:0 !important;
-  -webkit-overflow-scrolling:touch !important;
-}
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card {
-  box-sizing:border-box !important;
-  display:block !important;
-  flex:0 0 56.875% !important;
-  width:56.875% !important;
-  min-width:56.875% !important;
-  max-width:56.875% !important;
-  height:285px !important;
-  min-height:285px !important;
-  max-height:285px !important;
-  border-radius:20px !important;
-  overflow:hidden !important;
-}
-</style>
