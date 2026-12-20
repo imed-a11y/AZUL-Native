@@ -3714,22 +3714,19 @@
                         return;
                     }
                     entry.ready.then(() => {
-                        if (azulAlbumPrefetchProfileId === profileId && queue.length) {
-                            azulAlbumPrefetchTimer = setTimeout(warmNext, 120);
-                        }
+                        if (azulAlbumPrefetchProfileId === profileId && queue.length) warmNext();
                     });
                 };
 
+                // Start the next two album photos together. Strictly serial
+                // downloads left later photos cold when users tapped quickly;
+                // two concurrent low-priority requests balance readiness and bandwidth.
                 if (queue.length) {
-                    const first = queue.shift();
-                    const firstEntry = prefetchMarriagePhoto(first, 'high');
-                    if (firstEntry) {
-                        firstEntry.ready.then(() => {
-                            if (azulAlbumPrefetchProfileId === profileId && queue.length) {
-                                azulAlbumPrefetchTimer = setTimeout(warmNext, 120);
-                            }
-                        });
-                    }
+                    const firstEntry = prefetchMarriagePhoto(queue.shift(), 'high');
+                    const secondEntry = queue.length ? prefetchMarriagePhoto(queue.shift(), 'low') : null;
+                    if (firstEntry) firstEntry.ready.then(warmNext);
+                    if (secondEntry) secondEntry.ready.then(warmNext);
+                    if (!firstEntry && !secondEntry && queue.length) warmNext();
                 }
             }
 
