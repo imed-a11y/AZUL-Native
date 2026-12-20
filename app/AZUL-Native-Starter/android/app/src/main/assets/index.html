@@ -4672,7 +4672,7 @@
                 const historyTabs = [
                     {key:'liked', label:'Liked', icon:'fa-heart', count:likedIds.length},
                     {key:'passed', label:'Passed', icon:'fa-circle-xmark', count:passedIds.length},
-                    {key:'complimented', label:'Complimented', icon:'fa-envelope', count:complimented.filter(x => !x.responded).length}
+                    {key:'complimented', label:'Complimented', icon:'fa-envelope', count:complimented.length}
                 ];
                 if (!window.azulHistoryTab || !historyTabs.some(t => t.key === window.azulHistoryTab)) window.azulHistoryTab = 'liked';
                 const selected = window.azulHistoryTab;
@@ -4697,7 +4697,7 @@
                 const emptyCopy = {
                     liked: 'People you like will appear here.',
                     passed: 'Profiles you pass will appear here.',
-                    complimented: 'People you complimented who have not replied yet will appear here.'
+                    complimented: 'People you complimented will appear here.'
                 };
                 const cards = entries.length ? `<div class="explore-history-grid">${entries.map(person => {
                     const image = person.img || person.photos?.[0] || person.avatar_url || person.avatar || '';
@@ -7242,9 +7242,27 @@ window.addEventListener('message', async function(event) {
           try{await azulLoadCloudProfiles();}catch(e){console.warn('Cloud profiles unavailable',e.message);}
           try{await azulLoadExploreHistory();}catch(e){console.warn('Explore history unavailable',e.message);}
           try{await azulLoadCloudChats();}catch(e){console.warn('Cloud chats unavailable',e.message);}
+          try{await window.azulLoadSentCompliments();}catch(e){console.warn('Sent compliments unavailable',e.message);}
           if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(azulCheckIncomingCalls,3500);
         };
 
+        window.azulLoadSentCompliments=async function(){
+          const response=await azulApi('/api/compliments/sent');
+          const rows=Array.isArray(response?.compliments)?response.compliments:[];
+          const snapshots=Array.isArray(appState.complimentedProfileSnapshots)?appState.complimentedProfileSnapshots:[];
+          const byId=new Map(snapshots.filter(p=>p&&p.id!=null).map(p=>[String(p.id),p]));
+          (appState.profiles||[]).forEach(p=>{if(p&&p.id!=null)byId.set(String(p.id),p);});
+          appState.complimentedProfiles=rows.map(row=>{
+            const profileId=String(row.receiver_id||'');
+            const person=byId.get(profileId);
+            if(person&&!snapshots.some(p=>String(p.id)===profileId)){
+              appState.complimentedProfileSnapshots=[person,...(appState.complimentedProfileSnapshots||[]).filter(p=>String(p.id)!==profileId)].slice(0,100);
+            }
+            return {complimentId:row.id,profileId,text:row.body||'',sentAt:row.created_at||null,openedAt:row.opened_at||null,status:row.status||'pending',responded:row.status==='replied'};
+          });
+          if(currentExploreTab==='history'&&window.azulHistoryTab==='complimented')renderExploreGrid();
+          return rows.length;
+        };
         sendCompliment=async function(){
           const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
           if(!text){openToast('يرجى كتابة رسالة المجاملة أولاً ✍️');return;}
@@ -7252,8 +7270,9 @@ window.addEventListener('message', async function(event) {
           const profile=(window.azulExploreComplimentTargetId?appState.profiles.find(p=>p.id===window.azulExploreComplimentTargetId):null)||getFilteredProfiles().find(p=>azulRealUUID(p.id));
           if(!profile||!azulRealUUID(profile.id)){openToast('هذا الملف تجريبي؛ لا يمكن إرسال مجاملة حقيقية إليه.');return;}
           try{
-            await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
-            appState.complimentedProfiles=[{profileId:profile.id,text,sentAt:Date.now(),responded:false},...(appState.complimentedProfiles||[]).filter(x=>String(x.profileId)!==String(profile.id))].slice(0,100);
+            const sentResult=await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
+            const sent=sentResult?.compliment||{};
+            appState.complimentedProfiles=[{complimentId:sent.id||null,profileId:profile.id,text:sent.body||text,sentAt:sent.created_at||Date.now(),openedAt:sent.opened_at||null,status:sent.status||'pending',responded:sent.status==='replied'},...(appState.complimentedProfiles||[]).filter(x=>String(x.profileId)!==String(profile.id))].slice(0,100);
             if (!Array.isArray(appState.complimentedProfileSnapshots)) appState.complimentedProfileSnapshots = [];
             appState.complimentedProfileSnapshots = [profile, ...appState.complimentedProfileSnapshots.filter(person => String(person.id) !== String(profile.id))].slice(0,100);
             azulPersistExploreHistory();
@@ -7452,6 +7471,10 @@ window.addEventListener('message', async function(event) {
         }
         window.azulOpenComplimentChat=async function(index){
           const c=azulIncomingComplimentsCache[index];if(!c)return;
+          try{
+            const opened=await azulApiJson('/api/compliments/'+encodeURIComponent(c.id)+'/open',{});
+            c.opened_at=opened?.compliment?.opened_at||c.opened_at||new Date().toISOString();
+          }catch(e){console.warn('Compliment read receipt failed:',e.message);}
           if(c.status==='pending')return window.azulAcceptCompliment(index);
           return azulOpenAcceptedComplimentChat(c);
         };
