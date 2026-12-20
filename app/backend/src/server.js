@@ -559,8 +559,9 @@ app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
 app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.sender_id,c.receiver_id,c.body,c.status,c.created_at,c.opened_at,c.reply_body,c.replied_at,
-            u.full_name AS receiver_name
+            u.full_name AS receiver_name,u.age,p.city,p.avatar_url AS receiver_avatar
      FROM compliments c JOIN users u ON u.id=c.receiver_id
+     LEFT JOIN profiles p ON p.user_id=u.id
      WHERE c.sender_id=$1 ORDER BY c.created_at DESC LIMIT 100`,
     [req.user.id]
   );
