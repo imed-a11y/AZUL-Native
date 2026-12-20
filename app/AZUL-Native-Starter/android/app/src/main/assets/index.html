@@ -4137,7 +4137,7 @@
                     if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
                     saveState();
                     if (azulToken() && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(currentProfile.id||''))) {
-                        azulApiJson('/api/likes/' + encodeURIComponent(currentProfile.id), {}).then(async () => {
+                        azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'}).then(async () => {
                             await azulLoadCloudReceivedLikes();
                             refreshExploreIfVisible();
                         }).catch(error => console.warn('Cloud like save failed:', error.message));
