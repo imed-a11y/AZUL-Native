@@ -607,11 +607,11 @@
   #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute; inset:0 0 auto 0; height:36%; z-index:2; pointer-events:none; background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.96) 28%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,0) 100%); }
   #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; filter:none !important; }
   #cards-wrapper .drag-card > img:not(#active-card-photo) { filter:none !important; }
-  /* Marriage page only: subtle warm lift around the AI-detected head. */
+  /* Marriage page only: very subtle face-bounds lighting, enabled only for blended/top-safe photos. */
   #cards-wrapper .drag-card > .azul-head-soft-glow {
-    position:absolute; z-index:3; pointer-events:none; border-radius:50%;
-    background:radial-gradient(ellipse at center,rgba(255,238,196,.24) 0%,rgba(255,226,170,.13) 38%,rgba(255,226,170,0) 74%);
-    mix-blend-mode:screen; filter:blur(5px); opacity:.9;
+    position:absolute; z-index:3; pointer-events:none; border-radius:48% 48% 46% 46%;
+    background:radial-gradient(ellipse at 50% 48%,rgba(255,244,220,.13) 0%,rgba(255,235,200,.07) 58%,rgba(255,235,200,0) 100%);
+    mix-blend-mode:screen; opacity:.72;
   }
   /* A softer top fade keeps faces visible while preserving contrast for the header. */
   #cards-wrapper .drag-card > .azul-face-top-blend { background:linear-gradient(to bottom,rgba(12,7,22,.68) 0%,rgba(12,7,22,.48) 32%,rgba(12,7,22,.18) 68%,rgba(12,7,22,0) 100%) !important; }
@@ -6659,9 +6659,9 @@ window.addEventListener('message', async function(event) {
       img.style.transform = 'translate3d(' + moveX.toFixed(1) + 'px,' + moveY.toFixed(1) + 'px,0) scale(' + zoom.toFixed(3) + ')';
       img.dataset.azulFaceZoom = String(zoom);
     }
-    // Add a small display-only glow around the detected head on Marriage cards.
-    // Coordinates are mapped through the same object-fit crop; original pixels stay untouched.
-    if (isExploreHero) {
+    // Apply a restrained face-shaped light only when the existing top blend/safe-band is active.
+    // The overlay follows the detected face bounds; no broad halo and no source-image edits.
+    if (isExploreHero && needsTopSafeBand) {
       const card = img.parentElement;
       if (card) {
         let glow = card.querySelector(':scope > .azul-head-soft-glow');
@@ -6676,18 +6676,20 @@ window.addEventListener('message', async function(event) {
         const renderedW = iw * scale, renderedH = ih * scale;
         const overflowX = Math.max(0, renderedW - imageRect.width);
         const overflowY = Math.max(0, renderedH - imageRect.height);
-        const positions = (img.style.objectPosition || '50% 50%').split(/\s+/);
+        const positions = (img.style.objectPosition || '50% 50%').split(/\\s+/);
         const px = Math.max(0, Math.min(1, parseFloat(positions[0]) / 100 || 0.5));
         const py = Math.max(0, Math.min(1, parseFloat(positions[1]) / 100 || 0.5));
+        const faceW = Math.max(1, Number(face.width) * renderedW);
+        const faceH = Math.max(1, Number(face.height || face.width * 1.25) * renderedH);
         const centerX = imageRect.left - cardRect.left + face.x * renderedW - overflowX * px;
         const centerY = imageRect.top - cardRect.top + face.y * renderedH - overflowY * py;
-        const glowW = Math.max(70, Math.min(cardRect.width * .72, face.width * renderedW * 2.0));
-        const glowH = Math.max(90, Math.min(cardRect.height * .48, face.height * renderedH * 2.25));
-        glow.style.left = (centerX - glowW / 2) + 'px';
-        glow.style.top = (centerY - glowH * .57) + 'px';
-        glow.style.width = glowW + 'px';
-        glow.style.height = glowH + 'px';
+        glow.style.left = (centerX - faceW * .54) + 'px';
+        glow.style.top = (centerY - faceH * .54) + 'px';
+        glow.style.width = (faceW * 1.08) + 'px';
+        glow.style.height = (faceH * 1.08) + 'px';
       }
+    } else {
+      img.parentElement?.querySelector(':scope > .azul-head-soft-glow')?.remove();
     }
     img.dataset.azulFaceCenter = JSON.stringify(face);
     // Explore hero is deliberately positioned once per source. Observing its
