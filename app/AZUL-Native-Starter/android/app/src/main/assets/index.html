@@ -4689,9 +4689,10 @@
                 };
                 if (selected === 'liked') entries = likedIds.slice().reverse().map(resolveHistoryPerson).filter(Boolean);
                 if (selected === 'passed') entries = passedIds.slice().reverse().map(resolveHistoryPerson).filter(Boolean);
-                if (selected === 'complimented') entries = complimented.filter(x => !x.responded).slice().reverse().map(x => {
+                if (selected === 'complimented') entries = complimented.slice().reverse().map(x => {
                     const person = resolveHistoryPerson(x.profileId);
-                    return person ? {...person, _complimentText:x.text, _complimentSentAt:x.sentAt} : null;
+                    const opened = !!(x.openedAt || x.readAt || x.opened_at || x.read_at || x.isRead || x.is_read || x.opened === true || x.status === 'read' || x.status === 'opened');
+                    return person ? {...person, _complimentText:x.text, _complimentSentAt:x.sentAt, _complimentOpened:opened} : null;
                 }).filter(Boolean);
                 const emptyCopy = {
                     liked: 'People you like will appear here.',
@@ -4702,6 +4703,7 @@
                     const image = person.img || person.photos?.[0] || person.avatar_url || person.avatar || '';
                     const safeId = String(person.id).replace(/'/g,"\\\\'");
                     const extra = selected === 'complimented' && person._complimentText ? `<div class="explore-history-note">${String(person._complimentText).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}</div>` : '';
+                    const complimentStatus = selected === 'complimented' ? `<span class="explore-compliment-status ${person._complimentOpened ? 'is-opened' : 'is-pending'}" dir="auto"><i class="fa-solid ${person._complimentOpened ? 'fa-circle-check' : 'fa-clock'}" aria-hidden="true"></i><span>${person._complimentOpened ? 'تم فتح المجاملة' : 'لم يتم فتح المجاملة بعد'}</span></span>` : '';
                     const likedBadge = selected === 'liked' ? `<span class="explore-history-liked-badge" aria-label="أعجبك"><svg class="explore-history-liked-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>أعجبك</span></span>` : '';
                     const passedCard = selected === 'passed';
                     const passedVipUnlocked = !!appState.isGold;
@@ -4709,9 +4711,10 @@
                     const cardClick = passedCard
                         ? (passedVipUnlocked ? `openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))` : `openGoldModal('عضوية Azul VIP', 'اشترك في Azul VIP لإعادة مشاهدة الملفات التي تخطّيتها.')`)
                         : `openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))`;
-                    return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
+                    return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}${complimentStatus}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
                 }).join('')}</div>` : `<div class="explore-history-empty"><i class="fa-regular ${selected === 'liked' ? 'fa-heart' : selected === 'passed' ? 'fa-circle-xmark' : 'fa-envelope'} text-3xl mb-3"></i><p class="font-bold text-sm">${emptyCopy[selected]}</p></div>`;
                 host.innerHTML = `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`;
+                if (typeof azulOnlineSweep === 'function' && document.documentElement.lang !== 'ar') azulOnlineSweep(host, document.documentElement.lang);
                 return;
             }
 
