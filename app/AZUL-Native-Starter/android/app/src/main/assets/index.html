@@ -638,18 +638,33 @@
   .explore-shelf { display:flex; gap:11px; overflow-x:auto; padding:2px 1px 9px; scrollbar-width:none; }
   .explore-shelf::-webkit-scrollbar { display:none; }
   .explore-shelf-card { position:relative; flex:0 0 136px; width:136px; height:184px; overflow:hidden; border-radius:19px; background:#21152F; box-shadow:0 5px 16px rgba(74,24,48,.10); }
-  /* Second look: show passed profiles as larger portrait cards, without changing other Explore shelves. */
-  .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-card {
-    flex-basis: 220px;
-    width: 220px;
-    height: 300px;
+  /* Second Look uses the exact same portrait-card dimensions as the standard Explore shelves. */
+  #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
+    display:flex !important;
+    flex-direction:row !important;
+    flex-wrap:nowrap !important;
+    align-items:stretch !important;
+    gap:11px !important;
+    height:196px !important;
+    min-height:196px !important;
+    max-height:196px !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    padding:2px 1px 9px !important;
+    margin:0 !important;
+    -webkit-overflow-scrolling:touch !important;
   }
-  @media (max-width: 380px) {
-    .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-card {
-      flex-basis: 200px;
-      width: 200px;
-      height: 273px;
-    }
+  #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-card {
+    box-sizing:border-box !important;
+    flex:0 0 136px !important;
+    width:136px !important;
+    min-width:136px !important;
+    max-width:136px !important;
+    height:184px !important;
+    min-height:184px !important;
+    max-height:184px !important;
+    border-radius:19px !important;
+    overflow:hidden !important;
   }
   .explore-shelf-card img { width:100%; height:100%; object-fit:cover; object-position:top; }
   .explore-shelf-card .explore-shelf-overlay { position:absolute; inset:34% 0 0; background:linear-gradient(transparent,rgba(25,12,42,.86)); }
@@ -1320,38 +1335,6 @@
 }
 </style>
 
-<style id="azul-secondlook-large-profile-cards">
-/* Second Look: show each passed profile as a clear, larger portrait card in one horizontal row. */
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  display:flex !important;
-  flex-direction:row !important;
-  flex-wrap:nowrap !important;
-  align-items:stretch !important;
-  justify-content:flex-start !important;
-  gap:12px !important;
-  width:100% !important;
-  height:auto !important;
-  min-height:0 !important;
-  max-height:none !important;
-  overflow-x:auto !important;
-  overflow-y:hidden !important;
-  padding:2px 1px 10px !important;
-  margin:0 !important;
-  -webkit-overflow-scrolling:touch;
-}
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card {
-  box-sizing:border-box !important;
-  flex:0 0 177px !important;
-  width:177px !important;
-  min-width:177px !important;
-  max-width:177px !important;
-  height:239px !important;
-  min-height:239px !important;
-  max-height:239px !important;
-  border-radius:20px !important;
-  overflow:hidden !important;
-}
-</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -7415,110 +7398,7 @@ window.addEventListener('message', async function(event) {
 
 
 
-<style id="azul-secondlook-row-match-liked">
-/* Second Look: same card dimensions as the liked-profile cards, in one horizontal row. */
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  display:flex !important;
-  flex-direction:row !important;
-  flex-wrap:nowrap !important;
-  align-items:stretch !important;
-  justify-content:flex-start !important;
-  gap:11px !important;
-  width:100% !important;
-  height:auto !important;
-  min-height:0 !important;
-  max-height:196px !important;
-  overflow-x:auto !important;
-  overflow-y:hidden !important;
-  padding:2px 1px 9px !important;
-  margin:0 !important;
-  -webkit-overflow-scrolling:touch;
-}
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card {
-  box-sizing:border-box !important;
-  flex:0 0 136px !important;
-  width:136px !important;
-  min-width:136px !important;
-  max-width:136px !important;
-  height:184px !important;
-  min-height:184px !important;
-  max-height:184px !important;
-}
-</style>
-
 </body>
 </html>
 
 
-<style id="azul-liked-secondlook-compact-empty-cards">
-/* Reduce the two Explore empty-state cards to half the last oversized dimensions. */
-#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf,
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:stretch !important;
-  gap:0 !important;
-  height:auto !important;
-  min-height:0 !important;
-  max-height:none !important;
-  overflow:visible !important;
-  padding:0 !important;
-  margin:0 !important;
-}
-#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-empty,
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-empty {
-  box-sizing:border-box !important;
-  display:block !important;
-  width:56.875% !important;
-  min-width:0 !important;
-  max-width:56.875% !important;
-  height:285px !important;
-  min-height:285px !important;
-  max-height:285px !important;
-  padding:16px 14px !important;
-  margin:0 0 8px auto !important;
-  border-radius:20px !important;
-}
-#view-explore .explore-shelf-section[data-explore-section="liked"],
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] {
-  padding:2px 0 !important;
-  margin:0 0 8px !important;
-}
-#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-heading,
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-heading {
-  margin-bottom:8px !important;
-}
-</style>
-
-<style id="azul-secondlook-final-size-fix">
-/* Final override: second-look profile cards exactly match liked profile cards. */
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  display:flex !important;
-  flex-direction:row !important;
-  flex-wrap:nowrap !important;
-  align-items:stretch !important;
-  gap:11px !important;
-  width:100% !important;
-  height:196px !important;
-  min-height:196px !important;
-  max-height:196px !important;
-  overflow-x:auto !important;
-  overflow-y:hidden !important;
-  padding:2px 1px 9px !important;
-  margin:0 !important;
-  -webkit-overflow-scrolling:touch !important;
-}
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card {
-  box-sizing:border-box !important;
-  display:block !important;
-  flex:0 0 136px !important;
-  width:136px !important;
-  min-width:136px !important;
-  max-width:136px !important;
-  height:184px !important;
-  min-height:184px !important;
-  max-height:184px !important;
-  border-radius:19px !important;
-  overflow:hidden !important;
-}
-</style>
