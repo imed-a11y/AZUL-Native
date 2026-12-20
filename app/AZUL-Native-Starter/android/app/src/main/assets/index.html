@@ -1199,6 +1199,16 @@
   }
 </style>
 
+<style id="azul-liked-section-single-row">
+#view-explore .explore-shelf-section-liked .explore-shelf {
+  display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important;
+  align-items:stretch !important; overflow-x:auto !important; overflow-y:hidden !important;
+  max-height:196px !important; gap:11px !important;
+}
+#view-explore .explore-shelf-section-liked .explore-shelf-card {
+  flex:0 0 136px !important; width:136px !important; height:184px !important;
+}
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -4514,7 +4524,7 @@
 
                 const lockBadge = locked ? `<span class="explore-shelf-vip" aria-label="عضوية مميزة">${azulExploreCrownSvg()}</span>` : '';
                 const lockNote = locked && !isGold ? `<p class="text-[11px] text-AzulRoyal mt-1 mb-2">${section.lockText}</p>` : '';
-                return `<section class="explore-shelf-section">
+                return `<section class="explore-shelf-section explore-shelf-section-liked" data-explore-section="${section.key}">
                     <div class="explore-shelf-heading">
                         <div class="explore-shelf-title"><i class="fa-solid ${section.icon}"></i><span>${section.title}</span>${lockBadge}</div>
                         <span class="explore-shelf-count">${countLabel}</span>
