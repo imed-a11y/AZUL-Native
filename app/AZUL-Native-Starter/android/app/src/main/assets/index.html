@@ -7414,6 +7414,38 @@ window.addEventListener('message', async function(event) {
 
 
 
+
+<style id="azul-secondlook-row-match-liked">
+/* Second Look: same card dimensions as the liked-profile cards, in one horizontal row. */
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  gap:11px !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:196px !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  padding:2px 1px 9px !important;
+  margin:0 !important;
+  -webkit-overflow-scrolling:touch;
+}
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card {
+  box-sizing:border-box !important;
+  flex:0 0 136px !important;
+  width:136px !important;
+  min-width:136px !important;
+  max-width:136px !important;
+  height:184px !important;
+  min-height:184px !important;
+  max-height:184px !important;
+}
+</style>
+
 </body>
 </html>
 
