@@ -7363,21 +7363,20 @@ window.addEventListener('message', async function(event) {
 <!-- Explore uses the shared AZUL face framing engine above. -->
 
 <style id="azul-liked-second-look-cards-plus-50">
-/* Enlarge the actual empty file tiles and real profile tiles in these two shelves. */
+/* Moderate 30% enlargement of the actual tiles, not the gaps between sections. */
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-card,
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card {
-  box-sizing:border-box!important;
-  flex:0 0 204px!important;width:204px!important;min-width:204px!important;max-width:204px!important;
-  height:276px!important;min-height:276px!important;max-height:276px!important;
-  border-radius:28px!important;
-}
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card,
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty {
   box-sizing:border-box!important;
-  flex:0 0 204px!important;width:204px!important;min-width:204px!important;max-width:204px!important;
-  height:276px!important;min-height:276px!important;max-height:276px!important;
+  flex:0 0 177px!important;width:177px!important;min-width:177px!important;max-width:177px!important;
+  height:239px!important;min-height:239px!important;max-height:239px!important;
+  border-radius:25px!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty {
   display:flex!important;align-items:flex-start!important;justify-content:center!important;
-  padding:20px 16px!important;border-radius:28px!important;
+  padding:18px 15px!important;
 }
 </style>
 
