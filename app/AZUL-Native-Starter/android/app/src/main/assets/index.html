@@ -4186,7 +4186,7 @@
             card.addEventListener('touchend', onEnd, { signal });
         }
 
-        function triggerSwipeAction(direction, customComplimentText = null) {
+        async function triggerSwipeAction(direction, customComplimentText = null) {
             if (window.__azulSwipeInProgress) return;
             const available = getFilteredProfiles();
             const currentProfile = available[0];
@@ -4201,7 +4201,7 @@
                     if (!Array.isArray(appState.likedProfileSnapshots)) appState.likedProfileSnapshots = [];
                     appState.likedProfileSnapshots = [currentProfile, ...appState.likedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
-                    azulPersistExploreHistory();
+                    await azulPersistExploreHistory();
                     if (azulToken() && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(currentProfile.id||''))) {
                         azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'}).then(async () => {
                             await azulLoadCloudReceivedLikes();
@@ -4216,7 +4216,7 @@
                     if (!Array.isArray(appState.passedProfileSnapshots)) appState.passedProfileSnapshots = [];
                     appState.passedProfileSnapshots = [currentProfile, ...appState.passedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
-                    azulPersistExploreHistory();
+                    await azulPersistExploreHistory();
                     renderDiscoveryCards();
                     refreshExploreIfVisible();
                 }
@@ -4677,10 +4677,20 @@
                 if (!window.azulHistoryTab || !historyTabs.some(t => t.key === window.azulHistoryTab)) window.azulHistoryTab = 'liked';
                 const selected = window.azulHistoryTab;
                 let entries = [];
-                if (selected === 'liked') entries = likedIds.slice().reverse().map(id => appState.profiles.find(p => String(p.id) === String(id))).filter(Boolean);
-                if (selected === 'passed') entries = passedIds.slice().reverse().map(id => appState.profiles.find(p => String(p.id) === String(id))).filter(Boolean);
+                const historySnapshotById = new Map([
+                    ...(Array.isArray(appState.likedProfileSnapshots) ? appState.likedProfileSnapshots : []),
+                    ...(Array.isArray(appState.passedProfileSnapshots) ? appState.passedProfileSnapshots : []),
+                    ...(Array.isArray(appState.complimentedProfileSnapshots) ? appState.complimentedProfileSnapshots : [])
+                ].filter(person => person && person.id != null).map(person => [String(person.id), person]));
+                const resolveHistoryPerson = id => {
+                    const snapshot = historySnapshotById.get(String(id));
+                    const profile = (appState.profiles || []).find(person => String(person.id) === String(id));
+                    return profile ? {...(snapshot || {}), ...profile} : (snapshot || null);
+                };
+                if (selected === 'liked') entries = likedIds.slice().reverse().map(resolveHistoryPerson).filter(Boolean);
+                if (selected === 'passed') entries = passedIds.slice().reverse().map(resolveHistoryPerson).filter(Boolean);
                 if (selected === 'complimented') entries = complimented.filter(x => !x.responded).slice().reverse().map(x => {
-                    const person = appState.profiles.find(p => String(p.id) === String(x.profileId));
+                    const person = resolveHistoryPerson(x.profileId);
                     return person ? {...person, _complimentText:x.text, _complimentSentAt:x.sentAt} : null;
                 }).filter(Boolean);
                 const emptyCopy = {
