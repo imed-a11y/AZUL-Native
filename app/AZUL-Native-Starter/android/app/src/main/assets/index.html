@@ -7254,8 +7254,8 @@ window.addEventListener('message', async function(event) {
           (appState.profiles||[]).forEach(p=>{if(p&&p.id!=null)byId.set(String(p.id),p);});
           appState.complimentedProfiles=rows.map(row=>{
             const profileId=String(row.receiver_id||'');
-            const person=byId.get(profileId);
-            if(person&&!snapshots.some(p=>String(p.id)===profileId)){
+            const person=byId.get(profileId)||{id:profileId,name:row.receiver_name||'AZUL member',full_name:row.receiver_name||'AZUL member',age:row.age||null,city:row.city||'',img:row.receiver_avatar||'',avatar_url:row.receiver_avatar||''};
+            if(!snapshots.some(p=>String(p.id)===profileId)){
               appState.complimentedProfileSnapshots=[person,...(appState.complimentedProfileSnapshots||[]).filter(p=>String(p.id)!==profileId)].slice(0,100);
             }
             return {complimentId:row.id,profileId,text:row.body||'',sentAt:row.created_at||null,openedAt:row.opened_at||null,status:row.status||'pending',responded:row.status==='replied'};
