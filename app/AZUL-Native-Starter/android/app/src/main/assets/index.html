@@ -7437,8 +7437,8 @@ window.addEventListener('message', async function(event) {
 
 
 <style id="azul-native-recent-members-compact-two-rows">
-/* Recently joined: cards are 30% smaller than the standard 136x184 cards and flow in two rows. */
-#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf:has(> .explore-shelf-card:not(.explore-shelf-empty)) {
+/* Recently joined: always use a two-row horizontal grid for real member cards. */
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf {
   display:grid!important;
   grid-auto-flow:column!important;
   grid-auto-columns:95px!important;
@@ -7447,6 +7447,7 @@ window.addEventListener('message', async function(event) {
   align-items:stretch!important;
   justify-content:start!important;
   gap:10px!important;
+  width:100%!important;
   max-height:none!important;
   height:auto!important;
   min-height:268px!important;
@@ -7456,7 +7457,7 @@ window.addEventListener('message', async function(event) {
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-x:contain;
 }
-#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf:has(> .explore-shelf-card:not(.explore-shelf-empty)) > .explore-shelf-card {
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) {
   box-sizing:border-box!important;
   flex:none!important;
   width:95px!important;
@@ -7468,11 +7469,24 @@ window.addEventListener('message', async function(event) {
   border-radius:15px!important;
 }
 #view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf > .explore-shelf-empty {
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  height:184px!important;
-  min-height:184px!important;
-  max-height:184px!important;
+  box-sizing:border-box!important;
+  grid-column:auto!important;
+  grid-row:auto!important;
+  width:95px!important;
+  min-width:95px!important;
+  max-width:95px!important;
+  height:129px!important;
+  min-height:129px!important;
+  max-height:129px!important;
+  padding:10px 8px!important;
+  display:flex!important;
+  align-items:flex-start!important;
+  justify-content:flex-end!important;
+  text-align:right!important;
+  font-size:10px!important;
+  line-height:1.55!important;
+  border-radius:15px!important;
+  white-space:normal!important;
+  overflow:hidden!important;
 }
 </style>
