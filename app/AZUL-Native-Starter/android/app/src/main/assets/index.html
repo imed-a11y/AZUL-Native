@@ -4524,7 +4524,7 @@
 
                 const lockBadge = locked ? `<span class="explore-shelf-vip" aria-label="عضوية مميزة">${azulExploreCrownSvg()}</span>` : '';
                 const lockNote = locked && !isGold ? `<p class="text-[11px] text-AzulRoyal mt-1 mb-2">${section.lockText}</p>` : '';
-                return `<section class="explore-shelf-section explore-shelf-section-liked" data-explore-section="${section.key}">
+                return `<section class="explore-shelf-section ${section.key === 'liked' ? 'explore-shelf-section-liked' : ''}" data-explore-section="${section.key}">
                     <div class="explore-shelf-heading">
                         <div class="explore-shelf-title"><i class="fa-solid ${section.icon}"></i><span>${section.title}</span>${lockBadge}</div>
                         <span class="explore-shelf-count">${countLabel}</span>
