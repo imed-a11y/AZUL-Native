@@ -1282,6 +1282,21 @@
 #view-explore .azul-compliment-city i{color:#8b3df0!important;font-size:13px!important}
 #view-explore .azul-compliment-send{margin-top:3px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 8px!important;max-width:100%!important;border-radius:999px!important;background:linear-gradient(100deg,#8b35e8,#5b16b5)!important;color:#fff!important;font-size:10.5px!important;font-weight:800!important;white-space:nowrap!important;box-shadow:0 4px 10px rgba(91,22,181,.22)!important}
 #view-explore .azul-compliment-heart{order:3!important;align-self:flex-start!important;flex:0 0 29px!important;width:29px!important;height:29px!important;border-radius:50%!important;background:#f4eaff!important;color:#c89af5!important;font-size:16px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+
+/* Keep compliment details directly beside the portrait */
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .azul-compliment-profile-card{position:relative!important}
+#view-explore .azul-compliment-profile-info{
+ position:absolute!important;right:84px!important;left:42px!important;top:0!important;bottom:0!important;
+ width:auto!important;height:auto!important;min-width:0!important;margin:0!important;padding:0 4px 0 0!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;
+ gap:6px!important;text-align:right!important;
+}
+#view-explore .azul-compliment-heart{
+ position:absolute!important;left:9px!important;right:auto!important;top:9px!important;order:initial!important;
+}
+#view-explore .azul-compliment-profile-name{width:100%!important;justify-content:flex-start!important}
+#view-explore .azul-compliment-country,#view-explore .azul-compliment-city{width:100%!important;justify-content:flex-start!important}
+#view-explore .azul-compliment-send{align-self:flex-start!important;margin-inline-start:0!important}
 </style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
