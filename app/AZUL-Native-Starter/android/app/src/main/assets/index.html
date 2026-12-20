@@ -820,47 +820,42 @@
   #view-explore .explore-history-liked-badge {position:absolute;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:3px;width:58%;height:40px;min-height:40px;box-sizing:border-box;padding:6px 10px 6px 24px;background:#6D28D9;color:#fff;border:0;border-radius:0;direction:ltr;font-size:13px;font-weight:900;line-height:1;box-shadow:none;pointer-events:none;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22white%22 d=%22M0 60 C30 60 39 53 46 39 C54 20 66 5 84 1 Q90 0 98 0 H240 V60 Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22white%22 d=%22M0 60 C30 60 39 53 46 39 C54 20 66 5 84 1 Q90 0 98 0 H240 V60 Z%22/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   #view-explore .explore-history-liked-check {display:block;flex:0 0 22px;width:22px;height:22px;color:#fff;overflow:visible}
 
-  /* Reference ticket styling — isolated to Complimented history cards. */
+  /* Compact horizontal scalloped compliment ticket — Complimented cards only. */
   #view-explore .explore-history-card .explore-compliment-status {
-    position:absolute;left:6%;right:6%;bottom:13px;z-index:4;
-    min-height:64px;box-sizing:border-box;padding:9px 13px;
+    position:absolute;left:5%;right:5%;bottom:14px;z-index:4;
+    min-height:58px;box-sizing:border-box;padding:7px 10px;
     display:flex;flex-direction:row;direction:ltr;
-    align-items:center;justify-content:space-between;gap:10px;
-    border:10px solid transparent;
-    border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 72'%3E%3Cpath d='M12 2 Q18 2 20 8 Q22 14 28 14 Q34 14 36 8 Q38 2 44 2 H52 Q58 2 60 8 Q62 14 68 14 Q74 14 76 8 Q78 2 84 2 H92 Q98 2 100 8 Q102 14 108 14 Q114 14 116 8 Q118 2 124 2 H132 Q138 2 140 8 Q142 14 148 14 Q154 14 156 8 Q158 2 164 2 H172 Q178 2 180 8 Q182 14 188 14 Q194 14 196 8 Q198 2 204 2 H212 Q218 2 220 8 Q222 14 228 14 L238 14 V58 L228 58 Q222 58 220 64 Q218 70 212 70 H204 Q198 70 196 64 Q194 58 188 58 Q182 58 180 64 Q178 70 172 70 H164 Q158 70 156 64 Q154 58 148 58 Q142 58 140 64 Q138 70 132 70 H124 Q118 70 116 64 Q114 58 108 58 Q102 58 100 64 Q98 70 92 70 H84 Q78 70 76 64 Q74 58 68 58 Q62 58 60 64 Q58 70 52 70 H44 Q38 70 36 64 Q34 58 28 58 Q22 58 20 64 Q18 70 12 70 L2 58 V14 Z' fill='%238B35E8' stroke='%238B35E8' stroke-width='2'/%3E%3C/svg%3E");
-    border-image-slice:14 fill;border-image-width:10px;border-image-repeat:stretch;
+    align-items:center;justify-content:space-between;gap:8px;
+    border:3px solid #8735DF;border-radius:16px;
     background:#6420C5;color:#fff;
-    filter:drop-shadow(0 3px 7px rgba(78,25,150,.2));
-    font-size:clamp(10px,2.8vw,15px);font-weight:900;line-height:1.15;
+    box-shadow:0 2px 10px rgba(78,25,150,.18),inset 0 0 0 2px #fff;
+    font-size:clamp(9px,2.65vw,13px);font-weight:900;line-height:1.15;
     text-align:center;pointer-events:none;
   }
   #view-explore .explore-history-card .explore-compliment-status::before {
-    content:"";position:absolute;inset:1px;pointer-events:none;
-    border:1px solid rgba(255,255,255,.95);border-radius:5px;
+    content:"";position:absolute;inset:4px;border:1px solid rgba(255,255,255,.9);
+    border-radius:11px;pointer-events:none;
   }
   #view-explore .explore-history-card .explore-compliment-status .explore-compliment-envelope {
-    flex:0 0 32px;width:32px;text-align:center;font-size:29px;line-height:1;
+    flex:0 0 30px;width:30px;text-align:center;font-size:27px;line-height:1;
   }
   #view-explore .explore-history-card .explore-compliment-status .explore-compliment-label {
     flex:1 1 auto;min-width:0;white-space:nowrap;direction:rtl;
-    font-size:inherit;letter-spacing:0;
+    font-size:inherit;letter-spacing:-.25px;
   }
   #view-explore .explore-history-card .explore-compliment-status .explore-compliment-state-icon {
-    flex:0 0 32px;width:32px;height:32px;display:flex;
+    flex:0 0 30px;width:30px;height:30px;display:flex;
     align-items:center;justify-content:center;border-radius:50%;
-    background:#fff;color:#6420C5;font-size:19px;line-height:1;
+    background:#fff;color:#6420C5;font-size:17px;line-height:1;
   }
   #view-explore .explore-history-card .explore-compliment-status.is-pending {
-    background:#fff;color:#6420C5;
-    border-image-source:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 72'%3E%3Cpath d='M12 2 Q18 2 20 8 Q22 14 28 14 Q34 14 36 8 Q38 2 44 2 H52 Q58 2 60 8 Q62 14 68 14 Q74 14 76 8 Q78 2 84 2 H92 Q98 2 100 8 Q102 14 108 14 Q114 14 116 8 Q118 2 124 2 H132 Q138 2 140 8 Q142 14 148 14 Q154 14 156 8 Q158 2 164 2 H172 Q178 2 180 8 Q182 14 188 14 Q194 14 196 8 Q198 2 204 2 H212 Q218 2 220 8 Q222 14 228 14 L238 14 V58 L228 58 Q222 58 220 64 Q218 70 212 70 H204 Q198 70 196 64 Q194 58 188 58 Q182 58 180 64 Q178 70 172 70 H164 Q158 70 156 64 Q154 58 148 58 Q142 58 140 64 Q138 70 132 70 H124 Q118 70 116 64 Q114 58 108 58 Q102 58 100 64 Q98 70 92 70 H84 Q78 70 76 64 Q74 58 68 58 Q62 58 60 64 Q58 70 52 70 H44 Q38 70 36 64 Q34 58 28 58 Q22 58 20 64 Q18 70 12 70 L2 58 V14 Z' fill='%23FFFFFF' stroke='%238B35E8' stroke-width='3'/%3E%3C/svg%3E");
-    filter:drop-shadow(0 2px 6px rgba(78,25,150,.12));
+    background:#fff;color:#6420C5;border-color:#A855F7;
+    box-shadow:0 2px 10px rgba(78,25,150,.12),inset 0 0 0 2px rgba(168,85,247,.14);
   }
-  #view-explore .explore-history-card .explore-compliment-status.is-pending::before {
-    border-color:#A855F7;
-  }
+  #view-explore .explore-history-card .explore-compliment-status.is-pending::before {border-color:#A855F7}
   #view-explore .explore-history-card .explore-compliment-status.is-pending .explore-compliment-envelope {color:#6420C5}
   #view-explore .explore-history-card .explore-compliment-status.is-pending .explore-compliment-state-icon {
-    background:transparent;color:#6420C5;font-size:29px;
+    background:transparent;color:#6420C5;font-size:27px;
   }
   #view-explore .explore-history-liked-badge i {display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border:1.6px solid #fff;border-radius:50%;font-size:10px;line-height:1}
   #view-explore .explore-history-card > img,
