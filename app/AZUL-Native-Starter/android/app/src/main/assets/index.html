@@ -6737,7 +6737,11 @@ window.addEventListener('message', async function(event) {
       img.style.top = '0';
       img.style.height = '100%';
       const blend = img.id === 'active-card-photo' ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
-      if (blend) blend.hidden = true;
+      if (blend) {
+        blend.hidden = false;
+        blend.style.webkitMaskImage = '';
+        blend.style.maskImage = '';
+      }
       if (img.id === 'active-card-photo') {
         const fade = img.parentElement?.querySelector('.bg-gradient-to-t');
         if (fade) { fade.style.webkitMaskImage = ''; fade.style.maskImage = ''; }
