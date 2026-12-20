@@ -820,42 +820,42 @@
   #view-explore .explore-history-liked-badge {position:absolute;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:3px;width:58%;height:40px;min-height:40px;box-sizing:border-box;padding:6px 10px 6px 24px;background:#6D28D9;color:#fff;border:0;border-radius:0;direction:ltr;font-size:13px;font-weight:900;line-height:1;box-shadow:none;pointer-events:none;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22white%22 d=%22M0 60 C30 60 39 53 46 39 C54 20 66 5 84 1 Q90 0 98 0 H240 V60 Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22white%22 d=%22M0 60 C30 60 39 53 46 39 C54 20 66 5 84 1 Q90 0 98 0 H240 V60 Z%22/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   #view-explore .explore-history-liked-check {display:block;flex:0 0 22px;width:22px;height:22px;color:#fff;overflow:visible}
 
-  /* Compact horizontal scalloped compliment ticket — Complimented cards only. */
+  /* Reference scalloped ticket. SVG is a background only; content layout stays independent. */
   #view-explore .explore-history-card .explore-compliment-status {
-    position:absolute;left:5%;right:5%;bottom:14px;z-index:4;
-    min-height:58px;box-sizing:border-box;padding:7px 10px;
+    position:absolute;left:5%;right:5%;bottom:12px;z-index:4;
+    min-height:60px;box-sizing:border-box;padding:10px 17px;
     display:flex;flex-direction:row;direction:ltr;
-    align-items:center;justify-content:space-between;gap:8px;
-    border:3px solid #8735DF;border-radius:16px;
-    background:#6420C5;color:#fff;
-    box-shadow:0 2px 10px rgba(78,25,150,.18),inset 0 0 0 2px #fff;
-    font-size:clamp(9px,2.65vw,13px);font-weight:900;line-height:1.15;
-    text-align:center;pointer-events:none;
+    align-items:center;justify-content:space-between;gap:6px;
+    isolation:isolate;background:transparent;border:0;border-radius:0;
+    color:#fff;filter:drop-shadow(0 2px 4px rgba(70,25,130,.18));
+    font-size:clamp(9px,2.55vw,12px);font-weight:900;line-height:1.15;
+    text-align:center;pointer-events:none;white-space:nowrap;
   }
   #view-explore .explore-history-card .explore-compliment-status::before {
-    content:"";position:absolute;inset:4px;border:1px solid rgba(255,255,255,.9);
-    border-radius:11px;pointer-events:none;
+    content:"";position:absolute;inset:0;z-index:-1;
+    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2072%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M12%202%20Q18%202%2020%208%20Q22%2014%2028%2014%20Q34%2014%2036%208%20Q38%202%2044%202%20H52%20Q58%202%2060%208%20Q62%2014%2068%2014%20Q74%2014%2076%208%20Q78%202%2084%202%20H92%20Q98%202%20100%208%20Q102%2014%20108%2014%20Q114%2014%20116%208%20Q118%202%20124%202%20H132%20Q138%202%20140%208%20Q142%2014%20148%2014%20Q154%2014%20156%208%20Q158%202%20164%202%20H172%20Q178%202%20180%208%20Q182%2014%20188%2014%20Q194%2014%20196%208%20Q198%202%20204%202%20H212%20Q218%202%20220%208%20Q222%2014%20228%2014%20L238%2014%20V58%20L228%2058%20Q222%2058%20220%2064%20Q218%2070%20212%2070%20H204%20Q198%2070%20196%2064%20Q194%2058%20188%2058%20Q182%2058%20180%2064%20Q178%2070%20172%2070%20H164%20Q158%2070%20156%2064%20Q154%2058%20148%2058%20Q142%2058%20140%2064%20Q138%2070%20132%2070%20H124%20Q118%2070%20116%2064%20Q114%2058%20108%2058%20Q102%2058%20100%2064%20Q98%2070%2092%2070%20H84%20Q78%2070%2076%2064%20Q74%2058%2068%2058%20Q62%2058%2060%2064%20Q58%2070%2052%2070%20H44%20Q38%2070%2036%2064%20Q34%2058%2028%2058%20Q22%2058%2020%2064%20Q18%2070%2012%2070%20L2%2058%20V14%20Z%22%20fill%3D%22%236420C5%22%20stroke%3D%22%238B35E8%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M17%2020%20H223%20V52%20H17%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%221.4%22%20opacity%3D%22.95%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat:no-repeat;background-position:center;background-size:100% 100%;
   }
   #view-explore .explore-history-card .explore-compliment-status .explore-compliment-envelope {
-    flex:0 0 30px;width:30px;text-align:center;font-size:27px;line-height:1;
+    display:block;flex:0 0 26px;width:26px;text-align:center;color:#fff;font-size:25px;line-height:1;
   }
   #view-explore .explore-history-card .explore-compliment-status .explore-compliment-label {
-    flex:1 1 auto;min-width:0;white-space:nowrap;direction:rtl;
-    font-size:inherit;letter-spacing:-.25px;
+    display:block;flex:1 1 auto;min-width:0;white-space:nowrap;direction:rtl;text-align:center;
+    font-size:inherit;line-height:1.15;letter-spacing:0;
   }
   #view-explore .explore-history-card .explore-compliment-status .explore-compliment-state-icon {
-    flex:0 0 30px;width:30px;height:30px;display:flex;
-    align-items:center;justify-content:center;border-radius:50%;
-    background:#fff;color:#6420C5;font-size:17px;line-height:1;
+    display:flex;flex:0 0 27px;width:27px;height:27px;align-items:center;justify-content:center;
+    border-radius:50%;background:#fff;color:#6420C5;font-size:17px;line-height:1;
   }
   #view-explore .explore-history-card .explore-compliment-status.is-pending {
-    background:#fff;color:#6420C5;border-color:#A855F7;
-    box-shadow:0 2px 10px rgba(78,25,150,.12),inset 0 0 0 2px rgba(168,85,247,.14);
+    color:#6420C5;filter:drop-shadow(0 2px 4px rgba(70,25,130,.10));
   }
-  #view-explore .explore-history-card .explore-compliment-status.is-pending::before {border-color:#A855F7}
+  #view-explore .explore-history-card .explore-compliment-status.is-pending::before {
+    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2072%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M12%202%20Q18%202%2020%208%20Q22%2014%2028%2014%20Q34%2014%2036%208%20Q38%202%2044%202%20H52%20Q58%202%2060%208%20Q62%2014%2068%2014%20Q74%2014%2076%208%20Q78%202%2084%202%20H92%20Q98%202%20100%208%20Q102%2014%20108%2014%20Q114%2014%20116%208%20Q118%202%20124%202%20H132%20Q138%202%20140%208%20Q142%2014%20148%2014%20Q154%2014%20156%208%20Q158%202%20164%202%20H172%20Q178%202%20180%208%20Q182%2014%20188%2014%20Q194%2014%20196%208%20Q198%202%20204%202%20H212%20Q218%202%20220%208%20Q222%2014%20228%2014%20L238%2014%20V58%20L228%2058%20Q222%2058%20220%2064%20Q218%2070%20212%2070%20H204%20Q198%2070%20196%2064%20Q194%2058%20188%2058%20Q182%2058%20180%2064%20Q178%2070%20172%2070%20H164%20Q158%2070%20156%2064%20Q154%2058%20148%2058%20Q142%2058%20140%2064%20Q138%2070%20132%2070%20H124%20Q118%2070%20116%2064%20Q114%2058%20108%2058%20Q102%2058%20100%2064%20Q98%2070%2092%2070%20H84%20Q78%2070%2076%2064%20Q74%2058%2068%2058%20Q62%2058%2060%2064%20Q58%2070%2052%2070%20H44%20Q38%2070%2036%2064%20Q34%2058%2028%2058%20Q22%2058%2020%2064%20Q18%2070%2012%2070%20L2%2058%20V14%20Z%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%238B35E8%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M17%2020%20H223%20V52%20H17%20Z%22%20fill%3D%22none%22%20stroke%3D%22%238B35E8%22%20stroke-width%3D%221.4%22%20opacity%3D%22.95%22%2F%3E%3C%2Fsvg%3E");
+  }
   #view-explore .explore-history-card .explore-compliment-status.is-pending .explore-compliment-envelope {color:#6420C5}
   #view-explore .explore-history-card .explore-compliment-status.is-pending .explore-compliment-state-icon {
-    background:transparent;color:#6420C5;font-size:27px;
+    background:transparent;color:#6420C5;font-size:25px;
   }
   #view-explore .explore-history-liked-badge i {display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border:1.6px solid #fff;border-radius:50%;font-size:10px;line-height:1}
   #view-explore .explore-history-card > img,
