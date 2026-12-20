@@ -604,11 +604,11 @@
     object-fit:cover !important;
   }
   #cards-wrapper .drag-card > .bg-gradient-to-t { z-index:1 !important; }
-  #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute; inset:0 0 auto 0; height:36%; z-index:2; pointer-events:none; background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.96) 28%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,0) 100%); }
+  #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute !important; inset:0 !important; width:100% !important; height:100% !important; z-index:2 !important; display:block !important; pointer-events:none !important; background:linear-gradient(to bottom,rgba(8,6,14,.82) 0%,rgba(8,6,14,.68) 10%,rgba(8,6,14,.42) 20%,rgba(8,6,14,.16) 30%,rgba(8,6,14,0) 38%) !important; }
   #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; filter:none !important; }
   #cards-wrapper .drag-card > img:not(#active-card-photo) { filter:none !important; }
   /* A softer top fade keeps faces visible while preserving contrast for the header. */
-  #cards-wrapper .drag-card > .azul-face-top-blend { background:linear-gradient(to bottom,rgba(12,7,22,.68) 0%,rgba(12,7,22,.48) 32%,rgba(12,7,22,.18) 68%,rgba(12,7,22,0) 100%) !important; }
+  
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-loading { opacity:0 !important; }
   /* Override the base inset/height !important rules only when AI detects a top-edge face. */
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-safe-band {
@@ -3788,7 +3788,7 @@
                 card.innerHTML = `
                     <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'auto'}" onload="this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunFaceAI)window.azulRunFaceAI(this)" onerror="this.style.opacity='1'" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/72 via-black/08 to-black/12 pointer-events-none"></div>
-                    <div class="azul-face-top-blend" hidden></div>
+                    <div class="azul-face-top-blend"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
                     <div class="absolute top-14 inset-x-3.5 flex gap-1.5 z-20 pointer-events-none" style="top:calc(3.5rem + var(--azul-native-status-inset, 0px))">
@@ -6689,12 +6689,13 @@ window.addEventListener('message', async function(event) {
         const rx = Math.max(1.5, headW / card.width * 50);
         const ry = Math.max(1.5, headH / card.height * 50);
         const hole = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, transparent 0%, transparent 78%, #fff 100%)`;
-        // Both overlay layers contribute to the visible dark fade:
-        // mask both so the detected full head stays completely untouched.
-        [fade, blend].filter(Boolean).forEach(layer => {
-          layer.style.webkitMaskImage = hole;
-          layer.style.maskImage = hole;
-        });
+        // The top fade now spans the full card, so card-relative head
+        // coordinates map exactly to this mask. Keep the lower photo gradient
+        // untouched; only carve the detected head out of the top fade.
+        if (blend) {
+          blend.style.webkitMaskImage = hole;
+          blend.style.maskImage = hole;
+        }
       }
     }
     // Explore hero is deliberately positioned once per source. Observing its
