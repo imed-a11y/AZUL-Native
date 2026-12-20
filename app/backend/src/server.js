@@ -318,7 +318,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
          'url',pp.public_url,'position',pp.position,
          'face',CASE WHEN pp.face_detection_status='detected' AND pp.face_x IS NOT NULL
            AND pp.face_y IS NOT NULL AND pp.face_width IS NOT NULL AND pp.face_height IS NOT NULL
-           THEN jsonb_build_object('x',pp.face_x,'y',pp.face_y,'width',pp.face_width,'height',pp.face_height) ELSE NULL END,
+           THEN jsonb_build_object('x',pp.face_x,'y',pp.face_y,'width',pp.face_width,'height',pp.face_height,'outline',pp.face_outline) ELSE NULL END,
          'faceStatus',pp.face_detection_status
        ) ORDER BY pp.position,pp.created_at) AS photos
        FROM profile_photos pp WHERE pp.user_id=u.id
@@ -594,7 +594,7 @@ app.get('/api/photos/face', auth, asyncRoute(async (req, res) => {
   if (!photoUrl || photoUrl.length > 2048)
     return res.status(400).json({ error: 'INVALID_PHOTO_URL' });
   const result = await pool.query(
-    `SELECT face_x, face_y, face_width, face_height, face_detection_status
+    `SELECT face_x, face_y, face_width, face_height, face_outline, face_detection_status
        FROM profile_photos WHERE public_url=$1 LIMIT 1`,
     [photoUrl]
   );
@@ -608,7 +608,7 @@ app.get('/api/photos/face', auth, asyncRoute(async (req, res) => {
     status: row.face_detection_status,
     face: detected ? {
       x: Number(row.face_x), y: Number(row.face_y),
-      width: Number(row.face_width), height: Number(row.face_height)
+      width: Number(row.face_width), height: Number(row.face_height), outline: row.face_outline || null
     } : null
   });
 }));
@@ -719,8 +719,8 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
                  face_detection_status AS "faceDetectionStatus"`,
       [req.user.id, displayPhoto.objectKey, displayPhoto.originalObjectKey, publicUrl, displayPhoto.contentType, displayPhoto.byteSize,
        position, isPrimary, face?.x ?? null, face?.y ?? null,
-       face?.width ?? null, face?.height ?? null, faceResult.status,
-       faceResult.status === 'detected' ? 'yunet_2023mar' : null,
+       face?.width ?? null, face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null, faceResult.status,
+       faceResult.status === 'detected' ? 'mediapipe_face_landmarker' : null,
        faceResult.status === 'detected']
     );
     if (isPrimary) await client.query(
