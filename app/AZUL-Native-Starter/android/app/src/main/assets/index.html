@@ -6671,16 +6671,23 @@ window.addEventListener('message', async function(event) {
         const pos = (img.style.objectPosition || '50% 50%').split(/\s+/);
         const px = Math.max(0, Math.min(1, parseFloat(pos[0]) / 100 || 0.5));
         const py = Math.max(0, Math.min(1, parseFloat(pos[1]) / 100 || 0.5));
-        const faceX = photo.left - card.left + face.x * renderedW + (photo.width - renderedW) * px;
-        const faceY = photo.top - card.top + face.y * renderedH + (photo.height - renderedH) * py;
-        const faceW = Math.max(0.04, Number(face.width) || 0.18) * renderedW;
-        const headW = Math.min(card.width * 0.72, faceW * 1.75);
-        const headH = headW * 1.42;
-        const headCenterY = faceY - headH * 0.10;
-        const x = Math.max(0, Math.min(100, faceX / card.width * 100));
+        // The API stores a normalized face RECTANGLE (top-left x/y plus
+        // width/height), not a center point. Convert its center through the
+        // exact object-fit:cover scale and object-position offset used by the
+        // displayed image, then expand upward/sides to protect hair and ears.
+        const faceW = Math.max(0.01, Number(face.width) || 0.18) * renderedW;
+        const faceH = Math.max(0.01, Number(face.height) || 0.22) * renderedH;
+        const offsetX = (photo.width - renderedW) * px;
+        const offsetY = (photo.height - renderedH) * py;
+        const faceCenterX = photo.left - card.left + (Number(face.x) + Number(face.width) / 2) * renderedW + offsetX;
+        const faceCenterY = photo.top - card.top + (Number(face.y) + Number(face.height) / 2) * renderedH + offsetY;
+        const headW = Math.min(card.width * 0.78, faceW * 1.85);
+        const headH = Math.min(card.height * 0.48, faceH * 2.05);
+        const headCenterY = faceCenterY - faceH * 0.24;
+        const x = Math.max(0, Math.min(100, faceCenterX / card.width * 100));
         const y = Math.max(0, Math.min(100, headCenterY / card.height * 100));
-        const rx = Math.max(2, headW / card.width * 50);
-        const ry = Math.max(2, headH / card.height * 50);
+        const rx = Math.max(1.5, headW / card.width * 50);
+        const ry = Math.max(1.5, headH / card.height * 50);
         const hole = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, transparent 0%, transparent 78%, #fff 100%)`;
         // Both overlay layers contribute to the visible dark fade:
         // mask both so the detected full head stays completely untouched.
