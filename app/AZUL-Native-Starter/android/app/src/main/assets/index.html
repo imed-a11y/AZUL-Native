@@ -4471,7 +4471,7 @@
         // --- EXPLORE SECTIONS: show profile files directly under every heading ---
         const exploreSectionsConfig = [
             { key:'liked', title:'كل من أعجب بك', icon:'fa-heart', vip:true, lockText:'اشترك في Azul VIP لكشف هوية من أعجب بك.' },
-            { key:'secondLook', title:'خذ نظرة ثانية', icon:'fa-rotate-left', vip:true, lockText:'اشترك في Azul VIP لرؤية الأشخاص الذين أعجبوا بك ولم تبادلهم الإعجاب.' },
+            { key:'secondLook', title:'خذ نظرة ثانية', icon:'fa-rotate-left', vip:true, lockText:'اشترك في Azul VIP لمراجعة الملفات التي لم تعجبك سابقاً.' },
             { key:'interacted', title:'الأشخاص المتفاعلون', icon:'fa-comments', vip:true, lockText:'معلومات الأشخاص الذين ردّوا عليك برسالة متاحة لأعضاء VIP.' },
             { key:'visitors', title:'زاروا ملفك', icon:'fa-eye', vip:true, lockText:'اشترك في Azul VIP لمعرفة من زار ملفك.' },
             { key:'recent', title:'المنضمون حديثاً', icon:'fa-user-plus', vip:false, lockText:'افتح الصور والتواصل مع الأعضاء الجدد عبر Azul VIP.' },
@@ -4491,7 +4491,11 @@
             const visitors = Array.isArray(appState.profileVisitors) ? appState.profileVisitors : [];
             const recent = Array.isArray(appState.recentProfiles) ? appState.recentProfiles : [];
             if (section === 'liked') return liked;
-            if (section === 'secondLook') return liked.filter(p => !(appState.likedProfileIds || []).includes(p.id));
+            if (section === 'secondLook') {
+                // Show profiles the current user explicitly passed (swiped left), not people who liked them.
+                const passedIds = new Set((Array.isArray(appState.passedProfiles) ? appState.passedProfiles : []).map(id => String(id)));
+                return profiles.filter(p => passedIds.has(String(p.id)));
+            }
             if (section === 'interacted') {
                 const matches = appState.exploreDemoMode && Array.isArray(appState.demoExploreMatches) ? appState.demoExploreMatches : (appState.matches || []);
                 return matches.filter(m => (m.messages || []).some(msg => msg.sender === 'them' || (msg.sender_id && msg.sender_id !== appState.userId))).map(m => ({...m, img:m.img || m.avatar_url || '', photos:[m.img || m.avatar_url || '']}));
@@ -4592,7 +4596,7 @@
                 const countLabel = String(people.length);
                 let emptyText = 'لا توجد ملفات في هذا القسم حالياً.';
                 if (section.key === 'liked') emptyText = 'لا توجد إعجابات جديدة حالياً.';
-                if (section.key === 'secondLook') emptyText = 'لا توجد ملفات جديدة للنظرة الثانية حالياً.';
+                if (section.key === 'secondLook') emptyText = 'لا توجد ملفات مررت عليها دون إعجاب حتى الآن.';
                 if (section.key === 'interacted') emptyText = 'سيظهر هنا من ردّ عليك برسالة واحدة على الأقل.';
                 if (section.key === 'visitors') emptyText = 'ستظهر هنا الملفات التي زارت ملفك.';
                 if (section.key === 'recent') emptyText = 'سيظهر هنا الأعضاء الذين انضموا حديثاً.';
