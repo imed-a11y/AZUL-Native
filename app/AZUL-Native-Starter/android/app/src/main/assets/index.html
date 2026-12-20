@@ -607,6 +607,12 @@
   #cards-wrapper .drag-card > .azul-face-top-blend { position:absolute; inset:0 0 auto 0; height:36%; z-index:2; pointer-events:none; background:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.96) 28%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.28) 72%,rgba(0,0,0,0) 100%); }
   #cards-wrapper .drag-card > img#active-card-photo { transition:none !important; animation:none !important; will-change:auto !important; filter:none !important; }
   #cards-wrapper .drag-card > img:not(#active-card-photo) { filter:none !important; }
+  /* Marriage page only: subtle warm lift around the AI-detected head. */
+  #cards-wrapper .drag-card > .azul-head-soft-glow {
+    position:absolute; z-index:3; pointer-events:none; border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(255,238,196,.24) 0%,rgba(255,226,170,.13) 38%,rgba(255,226,170,0) 74%);
+    mix-blend-mode:screen; filter:blur(5px); opacity:.9;
+  }
   /* A softer top fade keeps faces visible while preserving contrast for the header. */
   #cards-wrapper .drag-card > .azul-face-top-blend { background:linear-gradient(to bottom,rgba(12,7,22,.68) 0%,rgba(12,7,22,.48) 32%,rgba(12,7,22,.18) 68%,rgba(12,7,22,0) 100%) !important; }
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-loading { opacity:0 !important; }
@@ -6653,6 +6659,36 @@ window.addEventListener('message', async function(event) {
       img.style.transform = 'translate3d(' + moveX.toFixed(1) + 'px,' + moveY.toFixed(1) + 'px,0) scale(' + zoom.toFixed(3) + ')';
       img.dataset.azulFaceZoom = String(zoom);
     }
+    // Add a small display-only glow around the detected head on Marriage cards.
+    // Coordinates are mapped through the same object-fit crop; original pixels stay untouched.
+    if (isExploreHero) {
+      const card = img.parentElement;
+      if (card) {
+        let glow = card.querySelector(':scope > .azul-head-soft-glow');
+        if (!glow) {
+          glow = document.createElement('div');
+          glow.className = 'azul-head-soft-glow';
+          card.appendChild(glow);
+        }
+        const cardRect = card.getBoundingClientRect();
+        const imageRect = img.getBoundingClientRect();
+        const scale = Math.max(imageRect.width / iw, imageRect.height / ih);
+        const renderedW = iw * scale, renderedH = ih * scale;
+        const overflowX = Math.max(0, renderedW - imageRect.width);
+        const overflowY = Math.max(0, renderedH - imageRect.height);
+        const positions = (img.style.objectPosition || '50% 50%').split(/\\s+/);
+        const px = Math.max(0, Math.min(1, parseFloat(positions[0]) / 100 || 0.5));
+        const py = Math.max(0, Math.min(1, parseFloat(positions[1]) / 100 || 0.5));
+        const centerX = imageRect.left - cardRect.left + face.x * renderedW - overflowX * px;
+        const centerY = imageRect.top - cardRect.top + face.y * renderedH - overflowY * py;
+        const glowW = Math.max(70, Math.min(cardRect.width * .72, face.width * renderedW * 2.0));
+        const glowH = Math.max(90, Math.min(cardRect.height * .48, face.height * renderedH * 2.25));
+        glow.style.left = (centerX - glowW / 2) + 'px';
+        glow.style.top = (centerY - glowH * .57) + 'px';
+        glow.style.width = glowW + 'px';
+        glow.style.height = glowH + 'px';
+      }
+    }
     img.dataset.azulFaceCenter = JSON.stringify(face);
     // Explore hero is deliberately positioned once per source. Observing its
     // own size caused a second pass after the 18% safe-band height change,
@@ -6692,6 +6728,7 @@ window.addEventListener('message', async function(event) {
       img.style.objectPosition = '50% 50%';
       img.style.transform = '';
       img.classList.remove('azul-face-safe-band');
+      img.parentElement?.querySelector(':scope > .azul-head-soft-glow')?.remove();
       img.style.top = '0';
       img.style.height = '100%';
       const blend = img.id === 'active-card-photo' ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
