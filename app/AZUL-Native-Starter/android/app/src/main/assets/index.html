@@ -6662,8 +6662,8 @@ window.addEventListener('message', async function(event) {
       const maskRenderedH = ih * maskScale;
       const faceW = Math.max(0.01, Number(face.width) || 0.18) * maskRenderedW;
       const faceH = Math.max(0.01, Number(face.height) || 0.22) * maskRenderedH;
-      const px = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\\s+/)[0]) / 100 || 0.5));
-      const py = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\\s+/)[1]) / 100 || 0.5));
+      const px = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\s+/)[0]) / 100 || 0.5));
+      const py = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\s+/)[1]) / 100 || 0.5));
       const offsetX = (box.width - maskRenderedW) * px;
       const offsetY = (box.height - maskRenderedH) * py;
       const cx = ((Number(face.x) + Number(face.width) / 2) * maskRenderedW + offsetX) / box.width * 100;
