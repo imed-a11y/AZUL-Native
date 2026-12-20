@@ -6681,7 +6681,7 @@ window.addEventListener('message', async function(event) {
         const y = Math.max(0, Math.min(100, headCenterY / card.height * 100));
         const rx = Math.max(2, headW / card.width * 50);
         const ry = Math.max(2, headH / card.height * 50);
-        const hole = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, transparent 0%, transparent 78%, #000 100%)`;
+        const hole = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, transparent 0%, transparent 78%, #fff 100%)`;
         // Both overlay layers contribute to the visible dark fade:
         // mask both so the detected full head stays completely untouched.
         [fade, blend].filter(Boolean).forEach(layer => {
