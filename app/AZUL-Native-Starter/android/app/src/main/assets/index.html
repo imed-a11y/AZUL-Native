@@ -7036,7 +7036,27 @@ window.addEventListener('message', async function(event) {
             const photos=listed.length?listed:(fallback?[fallback]:[]);
             window.azulFaceMetadataByUrl=window.azulFaceMetadataByUrl||new Map();
             photoMetadata.forEach(row=>{if(row.face)window.azulFaceMetadataByUrl.set(row.url.trim(),{detected:true,status:'detected',face:row.face});});
-            return {id:x.id,name:x.full_name||'AZUL member',age:x.age||'',city:x.city||x.country||'',job:'',bio:x.bio||'',verified:!!x.verified,online:false,img:photos[0]||'',avatar_url:fallback,photos,photoMetadata,messages:[]};
+            const registration = x.onboarding_profile && typeof x.onboarding_profile === 'object' ? x.onboarding_profile : {};
+            const country = String(x.country || registration.country || registration.nationality || '').trim();
+            const city = String(x.city || registration.city || registration.cityName || registration.location || '').trim();
+            const countryAliases = {'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','Malaysia':'MY','ماليزيا':'MY','Tunisia':'TN','تونس':'TN','Morocco':'MA','المغرب':'MA','France':'FR','فرنسا':'FR','Egypt':'EG','مصر':'EG','Libya':'LY','ليبيا':'LY','Saudi Arabia':'SA','السعودية':'SA','United Arab Emirates':'AE','الإمارات':'AE'};
+            const countryCode = String(registration.countryCode || registration.country_code || countryAliases[country] || '').trim().toUpperCase();
+            return {
+              id:x.id,
+              name:x.full_name || registration.fullName || registration.name || 'AZUL member',
+              age:x.age ?? registration.age ?? '',
+              gender:x.gender || registration.gender || '',
+              country, countryCode, city,
+              job:registration.profession || registration.job || registration.occupation || '',
+              maritalStatus:registration.maritalStatus || registration.marital_status || '',
+              education:registration.education || registration.educationLevel || '',
+              height:registration.height || '', weight:registration.weight || '',
+              interests:Array.isArray(registration.interests) ? registration.interests : [],
+              intent:registration.intent || registration.relationshipIntent || '',
+              bio:x.bio || registration.bio || registration.about || '',
+              verified:!!x.verified, online:false,
+              img:photos[0]||'', avatar_url:fallback, photos, photoMetadata, messages:[]
+            };
           });
           appState.exploreDemoMode=false;
         }
