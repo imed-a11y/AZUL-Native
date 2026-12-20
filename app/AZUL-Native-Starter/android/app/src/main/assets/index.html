@@ -7366,3 +7366,40 @@ window.addEventListener('message', async function(event) {
 
 </body>
 </html>
+
+
+<style id="azul-liked-secondlook-compact-empty-cards">
+/* Compact only the empty profile cards in Explore: Likes and Second Look. */
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
+  display:block !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow:visible !important;
+  padding:0 !important;
+  margin:0 !important;
+}
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-empty {
+  box-sizing:border-box !important;
+  display:block !important;
+  width:70% !important;
+  min-width:0 !important;
+  max-width:70% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  padding:16px 14px !important;
+  margin:0 0 0 auto !important;
+}
+#view-explore .explore-shelf-section[data-explore-section="liked"],
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] {
+  padding-block:2px !important;
+  margin-block:0 10px !important;
+}
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-heading,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-heading {
+  margin-bottom:8px !important;
+}
+</style>
