@@ -1247,6 +1247,39 @@
   align-self:flex-start !important;
 }
 </style>
+<style id="azul-compliment-side-profile-design">
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .explore-shelf{
+ display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+ align-items:stretch!important;gap:12px!important;overflow-x:hidden!important;overflow-y:visible!important;
+ max-height:none!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .azul-compliment-profile-card{
+ box-sizing:border-box!important;position:relative!important;display:flex!important;flex-direction:row!important;
+ align-items:center!important;gap:10px!important;width:100%!important;min-width:0!important;max-width:100%!important;
+ height:154px!important;min-height:154px!important;max-height:154px!important;flex:0 0 154px!important;
+ padding:9px!important;border:1px solid #c4a5fd!important;border-radius:24px!important;
+ background:linear-gradient(110deg,#fff 0%,#faf7ff 100%)!important;
+ box-shadow:0 5px 14px rgba(124,58,237,.10)!important;overflow:hidden!important;
+}
+#view-explore .azul-compliment-photo{
+ order:3!important;flex:0 0 116px!important;width:116px!important;height:134px!important;
+ border-radius:18px!important;overflow:hidden!important;background:#eee8fa!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+}
+#view-explore .azul-compliment-photo img{width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}
+#view-explore .azul-compliment-profile-info{
+ order:2!important;flex:1 1 auto!important;min-width:0!important;height:100%!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;gap:7px!important;
+ color:#25123f!important;text-align:right!important;
+}
+#view-explore .azul-compliment-profile-name{font-size:17px!important;font-weight:800!important;line-height:1.2!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#view-explore .azul-compliment-age{font-size:12px!important;font-weight:600!important;color:#8b7b9c!important;margin-inline-start:4px!important}
+#view-explore .azul-compliment-country,#view-explore .azul-compliment-city{display:flex!important;align-items:center!important;gap:7px!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important}
+#view-explore .azul-compliment-flag{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:27px!important;height:19px!important;border:1px solid #ddd!important;border-radius:3px!important;font-size:19px!important;line-height:1!important}
+#view-explore .azul-compliment-city i{color:#8b3df0!important;font-size:15px!important}
+#view-explore .azul-compliment-send{margin-top:3px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;padding:8px 10px!important;max-width:100%!important;border-radius:999px!important;background:linear-gradient(100deg,#8b35e8,#5b16b5)!important;color:#fff!important;font-size:12px!important;font-weight:800!important;white-space:nowrap!important;box-shadow:0 4px 10px rgba(91,22,181,.22)!important}
+#view-explore .azul-compliment-heart{order:1!important;align-self:flex-start!important;flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:50%!important;background:#f4eaff!important;color:#c89af5!important;font-size:19px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -4551,6 +4584,26 @@
                     const click = cardLocked
                         ? `openGoldModal('عضوية Azul VIP', '${(section.lockText || 'اشترك لفتح هذه الميزة.').replace(/'/g,"\\\\'")}')`
                         : `openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', '${section.key}')`;
+                    if (section.key === 'compliment') {
+                        const displayName = azulEscape(person.name || person.full_name || 'عضو AZUL');
+                        const country = azulEscape(person.country || person.nationality || person.countryName || '');
+                        const city = azulEscape(person.city || person.location || '');
+                        const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
+                        const countryCode = String(person.countryCode || person.country_code || person.isoCountryCode || '').trim().toUpperCase();
+                        const flag = /^[A-Z]{2}$/.test(countryCode)
+                            ? String.fromCodePoint(...[...countryCode].map(c => 127397 + c.charCodeAt(0)))
+                            : '';
+                        return `<article class="explore-shelf-card azul-compliment-profile-card">
+                            <button type="button" class="azul-compliment-heart" aria-label="إعجاب"><i class="fa-regular fa-heart"></i></button>
+                            <div class="azul-compliment-profile-info">
+                                <div class="azul-compliment-profile-name">${displayName}${age}</div>
+                                <div class="azul-compliment-country">${flag ? `<span class="azul-compliment-flag">${flag}</span>` : ''}<span>${country || 'البلد غير محدد'}</span></div>
+                                <div class="azul-compliment-city"><i class="fa-solid fa-location-dot"></i><span>${city || 'المدينة غير محددة'}</span></div>
+                                <button type="button" class="azul-compliment-send" onclick="event.stopPropagation();openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', 'compliment')">أرسل مجاملة <i class="fa-solid fa-paper-plane"></i></button>
+                            </div>
+                            <div class="azul-compliment-photo">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
+                        </article>`;
+                    }
                     return `<article class="explore-shelf-card cursor-pointer" onclick="${click}">
                         ${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low" class="${cardLocked ? 'scale-110 opacity-80' : ''}">` : '<div class="w-full h-full bg-AzulTint"></div>'}
                         <div class="explore-shelf-overlay"></div>
