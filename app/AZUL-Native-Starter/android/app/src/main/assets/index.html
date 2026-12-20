@@ -1306,6 +1306,39 @@
  width:max-content!important;max-width:calc(100% - 8px)!important;
 }
 </style>
+
+<style id="azul-secondlook-large-profile-cards">
+/* Second Look: show each passed profile as a clear, larger portrait card in one horizontal row. */
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  gap:12px !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  padding:2px 1px 10px !important;
+  margin:0 !important;
+  -webkit-overflow-scrolling:touch;
+}
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card {
+  box-sizing:border-box !important;
+  flex:0 0 177px !important;
+  width:177px !important;
+  min-width:177px !important;
+  max-width:177px !important;
+  height:239px !important;
+  min-height:239px !important;
+  max-height:239px !important;
+  border-radius:20px !important;
+  overflow:hidden !important;
+}
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
