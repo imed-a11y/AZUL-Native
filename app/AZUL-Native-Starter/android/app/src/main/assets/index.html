@@ -6676,7 +6676,7 @@ window.addEventListener('message', async function(event) {
         const renderedW = iw * scale, renderedH = ih * scale;
         const overflowX = Math.max(0, renderedW - imageRect.width);
         const overflowY = Math.max(0, renderedH - imageRect.height);
-        const positions = (img.style.objectPosition || '50% 50%').split(/\\s+/);
+        const positions = (img.style.objectPosition || '50% 50%').split(/\s+/);
         const px = Math.max(0, Math.min(1, parseFloat(positions[0]) / 100 || 0.5));
         const py = Math.max(0, Math.min(1, parseFloat(positions[1]) / 100 || 0.5));
         const centerX = imageRect.left - cardRect.left + face.x * renderedW - overflowX * px;
