@@ -7363,18 +7363,18 @@ window.addEventListener('message', async function(event) {
 <!-- Explore uses the shared AZUL face framing engine above. -->
 
 <style id="azul-liked-second-look-cards-plus-50">
-/* Enlarge only the two VIP discovery shelves by exactly 50%. */
-#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf,
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  max-height: 290px !important;
-  gap: 16.5px !important;
-}
-#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-card,
-#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-card {
+/* Increase the actual profile cards by 50%; keep the original shelf spacing. */
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-card,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-card {
+  box-sizing: border-box !important;
   flex: 0 0 204px !important;
   width: 204px !important;
+  min-width: 204px !important;
+  max-width: 204px !important;
   height: 276px !important;
-  border-radius: 28.5px !important;
+  min-height: 276px !important;
+  max-height: 276px !important;
+  border-radius: 28px !important;
 }
 </style>
 
