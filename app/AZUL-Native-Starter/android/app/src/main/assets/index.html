@@ -1590,26 +1590,6 @@
       };
       Object.entries(AZUL_LOCAL_CONTENT).forEach(([lang, dict]) => Object.assign(AZUL_TEXT[lang] || (AZUL_TEXT[lang] = {}), dict));
 
-      const AZUL_COMPLIMENT_STATUS_TEXT = {
-        en: {'تم فتح المجاملة':'Compliment opened','لم يتم فتح المجاملة بعد':'Not opened yet','People you complimented will appear here.':'People you complimented will appear here.'},
-        'en-GB': {'تم فتح المجاملة':'Compliment opened','لم يتم فتح المجاملة بعد':'Not opened yet'},
-        fr: {'تم فتح المجاملة':'Compliment consulté','لم يتم فتح المجاملة بعد':'Pas encore consulté'},
-        de: {'تم فتح المجاملة':'Kompliment geöffnet','لم يتم فتح المجاملة بعد':'Noch nicht geöffnet'},
-        es: {'تم فتح المجاملة':'Cumplido abierto','لم يتم فتح المجاملة بعد':'Aún no abierto'},
-        tr: {'تم فتح المجاملة':'İltifat açıldı','لم يتم فتح المجاملة بعد':'Henüz açılmadı'},
-        ru: {'تم فتح المجاملة':'Комплимент открыт','لم يتم فتح المجاملة بعد':'Ещё не открыто'},
-        ms: {'تم فتح المجاملة':'Pujian telah dibuka','لم يتم فتح المجاملة بعد':'Belum dibuka'},
-        id: {'تم فتح المجاملة':'Pujian telah dibuka','لم يتم فتح المجاملة بعد':'Belum dibuka'},
-        it: {'تم فتح المجاملة':'Complimento aperto','لم يتم فتح المجاملة بعد':'Non ancora aperto'},
-        nl: {'تم فتح المجاملة':'Compliment geopend','لم يتم فتح المجاملة بعد':'Nog niet geopend'},
-        ur: {'تم فتح المجاملة':'تعریف کھول لی گئی','لم يتم فتح المجاملة بعد':'ابھی تک نہیں کھولی گئی'},
-        fa: {'تم فتح المجاملة':'تعریف باز شد','لم يتم فتح المجاملة بعد':'هنوز باز نشده است'},
-        hi: {'تم فتح المجاملة':'तारीफ़ खोल दी गई','لم يتم فتح المجاملة بعد':'अभी तक नहीं खोली गई'},
-        bn: {'تم فتح المجاملة':'প্রশংসাটি খোলা হয়েছে','لم يتم فتح المجاملة بعد':'এখনও খোলা হয়নি'}
-      };
-      Object.entries(AZUL_COMPLIMENT_STATUS_TEXT).forEach(([lang, dict]) => Object.assign(AZUL_TEXT[lang] || (AZUL_TEXT[lang] = {}), dict));
-
-
       // Common profile fields used by live and demo profiles (offline coverage).
       const AZUL_COMMON_PROFILE_FIELDS = {
         en: {'مهندسة معمارية':'Architect','محجبة':'Wears hijab','جامعة الملك سعود':'King Saud University','الرياض، السعودية':'Riyadh, Saudi Arabia'},
