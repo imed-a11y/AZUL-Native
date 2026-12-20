@@ -7403,17 +7403,19 @@ window.addEventListener('message', async function(event) {
 
 
 <style id="azul-native-explore-heading-icons-plus-25">
-/* Increase only the icons beside Explore shelf headings by 25%. */
-#view-explore .explore-shelf-heading .explore-shelf-title > i {
-  font-size:20px!important;
-}
+/* Visually scale every icon in Explore section headings by exactly 25%. */
+#view-explore .explore-shelf-heading .explore-shelf-title > i,
+#view-explore .explore-shelf-heading .explore-shelf-title > svg,
 #view-explore .explore-shelf-heading .explore-shelf-title .explore-shelf-vip {
-  width:27.5px!important;
-  height:27.5px!important;
+  transform:scale(1.25)!important;
+  transform-origin:center center!important;
+}
+#view-explore .explore-shelf-heading .explore-shelf-title > i {
+  font-size:16px!important;
 }
 #view-explore .explore-shelf-heading .explore-shelf-title .explore-crown-mark {
-  width:27.5px!important;
-  height:22.5px!important;
+  width:22px!important;
+  height:18px!important;
 }
 </style>
 
