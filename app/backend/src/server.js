@@ -78,9 +78,11 @@ async function prepareProfilePhotoForDisplay(objectKey, contentType) {
 // Detection is performed once at upload-completion and only normalized coordinates
 // are stored in PostgreSQL; clients merely apply a display crop.
 const FACE_AI_SCRIPT = process.env.AZUL_FACE_AI_SCRIPT ||
-  fileURLToPath(new URL('./face_detector.py', import.meta.url));
-const FACE_AI_MODEL = process.env.AZUL_FACE_AI_MODEL ||
-  path.resolve(path.dirname(FACE_AI_SCRIPT), '../models/face_detection_yunet_2023mar.onnx');
+  fileURLToPath(new URL('./face_outline_detector.py', import.meta.url));
+const FACE_AI_MODEL = process.env.AZUL_FACE_LANDMARKER_MODEL ||
+  path.resolve(path.dirname(FACE_AI_SCRIPT), '../models/face_landmarker.task');
+const FACE_AI_PYTHON = process.env.AZUL_FACE_AI_PYTHON ||
+  path.resolve(path.dirname(FACE_AI_SCRIPT), '../.venv-face-seg/bin/python');
 
 async function detectFaceForPhotoObject(objectKey) {
   if (!spaces || !process.env.SPACES_BUCKET) return { status: 'unavailable', face: null };
@@ -105,7 +107,7 @@ async function detectFaceForPhotoObject(objectKey) {
         clearTimeout(timer);
         resolve(value);
       };
-      child = spawn(process.env.AZUL_PYTHON || path.resolve(path.dirname(FACE_AI_SCRIPT), '../.venv-face-ai/bin/python'), [FACE_AI_SCRIPT, FACE_AI_MODEL], {
+      child = spawn(FACE_AI_PYTHON, [FACE_AI_SCRIPT], { env: { ...process.env, AZUL_FACE_LANDMARKER_MODEL: FACE_AI_MODEL, OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' },
         stdio: ['pipe', 'pipe', 'pipe']
       });
       child.stdout.setEncoding('utf8');
@@ -124,7 +126,8 @@ async function detectFaceForPhotoObject(objectKey) {
         try {
           const parsed = JSON.parse(stdout.trim());
           if (parsed.detected && parsed.face &&
-              [parsed.face.x, parsed.face.y, parsed.face.width, parsed.face.height].every(Number.isFinite)) {
+              [parsed.face.x, parsed.face.y, parsed.face.width, parsed.face.height].every(Number.isFinite) &&
+              Array.isArray(parsed.face.outline) && parsed.face.outline.length >= 30) {
             return finish({ status: 'detected', face: parsed.face });
           }
           finish({ status: 'not_found', face: null });
@@ -175,6 +178,7 @@ async function ensureOnboardingTables() {
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_y REAL;
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_width REAL;
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_height REAL;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_outline JSONB;
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detection_status VARCHAR(20) NOT NULL DEFAULT 'pending';
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_model VARCHAR(50);
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detected_at TIMESTAMPTZ;
@@ -706,9 +710,9 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
     const inserted = await client.query(
       `INSERT INTO profile_photos
          (user_id, object_key, original_object_key, public_url, content_type, byte_size, position, is_primary,
-          face_x, face_y, face_width, face_height, face_detection_status, face_model, face_detected_at)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
-              CASE WHEN $15 THEN now() ELSE NULL END)
+          face_x, face_y, face_width, face_height, face_outline, face_detection_status, face_model, face_detected_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
+              CASE WHEN $16 THEN now() ELSE NULL END)
        RETURNING id, public_url AS url, position, is_primary AS "isPrimary",
                  face_x AS "faceX", face_y AS "faceY",
                  face_width AS "faceWidth", face_height AS "faceHeight",
