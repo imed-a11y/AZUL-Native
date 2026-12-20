@@ -6657,14 +6657,17 @@ window.addEventListener('message', async function(event) {
     // Preserve the original safe-band fade, but add an opaque mask island
     // over the detected head so the fade never darkens hair or face.
     if (isExploreHero && needsTopSafeBand) {
-      const faceW = Math.max(0.01, Number(face.width) || 0.18) * renderedW;
-      const faceH = Math.max(0.01, Number(face.height) || 0.22) * renderedH;
+      const maskScale = Math.max(box.width / iw, box.height / ih);
+      const maskRenderedW = iw * maskScale;
+      const maskRenderedH = ih * maskScale;
+      const faceW = Math.max(0.01, Number(face.width) || 0.18) * maskRenderedW;
+      const faceH = Math.max(0.01, Number(face.height) || 0.22) * maskRenderedH;
       const px = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\\s+/)[0]) / 100 || 0.5));
       const py = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\\s+/)[1]) / 100 || 0.5));
-      const offsetX = (box.width - renderedW) * px;
-      const offsetY = (box.height - renderedH) * py;
-      const cx = ((Number(face.x) + Number(face.width) / 2) * renderedW + offsetX) / box.width * 100;
-      const cy = ((Number(face.y) + Number(face.height) / 2) * renderedH + offsetY - faceH * 0.20) / box.height * 100;
+      const offsetX = (box.width - maskRenderedW) * px;
+      const offsetY = (box.height - maskRenderedH) * py;
+      const cx = ((Number(face.x) + Number(face.width) / 2) * maskRenderedW + offsetX) / box.width * 100;
+      const cy = ((Number(face.y) + Number(face.height) / 2) * maskRenderedH + offsetY - faceH * 0.20) / box.height * 100;
       const rx = Math.min(48, Math.max(7, faceW * 0.95 / box.width * 100));
       const ry = Math.min(42, Math.max(8, faceH * 1.02 / box.height * 100));
       const headMask = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${Math.max(0,Math.min(100,cx)).toFixed(1)}% ${Math.max(0,Math.min(100,cy)).toFixed(1)}%, #fff 0%, #fff 76%, transparent 100%), linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.12) 4%, rgba(0,0,0,.38) 9%, rgba(0,0,0,.72) 14%, #000 18%)`;
