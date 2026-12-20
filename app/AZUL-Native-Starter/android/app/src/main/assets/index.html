@@ -7435,3 +7435,44 @@ window.addEventListener('message', async function(event) {
 }
 </style>
 
+
+<style id="azul-native-recent-members-compact-two-rows">
+/* Recently joined: cards are 30% smaller than the standard 136x184 cards and flow in two rows. */
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf:has(> .explore-shelf-card:not(.explore-shelf-empty)) {
+  display:grid!important;
+  grid-auto-flow:column!important;
+  grid-auto-columns:95px!important;
+  grid-template-rows:repeat(2,129px)!important;
+  grid-auto-rows:129px!important;
+  align-items:stretch!important;
+  justify-content:start!important;
+  gap:10px!important;
+  max-height:none!important;
+  height:auto!important;
+  min-height:268px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:2px 1px 9px!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf:has(> .explore-shelf-card:not(.explore-shelf-empty)) > .explore-shelf-card {
+  box-sizing:border-box!important;
+  flex:none!important;
+  width:95px!important;
+  min-width:95px!important;
+  max-width:95px!important;
+  height:129px!important;
+  min-height:129px!important;
+  max-height:129px!important;
+  border-radius:15px!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf > .explore-shelf-empty {
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:184px!important;
+  min-height:184px!important;
+  max-height:184px!important;
+}
+</style>
