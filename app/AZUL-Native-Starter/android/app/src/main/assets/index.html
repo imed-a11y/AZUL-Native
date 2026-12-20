@@ -6654,7 +6654,7 @@ window.addEventListener('message', async function(event) {
       img.dataset.azulFaceZoom = String(zoom);
     }
     // Marriage page: use the AI facial contour polygon, not an oval/radial halo.
-    if (isExploreHero && Array.isArray(face.outline) && face.outline.length >= 30) {
+    if (isExploreHero && needsTopSafeBand && Array.isArray(face.outline) && face.outline.length >= 30) {
       const card = img.parentElement;
       if (card) {
         let svg = card.querySelector(':scope > .azul-face-contour-light');
