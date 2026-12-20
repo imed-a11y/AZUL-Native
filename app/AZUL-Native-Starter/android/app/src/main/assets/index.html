@@ -6608,7 +6608,11 @@ window.addEventListener('message', async function(event) {
     img.style.transition = 'none';
     img.style.animation = 'none';
     const blend = isExploreHero ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
-    if (blend) blend.hidden = true;
+    if (blend) {
+      blend.hidden = false;
+      blend.style.webkitMaskImage = '';
+      blend.style.maskImage = '';
+    }
     const clip = img.closest('.azul-avatar-photo-clip') || img.parentElement;
     const box = img.getBoundingClientRect();
     const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -6678,8 +6682,12 @@ window.addEventListener('message', async function(event) {
         const rx = Math.max(2, headW / card.width * 50);
         const ry = Math.max(2, headH / card.height * 50);
         const hole = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, transparent 0%, transparent 78%, #000 100%)`;
-        fade.style.webkitMaskImage = hole;
-        fade.style.maskImage = hole;
+        if (blend) {
+          // Keep the original black fade visible across the photo, but carve
+          // a transparent opening around the detected full head only.
+          blend.style.webkitMaskImage = hole;
+          blend.style.maskImage = hole;
+        }
       }
     }
     // Explore hero is deliberately positioned once per source. Observing its
