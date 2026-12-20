@@ -456,6 +456,35 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
   }
 }));
 
+
+app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+       l.created_at AS liked_at,
+       EXISTS(
+         SELECT 1 FROM likes mine
+         WHERE mine.from_user_id=$1 AND mine.to_user_id=l.from_user_id
+       ) AS liked_back,
+       COALESCE(photo_data.photos, '[]'::jsonb) AS photos
+     FROM likes l
+     JOIN users u ON u.id=l.from_user_id
+     JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(jsonb_build_object('url',pp.public_url,'position',pp.position)
+                        ORDER BY pp.position,pp.created_at) AS photos
+       FROM profile_photos pp WHERE pp.user_id=u.id
+     ) photo_data ON TRUE
+     WHERE l.to_user_id=$1
+       AND u.status='active'
+       AND p.visibility='public'
+       AND p.account_state='active'
+     ORDER BY l.created_at DESC
+     LIMIT 100`,
+    [req.user.id]
+  );
+  res.json({ likes: result.rows });
+}));
+
 app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
   if (req.params.userId === req.user.id) return res.status(400).json({ error: 'CANNOT_LIKE_SELF' });
   await pool.query('INSERT INTO likes(from_user_id,to_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [req.user.id, req.params.userId]);
