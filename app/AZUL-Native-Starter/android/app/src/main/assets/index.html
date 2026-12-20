@@ -4589,7 +4589,9 @@
                         const country = azulEscape(person.country || person.nationality || person.countryName || '');
                         const city = azulEscape(person.city || person.location || '');
                         const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
-                        const countryCode = String(person.countryCode || person.country_code || person.isoCountryCode || '').trim().toUpperCase();
+                        const countryValue = String(person.country || person.nationality || person.countryName || '').trim();
+                        const countryAliases = {'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','Malaysia':'MY','ماليزيا':'MY','Tunisia':'TN','تونس':'TN','Morocco':'MA','المغرب':'MA','France':'FR','فرنسا':'FR','Egypt':'EG','مصر':'EG','Libya':'LY','ليبيا':'LY','Saudi Arabia':'SA','السعودية':'SA','United Arab Emirates':'AE','الإمارات':'AE'};
+                        const countryCode = String(person.countryCode || person.country_code || person.isoCountryCode || countryAliases[countryValue] || '').trim().toUpperCase();
                         const flag = /^[A-Z]{2}$/.test(countryCode)
                             ? String.fromCodePoint(...[...countryCode].map(c => 127397 + c.charCodeAt(0)))
                             : '';
