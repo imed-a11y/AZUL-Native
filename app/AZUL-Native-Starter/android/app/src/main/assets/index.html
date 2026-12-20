@@ -3663,11 +3663,17 @@
             const entry = { image, ready };
             azulMarriagePhotoPreload.set(url, entry);
             image.onload = () => {
-                // Resolve as soon as the browser has loaded the pixels. Decoding is
-                // deliberately background-only and must never block a photo tap.
-                resolveReady(image);
+                // A photo is ready for the album only after both download and
+                // browser decoding finish. This prevents a tap from waiting on
+                // a large image's first decode on the visible card.
                 if (typeof image.decode === 'function') {
-                    try { image.decode().catch(() => {}); } catch (_) {}
+                    try {
+                        image.decode().then(() => resolveReady(image), () => resolveReady(image));
+                    } catch (_) {
+                        resolveReady(image);
+                    }
+                } else {
+                    resolveReady(image);
                 }
             };
             image.onerror = () => { resolveReady(null); azulMarriagePhotoPreload.delete(url); };
