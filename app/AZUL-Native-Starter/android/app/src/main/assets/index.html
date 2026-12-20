@@ -4502,7 +4502,8 @@
             if (section === 'liked') return liked;
             if (section === 'secondLook') {
                 const pendingLikes = Array.isArray(appState.pendingReceivedLikes) ? appState.pendingReceivedLikes : [];
-                return pendingLikes;
+                const passedIds = new Set((Array.isArray(appState.passedProfiles) ? appState.passedProfiles : []).map(id => String(id)));
+                return pendingLikes.filter(person => passedIds.has(String(person.id)));
             }
             if (section === 'interacted') {
                 const matches = appState.exploreDemoMode && Array.isArray(appState.demoExploreMatches) ? appState.demoExploreMatches : (appState.matches || []);
