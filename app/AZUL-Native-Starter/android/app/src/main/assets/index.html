@@ -3738,15 +3738,29 @@
                     });
                 };
 
-                // Start the next two album photos together. Strictly serial
-                // downloads left later photos cold when users tapped quickly;
-                // two concurrent low-priority requests balance readiness and bandwidth.
+                // Warm the next three album photos immediately, then keep two
+                // low-priority downloads moving in parallel. This makes rapid
+                // photo switching responsive without resizing or recompressing images.
                 if (queue.length) {
+                    let active = 0;
+                    const pump = () => {
+                        if (azulAlbumPrefetchProfileId !== profileId) return;
+                        while (active < 2 && queue.length) {
+                            const url = queue.shift();
+                            const entry = prefetchMarriagePhoto(url, 'low');
+                            if (!entry) continue;
+                            active++;
+                            entry.ready.then(() => {
+                                active--;
+                                pump();
+                            });
+                        }
+                    };
                     const firstEntry = prefetchMarriagePhoto(queue.shift(), 'high');
                     const secondEntry = queue.length ? prefetchMarriagePhoto(queue.shift(), 'low') : null;
-                    if (firstEntry) firstEntry.ready.then(warmNext);
-                    if (secondEntry) secondEntry.ready.then(warmNext);
-                    if (!firstEntry && !secondEntry && queue.length) warmNext();
+                    const thirdEntry = queue.length ? prefetchMarriagePhoto(queue.shift(), 'low') : null;
+                    [firstEntry, secondEntry, thirdEntry].filter(Boolean).forEach(entry => entry.ready.then(pump));
+                    if (!firstEntry && !secondEntry && !thirdEntry) pump();
                 }
             }
 
