@@ -6654,6 +6654,35 @@ window.addEventListener('message', async function(event) {
       img.dataset.azulFaceZoom = String(zoom);
     }
     img.dataset.azulFaceCenter = JSON.stringify(face);
+    // Keep the existing photo fade everywhere except the detected full-head
+    // area (face + estimated hair/ears margin). This masks only the overlay;
+    // it does not alter the image, face detection, or image positioning.
+    if (isExploreHero) {
+      const fade = img.parentElement?.querySelector('.bg-gradient-to-t');
+      if (fade) {
+        const card = img.parentElement.getBoundingClientRect();
+        const photo = img.getBoundingClientRect();
+        const renderedScale = Math.max(photo.width / iw, photo.height / ih);
+        const renderedW = iw * renderedScale;
+        const renderedH = ih * renderedScale;
+        const pos = (img.style.objectPosition || '50% 50%').split(/\\s+/);
+        const px = Math.max(0, Math.min(1, parseFloat(pos[0]) / 100 || 0.5));
+        const py = Math.max(0, Math.min(1, parseFloat(pos[1]) / 100 || 0.5));
+        const faceX = photo.left - card.left + face.x * renderedW + (photo.width - renderedW) * px;
+        const faceY = photo.top - card.top + face.y * renderedH + (photo.height - renderedH) * py;
+        const faceW = Math.max(0.04, Number(face.width) || 0.18) * renderedW;
+        const headW = Math.min(card.width * 0.72, faceW * 1.75);
+        const headH = headW * 1.42;
+        const headCenterY = faceY - headH * 0.10;
+        const x = Math.max(0, Math.min(100, faceX / card.width * 100));
+        const y = Math.max(0, Math.min(100, headCenterY / card.height * 100));
+        const rx = Math.max(2, headW / card.width * 50);
+        const ry = Math.max(2, headH / card.height * 50);
+        const hole = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, transparent 0%, transparent 78%, #000 100%)`;
+        fade.style.webkitMaskImage = hole;
+        fade.style.maskImage = hole;
+      }
+    }
     // Explore hero is deliberately positioned once per source. Observing its
     // own size caused a second pass after the 18% safe-band height change,
     // recalculating object-fit against the already-shifted box and visibly
@@ -6696,6 +6725,10 @@ window.addEventListener('message', async function(event) {
       img.style.height = '100%';
       const blend = img.id === 'active-card-photo' ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
       if (blend) blend.hidden = true;
+      if (img.id === 'active-card-photo') {
+        const fade = img.parentElement?.querySelector('.bg-gradient-to-t');
+        if (fade) { fade.style.webkitMaskImage = ''; fade.style.maskImage = ''; }
+      }
       if (img.id === 'active-card-photo') img.style.opacity = '1';
     }
     if (img.dataset.azulFaceCheck === 'done' || img.dataset.azulFaceCheck === 'running') return;
