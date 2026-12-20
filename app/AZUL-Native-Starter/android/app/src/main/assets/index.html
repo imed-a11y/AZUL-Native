@@ -7369,10 +7369,14 @@ window.addEventListener('message', async function(event) {
 
 
 <style id="azul-liked-secondlook-compact-empty-cards">
-/* Compact only the empty profile cards in Explore: Likes and Second Look. */
+/* Enlarge only the empty-state cards in Likes and Second Look by 30%.
+   Keep the card proportions, natural text layout, and a tight section rhythm. */
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf {
-  display:block !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:0 !important;
   height:auto !important;
   min-height:0 !important;
   max-height:none !important;
@@ -7384,19 +7388,20 @@ window.addEventListener('message', async function(event) {
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-empty {
   box-sizing:border-box !important;
   display:block !important;
-  width:70% !important;
+  width:91% !important;
   min-width:0 !important;
-  max-width:70% !important;
-  height:auto !important;
-  min-height:0 !important;
+  max-width:91% !important;
+  min-height:455px !important;
+  height:455px !important;
   max-height:none !important;
-  padding:16px 14px !important;
-  margin:0 0 0 auto !important;
+  padding:21px 18px !important;
+  margin:0 0 8px auto !important;
+  border-radius:22px !important;
 }
 #view-explore .explore-shelf-section[data-explore-section="liked"],
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] {
-  padding-block:2px !important;
-  margin-block:0 10px !important;
+  padding:2px 0 !important;
+  margin:0 0 8px !important;
 }
 #view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-heading,
 #view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-heading {
