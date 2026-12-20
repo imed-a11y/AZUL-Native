@@ -6598,18 +6598,18 @@ window.addEventListener('message', async function(event) {
 
   function applyCenteredPosition(img, face) {
     const isExploreHero = img.id === 'active-card-photo';
-    // If the detected head is close to the top edge, create a dark safe band
-    // above the photo exactly like the approved reference: header/icons stay
-    // on black, while the photo starts lower so hair/head cannot sit beneath them.
-    // This changes only the display frame, never the uploaded image bytes.
+    // Keep the photo at its original full-card geometry. The head is protected
+    // by masking the overlay only; never move, resize, or mask the photo itself.
     const needsTopSafeBand = isExploreHero && Number(face.y) < 0.38;
-    img.classList.toggle('azul-face-safe-band', needsTopSafeBand);
-    img.style.top = needsTopSafeBand ? '18%' : '0';
-    img.style.height = needsTopSafeBand ? '82%' : '100%';
+    img.classList.remove('azul-face-safe-band');
+    img.style.top = '0';
+    img.style.height = '100%';
+    img.style.webkitMaskImage = '';
+    img.style.maskImage = '';
     img.style.transition = 'none';
     img.style.animation = 'none';
     const blend = isExploreHero ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
-    if (blend) blend.hidden = true;
+    if (blend) blend.hidden = !needsTopSafeBand;
     const clip = img.closest('.azul-avatar-photo-clip') || img.parentElement;
     const box = img.getBoundingClientRect();
     const iw = img.naturalWidth, ih = img.naturalHeight;
@@ -6654,30 +6654,30 @@ window.addEventListener('message', async function(event) {
       img.dataset.azulFaceZoom = String(zoom);
     }
     img.dataset.azulFaceCenter = JSON.stringify(face);
-    // Preserve the original safe-band fade, but add an opaque mask island
-    // over the detected head so the fade never darkens hair or face.
-    if (isExploreHero && needsTopSafeBand) {
-      const maskScale = Math.max(box.width / iw, box.height / ih);
-      const maskRenderedW = iw * maskScale;
-      const maskRenderedH = ih * maskScale;
-      const faceW = Math.max(0.01, Number(face.width) || 0.18) * maskRenderedW;
-      const faceH = Math.max(0.01, Number(face.height) || 0.22) * maskRenderedH;
-      const px = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\s+/)[0]) / 100 || 0.5));
-      const py = Math.max(0, Math.min(1, parseFloat((img.style.objectPosition || '50% 50%').split(/\s+/)[1]) / 100 || 0.5));
-      const offsetX = (box.width - maskRenderedW) * px;
-      const offsetY = (box.height - maskRenderedH) * py;
-      const cx = ((Number(face.x) + Number(face.width) / 2) * maskRenderedW + offsetX) / box.width * 100;
-      const cy = ((Number(face.y) + Number(face.height) / 2) * maskRenderedH + offsetY - faceH * 0.20) / box.height * 100;
-      const rx = Math.min(48, Math.max(7, faceW * 0.95 / box.width * 100));
-      const ry = Math.min(42, Math.max(8, faceH * 1.02 / box.height * 100));
-      const headMask = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${Math.max(0,Math.min(100,cx)).toFixed(1)}% ${Math.max(0,Math.min(100,cy)).toFixed(1)}%, #fff 0%, #fff 76%, transparent 100%), linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.12) 4%, rgba(0,0,0,.38) 9%, rgba(0,0,0,.72) 14%, #000 18%)`;
-      img.style.webkitMaskImage = headMask;
-      img.style.webkitMaskComposite = 'source-over';
-      img.style.maskImage = headMask;
-      img.style.maskComposite = 'add';
-    } else {
-      img.style.webkitMaskImage = '';
-      img.style.maskImage = '';
+    // Carve a clear window in the dark overlay around the detected head.
+    // This preserves the blend everywhere else and leaves image pixels untouched.
+    if (isExploreHero && needsTopSafeBand && blend) {
+      const card = img.parentElement.getBoundingClientRect();
+      const photo = img.getBoundingClientRect();
+      const scale = Math.max(photo.width / iw, photo.height / ih);
+      const renderedW = iw * scale;
+      const renderedH = ih * scale;
+      const offsetX = (photo.width - renderedW) * 0.5;
+      const offsetY = (photo.height - renderedH) * 0.5;
+      const faceW = Math.max(0.01, Number(face.width) || 0.18) * renderedW;
+      const faceH = Math.max(0.01, Number(face.height) || 0.22) * renderedH;
+      const cx = (photo.left - card.left + (Number(face.x) + Number(face.width) / 2) * renderedW + offsetX) / card.width * 100;
+      const cy = (photo.top - card.top + (Number(face.y) + Number(face.height) / 2) * renderedH + offsetY - faceH * 0.20) / card.height * 100;
+      const rx = Math.min(48, Math.max(8, faceW * 1.05 / card.width * 50));
+      const ry = Math.min(44, Math.max(9, faceH * 1.18 / card.height * 50));
+      const clearHead = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${Math.max(0,Math.min(100,cx)).toFixed(1)}% ${Math.max(0,Math.min(100,cy)).toFixed(1)}%, transparent 0%, transparent 76%, #000 100%)`;
+      blend.style.webkitMaskImage = clearHead;
+      blend.style.maskImage = clearHead;
+      blend.style.webkitMaskRepeat = 'no-repeat';
+      blend.style.maskRepeat = 'no-repeat';
+    } else if (blend) {
+      blend.style.webkitMaskImage = '';
+      blend.style.maskImage = '';
     }
     // Explore hero is deliberately positioned once per source. Observing its
     // own size caused a second pass after the 18% safe-band height change,
