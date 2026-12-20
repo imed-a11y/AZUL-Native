@@ -821,12 +821,14 @@
   #view-explore .explore-history-liked-check {display:block;flex:0 0 22px;width:22px;height:22px;color:#fff;overflow:visible}
   #view-explore .explore-history-liked-badge i {display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border:1.6px solid #fff;border-radius:50%;font-size:10px;line-height:1}
   #view-explore .explore-history-card > img,
-  #view-explore .explore-history-avatar-placeholder {width:100%;height:190px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#F1E9FA;color:#8B45E8;font-size:28px}
+  #view-explore .explore-history-avatar-placeholder {width:100%;height:auto;aspect-ratio:0.48;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#F1E9FA;color:#8B45E8;font-size:28px}
+  #view-explore .explore-history-card > img {display:block;object-position:center center}
+  #view-explore .explore-history-card {align-self:start;min-width:0}
   #view-explore .explore-history-card-info {padding:9px 10px 11px;display:flex;flex-direction:column;gap:4px}
   #view-explore .explore-history-card-info b {font-size:13px;color:#21172C}
   #view-explore .explore-history-card-info small {font-size:10px;color:#8A8191}
   #view-explore .explore-history-note {font-size:10px;line-height:1.45;color:#7651A0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  @media(max-width:380px){#view-explore .explore-history-card > img,#view-explore .explore-history-avatar-placeholder{height:160px}}
+  @media(max-width:380px){#view-explore .explore-history-card > img,#view-explore .explore-history-avatar-placeholder{height:auto;aspect-ratio:0.48}}
 </style>
 
 <!-- AZUL MOBILE PERFORMANCE PATCH -->
