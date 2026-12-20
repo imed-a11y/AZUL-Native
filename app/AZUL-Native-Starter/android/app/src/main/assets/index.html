@@ -3387,6 +3387,59 @@
             return JSON.parse(JSON.stringify(defaultState));
         }
 
+        async function azulPersistExploreHistory() {
+            if (!azulToken()) return;
+            const snapshot = (person) => {
+                if (!person || person.id == null) return null;
+                return {
+                    id: String(person.id), name: person.name || '', full_name: person.full_name || '',
+                    age: person.age || null, city: person.city || '', location: person.location || '',
+                    img: person.img || '', avatar_url: person.avatar_url || person.avatar || '',
+                    photos: Array.isArray(person.photos) ? person.photos.slice(0, 6) : []
+                };
+            };
+            const uniqueSnapshots = (items) => {
+                const seen = new Set();
+                return (Array.isArray(items) ? items : []).map(snapshot).filter(x => x && !seen.has(x.id) && seen.add(x.id)).slice(-100);
+            };
+            const payload = {
+                likedProfileIds: (appState.likedProfileIds || []).map(String).slice(-100),
+                passedProfiles: (appState.passedProfiles || []).map(String).slice(-100),
+                complimentedProfiles: (appState.complimentedProfiles || []).slice(-100),
+                likedProfileSnapshots: uniqueSnapshots(appState.likedProfileSnapshots || []),
+                passedProfileSnapshots: uniqueSnapshots(appState.passedProfileSnapshots || []),
+                complimentedProfileSnapshots: uniqueSnapshots(appState.complimentedProfileSnapshots || [])
+            };
+            window.__azulHistorySaveQueue = (window.__azulHistorySaveQueue || Promise.resolve()).then(async () => {
+                const existing = await azulApi('/api/me/settings');
+                const settings = { ...(existing.settings || existing.data?.settings || {}), exploreHistory: payload };
+                await azulApi('/api/me/settings', { method: 'PUT', body: JSON.stringify({ settings }) });
+            }).catch(error => console.warn('Explore history cloud save failed:', error.message));
+            return window.__azulHistorySaveQueue;
+        }
+
+        async function azulLoadExploreHistory() {
+            if (!azulToken()) return;
+            const result = await azulApi('/api/me/settings');
+            const history = result?.settings?.exploreHistory || result?.data?.settings?.exploreHistory || {};
+            appState.likedProfileIds = Array.isArray(history.likedProfileIds) ? history.likedProfileIds.map(String) : [];
+            appState.passedProfiles = Array.isArray(history.passedProfiles) ? history.passedProfiles.map(String) : [];
+            appState.complimentedProfiles = Array.isArray(history.complimentedProfiles) ? history.complimentedProfiles : [];
+            appState.likedProfileSnapshots = Array.isArray(history.likedProfileSnapshots) ? history.likedProfileSnapshots : [];
+            appState.passedProfileSnapshots = Array.isArray(history.passedProfileSnapshots) ? history.passedProfileSnapshots : [];
+            appState.complimentedProfileSnapshots = Array.isArray(history.complimentedProfileSnapshots) ? history.complimentedProfileSnapshots : [];
+            const snapshots = [...appState.likedProfileSnapshots, ...appState.passedProfileSnapshots, ...appState.complimentedProfileSnapshots];
+            const byId = new Map((appState.profiles || []).map(person => [String(person.id), person]));
+            snapshots.forEach(person => {
+                if (!person || person.id == null) return;
+                const id = String(person.id);
+                const existing = byId.get(id);
+                byId.set(id, existing ? { ...person, ...existing, photos: existing.photos?.length ? existing.photos : person.photos } : person);
+            });
+            appState.profiles = Array.from(byId.values());
+            if (currentExploreTab === 'history') renderExploreGrid();
+        }
+
         function saveState() {
             // Intentionally no localStorage persistence for profile, photos, chats or activity.
         }
@@ -4145,7 +4198,10 @@
                     appState.passedProfiles = appState.passedProfiles.filter(id => id !== currentProfile.id);
                     if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
                     if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
+                    if (!Array.isArray(appState.likedProfileSnapshots)) appState.likedProfileSnapshots = [];
+                    appState.likedProfileSnapshots = [currentProfile, ...appState.likedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
+                    azulPersistExploreHistory();
                     if (azulToken() && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(currentProfile.id||''))) {
                         azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'}).then(async () => {
                             await azulLoadCloudReceivedLikes();
@@ -4157,7 +4213,10 @@
                     triggerMatchCelebration(currentProfile, customComplimentText);
                 } else {
                     if (!appState.passedProfiles.includes(currentProfile.id)) appState.passedProfiles.unshift(currentProfile.id);
+                    if (!Array.isArray(appState.passedProfileSnapshots)) appState.passedProfileSnapshots = [];
+                    appState.passedProfileSnapshots = [currentProfile, ...appState.passedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
+                    azulPersistExploreHistory();
                     renderDiscoveryCards();
                     refreshExploreIfVisible();
                 }
@@ -7162,6 +7221,7 @@ window.addEventListener('message', async function(event) {
         loadCloudMe=async function(){
           await azulOriginalLoadCloudMe();
           try{await azulLoadCloudProfiles();}catch(e){console.warn('Cloud profiles unavailable',e.message);}
+          try{await azulLoadExploreHistory();}catch(e){console.warn('Explore history unavailable',e.message);}
           try{await azulLoadCloudChats();}catch(e){console.warn('Cloud chats unavailable',e.message);}
           if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(azulCheckIncomingCalls,3500);
         };
