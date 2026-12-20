@@ -4212,7 +4212,7 @@
                 <div class="sticky bottom-0 glass-4k border-t border-purple-100 p-4 flex justify-center gap-4">
                     <button onclick="closeModal('profile-detail-modal'); triggerSwipeAction('left')" class="w-14 h-14 rounded-full bg-white border border-neutral-200 shadow-4k-soft flex items-center justify-center text-neutral-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
                     <button onclick="closeModal('profile-detail-modal'); openComplimentModal('${azulT(profile.id || '')}')" class="w-14 h-14 rounded-full bg-AzulLavender text-white shadow-4k-lavender flex items-center justify-center text-lg"><i class="fa-solid fa-paper-plane"></i></button>
-                    <button onclick="closeModal('profile-detail-modal'); triggerSwipeAction('right')" class="w-14 h-14 rounded-full bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white shadow-4k-violet flex items-center justify-center text-xl"><i class="fa-solid fa-heart"></i></button>
+                    <button onclick="closeModal('profile-detail-modal'); azulLikeSpecificProfile('${azulT(profile.id || '')}')" class="w-14 h-14 rounded-full bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white shadow-4k-violet flex items-center justify-center text-xl"><i class="fa-solid fa-heart"></i></button>
                 </div>`;
             document.getElementById('profile-detail-modal').classList.remove('hidden');
             if (typeof attachProfileDetailSwipeDismiss === 'function') attachProfileDetailSwipeDismiss();
@@ -4534,6 +4534,32 @@
             renderExploreGrid();
         }
 
+        async function azulLikeSpecificProfile(profileId) {
+            const id = String(profileId || '');
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+                triggerSwipeAction('right');
+                return;
+            }
+            if (!azulToken()) { openToast('يرجى تسجيل الدخول أولاً.'); return; }
+            try {
+                const result = await azulApi('/api/likes/' + encodeURIComponent(id), {method:'POST', body:'{}'});
+                if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
+                if (!appState.likedProfileIds.some(value => String(value) === id)) appState.likedProfileIds.push(id);
+                appState.pendingReceivedLikes = (appState.pendingReceivedLikes || []).filter(person => String(person.id) !== id);
+                appState.receivedLikes = (appState.receivedLikes || []).map(person => String(person.id) === id ? {...person, likedBack:true} : person);
+                saveState();
+                refreshExploreIfVisible();
+                if (result && result.match) {
+                    try { await azulLoadCloudChats(); } catch (error) { console.warn('Match chat refresh failed:', error.message); }
+                    openToast('أصبح بينكما إعجاب متبادل! 💜');
+                } else {
+                    openToast('تم إرسال الإعجاب بنجاح 💜');
+                }
+            } catch (error) {
+                console.error('AZUL targeted like failed:', error);
+                openToast('تعذر إرسال الإعجاب. تحقق من الاتصال ثم حاول مجدداً.');
+            }
+        }
         function openExplorePerson(personId, section) {
             const person = exploreCountablePeople(section).find(p => String(p.id) === String(personId));
             if (!person) return;
