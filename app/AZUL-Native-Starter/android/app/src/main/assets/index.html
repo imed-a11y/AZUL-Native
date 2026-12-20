@@ -1239,9 +1239,10 @@
   gap:14px !important;
 }
 #view-explore .explore-shelf-section[data-explore-section="compliment"] .explore-shelf-card {
-  flex:0 0 184px !important;
-  width:100% !important;
-  height:184px !important;
+  flex:0 0 116px !important;
+  width:63% !important;
+  height:116px !important;
+  align-self:flex-start !important;
 }
 </style>
 </head>
@@ -4526,7 +4527,7 @@
             host.innerHTML = exploreSectionsConfig.map(section => {
                 const people = exploreCountablePeople(section.key);
                 const locked = !isGold && (section.vip || section.key === 'recent');
-                const visiblePeople = people.slice(0, 24);
+                const visiblePeople = people.slice(0, section.key === 'compliment' ? 10 : 24);
                 const countLabel = String(people.length);
                 let emptyText = 'لا توجد ملفات في هذا القسم حالياً.';
                 if (section.key === 'liked') emptyText = 'لا توجد إعجابات جديدة حالياً.';
