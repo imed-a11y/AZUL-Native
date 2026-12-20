@@ -4615,9 +4615,15 @@
                 const result = await azulApi('/api/likes/' + encodeURIComponent(id), {method:'POST', body:'{}'});
                 if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
                 if (!appState.likedProfileIds.some(value => String(value) === id)) appState.likedProfileIds.push(id);
+                const likedPerson = (appState.profiles || []).find(person => String(person.id) === id) || (appState.receivedLikes || []).find(person => String(person.id) === id);
+                if (likedPerson) {
+                    if (!Array.isArray(appState.likedProfileSnapshots)) appState.likedProfileSnapshots = [];
+                    appState.likedProfileSnapshots = [likedPerson, ...appState.likedProfileSnapshots.filter(person => String(person.id) !== id)].slice(0,100);
+                }
                 appState.pendingReceivedLikes = (appState.pendingReceivedLikes || []).filter(person => String(person.id) !== id);
                 appState.receivedLikes = (appState.receivedLikes || []).map(person => String(person.id) === id ? {...person, likedBack:true} : person);
                 saveState();
+                azulPersistExploreHistory();
                 refreshExploreIfVisible();
                 if (result && result.match) {
                     try { await azulLoadCloudChats(); } catch (error) { console.warn('Match chat refresh failed:', error.message); }
@@ -7235,6 +7241,9 @@ window.addEventListener('message', async function(event) {
           try{
             await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
             appState.complimentedProfiles=[{profileId:profile.id,text,sentAt:Date.now(),responded:false},...(appState.complimentedProfiles||[]).filter(x=>String(x.profileId)!==String(profile.id))].slice(0,100);
+            if (!Array.isArray(appState.complimentedProfileSnapshots)) appState.complimentedProfileSnapshots = [];
+            appState.complimentedProfileSnapshots = [profile, ...appState.complimentedProfileSnapshots.filter(person => String(person.id) !== String(profile.id))].slice(0,100);
+            azulPersistExploreHistory();
             window.azulExploreComplimentTargetId=null;input.value='';closeModal('compliment-modal');
             if(appState.complimentsLeft>0)appState.complimentsLeft--;
             syncUserProfileUI();if(currentExploreTab==='history')renderExploreGrid();
