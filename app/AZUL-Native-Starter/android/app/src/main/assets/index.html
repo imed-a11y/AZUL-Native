@@ -6693,8 +6693,6 @@ window.addEventListener('message', async function(event) {
   async function requestFace(src) {
     const prefetched=window.azulFaceMetadataByUrl&&window.azulFaceMetadataByUrl.get(src);
     if(prefetched&&prefetched.face)return prefetched;
-    const marriagePhoto = document.getElementById('active-card-photo');
-    if (marriagePhoto && (marriagePhoto.currentSrc === src || marriagePhoto.src === src)) return {status:'not_prefetched',detected:false,face:null};
     if (faceCache.has(src)) return faceCache.get(src);
     const task = (async () => {
       if (typeof window.azulApi !== 'function') return { status: 'unavailable', face: null };
@@ -6713,7 +6711,7 @@ window.addEventListener('message', async function(event) {
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
     const currentSrc = img.currentSrc || img.src || '';
-    if (!isAzulStoredPhoto(currentSrc)) return;
+    if (!isAzulStoredPhoto(currentSrc) && img.id !== 'active-card-photo') return;
     if (img.dataset.azulFaceSrc !== currentSrc) {
       img.dataset.azulFaceSrc = currentSrc;
       delete img.dataset.azulFaceCheck;
