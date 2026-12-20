@@ -4594,7 +4594,7 @@
                             ? String.fromCodePoint(...[...countryCode].map(c => 127397 + c.charCodeAt(0)))
                             : '';
                         return `<article class="explore-shelf-card azul-compliment-profile-card">
-                            <button type="button" class="azul-compliment-heart" aria-label="إعجاب"><i class="fa-regular fa-heart"></i></button>
+                            <span class="azul-compliment-heart" aria-hidden="true"><i class="fa-regular fa-heart"></i></span>
                             <div class="azul-compliment-profile-info">
                                 <div class="azul-compliment-profile-name">${displayName}${age}</div>
                                 <div class="azul-compliment-country">${flag ? `<span class="azul-compliment-flag">${flag}</span>` : ''}<span>${country || 'البلد غير محدد'}</span></div>
