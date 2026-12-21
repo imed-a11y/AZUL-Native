@@ -477,6 +477,28 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
 }));
 
 
+app.post('/api/me/explore-history/migrate', auth, asyncRoute(async (req, res) => {
+  const parsed = z.object({
+    passedProfileIds: z.array(z.string().uuid()).max(100).default([])
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_HISTORY_MIGRATION' });
+  const ids = [...new Set(parsed.data.passedProfileIds)].filter(id => id !== req.user.id);
+  if (ids.length) {
+    await pool.query(
+      `INSERT INTO profile_actions(actor_id,target_id,action)
+       SELECT $1, target_id, 'pass'
+       FROM unnest($2::uuid[]) AS target_id
+       WHERE NOT EXISTS (
+         SELECT 1 FROM likes l
+         WHERE l.from_user_id=$1 AND l.to_user_id=target_id
+       )
+       ON CONFLICT(actor_id,target_id,action) DO NOTHING`,
+      [req.user.id, ids]
+    );
+  }
+  res.json({ success: true, migratedPasses: ids.length });
+}));
+
 app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
   const userId = req.user.id;
   const [likedResult, passedResult, complimentResult] = await Promise.all([

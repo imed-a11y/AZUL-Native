@@ -3463,6 +3463,10 @@
             if (!azulToken()) return;
             const legacyResult = await azulApi('/api/me/settings').catch(() => null);
             const legacy = legacyResult?.settings?.exploreHistory || legacyResult?.data?.settings?.exploreHistory || {};
+            const legacyPassedIds = [...new Set((Array.isArray(legacy.passedProfiles) ? legacy.passedProfiles : []).map(String).filter(id => azulRealUUID(id)))];
+            if (legacyPassedIds.length) {
+                await azulApiJson('/api/me/explore-history/migrate', {passedProfileIds:legacyPassedIds}).catch(error => console.warn('Legacy pass history migration failed:',error.message));
+            }
             const canonical = await azulApi('/api/me/explore-history');
             const liked = Array.isArray(canonical?.liked) ? canonical.liked : [];
             const passed = Array.isArray(canonical?.passed) ? canonical.passed : [];
