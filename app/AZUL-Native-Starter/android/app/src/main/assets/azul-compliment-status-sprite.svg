@@ -1,51 +1,51 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="4096" height="2048" viewBox="0 0 4096 2048">
 <defs>
- <linearGradient id="env" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#D58BFF"/><stop offset=".28" stop-color="#8B35F0"/><stop offset=".62" stop-color="#6420C5"/><stop offset="1" stop-color="#3D087E"/></linearGradient>
- <linearGradient id="flap" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#E3B8FF"/><stop offset=".32" stop-color="#A65BFA"/><stop offset="1" stop-color="#5814B5"/></linearGradient>
- <linearGradient id="front" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#B66BFF"/><stop offset=".45" stop-color="#7927D8"/><stop offset="1" stop-color="#4B0C9A"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF2B0"/><stop offset=".25" stop-color="#E8B64D"/><stop offset=".55" stop-color="#A96716"/><stop offset=".78" stop-color="#FFE08A"/><stop offset="1" stop-color="#B8781C"/></linearGradient>
- <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#B8D8FF" stop-opacity=".65"/><stop offset=".3" stop-color="#FFF" stop-opacity=".18"/><stop offset=".7" stop-color="#E9F5FF" stop-opacity=".12"/><stop offset="1" stop-color="#9CBDEB" stop-opacity=".65"/></linearGradient>
- <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF0A8"/><stop offset="1" stop-color="#D99A31"/></linearGradient>
- <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9CFFD0"/><stop offset=".45" stop-color="#24C878"/><stop offset="1" stop-color="#087B45"/></linearGradient>
- <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF9FF"/><stop offset=".5" stop-color="#E8D8FF"/><stop offset="1" stop-color="#B98BEE"/></linearGradient>
+ <linearGradient id="purpleBody" x1="0" y1="0" x2="0.85" y2="1"><stop stop-color="#C68BFF"/><stop offset=".24" stop-color="#A34BFA"/><stop offset=".62" stop-color="#7828D5"/><stop offset="1" stop-color="#4D129E"/></linearGradient>
+ <linearGradient id="purpleFlap" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#D6B1FF"/><stop offset=".3" stop-color="#A76AF1"/><stop offset=".72" stop-color="#8036D5"/><stop offset="1" stop-color="#5A1AAE"/></linearGradient>
+ <linearGradient id="purpleDeep" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A95DF4"/><stop offset=".52" stop-color="#7627D0"/><stop offset="1" stop-color="#4A0D96"/></linearGradient>
+ <linearGradient id="paper" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F8F5FF"/><stop offset="1" stop-color="#E8DFFF"/></linearGradient>
+ <linearGradient id="badge" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#D29BFF"/><stop offset=".35" stop-color="#9C4CEB"/><stop offset=".75" stop-color="#7026C8"/><stop offset="1" stop-color="#4A0C91"/></linearGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E6C9FF"/><stop offset=".3" stop-color="#A65BEF"/><stop offset=".7" stop-color="#6D24C4"/><stop offset="1" stop-color="#D6B0FF"/></linearGradient>
+ <filter id="soft" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="18"/></filter>
 </defs>
-<!-- Opened compliment envelope: first 2048px cell -->
-<g transform="translate(110 110)">
- <path d="M210 760 330 370 900 90Q970 55 1040 90L1600 370 1710 760Z" fill="url(#env)" stroke="#4A0A91" stroke-width="24" stroke-linejoin="round"/>
- <path d="M330 390 930 95Q980 72 1030 95L1600 390 970 900Z" fill="url(#flap)" stroke="#D7A7FF" stroke-width="18" stroke-linejoin="round"/>
- <path d="M470 350 1310 300 1370 1130 520 1190Z" fill="url(#card)" stroke="url(#gold)" stroke-width="20" stroke-linejoin="round"/>
- <path d="M870 560C760 420 560 560 650 710L900 930 1150 710C1240 560 1040 420 930 560L900 600Z" fill="url(#gold)" stroke="#B45A39" stroke-width="22" stroke-linejoin="round"/>
- <path d="M890 590C810 490 660 590 730 700L900 850 1070 700C1140 590 990 490 910 590L900 605Z" fill="#F8B8C8" stroke="#FFF1D6" stroke-width="12"/>
- <path d="M210 760 850 1110 970 1190 1090 1110 1710 760 1690 1390Q1685 1480 1585 1480H330Q230 1480 225 1390Z" fill="url(#front)" stroke="#4B0B92" stroke-width="26" stroke-linejoin="round"/>
- <path d="M230 780 900 1250 1690 780" fill="none" stroke="#D7A6FF" stroke-width="20" stroke-linejoin="round"/>
- <path d="M230 1390 770 960M1690 1390 1120 960" fill="none" stroke="#A75AF0" stroke-width="18" stroke-linecap="round"/>
- <path d="M275 800 850 1190M1645 800 1090 1190" fill="none" stroke="#E7C9FF" stroke-width="10" stroke-linecap="round" opacity=".85"/>
- <!-- green confirmation seal -->
- <path d="M1445 1010 1500 1040 1560 1025 1590 1080 1650 1105 1640 1170 1680 1220 1640 1275 1650 1340 1590 1360 1560 1420 1500 1400 1445 1440 1400 1390 1335 1395 1320 1330 1265 1300 1285 1235 1255 1180 1300 1130 1290 1065 1355 1050Z" fill="url(#green)" stroke="#087847" stroke-width="24" stroke-linejoin="round"/>
- <path d="m1345 1225 78 80 160-180" fill="none" stroke="#FFF" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="m1345 1225 78 80 160-180" fill="none" stroke="#D9FFE9" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- OPENED ENVELOPE WITH PURPLE CHECK: first cell -->
+<g transform="translate(110 90)">
+ <ellipse cx="970" cy="1660" rx="760" ry="45" fill="#351064" opacity=".10" filter="url(#soft)"/>
+ <!-- back pocket and side wings -->
+ <path d="M220 690 860 300Q970 235 1080 300L1710 690 1690 1510Q1690 1600 1590 1600H340Q240 1600 240 1510Z" fill="url(#purpleDeep)" stroke="#55209A" stroke-width="24" stroke-linejoin="round"/>
+ <path d="M250 700 970 1190 1690 700 1600 1510H340Z" fill="url(#purpleBody)" stroke="#6725B7" stroke-width="20" stroke-linejoin="round"/>
+ <!-- paper card -->
+ <path d="M490 230Q490 160 565 160H1375Q1450 160 1450 235V1170L970 1430 490 1170Z" fill="url(#paper)" stroke="#D9C8F2" stroke-width="18" stroke-linejoin="round"/>
+ <path d="M540 250H1400" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" opacity=".85"/>
+ <!-- inner side folds -->
+ <path d="M260 700 970 1210 1680 700" fill="none" stroke="#D6B4FF" stroke-width="26" stroke-linejoin="round"/>
+ <!-- front envelope -->
+ <path d="M240 700 970 1260 1690 700V1490Q1690 1585 1590 1585H340Q240 1585 240 1490Z" fill="url(#purpleBody)" stroke="#5816A5" stroke-width="24" stroke-linejoin="round"/>
+ <path d="M260 735 970 1280 1670 735" fill="none" stroke="#D8B7FF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M260 1480 750 1080M1670 1480 1190 1080" fill="none" stroke="#5B1AA9" stroke-width="20" opacity=".5" stroke-linecap="round"/>
+ <path d="M300 760 950 1240" fill="none" stroke="#F0DEFF" stroke-width="10" opacity=".65"/>
+ <!-- purple confirmation medallion -->
+ <circle cx="970" cy="760" r="280" fill="#4B1595" opacity=".18"/>
+ <circle cx="970" cy="740" r="250" fill="url(#rim)" stroke="#5A1AA3" stroke-width="18"/>
+ <circle cx="970" cy="740" r="218" fill="url(#badge)" stroke="#D9B9FF" stroke-width="12"/>
+ <path d="M850 745 935 830 1100 640" fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M850 745 935 830 1100 640" fill="none" stroke="#F2E7FF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
 </g>
-<!-- Pending sealed envelope and hourglass: second 2048px cell -->
+<!-- CLOSED ENVELOPE WITH PURPLE CLOCK: second cell -->
 <g transform="translate(2048 0)">
- <path d="M260 500 900 180Q980 140 1060 180L1690 500V1450Q1690 1530 1600 1530H350Q260 1530 260 1450Z" fill="url(#env)" stroke="#3F087F" stroke-width="26" stroke-linejoin="round"/>
- <path d="M270 510 980 1030 1680 510" fill="none" stroke="#D9B7FF" stroke-width="24" stroke-linejoin="round"/>
- <path d="M280 520 980 1060 1680 520 1650 1400Q1645 1450 1590 1450H370Q315 1450 310 1400Z" fill="url(#front)" stroke="#5412A4" stroke-width="20" stroke-linejoin="round"/>
- <path d="M300 540 980 1050 1660 540" fill="none" stroke="#E5C7FF" stroke-width="14" stroke-linecap="round"/>
- <path d="M310 1400 810 1000M1650 1400 1150 1000" fill="none" stroke="#A75AF0" stroke-width="18" stroke-linecap="round"/>
- <!-- wax seal clock -->
- <path d="M980 650 1040 675 1100 660 1130 715 1190 740 1180 805 1220 855 1180 910 1190 975 1130 995 1100 1055 1040 1035 980 1070 930 1025 865 1030 850 965 795 935 815 870 785 815 830 765 820 700 885 685Z" fill="url(#gold)" stroke="#9B5B12" stroke-width="22" stroke-linejoin="round"/>
- <circle cx="1000" cy="860" r="145" fill="#B8791C" stroke="#FFE9A0" stroke-width="22"/>
- <circle cx="1000" cy="860" r="112" fill="url(#gold)" stroke="#8D5010" stroke-width="16"/>
- <circle cx="1000" cy="860" r="88" fill="none" stroke="#FFF0B8" stroke-width="10"/>
- <path d="M1000 790V865L1060 905" fill="none" stroke="#87500F" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
- <circle cx="1000" cy="860" r="15" fill="#87500F"/>
- <!-- hourglass, with purple and gold caps -->
- <path d="M1430 650Q1430 610 1470 610H1780Q1820 610 1820 650V690Q1820 735 1780 770L1665 870 1780 970Q1820 1005 1820 1050V1090Q1820 1130 1780 1130H1470Q1430 1130 1430 1090V1050Q1430 1005 1470 970L1585 870 1470 770Q1430 735 1430 690Z" fill="url(#glass)" stroke="#7B3ACB" stroke-width="22"/>
- <path d="M1440 665Q1440 635 1470 635H1780Q1810 635 1810 665V690H1440Z" fill="url(#env)" stroke="#4A0A91" stroke-width="14"/>
- <path d="M1440 1050H1810V1080Q1810 1110 1780 1110H1470Q1440 1110 1440 1080Z" fill="url(#env)" stroke="#4A0A91" stroke-width="14"/>
- <path d="M1465 745Q1615 820 1785 745L1665 860 1785 1000Q1615 925 1465 1000L1595 870Z" fill="none" stroke="#E7D9FF" stroke-width="10" opacity=".8"/>
- <path d="M1480 1005Q1625 945 1770 1005L1740 1060H1510Z" fill="url(#sand)" stroke="#D69A31" stroke-width="8"/>
- <path d="M1480 745Q1625 805 1770 745L1740 700H1510Z" fill="url(#sand)" stroke="#D69A31" stroke-width="8"/>
- <path d="M1625 820 1625 920" stroke="#F8E7B2" stroke-width="12" stroke-linecap="round"/>
+ <ellipse cx="1020" cy="1660" rx="760" ry="45" fill="#351064" opacity=".10" filter="url(#soft)"/>
+ <rect x="250" y="350" width="1480" height="1190" rx="115" fill="url(#purpleBody)" stroke="#501397" stroke-width="26"/>
+ <path d="M275 450 990 1010 1705 450" fill="none" stroke="#DAB8FF" stroke-width="24" stroke-linejoin="round"/>
+ <path d="M275 1470 850 960M1705 1470 1130 960" fill="none" stroke="#53139D" stroke-width="24" stroke-linecap="round" opacity=".6"/>
+ <path d="M270 445Q270 375 350 375H1630Q1710 375 1710 445L990 1070Z" fill="url(#purpleFlap)" stroke="#5B1AA8" stroke-width="24" stroke-linejoin="round"/>
+ <path d="M330 430 990 1015 1650 430" fill="none" stroke="#E6CEFF" stroke-width="16" stroke-linecap="round" opacity=".8"/>
+ <path d="M280 1480 840 980M1700 1480 1140 980" fill="none" stroke="#B477F0" stroke-width="16" opacity=".65" stroke-linecap="round"/>
+ <!-- purple clock badge overlapping lower right -->
+ <circle cx="1430" cy="1220" r="330" fill="#351064" opacity=".16"/>
+ <circle cx="1430" cy="1190" r="300" fill="url(#rim)" stroke="#4E1592" stroke-width="22"/>
+ <circle cx="1430" cy="1190" r="255" fill="url(#badge)" stroke="#DDBFFF" stroke-width="16"/>
+ <circle cx="1430" cy="1190" r="215" fill="none" stroke="#E8D5FF" stroke-width="12" opacity=".65"/>
+ <path d="M1430 1035V1195L1570 1195" fill="none" stroke="#FFFFFF" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="1430" cy="1190" r="30" fill="#FFFFFF"/>
 </g>
 </svg>
