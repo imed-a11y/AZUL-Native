@@ -997,10 +997,16 @@ app.post('/api/calls/:callId/end',auth,asyncRoute(async(req,res)=>{
 app.get('/api/realtime/turn-credentials',auth,asyncRoute(async(_req,res)=>{
   const iceServers=[{urls:'stun:stun.l.google.com:19302'}];
   const turnUrls=String(process.env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const username=process.env.TURN_USERNAME||'',credential=process.env.TURN_CREDENTIAL||'';
-  if(turnUrls.length&&username&&credential)iceServers.push({urls:turnUrls,username,credential});
+  const sharedSecret=process.env.TURN_SHARED_SECRET||'';
+  let turnConfigured=false;
+  if(turnUrls.length&&sharedSecret){
+    const username=`${Math.floor(Date.now()/1000)+3600}:azul`;
+    const credential=crypto.createHmac('sha1',sharedSecret).update(username).digest('base64');
+    iceServers.push({urls:turnUrls,username,credential});
+    turnConfigured=true;
+  }
   res.set('Cache-Control','no-store');
-  res.json({iceServers,turnConfigured:turnUrls.length>0&&!!username&&!!credential});
+  res.json({iceServers,turnConfigured});
 }));
 app.post('/api/chats/:chatId/audio/upload-url',auth,asyncRoute(async(req,res)=>{
   if(!spaces||!process.env.SPACES_BUCKET||!cdnBase())return res.status(503).json({error:'AUDIO_STORAGE_NOT_CONFIGURED'});
