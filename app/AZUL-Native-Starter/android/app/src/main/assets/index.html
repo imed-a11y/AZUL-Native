@@ -820,42 +820,37 @@
   #view-explore .explore-history-liked-badge {position:absolute;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:3px;width:58%;height:40px;min-height:40px;box-sizing:border-box;padding:6px 10px 6px 24px;background:#6D28D9;color:#fff;border:0;border-radius:0;direction:ltr;font-size:13px;font-weight:900;line-height:1;box-shadow:none;pointer-events:none;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22white%22 d=%22M0 60 C30 60 39 53 46 39 C54 20 66 5 84 1 Q90 0 98 0 H240 V60 Z%22/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cpath fill=%22white%22 d=%22M0 60 C30 60 39 53 46 39 C54 20 66 5 84 1 Q90 0 98 0 H240 V60 Z%22/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   #view-explore .explore-history-liked-check {display:block;flex:0 0 22px;width:22px;height:22px;color:#fff;overflow:visible}
 
-  /* Reference scalloped ticket. SVG is a background only; content layout stays independent. */
-  #view-explore .explore-history-card .explore-compliment-status {
-    position:absolute;left:5%;right:5%;bottom:12px;z-index:4;
-    min-height:60px;box-sizing:border-box;padding:10px 17px;
-    display:flex;flex-direction:row;direction:ltr;
-    align-items:center;justify-content:space-between;gap:6px;
-    isolation:isolate;background:transparent;border:0;border-radius:0;
-    color:#fff;filter:drop-shadow(0 2px 4px rgba(70,25,130,.18));
-    font-size:clamp(9px,2.55vw,12px);font-weight:900;line-height:1.15;
-    text-align:center;pointer-events:none;white-space:nowrap;
+  /* AZUL Complimented history: glossy status pill inspired by the supplied artwork. */
+  #view-explore .explore-history-card .explore-compliment-status{
+    position:absolute;left:4%;right:4%;bottom:12px;z-index:4;
+    min-height:48px;box-sizing:border-box;padding:7px 12px;
+    display:flex;flex-direction:row;direction:ltr;align-items:center;justify-content:center;gap:9px;
+    isolation:isolate;overflow:hidden;border:2px solid rgba(220,194,255,.96);border-radius:17px;
+    background:linear-gradient(135deg,#A855F7 0%,#7426D0 48%,#5116A8 100%);
+    color:#fff;box-shadow:0 7px 18px rgba(91,33,182,.36),inset 0 1px 0 rgba(255,255,255,.55);
+    font-size:clamp(9px,2.65vw,13px);font-weight:900;line-height:1.15;text-align:center;
+    pointer-events:none;white-space:nowrap;
   }
-  #view-explore .explore-history-card .explore-compliment-status::before {
-    content:"";position:absolute;inset:0;z-index:-1;
-    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2072%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M12%202%20Q18%202%2020%208%20Q22%2014%2028%2014%20Q34%2014%2036%208%20Q38%202%2044%202%20H52%20Q58%202%2060%208%20Q62%2014%2068%2014%20Q74%2014%2076%208%20Q78%202%2084%202%20H92%20Q98%202%20100%208%20Q102%2014%20108%2014%20Q114%2014%20116%208%20Q118%202%20124%202%20H132%20Q138%202%20140%208%20Q142%2014%20148%2014%20Q154%2014%20156%208%20Q158%202%20164%202%20H172%20Q178%202%20180%208%20Q182%2014%20188%2014%20Q194%2014%20196%208%20Q198%202%20204%202%20H212%20Q218%202%20220%208%20Q222%2014%20228%2014%20L238%2014%20V58%20L228%2058%20Q222%2058%20220%2064%20Q218%2070%20212%2070%20H204%20Q198%2070%20196%2064%20Q194%2058%20188%2058%20Q182%2058%20180%2064%20Q178%2070%20172%2070%20H164%20Q158%2070%20156%2064%20Q154%2058%20148%2058%20Q142%2058%20140%2064%20Q138%2070%20132%2070%20H124%20Q118%2070%20116%2064%20Q114%2058%20108%2058%20Q102%2058%20100%2064%20Q98%2070%2092%2070%20H84%20Q78%2070%2076%2064%20Q74%2058%2068%2058%20Q62%2058%2060%2064%20Q58%2070%2052%2070%20H44%20Q38%2070%2036%2064%20Q34%2058%2028%2058%20Q22%2058%2020%2064%20Q18%2070%2012%2070%20L2%2058%20V14%20Z%22%20fill%3D%22%236420C5%22%20stroke%3D%22%238B35E8%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M17%2020%20H223%20V52%20H17%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%221.4%22%20opacity%3D%22.95%22%2F%3E%3C%2Fsvg%3E");
-    background-repeat:no-repeat;background-position:center;background-size:100% 100%;
+  #view-explore .explore-history-card .explore-compliment-status::before{
+    content:"";position:absolute;inset:3px;z-index:-1;border:1px solid rgba(255,255,255,.42);
+    border-radius:11px;background:linear-gradient(110deg,rgba(255,255,255,.12),transparent 48%,rgba(35,0,90,.12));
   }
-  #view-explore .explore-history-card .explore-compliment-status .explore-compliment-envelope {
-    display:block;flex:0 0 26px;width:26px;text-align:center;color:#fff;font-size:25px;line-height:1;
+  #view-explore .explore-history-card .explore-compliment-status .explore-compliment-label{
+    display:block;flex:1 1 auto;min-width:0;white-space:nowrap;
+    font-size:inherit;line-height:1.15;letter-spacing:0;color:#fff;
+    text-shadow:0 1px 2px rgba(48,10,95,.35);
   }
-  #view-explore .explore-history-card .explore-compliment-status .explore-compliment-label {
-    display:block;flex:1 1 auto;min-width:0;white-space:nowrap;direction:rtl;text-align:center;
-    font-size:inherit;line-height:1.15;letter-spacing:0;
+  #view-explore .explore-history-card .explore-compliment-status .explore-compliment-state-icon{
+    display:flex;flex:0 0 29px;width:29px;height:29px;align-items:center;justify-content:center;
+    border-radius:50%;background:linear-gradient(145deg,#F4FFF7,#BDEFCB);
+    color:#218B54;font-size:17px;line-height:1;
+    box-shadow:0 2px 7px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.9);
   }
-  #view-explore .explore-history-card .explore-compliment-status .explore-compliment-state-icon {
-    display:flex;flex:0 0 27px;width:27px;height:27px;align-items:center;justify-content:center;
-    border-radius:50%;background:#fff;color:#6420C5;font-size:17px;line-height:1;
+  #view-explore .explore-history-card .explore-compliment-status.is-pending{
+    background:linear-gradient(135deg,#A855F7 0%,#7426D0 48%,#5116A8 100%);
   }
-  #view-explore .explore-history-card .explore-compliment-status.is-pending {
-    color:#6420C5;filter:drop-shadow(0 2px 4px rgba(70,25,130,.10));
-  }
-  #view-explore .explore-history-card .explore-compliment-status.is-pending::before {
-    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2072%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M12%202%20Q18%202%2020%208%20Q22%2014%2028%2014%20Q34%2014%2036%208%20Q38%202%2044%202%20H52%20Q58%202%2060%208%20Q62%2014%2068%2014%20Q74%2014%2076%208%20Q78%202%2084%202%20H92%20Q98%202%20100%208%20Q102%2014%20108%2014%20Q114%2014%20116%208%20Q118%202%20124%202%20H132%20Q138%202%20140%208%20Q142%2014%20148%2014%20Q154%2014%20156%208%20Q158%202%20164%202%20H172%20Q178%202%20180%208%20Q182%2014%20188%2014%20Q194%2014%20196%208%20Q198%202%20204%202%20H212%20Q218%202%20220%208%20Q222%2014%20228%2014%20L238%2014%20V58%20L228%2058%20Q222%2058%20220%2064%20Q218%2070%20212%2070%20H204%20Q198%2070%20196%2064%20Q194%2058%20188%2058%20Q182%2058%20180%2064%20Q178%2070%20172%2070%20H164%20Q158%2070%20156%2064%20Q154%2058%20148%2058%20Q142%2058%20140%2064%20Q138%2070%20132%2070%20H124%20Q118%2070%20116%2064%20Q114%2058%20108%2058%20Q102%2058%20100%2064%20Q98%2070%2092%2070%20H84%20Q78%2070%2076%2064%20Q74%2058%2068%2058%20Q62%2058%2060%2064%20Q58%2070%2052%2070%20H44%20Q38%2070%2036%2064%20Q34%2058%2028%2058%20Q22%2058%2020%2064%20Q18%2070%2012%2070%20L2%2058%20V14%20Z%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%238B35E8%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M17%2020%20H223%20V52%20H17%20Z%22%20fill%3D%22none%22%20stroke%3D%22%238B35E8%22%20stroke-width%3D%221.4%22%20opacity%3D%22.95%22%2F%3E%3C%2Fsvg%3E");
-  }
-  #view-explore .explore-history-card .explore-compliment-status.is-pending .explore-compliment-envelope {color:#6420C5}
-  #view-explore .explore-history-card .explore-compliment-status.is-pending .explore-compliment-state-icon {
-    background:transparent;color:#6420C5;font-size:25px;
+  #view-explore .explore-history-card .explore-compliment-status.is-pending .explore-compliment-state-icon{
+    background:linear-gradient(145deg,#FFF2D8,#F5C77B);color:#9A5A12;
   }
   #view-explore .explore-history-liked-badge i {display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border:1.6px solid #fff;border-radius:50%;font-size:10px;line-height:1}
   #view-explore .explore-history-card > img,
@@ -4741,7 +4736,27 @@
                     const image = person.img || person.photos?.[0] || person.avatar_url || person.avatar || '';
                     const safeId = String(person.id).replace(/'/g,"\\\\'");
                     const extra = selected === 'complimented' && person._complimentText ? `<div class="explore-history-note">${String(person._complimentText).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}</div>` : '';
-                    const complimentStatus = selected === 'complimented' ? `<span class="explore-compliment-status ${person._complimentOpened ? 'is-opened' : 'is-pending'}" dir="rtl"><i class="fa-solid fa-envelope explore-compliment-envelope" aria-hidden="true"></i><span class="explore-compliment-label">${person._complimentOpened ? 'تم فتح المجاملة' : 'لم يتم فتح المجاملة بعد'}</span><i class="fa-solid ${person._complimentOpened ? 'fa-circle-check' : 'fa-clock'} explore-compliment-state-icon" aria-hidden="true"></i></span>` : '';
+                    const complimentLang = document.documentElement.lang || 'ar';
+                    const complimentCopy = {
+                        ar:['تم فتح المجاملة','لم يتم فتح المجاملة بعد'],
+                        en:['Compliment opened','Not opened yet'],
+                        'en-GB':['Compliment opened','Not opened yet'],
+                        fr:['Compliment ouvert','Pas encore ouvert'],
+                        de:['Kompliment geöffnet','Noch nicht geöffnet'],
+                        es:['Cumplido abierto','Aún no abierto'],
+                        tr:['İltifat açıldı','Henüz açılmadı'],
+                        ru:['Комплимент открыт','Ещё не открыт'],
+                        ms:['Pujian telah dibuka','Belum dibuka'],
+                        id:['Pujian telah dibuka','Belum dibuka'],
+                        it:['Complimento aperto','Non ancora aperto'],
+                        nl:['Compliment geopend','Nog niet geopend'],
+                        ur:['تعریف کھول دی گئی','ابھی تک نہیں کھولی گئی'],
+                        fa:['تعریف باز شد','هنوز باز نشده است'],
+                        hi:['प्रशंसा खोली गई','अभी तक नहीं खोली गई'],
+                        bn:['প্রশংসা খোলা হয়েছে','এখনও খোলা হয়নি']
+                    };
+                    const complimentLabels = complimentCopy[complimentLang] || complimentCopy.en;
+                    const complimentStatus = selected === 'complimented' ? `<span class="explore-compliment-status ${person._complimentOpened ? 'is-opened' : 'is-pending'}" data-no-translate="1" aria-label="${person._complimentOpened ? complimentLabels[0] : complimentLabels[1]}"><i class="fa-solid ${person._complimentOpened ? 'fa-circle-check' : 'fa-stopwatch'} explore-compliment-state-icon" aria-hidden="true"></i><span class="explore-compliment-label" dir="${['ar','ur','fa'].includes(complimentLang) ? 'rtl' : 'ltr'}">${person._complimentOpened ? complimentLabels[0] : complimentLabels[1]}</span></span>` : '';
                     const likedBadge = selected === 'liked' ? `<span class="explore-history-liked-badge" aria-label="أعجبك"><svg class="explore-history-liked-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>أعجبك</span></span>` : '';
                     const passedCard = selected === 'passed';
                     const passedVipUnlocked = !!appState.isGold;
