@@ -1359,6 +1359,78 @@
 </style>
 
 
+
+<style id="azul-explore-empty-cards-redesign">
+/* Empty Explore shelves: keep the existing card footprint and message, replace only the blank white appearance. */
+#view-explore .explore-shelf > .explore-shelf-empty {
+  position:relative!important;
+  isolation:isolate!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+  padding:18px 14px!important;
+  overflow:hidden!important;
+  text-align:center!important;
+  white-space:normal!important;
+  line-height:1.7!important;
+  font-size:13px!important;
+  font-weight:800!important;
+  color:#72558F!important;
+  border:1px solid #E6D9F8!important;
+  background:radial-gradient(circle at 12% 12%,rgba(255,255,255,.96) 0 8%,transparent 34%),linear-gradient(145deg,#F7F1FF 0%,#EFE7FF 52%,#F9F6FF 100%)!important;
+  box-shadow:0 7px 20px rgba(94,48,150,.09),inset 0 1px 0 rgba(255,255,255,.95)!important;
+}
+#view-explore .explore-shelf > .explore-shelf-empty::before {
+  content:"✦";
+  position:relative;
+  z-index:1;
+  display:grid;
+  place-items:center;
+  flex:0 0 48px;
+  width:48px;
+  height:48px;
+  margin:0 auto 15px;
+  border:1px solid rgba(255,255,255,.55);
+  border-radius:17px;
+  background:linear-gradient(145deg,#9B5AEF,#6428C2);
+  color:#fff;
+  font-size:25px;
+  line-height:1;
+  box-shadow:0 7px 16px rgba(108,49,190,.22);
+}
+#view-explore .explore-shelf > .explore-shelf-empty::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:132px;
+  height:132px;
+  left:-54px;
+  bottom:-72px;
+  border:1px solid rgba(137,91,204,.12);
+  border-radius:50%;
+  box-shadow:0 0 0 13px rgba(137,91,204,.035),0 0 0 27px rgba(137,91,204,.025);
+  pointer-events:none;
+}
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-empty::before {content:"♥";font-size:23px}
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-empty::before {content:"↻";font-size:29px}
+#view-explore .explore-shelf-section[data-explore-section="interacted"] .explore-shelf-empty::before {content:"•••";font-size:19px;letter-spacing:1px}
+#view-explore .explore-shelf-section[data-explore-section="visitors"] .explore-shelf-empty::before {content:"◉";font-size:25px}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf-empty::before {content:"✧"}
+#view-explore .explore-shelf-section[data-explore-section="online"] .explore-shelf-empty::before {content:"●";font-size:17px}
+#view-explore .explore-shelf-section[data-explore-section="nearby"] .explore-shelf-empty::before {content:"⌖";font-size:29px}
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .explore-shelf-empty::before {content:"✉";font-size:24px}
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf-empty {align-items:center!important;justify-content:center!important;text-align:center!important;background:radial-gradient(circle at 12% 12%,rgba(255,255,255,.96) 0 8%,transparent 34%),linear-gradient(145deg,#F7F1FF 0%,#EFE7FF 52%,#F9F6FF 100%)!important}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf-empty {padding:9px 7px!important;font-size:10px!important;line-height:1.45!important}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf-empty::before {flex-basis:32px;width:32px;height:32px;margin-bottom:9px;border-radius:12px;font-size:18px}
+@media(max-width:380px){
+  #view-explore .explore-shelf > .explore-shelf-empty {padding:15px 11px!important;font-size:12px!important}
+  #view-explore .explore-shelf > .explore-shelf-empty::before {flex-basis:43px;width:43px;height:43px;margin-bottom:12px}
+}
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
