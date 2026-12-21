@@ -7832,6 +7832,20 @@ window.addEventListener('message', async function(event) {
         }
         endSimulatedCall=function(){azulFinishCall(true);openToast('تم إنهاء المكالمة 📞');};
 
+        // Android may keep WebView media tracks alive while AZUL is backgrounded.
+        // Background calling is not supported here, so release capture on hide.
+        function azulReleaseMediaWhenAppHidden(){
+          try{
+            if(mediaRecorder&&mediaRecorder.state!=='inactive')cancelVoiceRecording();
+            if(azulCurrentCall||azulLocalStream||azulPeer)azulFinishCall(true);
+            azulReleaseIdleMediaCapture(true);
+          }catch(e){console.warn('Media release on app hide failed',e);}
+        }
+        document.addEventListener('visibilitychange',()=>{
+          if(document.visibilityState==='hidden')azulReleaseMediaWhenAppHidden();
+        });
+        window.addEventListener('pagehide',azulReleaseMediaWhenAppHidden);
+
         // Database-backed incoming compliments and real private chat.
         let azulIncomingComplimentsCache=[];
         function azulComplimentProfile(c){
