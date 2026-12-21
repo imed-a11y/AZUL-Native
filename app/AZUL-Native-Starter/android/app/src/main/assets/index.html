@@ -7763,7 +7763,7 @@ window.addEventListener('message', async function(event) {
           stream.getTracks().forEach(track=>{track.onended=()=>{if(peer===azulPeer&&azulCurrentCall){openToast('توقف الميكروفون أو الكاميرا. تم إنهاء المكالمة لحماية الجلسة.');azulFinishCall(true);}};});
           clearTimeout(azulCallSetupTimer);
           azulCallSetupTimer=setTimeout(()=>{if(peer===azulPeer&&peer.connectionState!=='connected'){openToast('تعذر إنشاء اتصال مباشر خلال المهلة. تحقق من الشبكة ثم حاول مجدداً.');azulFinishCall(true);}},30000);
-          peer.onconnectionstatechange=()=>{if(peer!==azulPeer)return;if(peer.connectionState==='connected'){clearTimeout(azulCallSetupTimer);azulCallSetupTimer=null;clearTimeout(azulCallDisconnectTimer);azulCallDisconnectTimer=null;}else if(peer.connectionState==='failed'){openToast('انقطع الاتصال. جارٍ إنهاء المكالمة.');azulFinishCall(true);}else if(peer.connectionState==='disconnected'&&!azulCallDisconnectTimer){azulCallDisconnectTimer=setTimeout(()=>{if(peer===azulPeer&&peer.connectionState==='disconnected'){openToast('تعذر استعادة الاتصال.');azulFinishCall(true);}},12000);}};
+          peer.onconnectionstatechange=()=>{if(peer!==azulPeer)return;if(peer.connectionState==='connected'){clearTimeout(azulCallSetupTimer);azulCallSetupTimer=null;clearTimeout(azulCallDisconnectTimer);azulCallDisconnectTimer=null;azulCallSeconds=0;clearInterval(azulCallClock);document.getElementById('call-timer-display').innerText='متصل الآن • 00:00';azulCallClock=setInterval(()=>{if(peer!==azulPeer||peer.connectionState!=='connected')return;azulCallSeconds++;document.getElementById('call-timer-display').innerText=`متصل الآن • ${String(Math.floor(azulCallSeconds/60)).padStart(2,'0')}:${String(azulCallSeconds%60).padStart(2,'0')}`;},1000);}else if(peer.connectionState==='failed'){openToast('انقطع الاتصال. جارٍ إنهاء المكالمة.');azulFinishCall(true);}else if(peer.connectionState==='disconnected'&&!azulCallDisconnectTimer){azulCallDisconnectTimer=setTimeout(()=>{if(peer===azulPeer&&peer.connectionState==='disconnected'){openToast('تعذر استعادة الاتصال.');azulFinishCall(true);}},12000);}};
           if(type==='video'){const v=document.getElementById('azul-local-video');if(v){v.srcObject=stream;v.classList.remove('hidden');v.play?.().catch(()=>{});}}
         }
         async function azulPollCallEvents(){
@@ -7783,7 +7783,7 @@ window.addEventListener('message', async function(event) {
           }catch(e){console.warn('Call signal poll failed',e.message);}
           if(azulCurrentCall?.id===id)azulCallPollTimer=setTimeout(azulPollCallEvents,900);
         }
-        function azulShowCall(p,type){document.getElementById('call-type-badge').innerText=type==='video'?'مكالمة فيديو حقيقية':'مكالمة صوتية حقيقية';document.getElementById('call-partner-title').innerText=p?.name||'AZUL';document.getElementById('call-partner-photo').src=p?.img||'';document.getElementById('call-modal').classList.remove('hidden');azulCallSeconds=0;clearInterval(azulCallClock);azulCallClock=setInterval(()=>{azulCallSeconds++;document.getElementById('call-timer-display').innerText=`متصل الآن • ${String(Math.floor(azulCallSeconds/60)).padStart(2,'0')}:${String(azulCallSeconds%60).padStart(2,'0')}`;},1000);}
+        function azulShowCall(p,type){document.getElementById('call-type-badge').innerText=type==='video'?'مكالمة فيديو حقيقية':'مكالمة صوتية حقيقية';document.getElementById('call-partner-title').innerText=p?.name||'AZUL';document.getElementById('call-partner-photo').src=p?.img||'';document.getElementById('call-modal').classList.remove('hidden');azulCallSeconds=0;clearInterval(azulCallClock);document.getElementById('call-timer-display').innerText='جارٍ الاتصال... 00:00';}
         function azulReleaseIdleMediaCapture(afterCaptureFailure=false){
           // Normal calls may clean idle tracks only. A failed getUserMedia request may
           // explicitly clean stale AZUL tracks while its own startup lock is held.
@@ -7865,7 +7865,7 @@ window.addEventListener('message', async function(event) {
           azulIncomingCheckInFlight=true;let incoming=null,incomingStream=null,accepted=false;const lifecycle=azulMediaLifecycleGeneration;
           try{
             const r=await azulApi('/api/calls/incoming',{timeoutMs:8000});if(lifecycle!==azulMediaLifecycleGeneration)return;incoming=(r.calls||[])[0];if(!incoming)return;
-            const ok=confirm(`${incoming.caller_name||'عضو AZUL'} يتصل بك ${incoming.call_type==='video'?'بالفيديو':'صوتياً'}. هل تريد الرد؟`);
+            try{window.AzulNative?.startCallRingtone?.();}catch(e){console.warn('Ringtone unavailable',e);}const ok=confirm(`${incoming.caller_name||'عضو AZUL'} يتصل بك ${incoming.call_type==='video'?'بالفيديو':'صوتياً'}. هل تريد الرد؟`);try{window.AzulNative?.stopCallRingtone?.();}catch{}
             if(!ok){await azulApiJson('/api/calls/'+incoming.id+'/events',{type:'reject'});return;}
             azulMediaCaptureStarting=true;
             incomingStream=await azulAcquireCallMedia(incoming.call_type,lifecycle);
@@ -7876,15 +7876,16 @@ window.addEventListener('message', async function(event) {
             azulShowCall({name:incoming.caller_name,img:incoming.caller_avatar},incoming.call_type);azulPollCallEvents();
           }catch(e){
             azulStopCaptureStream(incomingStream);incomingStream=null;
-            if(accepted&&azulCurrentCall)azulFinishCall(true);
+            try{window.AzulNative?.stopCallRingtone?.();}catch{}if(accepted&&azulCurrentCall)azulFinishCall(true);
             else if(incoming?.id)azulApiJson('/api/calls/'+incoming.id+'/events',{type:'reject'}).catch(()=>{});
             console.warn('Incoming call setup failed',e.message);openToast('تعذر قبول المكالمة: '+(e.message||'خطأ غير معروف'));
           }finally{azulMediaCaptureStarting=false;azulIncomingCheckInFlight=false;azulReleaseMediaOperation('incoming-check');}
         }
-        function azulToggleMute(){if(!azulLocalStream)return;azulMuted=!azulMuted;azulLocalStream.getAudioTracks().forEach(t=>t.enabled=!azulMuted);openToast(azulMuted?'تم كتم الميكروفون':'تم تشغيل الميكروفون');}
-        function azulToggleSpeaker(){const a=document.getElementById('azul-remote-audio');if(a){a.muted=!a.muted;openToast(a.muted?'تم كتم الصوت':'تم تشغيل الصوت');}}
+        function azulToggleMute(){if(!azulLocalStream)return;azulMuted=!azulMuted;azulLocalStream.getAudioTracks().forEach(t=>t.enabled=!azulMuted);const b=document.querySelector('#call-modal button[onclick="azulToggleMute()"] i');if(b)b.className=azulMuted?'fa-solid fa-microphone-slash':'fa-solid fa-microphone';openToast(azulMuted?'تم كتم الميكروفون':'تم تشغيل الميكروفون');}
+        let azulSpeakerEnabled=true;
+        function azulToggleSpeaker(){azulSpeakerEnabled=!azulSpeakerEnabled;const a=document.getElementById('azul-remote-audio');if(a)a.muted=!azulSpeakerEnabled;try{if(window.AzulNative?.setCallAudioRoute)window.AzulNative.setCallAudioRoute(azulSpeakerEnabled);}catch(e){console.warn('Native audio route unavailable',e);}const b=document.querySelector('#call-modal button[onclick="azulToggleSpeaker()"] i');if(b)b.className=azulSpeakerEnabled?'fa-solid fa-volume-high':'fa-solid fa-volume-xmark';openToast(azulSpeakerEnabled?'تم تشغيل مكبر الصوت':'تم إيقاف مكبر الصوت');}
         function azulFinishCall(notify=true){
-          const c=azulCurrentCall;azulCurrentCall=null;clearTimeout(azulCallPollTimer);clearInterval(azulCallClock);clearTimeout(azulCallDisconnectTimer);azulCallDisconnectTimer=null;clearTimeout(azulCallSetupTimer);azulCallSetupTimer=null;azulPendingIceCandidates=[];
+          const c=azulCurrentCall;azulCurrentCall=null;clearTimeout(azulCallPollTimer);clearInterval(azulCallClock);clearTimeout(azulCallDisconnectTimer);azulCallDisconnectTimer=null;clearTimeout(azulCallSetupTimer);azulCallSetupTimer=null;azulPendingIceCandidates=[];try{window.AzulNative?.stopCallRingtone?.();window.AzulNative?.setCallAudioRoute?.(false);}catch{}azulSpeakerEnabled=true;
           if(c&&notify)azulApiJson('/api/calls/'+c.id+'/end',{}).catch(()=>{});
           if(azulPeer){azulPeer.ontrack=null;azulPeer.onicecandidate=null;azulPeer.onconnectionstatechange=null;azulPeer.getSenders?.().forEach(sender=>{try{sender.track?.stop();}catch{}});azulPeer.close();azulPeer=null;}
           azulLocalStream?.getTracks().forEach(t=>{try{t.stop();}catch{}});azulLocalStream=null;azulMuted=false;
