@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 1000">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5a287d"/><stop offset=".48" stop-color="#351652"/><stop offset="1" stop-color="#26103d"/></linearGradient>
+ <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b86fe0" stop-opacity=".28"/><stop offset="1" stop-color="#8b4cb9" stop-opacity=".04"/></linearGradient>
+</defs>
+<rect width="750" height="1000" fill="url(#bg)"/>
+<rect x="5" y="5" width="740" height="990" rx="48" fill="none" stroke="#bd80e1" stroke-width="5" opacity=".72"/>
+<path d="M0 0H340C350 115 390 195 510 210C610 220 670 125 750 150V0Z" fill="url(#wash)"/>
+<path d="M0 0C150 20 200 110 320 130S470 55 510-30" fill="none" stroke="#c28be5" stroke-width="5" opacity=".55"/>
+<path d="M0 550C130 570 100 720 220 770S390 740 470 1000" fill="none" stroke="#b978d9" stroke-width="5" opacity=".48"/>
+<path d="M320 1000C350 850 520 900 590 790S710 720 780 740" fill="none" stroke="#b978d9" stroke-width="5" opacity=".32"/>
+<circle cx="95" cy="105" r="44" fill="#c18be1" opacity=".25" stroke="#d5a4f1" stroke-width="4"/>
+<circle cx="620" cy="485" r="9" fill="#c98eea" opacity=".75"/>
+<g fill="#c88ce8" opacity=".55"><circle cx="25" cy="350" r="5"/><circle cx="55" cy="350" r="5"/><circle cx="85" cy="350" r="5"/><circle cx="115" cy="350" r="5"/><circle cx="25" cy="380" r="5"/><circle cx="55" cy="380" r="5"/><circle cx="85" cy="380" r="5"/><circle cx="115" cy="380" r="5"/><circle cx="25" cy="410" r="5"/><circle cx="55" cy="410" r="5"/><circle cx="85" cy="410" r="5"/><circle cx="115" cy="410" r="5"/><circle cx="25" cy="440" r="5"/><circle cx="55" cy="440" r="5"/><circle cx="85" cy="440" r="5"/><circle cx="115" cy="440" r="5"/></g>
+<g fill="none" stroke="#c78be8" stroke-width="6" opacity=".82">
+ <path d="M545 145C570 95 640 105 645 165C650 215 600 260 545 300C490 260 440 215 445 165C450 105 520 95 545 145Z"/>
+ <path d="M615 205C640 155 710 165 715 225C720 275 670 320 615 360C560 320 510 275 515 225C520 165 590 155 615 205Z"/>
+</g>
+<path d="M155 300C175 270 215 280 215 315C215 345 185 365 155 380C125 365 95 345 95 315C95 280 135 270 155 300Z" fill="#c78be8" opacity=".7"/>
+<g fill="#c78be8" opacity=".45"><circle cx="650" cy="680" r="5"/><circle cx="680" cy="680" r="5"/><circle cx="710" cy="680" r="5"/><circle cx="650" cy="710" r="5"/><circle cx="680" cy="710" r="5"/><circle cx="710" cy="710" r="5"/><circle cx="650" cy="740" r="5"/><circle cx="680" cy="740" r="5"/><circle cx="710" cy="740" r="5"/></g>
+<path d="M0 850C100 790 165 875 260 900S390 890 420 1000H0Z" fill="#b86cda" opacity=".13"/>
+</svg>
