@@ -2093,17 +2093,23 @@
             <!-- 3. CHAT TAB VIEW -->
             <section id="view-chat" class="tab-view bg-creamLuxury overflow-y-auto no-scrollbar">
                 <div class="p-4 space-y-4 flex-1 flex flex-col">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-xl font-black text-obsidian">المحادثات</h2>
-                        <span class="w-8 h-8 rounded-full bg-white border border-purple-100 text-AzulRoyal flex items-center justify-center text-xs">
-                            <i class="fa-solid fa-shield-heart"></i>
-                        </span>
+                    <div class="azul-chat-header">
+                        <span class="azul-chat-shield"><i class="fa-solid fa-shield-halved"></i></span>
+                        <h2>المحادثات</h2>
+                        <div class="azul-chat-header-actions">
+                            <button type="button" aria-label="التركيز على البحث" onclick="document.getElementById('azul-chat-search').focus()"><i class="fa-solid fa-magnifying-glass"></i></button>
+                            <button type="button" aria-label="تصفية المتصلين" id="azul-chat-online-filter" onclick="toggleAzulChatOnlineFilter()"><i class="fa-solid fa-sliders"></i></button>
+                        </div>
                     </div>
+                    <label class="azul-chat-search-wrap">
+                        <input id="azul-chat-search" type="search" placeholder="ابحث عن محادثات أو أشخاص..." oninput="renderChatSection()" autocomplete="off">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </label>
 
                     <!-- Marriage vs Friends Switch -->
-                    <div class="flex border-b border-purple-200/70 text-sm font-black">
-                        <button id="chat-tab-marriage" onclick="switchChatMode('marriage')" class="flex-1 pb-2.5 text-AzulRoyal border-b-2 border-AzulViolet transition">الزواج</button>
-                        <button id="chat-tab-friends" onclick="switchChatMode('friends')" class="flex-1 pb-2.5 text-neutral-400 border-b-2 border-transparent transition">الأصدقاء</button>
+                    <div class="azul-chat-mode-switch">
+                        <button id="chat-tab-friends" onclick="switchChatMode('friends')" class="transition">الأصدقاء (0)</button>
+                        <button id="chat-tab-marriage" onclick="switchChatMode('marriage')" class="active transition">الزواج <i class="fa-solid fa-crown"></i></button>
                     </div>
 
                     <!-- Marriage Chats View -->
@@ -5097,13 +5103,15 @@
             document.getElementById('max-chat-slots').innerText = maxSlots;
             document.getElementById('matches-count').innerText = appState.matches.length;
             document.getElementById('chat-nav-dot').innerText = appState.matches.length;
+            const filterButton = document.getElementById('azul-chat-online-filter');
+            if (filterButton) filterButton.classList.toggle('is-active', !!window.azulChatOnlineOnly);
 
             let slotsHtml = '';
             activeChats.forEach(chat => {
                 const lastMsg = chat.messages[chat.messages.length - 1];
                 const previewText = lastMsg ? (lastMsg.type === 'voice' ? `🎤 رسالة صوتية (${lastMsg.duration || '0:05'})` : lastMsg.text) : 'ابدأ المحادثة الآن...';
                 slotsHtml += `
-                    <div onclick="openLiveChat('${chat.id}')" class="flex items-center gap-3 p-3 rounded-2xl bg-neutral-50 hover:bg-AzulTint/60 border border-purple-100/60 cursor-pointer transition">
+                    <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card">
                         <div class="relative shrink-0">
                             <img src="${chat.img}" loading="lazy" decoding="async" fetchpriority="low" class="w-[54px] h-[54px] rounded-full object-cover">
                             ${chat.online ? '<span class="w-3 h-3 rounded-full glow-green-dot border-2 border-white absolute bottom-0 right-0"></span>' : ''}
@@ -5132,15 +5140,45 @@
             }
             activeList.innerHTML = slotsHtml;
 
-            carousel.innerHTML = appState.matches.map(m => `
-                <div onclick="openLiveChat('${m.id}')" class="shrink-0 flex flex-col items-center gap-1.5 cursor-pointer group w-[72px]">
-                    <div class="relative">
-                        <img src="${m.img}" loading="lazy" decoding="async" fetchpriority="low" class="w-16 h-16 rounded-full object-cover border-2 border-AzulViolet p-0.5 group-hover:scale-105 transition">
-                        ${m.online ? '<span class="w-3.5 h-3.5 rounded-full glow-green-dot border-2 border-white absolute bottom-0.5 right-0.5"></span>' : ''}
+            const chatQuery = (document.getElementById('azul-chat-search')?.value || '').trim().toLocaleLowerCase();
+            const onlineOnly = !!window.azulChatOnlineOnly;
+            const visibleMatches = appState.matches.filter(m =>
+                (!chatQuery || String(m.name || '').toLocaleLowerCase().includes(chatQuery)) &&
+                (!onlineOnly || !!m.online)
+            );
+            const visibleActiveChats = activeChats.filter(chat =>
+                (!chatQuery || String(chat.name || '').toLocaleLowerCase().includes(chatQuery)) &&
+                (!onlineOnly || !!chat.online)
+            );
+            let visibleSlotsHtml = '';
+            visibleActiveChats.forEach(chat => {
+                const lastMsg = chat.messages[chat.messages.length - 1];
+                const previewText = lastMsg ? (lastMsg.type === 'voice' ? `🎤 رسالة صوتية (${lastMsg.duration || '0:05'})` : lastMsg.text) : 'ابدأ المحادثة الآن...';
+                visibleSlotsHtml += `
+                    <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card">
+                        <div class="relative shrink-0">
+                            <img src="${chat.img}" loading="lazy" decoding="async" fetchpriority="low" class="w-[54px] h-[54px] rounded-full object-cover">
+                            ${chat.online ? '<span class="w-3 h-3 rounded-full glow-green-dot border-2 border-white absolute bottom-0 right-0"></span>' : ''}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center">
+                                <h4 class="text-sm font-black text-obsidian" data-azul-name-source="${encodeURIComponent(chat.name||'')}">${azulName(chat.name)}</h4>
+                                <span class="text-[10px] text-neutral-400 font-bold">${lastMsg ? lastMsg.time : 'الآن'}</span>
+                            </div>
+                            <p class="text-xs text-neutral-500 truncate mt-0.5 font-medium">${previewText}</p>
+                        </div>
+                    </div>`;
+            });
+            activeList.innerHTML = visibleSlotsHtml || '<div class="azul-chat-no-results">لا توجد محادثات تطابق بحثك.</div>';
+            carousel.innerHTML = visibleMatches.map(m => `
+                <div onclick="openLiveChat('${m.id}')" class="azul-chat-match-card">
+                    <div class="azul-chat-match-photo">
+                        <img src="${m.img}" loading="lazy" decoding="async" fetchpriority="low" alt="">
+                        ${m.online ? '<span class="glow-green-dot"></span>' : ''}
                     </div>
-                    <span class="text-xs font-black text-obsidian truncate max-w-[70px]" data-azul-name-source="${encodeURIComponent(m.name||'')}">${azulName(m.name)}</span>
+                    <span class="azul-chat-match-name" data-azul-name-source="${encodeURIComponent(m.name||'')}">${azulName(m.name)}</span>
                 </div>
-            `).join('');
+            `).join('') || '<div class="azul-chat-no-results">لا توجد نتائج.</div>';
         }
 
         function openLiveChat(partnerId) {
@@ -8124,4 +8162,38 @@ async function azulOpenAcceptedComplimentChat(c){
   font-size:11px!important;
   line-height:1.45!important;
 }
+</style>
+
+
+<style id="azul-chat-page-visual-refresh">
+#view-chat{background:#fbfaff!important}
+#view-chat>.p-4{padding:16px!important;gap:18px!important}
+#view-chat .azul-chat-header{display:grid;grid-template-columns:46px 1fr 92px;align-items:center;gap:10px;min-height:54px}
+#view-chat .azul-chat-header h2{margin:0;text-align:center;font-size:25px;font-weight:900;color:#38205e}
+#view-chat .azul-chat-shield{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#6733b5;box-shadow:0 3px 12px rgba(70,35,110,.14);font-size:20px}
+#view-chat .azul-chat-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:18px}
+#view-chat .azul-chat-header-actions button{border:0;background:transparent;color:#7041a8;font-size:21px;padding:4px}
+#view-chat .azul-chat-header-actions button.is-active{color:#fff;background:#6733b5;border-radius:10px;padding:7px}
+#view-chat .azul-chat-search-wrap{height:48px;border:1.5px solid #ddd4ea;border-radius:13px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 14px;color:#8c7ba5}
+#view-chat .azul-chat-search-wrap input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:#302044;font-size:14px;text-align:right}
+#view-chat .azul-chat-search-wrap input::placeholder{color:#9689aa}
+#view-chat .azul-chat-mode-switch{display:flex;gap:0;padding:5px;border-radius:30px;background:#f0e9fa;min-height:50px}
+#view-chat .azul-chat-mode-switch button{flex:1;border:0;border-radius:26px;background:transparent;color:#67418f;font-size:15px;font-weight:900}
+#view-chat .azul-chat-mode-switch button.active{background:linear-gradient(110deg,#54218f,#7440bd);color:#fff;box-shadow:0 3px 10px rgba(75,35,130,.22)}
+#view-chat #chat-marriage-content{display:flex;flex-direction:column;gap:20px}
+#view-chat #chat-marriage-content h3{font-size:15px!important;color:#382052!important;font-weight:900!important}
+#view-chat #matches-carousel{gap:12px!important;align-items:flex-start;padding:2px 0 5px}
+#view-chat .azul-chat-match-card{width:94px;flex:0 0 94px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 6px 8px;border:2px solid #7643b0;border-radius:17px;background:#fff;box-shadow:0 3px 10px rgba(65,30,100,.09);cursor:pointer}
+#view-chat .azul-chat-match-photo{position:relative;width:100%;height:91px;border-radius:11px;overflow:hidden;background:#eee7f7}
+#view-chat .azul-chat-match-photo img{width:100%;height:100%;display:block;object-fit:cover}
+#view-chat .azul-chat-match-photo .glow-green-dot{position:absolute;right:5px;bottom:5px;width:11px;height:11px;border:2px solid white;border-radius:50%}
+#view-chat .azul-chat-match-name{max-width:100%;font-size:12px;font-weight:900;color:#382052;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-chat #azul-incoming-compliments-section{padding-top:2px}
+#view-chat #azul-incoming-compliments-strip{gap:12px!important}
+#view-chat #active-chats-list{display:flex;flex-direction:column;gap:11px}
+#view-chat .azul-chat-conversation-card{display:flex;align-items:center;gap:12px;padding:13px 12px;border:1px solid #e8e1f0;border-radius:20px;background:#fff;box-shadow:0 4px 13px rgba(60,35,90,.08);cursor:pointer;min-height:82px}
+#view-chat .azul-chat-conversation-card img{width:56px;height:56px;object-fit:cover;border-radius:50%;border:2px solid #eee4fb}
+#view-chat .azul-chat-conversation-card h4{font-size:15px!important;font-weight:900!important;color:#3c245c!important}
+#view-chat .azul-chat-conversation-card p{font-size:12px!important;color:#857b91!important}
+#view-chat .azul-chat-no-results{width:100%;padding:18px 12px;border:1px solid #e7deef;border-radius:16px;background:#fff;color:#897c9b;text-align:center;font-size:13px}
 </style>
