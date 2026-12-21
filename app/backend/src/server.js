@@ -909,134 +909,60 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   res.json({ chats: result.rows });
 }));
 
-// AZUL realtime transport: call signaling is stored as private system events in the
-// existing messages table; voice files use the configured DigitalOcean Spaces bucket.
-const AZUL_CALL_PREFIX = 'AZUL_CALL:';
-const AZUL_VOICE_PREFIX = 'AZUL_VOICE:';
-const AZUL_AUDIO_MAX_BYTES = 12 * 1024 * 1024;
-const AZUL_AUDIO_TYPES = ['audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/aac'];
-const azulCallBody = (callId, eventType, payload = {}) => AZUL_CALL_PREFIX + JSON.stringify({ call_id: callId, event_type: eventType, payload });
-async function azulChatForMember(chatId, userId) {
-  const r = await pool.query('SELECT id,user_a,user_b FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [chatId,userId]);
-  return r.rows[0] || null;
+// AZUL realtime transport: private call events and voice files in DigitalOcean Spaces.
+const AZUL_CALL_PREFIX='AZUL_CALL:',AZUL_VOICE_PREFIX='AZUL_VOICE:',AZUL_AUDIO_MAX_BYTES=12*1024*1024;
+const AZUL_AUDIO_TYPES=['audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/aac'];
+const azulCallBody=(id,type,payload={})=>AZUL_CALL_PREFIX+JSON.stringify({call_id:id,event_type:type,payload});
+async function azulChatForMember(chatId,userId){const r=await pool.query('SELECT id,user_a,user_b FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)',[chatId,userId]);return r.rows[0]||null;}
+async function azulInsertCallEvent(chatId,userId,id,type,payload={}){return pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING created_at',[chatId,userId,azulCallBody(id,type,payload)]);}
+async function azulCallContext(id,userId){
+ if(!/^[0-9a-f-]{36}$/i.test(String(id||'')))return null;
+ const r=await pool.query('SELECT m.chat_id,m.sender_id,m.body,m.created_at,c.user_a,c.user_b FROM messages m JOIN chats c ON c.id=m.chat_id WHERE m.body LIKE $1 AND m.body LIKE $2 AND (c.user_a=$3 OR c.user_b=$3) ORDER BY m.created_at ASC LIMIT 1000',[AZUL_CALL_PREFIX+'%','%'+id+'%',userId]);
+ const rows=r.rows.map(row=>{try{return {...row,event:JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length))};}catch{return null;}}).filter(x=>x&&x.event.call_id===id);
+ const inv=rows.find(x=>x.event.event_type==='invite');if(!inv)return null;return {chatId:inv.chat_id,callerId:inv.event.payload.caller_id,calleeId:inv.event.payload.callee_id,callType:inv.event.payload.call_type,rows};
 }
-async function azulInsertCallEvent(chatId,userId,callId,eventType,payload={}) {
-  return pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING created_at', [chatId,userId,azulCallBody(callId,eventType,payload)]);
-}
-async function azulCallContext(callId,userId) {
-  if (!/^[0-9a-f-]{36}$/i.test(String(callId||''))) return null;
-  const r = await pool.query('SELECT m.chat_id,m.sender_id,m.body,m.created_at,c.user_a,c.user_b FROM messages m JOIN chats c ON c.id=m.chat_id WHERE m.body LIKE $1 AND m.body LIKE $2 AND (c.user_a=$3 OR c.user_b=$3) ORDER BY m.created_at ASC LIMIT 500', [AZUL_CALL_PREFIX+'%','%'+callId+'%',userId]);
-  const rows = r.rows.map(row => { try { return {...row,event:JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length))}; } catch { return null; } }).filter(x => x && x.event.call_id===callId);
-  const invite=rows.find(x=>x.event.event_type==='invite');
-  if(!invite)return null;
-  return {chatId:invite.chat_id,callerId:invite.event.payload.caller_id,calleeId:invite.event.payload.callee_id,callType:invite.event.payload.call_type,rows};
-}
-function azulCallState(ctx) {
-  const types=ctx.rows.map(x=>x.event.event_type);
-  if(types.includes('hangup'))return 'ended';
-  if(types.includes('reject'))return 'rejected';
-  const invite=ctx.rows.find(x=>x.event.event_type==='invite');
-  const accepted=types.includes('accept');
-  const last=ctx.rows.reduce((latest,row)=>!latest||new Date(row.created_at)>new Date(latest.created_at)?row:latest,null);
-  const ageMs=invite?Date.now()-new Date(invite.created_at).getTime():Infinity;
-  if(!accepted&&ageMs>90000)return 'missed';
-  if(accepted&&last&&Date.now()-new Date(last.created_at).getTime()>6*60*60*1000)return 'ended';
-  if(accepted)return 'accepted';
-  return 'ringing';
+function azulCallState(ctx){
+ const t=ctx.rows.map(x=>x.event.event_type);if(t.includes('hangup'))return 'ended';if(t.includes('reject'))return 'rejected';
+ const inv=ctx.rows.find(x=>x.event.event_type==='invite'),accepted=t.includes('accept'),last=ctx.rows.reduce((v,x)=>!v||new Date(x.created_at)>new Date(v.created_at)?x:v,null),age=inv?Date.now()-new Date(inv.created_at).getTime():Infinity;
+ if(!accepted&&age>90000)return 'missed';if(accepted&&last&&Date.now()-new Date(last.created_at).getTime()>45000)return 'ended';return accepted?'accepted':'ringing';
 }
 app.post('/api/chats/:chatId/calls',auth,asyncRoute(async(req,res)=>{
-  const parsed=z.object({type:z.enum(['audio','video'])}).strict().safeParse(req.body);
-  if(!parsed.success)return res.status(400).json({error:'INVALID_CALL_TYPE'});
-  const chat=await azulChatForMember(req.params.chatId,req.user.id);
-  if(!chat)return res.status(404).json({error:'CHAT_NOT_FOUND'});
-  const partnerId=chat.user_a===req.user.id?chat.user_b:chat.user_a;
-  const recent=await pool.query('SELECT body FROM messages WHERE chat_id=$1 AND body LIKE $2 ORDER BY created_at DESC LIMIT 100',[chat.id,AZUL_CALL_PREFIX+'%']);
-  for(const row of recent.rows){try{const ev=JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length));if(ev.event_type==='invite'){const ctx=await azulCallContext(ev.call_id,req.user.id);if(ctx&&azulCallState(ctx)==='ringing')return res.status(409).json({error:'CALL_ALREADY_ACTIVE'});}}catch{}}
-  const callId=crypto.randomUUID();
-  await azulInsertCallEvent(chat.id,req.user.id,callId,'invite',{caller_id:req.user.id,callee_id:partnerId,call_type:parsed.data.type});
-  res.status(201).json({call:{id:callId,chat_id:chat.id,caller_id:req.user.id,callee_id:partnerId,call_type:parsed.data.type,status:'ringing'}});
+ const p=z.object({type:z.enum(['audio','video'])}).strict().safeParse(req.body);if(!p.success)return res.status(400).json({error:'INVALID_CALL_TYPE'});
+ const client=await pool.connect();try{await client.query('BEGIN');const cr=await client.query('SELECT id,user_a,user_b FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2) FOR UPDATE',[req.params.chatId,req.user.id]),chat=cr.rows[0];
+  if(!chat){await client.query('ROLLBACK');return res.status(404).json({error:'CHAT_NOT_FOUND'});}await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',[String(chat.id)]);
+  const recent=await client.query('SELECT body FROM messages WHERE chat_id=$1 AND body LIKE $2 ORDER BY created_at DESC LIMIT 150',[chat.id,AZUL_CALL_PREFIX+'%']);
+  for(const row of recent.rows){try{const e=JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length));if(e.event_type!=='invite')continue;const ctx=await azulCallContext(e.call_id,req.user.id);if(ctx&&['ringing','accepted'].includes(azulCallState(ctx))){await client.query('ROLLBACK');return res.status(409).json({error:'CALL_ALREADY_ACTIVE'});}}catch{}}
+  const partner=chat.user_a===req.user.id?chat.user_b:chat.user_a,id=crypto.randomUUID();await client.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3)',[chat.id,req.user.id,azulCallBody(id,'invite',{caller_id:req.user.id,callee_id:partner,call_type:p.data.type})]);await client.query('COMMIT');res.status(201).json({call:{id,chat_id:chat.id,caller_id:req.user.id,callee_id:partner,call_type:p.data.type,status:'ringing'}});
+ }catch(e){try{await client.query('ROLLBACK');}catch{}throw e;}finally{client.release();}
 }));
 app.get('/api/calls/incoming',auth,asyncRoute(async(req,res)=>{
-  const r=await pool.query('SELECT m.body,m.chat_id FROM messages m JOIN chats c ON c.id=m.chat_id WHERE (c.user_a=$1 OR c.user_b=$1) AND m.body LIKE $2 ORDER BY m.created_at DESC LIMIT 400',[req.user.id,AZUL_CALL_PREFIX+'%']);
-  const invites=new Map();
-  for(const row of r.rows){try{const e=JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length));if(e.event_type==='invite'&&e.payload.callee_id===req.user.id&&!invites.has(e.call_id))invites.set(e.call_id,{id:e.call_id,chat_id:row.chat_id,...e.payload});}catch{}}
-  const calls=[];
-  for(const invite of invites.values()){
-    const ctx=await azulCallContext(invite.id,req.user.id);
-    if(!ctx||azulCallState(ctx)!=='ringing')continue;
-    const profile=await pool.query('SELECT full_name FROM users WHERE id=$1',[invite.caller_id]);
-    const photo=await pool.query('SELECT public_url FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at LIMIT 1',[invite.caller_id]);
-    calls.push({...invite,caller_name:profile.rows[0]?.full_name||'عضو AZUL',caller_avatar:photo.rows[0]?.public_url||''});
-  }
-  res.json({calls});
+ const r=await pool.query('SELECT m.body,m.chat_id FROM messages m JOIN chats c ON c.id=m.chat_id WHERE (c.user_a=$1 OR c.user_b=$1) AND m.body LIKE $2 ORDER BY m.created_at DESC LIMIT 500',[req.user.id,AZUL_CALL_PREFIX+'%']),invites=new Map();
+ for(const row of r.rows){try{const e=JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length));if(e.event_type==='invite'&&e.payload.callee_id===req.user.id&&!invites.has(e.call_id))invites.set(e.call_id,{id:e.call_id,chat_id:row.chat_id,...e.payload});}catch{}}
+ const calls=[];for(const v of invites.values()){const ctx=await azulCallContext(v.id,req.user.id);if(!ctx||azulCallState(ctx)!=='ringing')continue;const p=await pool.query('SELECT full_name FROM users WHERE id=$1',[v.caller_id]),ph=await pool.query('SELECT public_url FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at LIMIT 1',[v.caller_id]);calls.push({...v,caller_name:p.rows[0]?.full_name||'عضو AZUL',caller_avatar:ph.rows[0]?.public_url||''});}res.json({calls});
 }));
-app.post('/api/calls/:callId/accept',auth,asyncRoute(async(req,res)=>{
-  const ctx=await azulCallContext(req.params.callId,req.user.id);
-  if(!ctx||ctx.calleeId!==req.user.id)return res.status(404).json({error:'CALL_NOT_FOUND'});
-  if(azulCallState(ctx)!=='ringing')return res.status(409).json({error:'CALL_NOT_RINGING'});
-  await azulInsertCallEvent(ctx.chatId,req.user.id,req.params.callId,'accept');
-  res.json({success:true});
-}));
-app.get('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{
-  const ctx=await azulCallContext(req.params.callId,req.user.id);
-  if(!ctx)return res.status(404).json({error:'CALL_NOT_FOUND'});
-  const after=Math.max(0,Number(req.query.after)||0);
-  const events=ctx.rows.filter(x=>x.event.event_type!=='invite').map((x,index)=>({id:Date.parse(x.created_at)*1000+index,event_type:x.event.event_type,payload:x.event.payload||{}})).filter(x=>x.id>after);
-  res.json({events,callStatus:azulCallState(ctx)});
-}));
+app.post('/api/calls/:callId/accept',auth,asyncRoute(async(req,res)=>{const c=await azulCallContext(req.params.callId,req.user.id);if(!c||c.calleeId!==req.user.id)return res.status(404).json({error:'CALL_NOT_FOUND'});if(azulCallState(c)!=='ringing')return res.status(409).json({error:'CALL_NOT_RINGING'});await azulInsertCallEvent(c.chatId,req.user.id,req.params.callId,'accept');res.json({success:true});}));
+app.get('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{const c=await azulCallContext(req.params.callId,req.user.id);if(!c)return res.status(404).json({error:'CALL_NOT_FOUND'});const after=Math.max(0,Number(req.query.after)||0),events=c.rows.filter(x=>x.event.event_type!=='invite').map((x,i)=>({id:Date.parse(x.created_at)*1000+i,event_type:x.event.event_type,payload:x.event.payload||{}})).filter(x=>x.id>after);res.json({events,callStatus:azulCallState(c)});}));
 app.post('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{
-  const parsed=z.object({type:z.enum(['offer','answer','ice','reject']),payload:z.unknown().optional()}).strict().safeParse(req.body);
-  if(!parsed.success)return res.status(400).json({error:'INVALID_CALL_EVENT'});
-  const ctx=await azulCallContext(req.params.callId,req.user.id);
-  if(!ctx)return res.status(404).json({error:'CALL_NOT_FOUND'});
-  if(['ended','rejected'].includes(azulCallState(ctx)))return res.status(409).json({error:'CALL_ALREADY_ENDED'});
-  await azulInsertCallEvent(ctx.chatId,req.user.id,req.params.callId,parsed.data.type,parsed.data.payload||{});
-  res.status(201).json({success:true});
+ const p=z.object({type:z.enum(['offer','answer','ice','reject','heartbeat']),payload:z.unknown().optional()}).strict().safeParse(req.body);if(!p.success)return res.status(400).json({error:'INVALID_CALL_EVENT'});
+ const c=await azulCallContext(req.params.callId,req.user.id);if(!c)return res.status(404).json({error:'CALL_NOT_FOUND'});const caller=c.callerId===req.user.id,callee=c.calleeId===req.user.id;if(!caller&&!callee)return res.status(403).json({error:'CALL_FORBIDDEN'});
+ if(['ended','rejected','missed'].includes(azulCallState(c)))return res.status(409).json({error:'CALL_ALREADY_ENDED'});if((p.data.type==='offer'&&!caller)||(p.data.type==='answer'&&!callee))return res.status(403).json({error:'CALL_EVENT_FORBIDDEN'});
+ if(p.data.type==='heartbeat'&&azulCallState(c)!=='accepted')return res.status(409).json({error:'CALL_NOT_ACCEPTED'});
+ if(p.data.type==='ice'&&(!p.data.payload||JSON.stringify(p.data.payload).length>12000))return res.status(400).json({error:'INVALID_ICE_CANDIDATE'});if(['offer','answer'].includes(p.data.type)&&(!p.data.payload||JSON.stringify(p.data.payload).length>64000))return res.status(400).json({error:'INVALID_SESSION_DESCRIPTION'});
+ await azulInsertCallEvent(c.chatId,req.user.id,req.params.callId,p.data.type,p.data.payload||{});res.status(201).json({success:true});
 }));
-app.post('/api/calls/:callId/end',auth,asyncRoute(async(req,res)=>{
-  const ctx=await azulCallContext(req.params.callId,req.user.id);
-  if(!ctx)return res.status(404).json({error:'CALL_NOT_FOUND'});
-  if(!['ended','rejected'].includes(azulCallState(ctx)))await azulInsertCallEvent(ctx.chatId,req.user.id,req.params.callId,'hangup');
-  res.json({success:true});
-}));
-app.get('/api/realtime/turn-credentials',auth,asyncRoute(async(_req,res)=>{
-  const iceServers=[{urls:'stun:stun.l.google.com:19302'}];
-  const turnUrls=String(process.env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const sharedSecret=process.env.TURN_SHARED_SECRET||'';
-  let turnConfigured=false;
-  if(turnUrls.length&&sharedSecret){
-    const username=`${Math.floor(Date.now()/1000)+3600}:azul`;
-    const credential=crypto.createHmac('sha1',sharedSecret).update(username).digest('base64');
-    iceServers.push({urls:turnUrls,username,credential});
-    turnConfigured=true;
-  }
-  res.set('Cache-Control','no-store');
-  res.json({iceServers,turnConfigured});
-}));
+app.post('/api/calls/:callId/end',auth,asyncRoute(async(req,res)=>{const c=await azulCallContext(req.params.callId,req.user.id);if(!c)return res.status(404).json({error:'CALL_NOT_FOUND'});if(!['ended','rejected','missed'].includes(azulCallState(c)))await azulInsertCallEvent(c.chatId,req.user.id,req.params.callId,'hangup');res.json({success:true});}));
+app.get('/api/realtime/turn-credentials',auth,asyncRoute(async(_req,res)=>{const iceServers=[{urls:'stun:stun.l.google.com:19302'}],urls=String(process.env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean),secret=process.env.TURN_SHARED_SECRET||'';let turnConfigured=false;if(urls.length&&secret){const username=`${Math.floor(Date.now()/1000)+3600}:azul`,credential=crypto.createHmac('sha1',secret).update(username).digest('base64');iceServers.push({urls,username,credential});turnConfigured=true;}res.set('Cache-Control','no-store');res.json({iceServers,turnConfigured});}));
 app.post('/api/chats/:chatId/audio/upload-url',auth,asyncRoute(async(req,res)=>{
-  if(!spaces||!process.env.SPACES_BUCKET||!cdnBase())return res.status(503).json({error:'AUDIO_STORAGE_NOT_CONFIGURED'});
-  const parsed=z.object({contentType:z.enum(AZUL_AUDIO_TYPES),size:z.number().int().positive().max(AZUL_AUDIO_MAX_BYTES)}).strict().safeParse(req.body);
-  if(!parsed.success)return res.status(400).json({error:'INVALID_AUDIO'});
-  const chat=await azulChatForMember(req.params.chatId,req.user.id);
-  if(!chat)return res.status(404).json({error:'CHAT_NOT_FOUND'});
-  const ext=({'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','audio/mpeg':'mp3','audio/aac':'aac'})[parsed.data.contentType];
-  const key='chats/'+chat.id+'/audio/'+req.user.id+'/'+crypto.randomUUID()+'.'+ext;
-  const uploadUrl=await getSignedUrl(spaces,new PutObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:key,ContentType:parsed.data.contentType}),{expiresIn:300});
-  res.json({uploadUrl,key,contentType:parsed.data.contentType,size:parsed.data.size,expiresIn:300});
+ if(!spaces||!process.env.SPACES_BUCKET||!cdnBase())return res.status(503).json({error:'AUDIO_STORAGE_NOT_CONFIGURED'});const p=z.object({contentType:z.enum(AZUL_AUDIO_TYPES),size:z.number().int().positive().max(AZUL_AUDIO_MAX_BYTES)}).strict().safeParse(req.body);if(!p.success)return res.status(400).json({error:'INVALID_AUDIO'});
+ const chat=await azulChatForMember(req.params.chatId,req.user.id);if(!chat)return res.status(404).json({error:'CHAT_NOT_FOUND'});const ext=({'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','audio/mpeg':'mp3','audio/aac':'aac'})[p.data.contentType],key='chats/'+chat.id+'/audio/'+req.user.id+'/'+crypto.randomUUID()+'.'+ext;
+ const uploadUrl=await getSignedUrl(spaces,new PutObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:key,ContentType:p.data.contentType}),{expiresIn:300});res.json({uploadUrl,key,contentType:p.data.contentType,size:p.data.size,expiresIn:300});
 }));
 app.post('/api/chats/:chatId/audio/complete',auth,asyncRoute(async(req,res)=>{
-  if(!spaces||!process.env.SPACES_BUCKET||!cdnBase())return res.status(503).json({error:'AUDIO_STORAGE_NOT_CONFIGURED'});
-  const parsed=z.object({key:z.string().min(1).max(500),contentType:z.enum(AZUL_AUDIO_TYPES),size:z.number().int().positive().max(AZUL_AUDIO_MAX_BYTES),durationSeconds:z.number().int().min(1).max(600)}).strict().safeParse(req.body);
-  const chat=await azulChatForMember(req.params.chatId,req.user.id);
-  if(!parsed.success||!chat||!parsed.data.key.startsWith('chats/'+chat.id+'/audio/'+req.user.id+'/'))return res.status(400).json({error:'INVALID_AUDIO_UPLOAD'});
-  const head=await spaces.send(new HeadObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:parsed.data.key}));
-  if(!head.ContentLength||head.ContentLength!==parsed.data.size||head.ContentLength>AZUL_AUDIO_MAX_BYTES||head.ContentType!==parsed.data.contentType)return res.status(400).json({error:'AUDIO_METADATA_MISMATCH'});
-  await spaces.send(new PutObjectAclCommand({Bucket:process.env.SPACES_BUCKET,Key:parsed.data.key,ACL:'public-read'}));
-  const voice={audioUrl:cdnBase()+'/'+parsed.data.key,duration_seconds:parsed.data.durationSeconds,content_type:parsed.data.contentType};
-  const saved=await pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING id,sender_id,created_at',[chat.id,req.user.id,AZUL_VOICE_PREFIX+JSON.stringify(voice)]);
-  res.status(201).json({message:{...saved.rows[0],type:'voice',...voice}});
+ if(!spaces||!process.env.SPACES_BUCKET||!cdnBase())return res.status(503).json({error:'AUDIO_STORAGE_NOT_CONFIGURED'});const p=z.object({key:z.string().min(1).max(500),contentType:z.enum(AZUL_AUDIO_TYPES),size:z.number().int().positive().max(AZUL_AUDIO_MAX_BYTES),durationSeconds:z.number().int().min(1).max(600)}).strict().safeParse(req.body),chat=await azulChatForMember(req.params.chatId,req.user.id);
+ if(!p.success||!chat||!p.data.key.startsWith('chats/'+chat.id+'/audio/'+req.user.id+'/'))return res.status(400).json({error:'INVALID_AUDIO_UPLOAD'});const h=await spaces.send(new HeadObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:p.data.key}));
+ if(!h.ContentLength||h.ContentLength!==p.data.size||h.ContentLength>AZUL_AUDIO_MAX_BYTES||h.ContentType!==p.data.contentType)return res.status(400).json({error:'AUDIO_METADATA_MISMATCH'});await spaces.send(new PutObjectAclCommand({Bucket:process.env.SPACES_BUCKET,Key:p.data.key,ACL:'public-read'}));
+ const voice={audioUrl:cdnBase()+'/'+p.data.key,duration_seconds:p.data.durationSeconds,content_type:p.data.contentType},saved=await pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING id,sender_id,created_at',[chat.id,req.user.id,AZUL_VOICE_PREFIX+JSON.stringify(voice)]);res.status(201).json({message:{...saved.rows[0],type:'voice',...voice}});
 }));
-
 
 app.get('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
   const member = await pool.query('SELECT 1 FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [req.params.chatId, req.user.id]);
