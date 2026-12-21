@@ -7731,7 +7731,7 @@ window.addEventListener('message', async function(event) {
         }
         function azulComplimentPhoto(c){
           const profile=azulComplimentProfile(c);
-          const photos=Array.isArray(profile.photos)?profile.photos:[];
+          const photos=Array.isArray(profile.photos)?profile.photos:(Array.isArray(c.sender_photos)?c.sender_photos:[]);
           const first=photos.find(x=>typeof x==='string'&&x.trim()) ||
             photos.map(x=>typeof x==='object'?(x.url||x.public_url||x.src||''):'').find(Boolean) || '';
           const values=[profile.img,profile.avatar,profile.avatar_url,profile.photo_url,first,
@@ -7759,12 +7759,14 @@ window.addEventListener('message', async function(event) {
           if(!section||!strip||!azulToken())return;
           const r=await azulApi('/api/compliments/inbox');
           azulIncomingComplimentsCache=Array.isArray(r.compliments)?r.compliments:[];
-          if(!azulIncomingComplimentsCache.length){section.classList.add('hidden');strip.innerHTML='';return;}
+          const pending=azulIncomingComplimentsCache.filter(c=>c.status==='pending');
+          if(!pending.length){section.classList.add('hidden');strip.innerHTML='';return;}
           section.classList.remove('hidden');
-          strip.innerHTML=azulIncomingComplimentsCache.map((c,i)=>{
+          strip.innerHTML=pending.map(c=>{
+            const i=azulIncomingComplimentsCache.findIndex(item=>String(item.id)===String(c.id));
             const name=azulEscape(azulComplimentName(c));
-            return `<button type="button" class="azul-chat-compliment-card" onclick="azulOpenComplimentChat(${i})" aria-label="قبول مجاملة من ${name}">
-              <span class="azul-chat-compliment-avatar">${azulComplimentAvatar(c,'w-14 h-14')}${c.status==='pending'?'<i class="azul-chat-compliment-pending"></i>':''}<i class="azul-chat-compliment-heart fa-solid fa-heart"></i></span>
+            return `<button type="button" class="azul-chat-compliment-card" onclick="azulOpenComplimentChat(${i})" aria-label="فتح مجاملة من ${name}">
+              <span class="azul-chat-compliment-avatar">${azulComplimentAvatar(c,'w-14 h-14')}${!c.opened_at?'<i class="azul-chat-compliment-pending"></i>':''}<i class="azul-chat-compliment-heart fa-solid fa-heart"></i></span>
               <span class="azul-chat-compliment-name">${name}</span>
             </button>`;
           }).join('');

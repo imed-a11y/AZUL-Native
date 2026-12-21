@@ -957,6 +957,31 @@ app.patch('/api/me/account-action', auth, asyncRoute(async (req, res) => {
   res.json({ success: true, accountState: state.rows[0] });
 }));
 
+
+// Incoming compliments include the sender's canonical profile and gallery.
+app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT c.id,c.sender_id,c.receiver_id,c.body,c.status,c.created_at,c.opened_at,c.reply_body,c.replied_at,
+            u.full_name AS sender_name,u.age AS sender_age,u.gender AS sender_gender,
+            u.country AS sender_country,p.city AS sender_city,p.avatar_url AS sender_avatar,
+            COALESCE(ph.photos,'[]'::jsonb) AS sender_photos
+     FROM compliments c JOIN users u ON u.id=c.sender_id
+     LEFT JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(jsonb_build_object('url',pp.public_url,'position',pp.position)
+                        ORDER BY pp.position,pp.created_at) AS photos
+       FROM profile_photos pp WHERE pp.user_id=u.id
+     ) ph ON TRUE
+     WHERE c.receiver_id=$1 AND NOT EXISTS (
+       SELECT 1 FROM user_blocks b
+       WHERE (b.blocker_id=$1 AND b.blocked_id=c.sender_id)
+          OR (b.blocker_id=c.sender_id AND b.blocked_id=$1)
+     )
+     ORDER BY c.created_at DESC LIMIT 100`, [req.user.id]);
+  res.set('Cache-Control','private, no-store');
+  res.json({ compliments: result.rows });
+}));
+
 app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) => {
   const targetId = req.params.targetId;
   const parsed = z.object({ action: z.enum(['pass','compliment']) }).safeParse(req.body);
