@@ -803,9 +803,9 @@
   #view-explore .explore-history-card-info b {font-size:13px;color:#21172C}
   #view-explore .explore-history-card-info small {font-size:10px;color:#8A8191}
   #view-explore .explore-history-note {font-size:10px;line-height:1.45;color:#7651A0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  #view-explore .explore-history-card.azul-compliment-status-card{position:relative;isolation:isolate}
-  #view-explore .explore-history-card.azul-compliment-status-card > .explore-history-status-art{position:absolute;z-index:3;left:2%;right:2%;bottom:38px;width:96%;height:min(58%,210px);object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(64,18,112,.2))}
-  #view-explore .explore-history-card.azul-compliment-status-card .explore-history-card-info{position:relative;z-index:4;background:#fff}
+  #view-explore .explore-history-status-pill{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;max-width:100%;padding:5px 9px;border-radius:999px;font-size:10px;line-height:1.25;font-weight:700;white-space:nowrap;margin-bottom:3px}
+  #view-explore .explore-history-status-pill.is-opened{background:#e8f8ef;color:#16834b;border:1px solid #bce8ce}
+  #view-explore .explore-history-status-pill.is-pending{background:#f2eaff;color:#7138bd;border:1px solid #dfc9ff}
   @media(max-width:380px){#view-explore .explore-history-card > img,#view-explore .explore-history-avatar-placeholder{height:160px}}
 </style>
 
@@ -3819,8 +3819,10 @@
                     const safeId = String(person.id).replace(/'/g,"\\\\'");
                     const extra = selected === 'complimented' && person._complimentText ? `<div class="explore-history-note">${String(person._complimentText).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}</div>` : '';
                     const lang = ['ar','en','fr'].includes(document.documentElement.lang) ? document.documentElement.lang : 'ar';
-                    const statusArt = selected === 'complimented' ? `<img class="explore-history-status-art" src="/status-art/${person._complimentOpenedAt ? 'opened' : 'pending'}-${lang}.svg" alt="${person._complimentOpenedAt ? 'Compliment opened' : 'Not opened yet'}" loading="lazy" decoding="async">` : '';
-                    return `<article class="explore-history-card ${selected === 'complimented' ? 'azul-compliment-status-card' : ''}" onclick="openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${statusArt}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
+                    const opened = !!person._complimentOpenedAt;
+                    const statusText = opened ? ({ar:'تم فتح المجاملة',en:'Compliment opened',fr:'Compliment ouvert'}[lang]) : ({ar:'لم تُفتح بعد',en:'Not opened yet',fr:'Pas encore ouvert'}[lang]);
+                    const statusPill = selected === 'complimented' ? `<span class="explore-history-status-pill ${opened ? 'is-opened' : 'is-pending'}"><i class="fa-solid ${opened ? 'fa-envelope-open' : 'fa-clock'}"></i>${statusText}</span>` : '';
+                    return `<article class="explore-history-card" onclick="openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}<div class="explore-history-card-info">${statusPill}<b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
                 }).join('')}</div>` : `<div class="explore-history-empty"><i class="fa-regular ${selected === 'liked' ? 'fa-heart' : selected === 'passed' ? 'fa-circle-xmark' : 'fa-envelope'} text-3xl mb-3"></i><p class="font-bold text-sm">${emptyCopy[selected]}</p></div>`;
                 host.innerHTML = `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`;
                 return;
