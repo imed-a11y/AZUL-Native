@@ -5066,6 +5066,12 @@
         }
 
         // --- CHATS ---
+        function toggleAzulChatOnlineFilter() {
+            window.azulChatOnlineOnly = !window.azulChatOnlineOnly;
+            renderChatSection();
+        }
+        window.toggleAzulChatOnlineFilter = toggleAzulChatOnlineFilter;
+
         function switchChatMode(mode) {
             const marriageTab = document.getElementById('chat-tab-marriage');
             const friendsTab = document.getElementById('chat-tab-friends');
@@ -5073,16 +5079,16 @@
             const friendsView = document.getElementById('chat-friends-content');
 
             if (mode === 'marriage') {
-                marriageTab.classList.add('text-AzulRoyal', 'border-AzulViolet');
+                marriageTab.classList.add('text-AzulRoyal', 'border-AzulViolet', 'active');
                 marriageTab.classList.remove('text-neutral-400', 'border-transparent');
-                friendsTab.classList.remove('text-AzulRoyal', 'border-AzulViolet');
+                friendsTab.classList.remove('text-AzulRoyal', 'border-AzulViolet', 'active');
                 friendsTab.classList.add('text-neutral-400', 'border-transparent');
                 marriageView.classList.remove('hidden');
                 friendsView.classList.add('hidden');
             } else {
-                friendsTab.classList.add('text-AzulRoyal', 'border-AzulViolet');
+                friendsTab.classList.add('text-AzulRoyal', 'border-AzulViolet', 'active');
                 friendsTab.classList.remove('text-neutral-400', 'border-transparent');
-                marriageTab.classList.remove('text-AzulRoyal', 'border-AzulViolet');
+                marriageTab.classList.remove('text-AzulRoyal', 'border-AzulViolet', 'active');
                 marriageTab.classList.add('text-neutral-400', 'border-transparent');
                 friendsView.classList.remove('hidden');
                 friendsView.classList.add('flex');
