@@ -225,6 +225,9 @@ class MainActivity : ComponentActivity() {
                     } else {
                         pendingWebPermission = request
                         pendingWebResources = request.resources
+                        // Keep the page's media lifecycle alive while Android owns
+                        // the permission dialog; visibilitychange may report hidden.
+                        webView.evaluateJavascript("window.__azulNativePermissionPending=true", null)
                         ActivityCompat.requestPermissions(this@MainActivity, needed.toTypedArray(), WEB_PERMISSION_REQUEST)
                     }
                 }
@@ -235,6 +238,7 @@ class MainActivity : ComponentActivity() {
                     if (pendingWebPermission === request) {
                         pendingWebPermission = null
                         pendingWebResources = emptyArray()
+                        webView.evaluateJavascript("window.__azulNativePermissionPending=false", null)
                     }
                 }
             }
@@ -396,6 +400,7 @@ class MainActivity : ComponentActivity() {
             }
             pendingWebPermission = null
             pendingWebResources = emptyArray()
+            webView.evaluateJavascript("window.__azulNativePermissionPending=false", null)
         }
     }
 
