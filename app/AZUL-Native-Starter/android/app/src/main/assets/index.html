@@ -4773,7 +4773,7 @@
                 const rows=Array.isArray(response?.compliments)?response.compliments:[];
                 const compliment=rows.find(row=>String(row.receiver_id)===String(personId));
                 if(!compliment){openToast('لم نعثر على المجاملة في سجلّك.');return;}
-                if(compliment.status==='rejected'){window.azulShowComplimentRejectedBanner();return;}
+                if(['rejected','declined'].includes(compliment.status)){window.azulShowComplimentRejectedBanner();return;}
                 const isOpened=!!(compliment.opened_at||compliment.status==='replied');
                 if(!isOpened){window.azulShowComplimentNotOpenedBanner();return;}
                 let partner=(appState.profiles||[]).find(p=>String(p.id)===String(personId));
@@ -7632,7 +7632,7 @@ window.addEventListener('message', async function(event) {
             let modal=document.getElementById('azul-compliment-inbox');
             if(!modal){modal=document.createElement('div');modal.id='azul-compliment-inbox';modal.className='absolute inset-0 z-[95] bg-black/50 flex items-end';document.getElementById('authenticated-main').appendChild(modal);}
             modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto rounded-t-3xl bg-white p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>{
-              const rejected=c.status==='rejected';
+              const rejected=['rejected','declined'].includes(c.status);
               const replied=c.status==='replied';
               const opened=!!c.opened_at;
               const stateLabel=rejected?'تم رفض المجاملة':replied?'تم الرد وفتح المحادثة':opened?'تم فتح المجاملة — بانتظار الرد':'مجاملة جديدة — لم تُفتح بعد';
@@ -7655,7 +7655,7 @@ window.addEventListener('message', async function(event) {
         }
         window.azulOpenComplimentChat=async function(index){
           const c=azulIncomingComplimentsCache[index];if(!c)return;
-          if(c.status==='rejected'){openToast('تم رفض هذه المجاملة بالفعل.');return;}
+          if(['rejected','declined'].includes(c.status)){openToast('تم رفض هذه المجاملة بالفعل.');return;}
           if(c.status==='replied')return azulOpenAcceptedComplimentChat(c);
           if(c.opened_at){return window.azulOpenComplimentInbox();}
           try{

@@ -200,6 +200,9 @@ async function ensureOnboardingTables() {
       CHECK (sender_id <> receiver_id)
     );
     ALTER TABLE compliments ADD COLUMN IF NOT EXISTS opened_at TIMESTAMPTZ;
+    ALTER TABLE compliments DROP CONSTRAINT IF EXISTS compliments_status_check;
+    ALTER TABLE compliments ADD CONSTRAINT compliments_status_check
+      CHECK (status IN ('pending','replied','rejected','declined'));
     CREATE INDEX IF NOT EXISTS idx_compliments_sender_created
       ON compliments(sender_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_compliments_receiver_created
