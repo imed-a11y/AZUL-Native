@@ -6,6 +6,8 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -41,6 +43,9 @@ class MainActivity : ComponentActivity() {
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
     private var statusBarInsetPx: Int = 0
+    private var callRingtone: ToneGenerator? = null
+    private var previousAudioMode: Int? = null
+    private var previousSpeakerphone: Boolean? = null
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
@@ -107,6 +112,26 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
                         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = light
+                    }
+                }
+            }
+            @JavascriptInterface
+            fun startCallRingtone() { runOnUiThread { if (callRingtone == null) callRingtone = runCatching { ToneGenerator(AudioManager.STREAM_RING, 85) }.getOrNull(); runCatching { callRingtone?.startTone(ToneGenerator.TONE_SUP_RINGTONE) } } }
+            @JavascriptInterface
+            fun stopCallRingtone() { runOnUiThread { runCatching { callRingtone?.stopTone() } } }
+            @JavascriptInterface
+            fun setCallAudioRoute(speaker: Boolean) {
+                runOnUiThread {
+                    val manager = getSystemService(AUDIO_SERVICE) as AudioManager
+                    if (speaker) {
+                        if (previousAudioMode == null) previousAudioMode = manager.mode
+                        if (previousSpeakerphone == null) previousSpeakerphone = manager.isSpeakerphoneOn
+                        manager.mode = AudioManager.MODE_IN_COMMUNICATION
+                        manager.isSpeakerphoneOn = true
+                    } else {
+                        manager.isSpeakerphoneOn = previousSpeakerphone ?: false
+                        manager.mode = previousAudioMode ?: AudioManager.MODE_NORMAL
+                        previousSpeakerphone = null; previousAudioMode = null
                     }
                 }
             }
@@ -487,6 +512,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        runCatching { callRingtone?.stopTone(); callRingtone?.release(); callRingtone = null }
+        runCatching { (getSystemService(AUDIO_SERVICE) as AudioManager).apply { isSpeakerphoneOn = false; mode = AudioManager.MODE_NORMAL } }
         activeMediaPermission?.let { runCatching { it.request.deny() } }
         activeMediaPermission = null
         activeMediaPermissionCanceled = false
