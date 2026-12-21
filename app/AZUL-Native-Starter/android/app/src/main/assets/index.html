@@ -800,6 +800,10 @@
   #view-explore .explore-history-card{position:relative}
   #view-explore .explore-history-action-badge{position:absolute;z-index:5;bottom:58px;right:0;display:inline-flex;align-items:center;gap:6px;padding:8px 12px 8px 10px;border-radius:18px 0 0 0;background:linear-gradient(135deg,#8538E8,#5B20B5);color:#fff;font-size:13px;font-weight:900;line-height:1.2;box-shadow:0 3px 10px rgba(80,25,150,.22);pointer-events:none}
   #view-explore .explore-history-vip-crown{position:absolute;z-index:5;top:12px;right:12px;color:#6D28D9;font-size:30px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.22));pointer-events:none}
+  /* AZUL HISTORY CARD RESTORE: preserve original liked/passed overlays */
+  #view-explore .explore-history-card > .explore-history-action-badge{display:inline-flex!important;visibility:visible!important;opacity:1!important}
+  #view-explore .explore-history-card > .explore-history-vip-crown{display:block!important;visibility:visible!important;opacity:1!important}
+
   @media(max-width:380px){#view-explore .explore-history-action-badge{bottom:48px;font-size:12px;padding:7px 10px 7px 9px}#view-explore .explore-history-vip-crown{font-size:26px;top:10px;right:10px}}
   #view-explore .explore-history-card > img,
   #view-explore .explore-history-avatar-placeholder {width:100%;height:190px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#F1E9FA;color:#8B45E8;font-size:28px}
