@@ -7770,14 +7770,24 @@ window.addEventListener('message', async function(event) {
           finally{azulMediaCaptureStarting=false;azulOutgoingCallStarting=false;}
         };
         async function azulCheckIncomingCalls(){
-          if(azulIncomingCheckInFlight||azulOutgoingCallStarting||!azulToken()||azulCurrentCall||azulRecorderStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||azulLocalStream)return;
-          azulIncomingCheckInFlight=true;try{const r=await azulApi('/api/calls/incoming');const c=(r.calls||[])[0];if(!c)return;
-            const ok=confirm(`${c.caller_name||'عضو AZUL'} يتصل بك ${c.call_type==='video'?'بالفيديو':'صوتياً'}. هل تريد الرد؟`);
-            if(!ok){await azulApiJson('/api/calls/'+c.id+'/events',{type:'reject'});return;}
-            azulCurrentCall=c;azulCallEventCursor=0;azulLastHeartbeatAt=0;await azulApiJson('/api/calls/'+c.id+'/accept',{});
-            await azulStartPeer(c.call_type);azulShowCall({name:c.caller_name,img:c.caller_avatar},c.call_type);azulPollCallEvents();
-          }catch(e){if(azulCurrentCall)azulFinishCall(true);console.warn('Incoming call setup failed',e.message);openToast('تعذر قبول المكالمة: '+(e.message||'خطأ غير معروف'));}
-          finally{azulIncomingCheckInFlight=false;}
+          if(azulIncomingCheckInFlight||azulOutgoingCallStarting||azulMediaCaptureStarting||!azulToken()||azulCurrentCall||azulRecorderStarting||azulRecorderStream||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||azulLocalStream)return;
+          azulIncomingCheckInFlight=true;let incoming=null,incomingStream=null,accepted=false;
+          try{
+            const r=await azulApi('/api/calls/incoming');incoming=(r.calls||[])[0];if(!incoming)return;
+            const ok=confirm(`${incoming.caller_name||'عضو AZUL'} يتصل بك ${incoming.call_type==='video'?'بالفيديو':'صوتياً'}. هل تريد الرد؟`);
+            if(!ok){await azulApiJson('/api/calls/'+incoming.id+'/events',{type:'reject'});return;}
+            azulMediaCaptureStarting=true;
+            incomingStream=await azulAcquireCallMedia(incoming.call_type);
+            await azulApiJson('/api/calls/'+incoming.id+'/accept',{});
+            accepted=true;azulCurrentCall=incoming;azulCallEventCursor=0;azulLastHeartbeatAt=0;
+            await azulStartPeer(incoming.call_type,incomingStream);incomingStream=null;azulMediaCaptureStarting=false;
+            azulShowCall({name:incoming.caller_name,img:incoming.caller_avatar},incoming.call_type);azulPollCallEvents();
+          }catch(e){
+            incomingStream?.getTracks().forEach(t=>{try{t.stop();}catch{}});
+            if(accepted&&azulCurrentCall)azulFinishCall(true);
+            else if(incoming?.id)azulApiJson('/api/calls/'+incoming.id+'/events',{type:'reject'}).catch(()=>{});
+            console.warn('Incoming call setup failed',e.message);openToast('تعذر قبول المكالمة: '+(e.message||'خطأ غير معروف'));
+          }finally{azulMediaCaptureStarting=false;azulIncomingCheckInFlight=false;}
         }
         function azulToggleMute(){if(!azulLocalStream)return;azulMuted=!azulMuted;azulLocalStream.getAudioTracks().forEach(t=>t.enabled=!azulMuted);openToast(azulMuted?'تم كتم الميكروفون':'تم تشغيل الميكروفون');}
         function azulToggleSpeaker(){const a=document.getElementById('azul-remote-audio');if(a){a.muted=!a.muted;openToast(a.muted?'تم كتم الصوت':'تم تشغيل الصوت');}}
