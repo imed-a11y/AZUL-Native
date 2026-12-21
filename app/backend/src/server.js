@@ -919,7 +919,8 @@ async function azulCallContext(id,userId){
  if(!/^[0-9a-f-]{36}$/i.test(String(id||'')))return null;
  const r=await pool.query('SELECT m.chat_id,m.sender_id,m.body,m.created_at,c.user_a,c.user_b FROM messages m JOIN chats c ON c.id=m.chat_id WHERE m.body LIKE $1 AND m.body LIKE $2 AND (c.user_a=$3 OR c.user_b=$3) ORDER BY m.created_at ASC,m.id ASC LIMIT 1000',[AZUL_CALL_PREFIX+'%','%'+id+'%',userId]);
  const rows=r.rows.map(row=>{try{return {...row,event:JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length))};}catch{return null;}}).filter(x=>x&&x.event.call_id===id);
- const inv=rows.find(x=>x.event.event_type==='invite');if(!inv)return null;return {chatId:inv.chat_id,callerId:inv.event.payload.caller_id,calleeId:inv.event.payload.callee_id,callType:inv.event.payload.call_type,rows};
+ const inv=rows.find(x=>x.event.event_type==='invite');if(!inv)return null;
+ return {chatId:inv.chat_id,callerId:inv.event.payload.caller_id,calleeId:inv.event.payload.callee_id,callType:inv.event.payload.call_type,rows};
 }
 function azulCallState(ctx){
  const t=ctx.rows.map(x=>x.event.event_type);if(t.includes('hangup'))return 'ended';if(t.includes('reject'))return 'rejected';
@@ -936,9 +937,36 @@ app.post('/api/chats/:chatId/calls',auth,asyncRoute(async(req,res)=>{
  }catch(e){try{await client.query('ROLLBACK');}catch{}throw e;}finally{client.release();}
 }));
 app.get('/api/calls/incoming',auth,asyncRoute(async(req,res)=>{
- const r=await pool.query('SELECT m.body,m.chat_id FROM messages m JOIN chats c ON c.id=m.chat_id WHERE (c.user_a=$1 OR c.user_b=$1) AND m.body LIKE $2 ORDER BY m.created_at DESC LIMIT 500',[req.user.id,AZUL_CALL_PREFIX+'%']),invites=new Map();
- for(const row of r.rows){try{const e=JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length));if(e.event_type==='invite'&&e.payload.callee_id===req.user.id&&!invites.has(e.call_id))invites.set(e.call_id,{id:e.call_id,chat_id:row.chat_id,...e.payload});}catch{}}
- const calls=[];for(const v of invites.values()){const ctx=await azulCallContext(v.id,req.user.id);if(!ctx||azulCallState(ctx)!=='ringing')continue;const p=await pool.query('SELECT full_name FROM users WHERE id=$1',[v.caller_id]),ph=await pool.query('SELECT public_url FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at LIMIT 1',[v.caller_id]);calls.push({...v,caller_name:p.rows[0]?.full_name||'عضو AZUL',caller_avatar:ph.rows[0]?.public_url||''});}res.json({calls});
+ const r=await pool.query(`
+  WITH recent_events AS (
+   SELECT m.id,m.chat_id,m.sender_id,m.body,m.created_at,
+          substring(m.body from length($2)+1)::jsonb AS ev
+   FROM messages m JOIN chats c ON c.id=m.chat_id
+   WHERE (c.user_a=$1 OR c.user_b=$1) AND m.body LIKE $3
+     AND m.created_at > now() - interval '3 minutes'
+  ),
+  incoming_ids AS (
+   SELECT ev->>'call_id' AS call_id,chat_id,
+          ev->'payload'->>'caller_id' AS caller_id,
+          ev->'payload'->>'call_type' AS call_type,min(created_at) AS invited_at
+   FROM recent_events WHERE ev->>'event_type'='invite' AND ev->'payload'->>'callee_id'=$1::text
+   GROUP BY ev->>'call_id',chat_id,ev->'payload'->>'caller_id',ev->'payload'->>'call_type'
+  ),
+  active AS (
+   SELECT i.*,e.last_event FROM incoming_ids i
+   LEFT JOIN LATERAL (
+    SELECT ev->>'event_type' AS last_event FROM recent_events x
+    WHERE x.ev->>'call_id'=i.call_id ORDER BY created_at DESC,id DESC LIMIT 1
+   ) e ON TRUE
+   WHERE i.invited_at > now() - interval '90 seconds'
+  )
+  SELECT a.call_id AS id,a.chat_id,a.caller_id,a.call_type,
+         COALESCE(u.full_name,'عضو AZUL') AS caller_name,COALESCE(ph.public_url,'') AS caller_avatar
+  FROM active a LEFT JOIN users u ON u.id=a.caller_id::uuid
+  LEFT JOIN LATERAL (SELECT public_url FROM profile_photos WHERE user_id=a.caller_id::uuid ORDER BY is_primary DESC,position,created_at LIMIT 1) ph ON TRUE
+  WHERE a.last_event='invite' ORDER BY a.invited_at DESC LIMIT 5
+ `,[req.user.id,AZUL_CALL_PREFIX,AZUL_CALL_PREFIX+'%']);
+ res.json({calls:r.rows});
 }));
 app.post('/api/calls/:callId/accept',auth,asyncRoute(async(req,res)=>{
  const client=await pool.connect();try{
