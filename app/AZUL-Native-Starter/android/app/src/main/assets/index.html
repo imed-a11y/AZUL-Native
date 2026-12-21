@@ -8381,3 +8381,15 @@ async function azulOpenAcceptedComplimentChat(c){
   #azul-live-chat-header .azul-chat-header-actions{gap:5px!important}
 }
 </style>
+
+<style id="azul-global-input-text-black-v1">
+/* User-entered text and caret are black throughout AZUL; placeholders and button styling are untouched. */
+input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+select,
+[contenteditable="true"]{
+  color:#111111!important;
+  -webkit-text-fill-color:#111111!important;
+  caret-color:#111111!important;
+}
+</style>
