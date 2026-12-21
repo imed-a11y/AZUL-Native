@@ -5141,6 +5141,14 @@
                         </div>
                     </div>`;
             });
+            const visibleEmptySlots = (!chatQuery && !onlineOnly) ? Math.max(0, 3 - activeChats.length) : 0;
+            for (let i = 0; i < visibleEmptySlots; i++) {
+                visibleSlotsHtml += `
+                    <div onclick="openToast('انقر على أي تطابق بالأعلى لفتح المحادثة 💬')" class="azul-chat-empty-slot">
+                        <span class="azul-chat-empty-plus"><i class="fa-solid fa-plus"></i></span>
+                        <span>مقعد محادثة متاح — اختر تطابقاً</span>
+                    </div>`;
+            }
             activeList.innerHTML = visibleSlotsHtml || '<div class="azul-chat-no-results">لا توجد محادثات تطابق بحثك.</div>';
             carousel.innerHTML = visibleMatches.map(m => `
                 <div onclick="openLiveChat('${m.id}')" class="azul-chat-match-card">
@@ -8168,4 +8176,10 @@ async function azulOpenAcceptedComplimentChat(c){
 #view-chat .azul-chat-conversation-card h4{font-size:15px!important;font-weight:900!important;color:#3c245c!important}
 #view-chat .azul-chat-conversation-card p{font-size:12px!important;color:#857b91!important}
 #view-chat .azul-chat-no-results{width:100%;padding:18px 12px;border:1px solid #e7deef;border-radius:16px;background:#fff;color:#897c9b;text-align:center;font-size:13px}
+</style>
+
+
+<style id="azul-chat-empty-slots-style">
+#view-chat .azul-chat-empty-slot{display:flex;align-items:center;gap:12px;padding:9px 12px;border:1px dashed #d9c9eb;border-radius:18px;background:rgba(255,255,255,.68);color:#897c9b;font-size:12px;font-weight:800;cursor:pointer}
+#view-chat .azul-chat-empty-plus{width:46px;height:46px;flex:0 0 46px;border:2px dashed #cbb5e4;border-radius:50%;display:grid;place-items:center;color:#8d66bd}
 </style>
