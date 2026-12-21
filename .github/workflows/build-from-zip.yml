@@ -2,7 +2,7 @@ name: Build AZUL APK
 
 on:
   push:
-    branches: [main, safe-merge-back-navigation]
+    branches: [main, safe-merge-back-navigation, fix/compliment-photo-lifecycle-20261221]
   workflow_dispatch:
 
 jobs:
