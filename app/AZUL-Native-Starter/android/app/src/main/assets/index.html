@@ -7435,19 +7435,53 @@ window.addEventListener('message', async function(event) {
         // A background transition can stop these even while another capture is pending.
         let azulMediaLifecycleGeneration = 0;
         const azulPendingCaptureStreams = new Set();
+        // Serialize every native device-open request. Android WebView can return
+        // NotReadableError when two getUserMedia calls overlap, even if each
+        // feature has its own UI-level busy flag.
+        let azulMediaAcquireQueue = Promise.resolve();
         function azulStopCaptureStream(stream){
           if(!stream)return;
           try{stream.getTracks?.().forEach(track=>{try{track.stop();}catch{}});}catch{}
           azulPendingCaptureStreams.delete(stream);
         }
-        async function azulGetUserMediaTracked(constraints,generation=azulMediaLifecycleGeneration){
-          const stream=await navigator.mediaDevices.getUserMedia(constraints);
-          if(generation!==azulMediaLifecycleGeneration){
-            azulStopCaptureStream(stream);
-            throw new DOMException('Media capture cancelled because AZUL entered the background.','AbortError');
-          }
-          azulPendingCaptureStreams.add(stream);
-          return stream;
+        function azulGetUserMediaTracked(constraints,generation=azulMediaLifecycleGeneration){
+          const acquire=async()=>{
+            if(generation!==azulMediaLifecycleGeneration){
+              throw new DOMException('Media capture cancelled because AZUL entered the background.','AbortError');
+            }
+            let stream=null;
+            try{
+              stream=await navigator.mediaDevices.getUserMedia(constraints);
+              if(generation!==azulMediaLifecycleGeneration){
+                azulStopCaptureStream(stream);
+                throw new DOMException('Media capture cancelled because AZUL entered the background.','AbortError');
+              }
+              azulPendingCaptureStreams.add(stream);
+              stream.getTracks().forEach(track=>{
+                track.addEventListener('ended',()=>azulPendingCaptureStreams.delete(stream),{once:true});
+              });
+              console.info('[AZUL_MEDIA] capture_opened',JSON.stringify({
+                audio:stream.getAudioTracks().length,
+                video:stream.getVideoTracks().length,
+                generation
+              }));
+              return stream;
+            }catch(error){
+              if(stream)azulStopCaptureStream(stream);
+              console.error('[AZUL_MEDIA] capture_failed',JSON.stringify({
+                name:error?.name||'UnknownError',
+                message:String(error?.message||''),
+                audio:!!constraints?.audio,
+                video:!!constraints?.video,
+                generation,
+                currentGeneration:azulMediaLifecycleGeneration
+              }));
+              throw error;
+            }
+          };
+          const task=azulMediaAcquireQueue.then(acquire,acquire);
+          azulMediaAcquireQueue=task.then(()=>undefined,()=>undefined);
+          return task;
         }
         let azulPeer = null;
         let azulLocalStream = null;
