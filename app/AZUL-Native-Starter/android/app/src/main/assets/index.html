@@ -4677,6 +4677,37 @@
                 openToast('تعذر إرسال الإعجاب. تحقق من الاتصال ثم حاول مجدداً.');
             }
         }
+        window.azulShowComplimentNotOpenedBanner = function(){
+            document.getElementById('azul-compliment-not-opened')?.remove();
+            const overlay=document.createElement('div');
+            overlay.id='azul-compliment-not-opened';
+            overlay.setAttribute('role','dialog');
+            overlay.setAttribute('aria-modal','true');
+            overlay.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(18,8,32,.72);';
+            overlay.innerHTML=`<div style="width:100%;max-width:420px;padding:30px 22px 24px;border-radius:28px;background:#fff;text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.28)" onclick="event.stopPropagation()"><div style="width:76px;height:76px;margin:0 auto 18px;border-radius:24px;display:flex;align-items:center;justify-content:center;background:#F2E7FF;color:#7627D5;font-size:38px"><i class="fa-solid fa-envelope"></i></div><div style="font-size:22px;line-height:1.35;font-weight:900;color:#28133D;margin-bottom:12px">هذه المجاملة لم تُفتح بعد</div><div style="font-size:15px;line-height:1.8;color:#776A83;margin-bottom:22px">عندما يفتحها الطرف الآخر، يمكنك الضغط عليها هنا للانتقال مباشرة إلى المحادثة معه.</div><button type="button" onclick="document.getElementById('azul-compliment-not-opened')?.remove()" style="width:100%;border:0;border-radius:15px;padding:13px 18px;background:#7627D5;color:#fff;font-size:15px;font-weight:900">حسناً</button></div>`;
+            overlay.addEventListener('click',()=>overlay.remove());
+            document.body.appendChild(overlay);
+        };
+        window.azulOpenSentComplimentFromHistory = async function(personId){
+            try{
+                const response=await azulApi('/api/compliments/sent');
+                const rows=Array.isArray(response?.compliments)?response.compliments:[];
+                const compliment=rows.find(row=>String(row.receiver_id)===String(personId));
+                if(!compliment){openToast('لم نعثر على المجاملة في سجلّك.');return;}
+                const isOpened=!!(compliment.opened_at||compliment.status==='replied'||compliment.status==='read'||compliment.status==='opened');
+                if(!isOpened){window.azulShowComplimentNotOpenedBanner();return;}
+                let partner=(appState.profiles||[]).find(p=>String(p.id)===String(personId));
+                if(!partner) partner=(appState.complimentedProfileSnapshots||[]).find(p=>String(p.id)===String(personId));
+                if(!partner){openToast('تعذر تحميل ملف هذا العضو لفتح المحادثة.');return;}
+                if(!Array.isArray(appState.profiles))appState.profiles=[];
+                if(!appState.profiles.some(p=>String(p.id)===String(personId)))appState.profiles.unshift(partner);
+                await openLiveChat(personId);
+            }catch(error){
+                console.error('Open sent compliment from history failed:',error);
+                openToast('تعذر التحقق من حالة المجاملة. تحقق من الاتصال ثم حاول مجدداً.');
+            }
+        };
+
         function openExplorePerson(personId, section) {
             const person = exploreCountablePeople(section).find(p => String(p.id) === String(personId));
             if (!person) return;
@@ -4771,7 +4802,9 @@
                     const passedAction = passedCard ? `<span class="passed-vip-action"><i class="fa-solid ${passedVipUnlocked ? 'fa-arrow-rotate-left' : 'fa-lock'}" aria-hidden="true"></i><span>إعادة عرض</span></span><span class="passed-vip-crown" aria-label="VIP"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>` : '';
                     const cardClick = passedCard
                         ? (passedVipUnlocked ? `openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))` : `openGoldModal('عضوية Azul VIP', 'اشترك في Azul VIP لإعادة مشاهدة الملفات التي تخطّيتها.')`)
-                        : `openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))`;
+                        : selected === 'complimented'
+                            ? `azulOpenSentComplimentFromHistory('${safeId}')`
+                            : `openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))`;
                     return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}${complimentStatus}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
                 }).join('')}</div>` : `<div class="explore-history-empty"><i class="fa-regular ${selected === 'liked' ? 'fa-heart' : selected === 'passed' ? 'fa-circle-xmark' : 'fa-envelope'} text-3xl mb-3"></i><p class="font-bold text-sm">${emptyCopy[selected]}</p></div>`;
                 host.innerHTML = `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`;
