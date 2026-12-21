@@ -3471,6 +3471,12 @@
             const liked = Array.isArray(canonical?.liked) ? canonical.liked : [];
             const passed = Array.isArray(canonical?.passed) ? canonical.passed : [];
             const complimented = Array.isArray(canonical?.complimented) ? canonical.complimented : [];
+            const serverCounts = canonical?.counts || {};
+            appState.exploreHistoryCounts = {
+                liked: Number.isFinite(Number(serverCounts.liked)) ? Number(serverCounts.liked) : liked.length,
+                passed: Number.isFinite(Number(serverCounts.passed)) ? Number(serverCounts.passed) : passed.length,
+                complimented: Number.isFinite(Number(serverCounts.complimented)) ? Number(serverCounts.complimented) : complimented.length
+            };
             appState.likedProfileIds = liked.map(person => String(person.id));
             appState.passedProfiles = passed.map(person => String(person.id));
             appState.complimentedProfiles = complimented.map(person => ({
@@ -4259,9 +4265,14 @@
             try {
                 if (!appState.swipedIds.includes(currentProfile.id)) appState.swipedIds.push(currentProfile.id);
                 if (direction === 'right') {
-                    appState.passedProfiles = appState.passedProfiles.filter(id => id !== currentProfile.id);
+                    const wasPassed = appState.passedProfiles.some(id => String(id) === String(currentProfile.id));
+                    appState.passedProfiles = appState.passedProfiles.filter(id => String(id) !== String(currentProfile.id));
                     if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
-                    if (!appState.likedProfileIds.includes(currentProfile.id)) appState.likedProfileIds.push(currentProfile.id);
+                    const wasLiked = appState.likedProfileIds.some(id => String(id) === String(currentProfile.id));
+                    if (!wasLiked) appState.likedProfileIds.push(currentProfile.id);
+                    if (!appState.exploreHistoryCounts) appState.exploreHistoryCounts = {liked:appState.likedProfileIds.length,passed:appState.passedProfiles.length,complimented:(appState.complimentedProfiles||[]).length};
+                    if (wasPassed) appState.exploreHistoryCounts.passed = Math.max(0, Number(appState.exploreHistoryCounts.passed || 0) - 1);
+                    if (!wasLiked) appState.exploreHistoryCounts.liked = Number(appState.exploreHistoryCounts.liked || 0) + 1;
                     if (!Array.isArray(appState.likedProfileSnapshots)) appState.likedProfileSnapshots = [];
                     appState.likedProfileSnapshots = [currentProfile, ...appState.likedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
@@ -4280,7 +4291,13 @@
                         try { await azulApiJson('/api/me/profile-actions/' + encodeURIComponent(currentProfile.id), {action:'pass'}); }
                         catch (error) { console.warn('Cloud pass save failed:', error.message); }
                     }
-                    if (!appState.passedProfiles.includes(currentProfile.id)) appState.passedProfiles.unshift(currentProfile.id);
+                    const wasPassed = appState.passedProfiles.some(id => String(id) === String(currentProfile.id));
+                    const wasLiked = (appState.likedProfileIds || []).some(id => String(id) === String(currentProfile.id));
+                    appState.likedProfileIds = (appState.likedProfileIds || []).filter(id => String(id) !== String(currentProfile.id));
+                    if (!wasPassed) appState.passedProfiles.unshift(currentProfile.id);
+                    if (!appState.exploreHistoryCounts) appState.exploreHistoryCounts = {liked:(appState.likedProfileIds||[]).length,passed:appState.passedProfiles.length,complimented:(appState.complimentedProfiles||[]).length};
+                    if (wasLiked) appState.exploreHistoryCounts.liked = Math.max(0, Number(appState.exploreHistoryCounts.liked || 0) - 1);
+                    if (!wasPassed) appState.exploreHistoryCounts.passed = Number(appState.exploreHistoryCounts.passed || 0) + 1;
                     if (!Array.isArray(appState.passedProfileSnapshots)) appState.passedProfileSnapshots = [];
                     appState.passedProfileSnapshots = [currentProfile, ...appState.passedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
@@ -4682,7 +4699,13 @@
             try {
                 const result = await azulApi('/api/likes/' + encodeURIComponent(id), {method:'POST', body:'{}'});
                 if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
-                if (!appState.likedProfileIds.some(value => String(value) === id)) appState.likedProfileIds.push(id);
+                const alreadyLiked = appState.likedProfileIds.some(value => String(value) === id);
+                const wasPassed = (appState.passedProfiles || []).some(value => String(value) === id);
+                if (!alreadyLiked) appState.likedProfileIds.push(id);
+                appState.passedProfiles = (appState.passedProfiles || []).filter(value => String(value) !== id);
+                if (!appState.exploreHistoryCounts) appState.exploreHistoryCounts = {liked:appState.likedProfileIds.length,passed:appState.passedProfiles.length,complimented:(appState.complimentedProfiles||[]).length};
+                if (!alreadyLiked) appState.exploreHistoryCounts.liked = Number(appState.exploreHistoryCounts.liked || 0) + 1;
+                if (wasPassed) appState.exploreHistoryCounts.passed = Math.max(0, Number(appState.exploreHistoryCounts.passed || 0) - 1);
                 const likedPerson = (appState.profiles || []).find(person => String(person.id) === id) || (appState.receivedLikes || []).find(person => String(person.id) === id);
                 if (likedPerson) {
                     if (!Array.isArray(appState.likedProfileSnapshots)) appState.likedProfileSnapshots = [];
@@ -4795,9 +4818,9 @@
                 const passedIds = Array.isArray(appState.passedProfiles) ? appState.passedProfiles : [];
                 const complimented = Array.isArray(appState.complimentedProfiles) ? appState.complimentedProfiles : [];
                 const historyTabs = [
-                    {key:'liked', label:'Liked', icon:'fa-heart', count:likedIds.length},
-                    {key:'passed', label:'Passed', icon:'fa-circle-xmark', count:passedIds.length},
-                    {key:'complimented', label:'Complimented', icon:'fa-envelope', count:complimented.length}
+                    {key:'liked', label:'Liked', icon:'fa-heart', count:Number(appState.exploreHistoryCounts?.liked ?? likedIds.length)},
+                    {key:'passed', label:'Passed', icon:'fa-circle-xmark', count:Number(appState.exploreHistoryCounts?.passed ?? passedIds.length)},
+                    {key:'complimented', label:'Complimented', icon:'fa-envelope', count:Number(appState.exploreHistoryCounts?.complimented ?? complimented.length)}
                 ];
                 if (!window.azulHistoryTab || !historyTabs.some(t => t.key === window.azulHistoryTab)) window.azulHistoryTab = 'liked';
                 const selected = window.azulHistoryTab;
