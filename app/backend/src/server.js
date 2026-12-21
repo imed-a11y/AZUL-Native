@@ -928,6 +928,17 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
     client.release();
   }
 }));
+app.delete('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.targetId).success || req.params.targetId === req.user.id)
+    return res.status(400).json({ error: 'INVALID_PROFILE_ID' });
+  await pool.query("DELETE FROM profile_actions WHERE actor_id=$1 AND target_id=$2 AND action='pass'", [req.user.id, req.params.targetId]);
+  res.json({ success: true });
+}));
+app.delete('/api/me/profile-actions', auth, asyncRoute(async (req, res) => {
+  await pool.query("DELETE FROM profile_actions WHERE actor_id=$1 AND action='pass'", [req.user.id]);
+  res.json({ success: true });
+}));
+
 
 // Cloud-persisted onboarding settings. The client merges onboardingProfile into
 // the existing JSON object before PUT, so unrelated settings remain intact.

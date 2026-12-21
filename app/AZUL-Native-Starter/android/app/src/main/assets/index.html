@@ -4439,7 +4439,9 @@
             }
 
             appState.swipedIds.pop();
-            appState.passedProfiles = appState.passedProfiles.filter(id => id !== lastId);
+            appState.passedProfiles = appState.passedProfiles.filter(id => String(id) !== String(lastId));
+            if (appState.exploreHistoryCounts) appState.exploreHistoryCounts.passed = Math.max(0, Number(appState.exploreHistoryCounts.passed || 0) - 1);
+            if (azulToken() && azulRealUUID(lastId)) azulApi('/api/me/profile-actions/' + encodeURIComponent(lastId), {method:'DELETE'}).then(() => azulLoadExploreHistory()).catch(e => console.warn('Cloud pass undo failed:',e));
             saveState();
             renderDiscoveryCards();
             refreshExploreIfVisible();
@@ -4449,6 +4451,8 @@
         function resetDeck() {
             appState.swipedIds = [];
             appState.passedProfiles = [];
+            if (appState.exploreHistoryCounts) appState.exploreHistoryCounts.passed = 0;
+            if (azulToken()) azulApi('/api/me/profile-actions', {method:'DELETE'}).then(() => azulLoadExploreHistory()).catch(e => console.warn('Cloud pass reset failed:',e));
             saveState();
             renderDiscoveryCards();
             refreshExploreIfVisible();
