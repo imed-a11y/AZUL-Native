@@ -765,12 +765,20 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({ partnerId: z.string().uuid() }).safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId === req.user.id) return res.status(400).json({ error: 'INVALID_INPUT' });
   const ids = [req.user.id, parsed.data.partnerId].sort();
-  const mutual = await pool.query('SELECT 1 FROM matches WHERE user_a=$1 AND user_b=$2', ids);
-  const openedCompliment = await pool.query(
-    'SELECT 1 FROM compliments WHERE sender_id=$1 AND receiver_id=$2 AND opened_at IS NOT NULL LIMIT 1',
-    [req.user.id, parsed.data.partnerId]
-  );
-  if (!mutual.rowCount && !openedCompliment.rowCount)
+  const [mutual, existingChat, openedCompliment] = await Promise.all([
+    pool.query('SELECT 1 FROM matches WHERE user_a=$1 AND user_b=$2', ids),
+    pool.query('SELECT id FROM chats WHERE user_a=$1 AND user_b=$2', ids),
+    pool.query(
+      `SELECT 1 FROM compliments
+       WHERE sender_id=$1 AND receiver_id=$2
+         AND opened_at IS NOT NULL AND status IN ('pending','replied')
+       LIMIT 1`,
+      [req.user.id, parsed.data.partnerId]
+    )
+  ]);
+  // Existing chats created by a real compliment reply remain accessible to both participants.
+  // A sender may also initiate after the recipient has opened the compliment.
+  if (!mutual.rowCount && !existingChat.rowCount && !openedCompliment.rowCount)
     return res.status(403).json({ error: 'MUTUAL_MATCH_OR_OPENED_COMPLIMENT_REQUIRED' });
   const created = await pool.query('INSERT INTO chats(user_a,user_b) VALUES($1,$2) ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,created_at', ids);
   res.status(201).json({ chat: created.rows[0] });

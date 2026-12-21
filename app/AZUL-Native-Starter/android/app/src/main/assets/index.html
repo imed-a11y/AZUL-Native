@@ -7630,7 +7630,7 @@ window.addEventListener('message', async function(event) {
           const c=azulIncomingComplimentsCache[index];if(!c)return;
           if(c.status==='rejected'){openToast('تم رفض هذه المجاملة بالفعل.');return;}
           if(c.status==='replied')return azulOpenAcceptedComplimentChat(c);
-          if(c.opened_at){openToast('تم فتح المجاملة بالفعل. يمكنك كتابة رد أو رفضها.');return;}
+          if(c.opened_at){return window.azulOpenComplimentInbox();}
           try{
             const opened=await azulApiJson('/api/compliments/'+encodeURIComponent(c.id)+'/open',{});
             c.opened_at=opened?.compliment?.opened_at||new Date().toISOString();
