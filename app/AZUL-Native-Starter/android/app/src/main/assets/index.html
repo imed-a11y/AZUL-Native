@@ -7659,6 +7659,25 @@ window.addEventListener('message', async function(event) {
           box.innerHTML=(partner.messages||[]).map(m=>m.type==='voice'?`<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[82%] rounded-2xl p-3 ${m.sender==='me'?'bg-gradient-to-r from-AzulRoyal to-AzulLavender text-white':'bg-white border border-purple-100 text-obsidian'}"><audio controls preload="none" src="${m.audioUrl||''}" class="max-w-full"></audio><span class="text-[10px]">${m.duration||''}</span></div></div>`:`<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-xs ${m.sender==='me'?'bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white':'bg-white text-obsidian border border-purple-100'}"><p>${azulEscape(m.text)}</p><div class="text-[9px] text-right mt-1">${m.time||''}</div></div></div>`).join('');box.scrollTop=box.scrollHeight;
         };
 
+        async function azulAcquireVoiceMedia(){
+          const constraints={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};
+          try{return await navigator.mediaDevices.getUserMedia(constraints);}
+          catch(first){
+            if(first?.name==='NotReadableError'||first?.name==='AbortError'){
+              // The failed capture no longer owns the hardware; clear stale AZUL tracks
+              // even though the recorder-start lock is held by this same operation.
+              azulReleaseIdleMediaCapture(true);
+              await new Promise(resolve=>setTimeout(resolve,400));
+              try{return await navigator.mediaDevices.getUserMedia(constraints);}
+              catch(second){
+                if(second?.name==='OverconstrainedError'||second?.name==='ConstraintNotSatisfiedError')return navigator.mediaDevices.getUserMedia({audio:true});
+                throw second||first;
+              }
+            }
+            if(first?.name==='OverconstrainedError'||first?.name==='ConstraintNotSatisfiedError')return navigator.mediaDevices.getUserMedia({audio:true});
+            throw first;
+          }
+        }
         startVoiceRecording=async function(){
           if(!azulActiveChatId){openToast('افتح محادثة حقيقية أولاً.');return;}
           if(azulRecorderStarting||azulMediaCaptureStarting||azulOutgoingCallStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive'))return;
@@ -7667,7 +7686,7 @@ window.addEventListener('message', async function(event) {
           if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){openToast('التسجيل الصوتي غير مدعوم أو يحتاج إذن الميكروفون.');return;}
           azulRecorderStarting=true;azulMediaCaptureStarting=true;const session=++azulRecorderSessionId;
           try{
-            let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}catch(e){if(!['OverconstrainedError','ConstraintNotSatisfiedError'].includes(e?.name))throw e;stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+            const stream=await azulAcquireVoiceMedia();
             if(session!==azulRecorderSessionId||azulCurrentCall||azulOutgoingCallStarting){stream.getTracks().forEach(t=>t.stop());return;}
             azulRecorderStream=stream;azulMediaCaptureStarting=false;const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t));
             mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);azulRecorderChunks=[];
@@ -7733,10 +7752,12 @@ window.addEventListener('message', async function(event) {
           if(azulCurrentCall?.id===id)azulCallPollTimer=setTimeout(azulPollCallEvents,900);
         }
         function azulShowCall(p,type){document.getElementById('call-type-badge').innerText=type==='video'?'مكالمة فيديو حقيقية':'مكالمة صوتية حقيقية';document.getElementById('call-partner-title').innerText=p?.name||'AZUL';document.getElementById('call-partner-photo').src=p?.img||'';document.getElementById('call-modal').classList.remove('hidden');azulCallSeconds=0;clearInterval(azulCallClock);azulCallClock=setInterval(()=>{azulCallSeconds++;document.getElementById('call-timer-display').innerText=`متصل الآن • ${String(Math.floor(azulCallSeconds/60)).padStart(2,'0')}:${String(azulCallSeconds%60).padStart(2,'0')}`;},1000);}
-        function azulReleaseIdleMediaCapture(){
-          // Stop only idle AZUL-owned tracks. Never interrupt an active recorder,
-          // upload, capture request, or established call.
-          if(azulCurrentCall||azulRecorderStarting||azulMediaCaptureStarting||azulOutgoingCallStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive'))return false;
+        function azulReleaseIdleMediaCapture(afterCaptureFailure=false){
+          // Normal calls may clean idle tracks only. A failed getUserMedia request may
+          // explicitly clean stale AZUL tracks while its own startup lock is held.
+          // Active calls, an active recorder, and uploads are never interrupted.
+          if(azulCurrentCall||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||
+             (!afterCaptureFailure&&(azulRecorderStarting||azulMediaCaptureStarting||azulOutgoingCallStarting)))return false;
           const streams=[azulRecorderStream,mediaRecorder?.stream,azulLocalStream];
           const tracks=new Set();
           streams.forEach(stream=>stream?.getTracks?.().forEach(track=>tracks.add(track)));
@@ -7751,7 +7772,9 @@ window.addEventListener('message', async function(event) {
           try{return await navigator.mediaDevices.getUserMedia(constraints);}
           catch(first){
             if(first?.name!=='NotReadableError'&&first?.name!=='AbortError')throw first;
-            azulReleaseIdleMediaCapture();
+            // This request has already failed; permit cleanup despite this call's
+            // own startup lock, otherwise stale AZUL tracks can never be released.
+            azulReleaseIdleMediaCapture(true);
             await new Promise(resolve=>setTimeout(resolve,400));
             try{return await navigator.mediaDevices.getUserMedia(constraints);}
             catch(second){throw second||first;}
