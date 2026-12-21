@@ -7707,17 +7707,43 @@ window.addEventListener('message', async function(event) {
             azulIncomingComplimentsCache=Array.isArray(r.compliments)?r.compliments:[];
             let modal=document.getElementById('azul-compliment-inbox');
             if(!modal){modal=document.createElement('div');modal.id='azul-compliment-inbox';modal.className='absolute inset-0 z-[95] bg-black/50 flex items-end';document.getElementById('authenticated-main').appendChild(modal);}
-            modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto rounded-t-3xl bg-white p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>{
+            modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto" data-azul-inbox-scroll="1 rounded-t-3xl bg-white p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>{
               const rejected=['rejected','declined'].includes(c.status);
               const replied=c.status==='replied';
               const opened=!!c.opened_at;
               const stateLabel=rejected?'تم رفض المجاملة':replied?'تم الرد وفتح المحادثة':opened?'تم فتح المجاملة — بانتظار الرد':'مجاملة جديدة — لم تُفتح بعد';
               const action=rejected?`<p class="text-xs font-bold text-neutral-500">${stateLabel}</p>`:replied?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`:!opened?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="mt-2 rounded-xl bg-AzulRoyal text-white px-4 py-2 text-xs font-bold">فتح المجاملة</button>`:`<div class="mt-2 text-[11px] text-purple-700 font-bold">${stateLabel}</div><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment('${c.id}')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment('${c.id}')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">رفض</button></div>`;
-              return `<article class="border border-purple-100 rounded-2xl p-3 mb-3"><div class="flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></div><p class="text-sm my-3 rounded-xl bg-purple-50 p-3">${azulEscape(c.body||'')}</p>${action}</article>`;
+              return `<article data-azul-compliment-index="${i}" class="border border-purple-100 rounded-2xl p-3 mb-3"><div class="flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></div><p class="text-sm my-3 rounded-xl bg-purple-50 p-3">${azulEscape(c.body||'')}</p>${action}</article>`;
             }).join(''):'<p class="text-sm text-neutral-500 text-center py-8">لا توجد مجاملات واردة حالياً.</p>'}</div>`;
+            if (window.azulComplimentReadObserver) window.azulComplimentReadObserver.disconnect();
+            const scrollRoot=modal.querySelector('[data-azul-inbox-scroll]');
+            if (scrollRoot && 'IntersectionObserver' in window) {
+              window.azulComplimentReadObserver=new IntersectionObserver(entries=>{
+                entries.forEach(entry=>{
+                  if(!entry.isIntersecting || entry.intersectionRatio<0.6) return;
+                  const index=Number(entry.target.getAttribute('data-azul-compliment-index'));
+                  const item=azulIncomingComplimentsCache[index];
+                  if(item && item.status==='pending' && !item.opened_at) {
+                    window.azulMarkComplimentOpened(index).catch(error=>console.warn('Compliment read receipt failed:',error.message));
+                  }
+                  window.azulComplimentReadObserver?.unobserve(entry.target);
+                });
+              },{root:scrollRoot,threshold:0.6});
+              scrollRoot.querySelectorAll('[data-azul-compliment-index]').forEach(card=>window.azulComplimentReadObserver.observe(card));
+            }
           }catch(e){openToast('تعذر تحميل المجاملات: '+e.message);}
         };
-        async function azulOpenAcceptedComplimentChat(c){
+                window.azulMarkComplimentOpened=async function(index){
+          const item=azulIncomingComplimentsCache[index];
+          if(!item || item.opened_at || item.status!=='pending') return false;
+          const result=await azulApiJson('/api/compliments/'+encodeURIComponent(item.id)+'/open',{});
+          item.opened_at=result?.compliment?.opened_at||new Date().toISOString();
+          await window.azulRefreshComplimentStrip();
+          const modal=document.getElementById('azul-compliment-inbox');
+          if(modal) await window.azulOpenComplimentInbox();
+          return true;
+        };
+async function azulOpenAcceptedComplimentChat(c){
           const partnerId=c.sender_id;
           if(!azulRealUUID(partnerId)){openToast('تعذر تحديد حساب المرسل.');return;}
           await azulLoadCloudChats();
