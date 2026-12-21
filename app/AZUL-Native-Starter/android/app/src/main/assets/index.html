@@ -7862,6 +7862,10 @@ window.addEventListener('message', async function(event) {
         // Android may keep WebView media tracks alive while AZUL is backgrounded.
         // Background calling is not supported here, so release capture on hide.
         function azulReleaseMediaWhenAppHidden(){
+          // Android's runtime permission sheet can make WebView report hidden.
+          // Do not invalidate an in-flight getUserMedia request while the native
+          // camera/microphone permission decision is still pending.
+          if(window.__azulNativePermissionPending===true)return;
           try{
             ++azulMediaLifecycleGeneration;
             azulPendingCaptureStreams.forEach(stream=>azulStopCaptureStream(stream));
