@@ -28,12 +28,16 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import java.util.ArrayDeque
 
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
-    private var pendingWebPermission: PermissionRequest? = null
-    private var pendingWebResources: Array<String> = emptyArray()
+    private data class PendingMediaPermission(val request: PermissionRequest, val resources: Array<String>)
+    private val mediaPermissionQueue = ArrayDeque<PendingMediaPermission>()
+    private var activeMediaPermission: PendingMediaPermission? = null
+    private var activeRuntimePermissions: Set<String> = emptySet()
+    private var activeMediaPermissionCanceled: Boolean = false
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
     private var statusBarInsetPx: Int = 0
@@ -206,48 +210,39 @@ class MainActivity : ComponentActivity() {
 
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
-                    android.util.Log.i(
-                        "AZUL_MEDIA",
-                        "Web permission request origin=${request.origin} resources=${request.resources.joinToString()}"
-                    )
-                    // Only AZUL's bundled HTTPS origin may request camera/microphone.
-                    if (request.origin.scheme != "https" || request.origin.host != "appassets.androidplatform.net") {
+                    android.util.Log.i("AZUL_MEDIA", "Web permission request origin=${request.origin} resources=${request.resources.joinToString()}")
+                    val origin = request.origin
+                    val trusted = origin.scheme == "https" && origin.host == "appassets.androidplatform.net" && (origin.port == -1 || origin.port == 443)
+                    val requested = request.resources.toSet()
+                    val supported = setOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE, PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                    if (!trusted || requested.isEmpty() || !supported.containsAll(requested)) {
+                        android.util.Log.w("AZUL_MEDIA", "Denied untrusted or unsupported WebView media request")
                         request.deny()
                         return@runOnUiThread
                     }
-                    val needed = mutableListOf<String>()
-                    if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
-                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                        needed += Manifest.permission.RECORD_AUDIO
-                    }
-                    if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
-                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                        needed += Manifest.permission.CAMERA
-                    }
-                    android.util.Log.i(
-                        "AZUL_MEDIA",
-                        "Android permission state camera=${ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED} microphone=${ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED} missing=${needed.joinToString()}"
-                    )
-                    if (needed.isEmpty()) {
-                        request.grant(request.resources)
-                        android.util.Log.i("AZUL_MEDIA", "Web permission granted immediately")
-                    } else {
-                        pendingWebPermission = request
-                        pendingWebResources = request.resources
-                        // Keep the page's media lifecycle alive while Android owns
-                        // the permission dialog; visibilitychange may report hidden.
-                        webView.evaluateJavascript("window.__azulNativePermissionPending=true", null)
-                        ActivityCompat.requestPermissions(this@MainActivity, needed.toTypedArray(), WEB_PERMISSION_REQUEST)
-                    }
+                    mediaPermissionQueue.addLast(PendingMediaPermission(request, request.resources.copyOf()))
+                    processNextMediaPermissionRequest()
                 }
             }
 
             override fun onPermissionRequestCanceled(request: PermissionRequest) {
                 runOnUiThread {
-                    if (pendingWebPermission === request) {
-                        pendingWebPermission = null
-                        pendingWebResources = emptyArray()
-                        webView.evaluateJavascript("window.__azulNativePermissionPending=false", null)
+                    if (activeMediaPermission?.request === request) {
+                        if (activeRuntimePermissions.isNotEmpty()) {
+                            // Android's permission dialog is still outstanding; do not
+                            // launch another runtime request until its result returns.
+                            activeMediaPermissionCanceled = true
+                        } else {
+                            activeMediaPermission = null
+                            activeMediaPermissionCanceled = false
+                            webView.evaluateJavascript("window.__azulNativePermissionPending=false", null)
+                            processNextMediaPermissionRequest()
+                        }
+                    } else {
+                        val iterator = mediaPermissionQueue.iterator()
+                        while (iterator.hasNext()) {
+                            if (iterator.next().request === request) { iterator.remove(); break }
+                        }
                     }
                 }
             }
@@ -285,6 +280,43 @@ class MainActivity : ComponentActivity() {
         } else {
             webView.restoreState(savedInstanceState)
         }
+    }
+
+    private fun processNextMediaPermissionRequest() {
+        if (activeMediaPermission != null || mediaPermissionQueue.isEmpty() || isFinishing || isDestroyed) return
+        val pending = mediaPermissionQueue.removeFirst()
+        activeMediaPermission = pending
+        activeMediaPermissionCanceled = false
+        val needed = linkedSetOf<String>()
+        if (pending.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.RECORD_AUDIO
+        if (pending.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) needed += Manifest.permission.CAMERA
+        android.util.Log.i("AZUL_MEDIA", "Permission state camera=${ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED} microphone=${ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED} missing=${needed.joinToString()} queued=${mediaPermissionQueue.size}")
+        if (needed.isEmpty()) { grantActiveMediaPermission(); return }
+        activeRuntimePermissions = needed
+        webView.evaluateJavascript("window.__azulNativePermissionPending=true", null)
+        ActivityCompat.requestPermissions(this, needed.toTypedArray(), WEB_PERMISSION_REQUEST)
+    }
+
+    private fun grantActiveMediaPermission() {
+        val pending = activeMediaPermission ?: return
+        val permitted = pending.resources.all { resource ->
+            when (resource) {
+                PermissionRequest.RESOURCE_AUDIO_CAPTURE -> ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                PermissionRequest.RESOURCE_VIDEO_CAPTURE -> ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                else -> false
+            }
+        }
+        if (permitted) {
+            runCatching { pending.request.grant(pending.resources) }.onSuccess { android.util.Log.i("AZUL_MEDIA", "Granted WebView resources=${pending.resources.joinToString()}") }.onFailure { android.util.Log.e("AZUL_MEDIA", "WebView grant failed", it) }
+        } else {
+            runCatching { pending.request.deny() }
+            android.util.Log.w("AZUL_MEDIA", "Denied capture request because matching Android permission is missing")
+        }
+        activeMediaPermission = null
+        activeMediaPermissionCanceled = false
+        activeRuntimePermissions = emptySet()
+        webView.evaluateJavascript("window.__azulNativePermissionPending=false", null)
+        processNextMediaPermissionRequest()
     }
 
     private fun optimizeImageScheduling() {
@@ -402,18 +434,23 @@ class MainActivity : ComponentActivity() {
             pendingGeoOrigin = null
         }
         if (requestCode == WEB_PERMISSION_REQUEST) {
-            val request = pendingWebPermission
-            if (request != null) {
-                val allGranted = permissions.isNotEmpty() && grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
-                android.util.Log.i(
-                    "AZUL_MEDIA",
-                    "Runtime permission result permissions=${permissions.joinToString()} results=${grantResults.joinToString()} granted=$allGranted"
-                )
-                if (allGranted) request.grant(pendingWebResources) else request.deny()
+            val required = activeRuntimePermissions
+            val allGranted = required.isNotEmpty() && required.all { permission -> ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED }
+            android.util.Log.i("AZUL_MEDIA", "Runtime result required=${required.joinToString()} returned=${permissions.joinToString()} results=${grantResults.joinToString()} granted=$allGranted")
+            if (activeMediaPermissionCanceled) {
+                activeMediaPermission = null
+                activeMediaPermissionCanceled = false
+                activeRuntimePermissions = emptySet()
+                webView.evaluateJavascript("window.__azulNativePermissionPending=false", null)
+                processNextMediaPermissionRequest()
+            } else if (allGranted) grantActiveMediaPermission() else {
+                activeMediaPermission?.let { runCatching { it.request.deny() } }
+                activeMediaPermission = null
+                activeMediaPermissionCanceled = false
+                activeRuntimePermissions = emptySet()
+                webView.evaluateJavascript("window.__azulNativePermissionPending=false", null)
+                processNextMediaPermissionRequest()
             }
-            pendingWebPermission = null
-            pendingWebResources = emptyArray()
-            webView.evaluateJavascript("window.__azulNativePermissionPending=false", null)
         }
     }
 
@@ -424,7 +461,7 @@ class MainActivity : ComponentActivity() {
             // Android can pause the Activity while its camera/microphone
             // permission dialog is visible. Keep WebView active until that
             // pending getUserMedia request has been granted or denied.
-            if (pendingWebPermission == null) {
+            if (activeMediaPermission == null) {
                 // Do not pause WebView before the JavaScript cleanup has actually
                 // stopped its MediaStreamTracks. evaluateJavascript is async;
                 // pausing immediately can freeze cleanup and leave Android's
@@ -450,6 +487,11 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        activeMediaPermission?.let { runCatching { it.request.deny() } }
+        activeMediaPermission = null
+        activeMediaPermissionCanceled = false
+        while (mediaPermissionQueue.isNotEmpty()) runCatching { mediaPermissionQueue.removeFirst().request.deny() }
+        activeRuntimePermissions = emptySet()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.destroy()
