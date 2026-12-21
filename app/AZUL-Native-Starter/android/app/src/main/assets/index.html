@@ -7790,22 +7790,45 @@ window.addEventListener('message', async function(event) {
           return true;
         }
         async function azulAcquireCallMedia(type,generation=azulMediaLifecycleGeneration){
-          // Acquire the requested devices in ONE browser request. Separate
-          // audio-then-video requests can leave Android/WebView holding the
-          // first device while the second request is being negotiated.
-          const constraints={
-            audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
-            video:type==='video'?{facingMode:'user'}:false
-          };
+          const audio={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+          const video=type==='video'?{facingMode:'user'}:false;
+          const constraints={audio,video};
           try{
             return await azulGetUserMediaTracked(constraints,generation);
           }catch(first){
             if(first?.name!=='NotReadableError')throw first;
-            // A previous failed startup may have left an AZUL-owned pending
-            // stream. Release every idle AZUL track before one controlled retry.
+            // First release only AZUL-owned idle captures, then retry the
+            // combined request once. This handles stale WebView device handles.
             azulReleaseIdleMediaCapture(true);
             await new Promise(resolve=>setTimeout(resolve,900));
-            return azulGetUserMediaTracked(constraints,generation);
+            try{
+              return await azulGetUserMediaTracked(constraints,generation);
+            }catch(combinedError){
+              if(type!=='video'||combinedError?.name!=='NotReadableError')throw combinedError;
+              // Some Android WebView/device combinations fail a combined
+              // camera+microphone request even though each device is available.
+              // Diagnose and recover with isolated requests, then join the tracks.
+              azulReleaseIdleMediaCapture(true);
+              await new Promise(resolve=>setTimeout(resolve,500));
+              let audioStream=null,videoStream=null;
+              try{
+                audioStream=await azulGetUserMediaTracked({audio,video:false},generation);
+                videoStream=await azulGetUserMediaTracked({audio:false,video},generation);
+                const tracks=[...audioStream.getAudioTracks(),...videoStream.getVideoTracks()];
+                if(!tracks.some(t=>t.kind==='audio')||!tracks.some(t=>t.kind==='video')){
+                  throw new Error('لم يتم الحصول على مساري الصوت والصورة معاً.');
+                }
+                const joined=new MediaStream(tracks);
+                azulPendingCaptureStreams.delete(audioStream);
+                azulPendingCaptureStreams.delete(videoStream);
+                azulPendingCaptureStreams.add(joined);
+                return joined;
+              }catch(isolatedError){
+                azulStopCaptureStream(audioStream);
+                azulStopCaptureStream(videoStream);
+                throw isolatedError;
+              }
+            }
           }
         }
         startSimulatedCall=async function(requested){
