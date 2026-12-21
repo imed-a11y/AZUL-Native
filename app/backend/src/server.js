@@ -155,6 +155,20 @@ async function detectFaceForPhotoObject(objectKey) {
 // on every deployment and does not modify existing user/profile records.
 async function ensureOnboardingTables() {
   await pool.query(`
+    -- The explore swipe endpoint writes to this table. Keep it in startup
+    -- migrations so a fresh/older production database can persist passes.
+    CREATE TABLE IF NOT EXISTS profile_actions (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      actor_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      target_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      action VARCHAR(20) NOT NULL CHECK (action IN ('pass','compliment')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE(actor_id,target_id,action),
+      CHECK(actor_id <> target_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_profile_actions_actor
+      ON profile_actions(actor_id,created_at DESC);
+
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
