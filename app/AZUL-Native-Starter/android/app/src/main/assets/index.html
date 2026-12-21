@@ -4262,9 +4262,14 @@
             const currentProfile = available[0];
             if (!currentProfile) return;
             window.__azulSwipeInProgress = true;
+            let actionCommitted = false;
             try {
                 if (!appState.swipedIds.includes(currentProfile.id)) appState.swipedIds.push(currentProfile.id);
                 if (direction === 'right') {
+                    const cloudLike = azulToken() && azulRealUUID(currentProfile.id);
+                    if (cloudLike) {
+                        await azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'});
+                    }
                     const wasPassed = appState.passedProfiles.some(id => String(id) === String(currentProfile.id));
                     appState.passedProfiles = appState.passedProfiles.filter(id => String(id) !== String(currentProfile.id));
                     if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
@@ -4276,22 +4281,21 @@
                     if (!Array.isArray(appState.likedProfileSnapshots)) appState.likedProfileSnapshots = [];
                     appState.likedProfileSnapshots = [currentProfile, ...appState.likedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
+                    actionCommitted = true;
                     await azulPersistExploreHistory();
-                    if (azulToken() && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(currentProfile.id||''))) {
-                        azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'}).then(async () => {
-                            await azulLoadCloudReceivedLikes();
-                            try { await azulLoadExploreHistory(); }
-                            catch (historyError) { console.warn('Canonical explore history refresh after like failed:', historyError.message); }
-                            refreshExploreIfVisible();
-                        }).catch(error => console.warn('Cloud like save failed:', error.message));
+                    if (cloudLike) {
+                        try { await azulLoadCloudReceivedLikes(); }
+                        catch (receivedError) { console.warn('Received likes refresh after like failed:', receivedError.message); }
+                        try { await azulLoadExploreHistory(); }
+                        catch (historyError) { console.warn('Canonical explore history refresh after like failed:', historyError.message); }
                     }
                     renderDiscoveryCards();
                     refreshExploreIfVisible();
                     triggerMatchCelebration(currentProfile, customComplimentText);
                 } else {
-                    if (azulToken() && azulRealUUID(currentProfile.id)) {
-                        try { await azulApiJson('/api/me/profile-actions/' + encodeURIComponent(currentProfile.id), {action:'pass'}); }
-                        catch (error) { console.warn('Cloud pass save failed:', error.message); }
+                    const cloudPass = azulToken() && azulRealUUID(currentProfile.id);
+                    if (cloudPass) {
+                        await azulApiJson('/api/me/profile-actions/' + encodeURIComponent(currentProfile.id), {action:'pass'});
                     }
                     const wasPassed = appState.passedProfiles.some(id => String(id) === String(currentProfile.id));
                     const wasLiked = (appState.likedProfileIds || []).some(id => String(id) === String(currentProfile.id));
@@ -4303,12 +4307,24 @@
                     if (!Array.isArray(appState.passedProfileSnapshots)) appState.passedProfileSnapshots = [];
                     appState.passedProfileSnapshots = [currentProfile, ...appState.passedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
+                    actionCommitted = true;
                     await azulPersistExploreHistory();
+                    if (cloudPass) {
+                        try { await azulLoadExploreHistory(); }
+                        catch (historyError) { console.warn('Canonical explore history refresh after pass failed:', historyError.message); }
+                    }
                     renderDiscoveryCards();
                     refreshExploreIfVisible();
                 }
             } catch (error) {
+                if (!actionCommitted && appState.swipedIds[appState.swipedIds.length - 1] === currentProfile.id) {
+                    appState.swipedIds.pop();
+                }
                 console.error('AZUL instant profile switch failed:', error);
+                openToast(direction === 'right'
+                    ? 'تعذر حفظ الإعجاب. لم يتم تسجيله، حاول مجدداً.'
+                    : 'تعذر حفظ التخطي. لم يتم تسجيله، حاول مجدداً.');
+                renderDiscoveryCards();
             } finally {
                 window.__azulSwipeInProgress = false;
             }
@@ -4426,7 +4442,7 @@
             modal.addEventListener('touchcancel', finishDrag, { passive: true });
         }
 
-        function handleRewind() {
+        async function handleRewind() {
             if (appState.swipedIds.length === 0) {
                 openToast('لا يوجد ملف سابق للتراجع عنه');
                 return;
@@ -4440,25 +4456,47 @@
                 return;
             }
 
-            appState.swipedIds.pop();
-            appState.passedProfiles = appState.passedProfiles.filter(id => String(id) !== String(lastId));
-            if (appState.exploreHistoryCounts) appState.exploreHistoryCounts.passed = Math.max(0, Number(appState.exploreHistoryCounts.passed || 0) - 1);
-            if (azulToken() && azulRealUUID(lastId)) azulApi('/api/me/profile-actions/' + encodeURIComponent(lastId), {method:'DELETE'}).then(() => azulLoadExploreHistory()).catch(e => console.warn('Cloud pass undo failed:',e));
-            saveState();
-            renderDiscoveryCards();
-            refreshExploreIfVisible();
-            openToast(`تم استرجاع ملف ${targetName} بنجاح 💜`);
+            try {
+                if (azulToken() && azulRealUUID(lastId)) {
+                    await azulApi('/api/me/profile-actions/' + encodeURIComponent(lastId), {method:'DELETE'});
+                }
+                appState.swipedIds.pop();
+                appState.passedProfiles = appState.passedProfiles.filter(id => String(id) !== String(lastId));
+                if (appState.exploreHistoryCounts) appState.exploreHistoryCounts.passed = Math.max(0, Number(appState.exploreHistoryCounts.passed || 0) - 1);
+                saveState();
+                if (azulToken() && azulRealUUID(lastId)) {
+                    try { await azulLoadExploreHistory(); }
+                    catch (historyError) { console.warn('Canonical history refresh after pass undo failed:', historyError.message); }
+                }
+                renderDiscoveryCards();
+                refreshExploreIfVisible();
+                openToast(`تم استرجاع ملف ${targetName} بنجاح 💜`);
+            } catch (error) {
+                console.error('Cloud pass undo failed:', error);
+                openToast('تعذر التراجع عن التخطي. لم يتغير السجل، حاول مجدداً.');
+            }
         }
 
-        function resetDeck() {
-            appState.swipedIds = [];
-            appState.passedProfiles = [];
-            if (appState.exploreHistoryCounts) appState.exploreHistoryCounts.passed = 0;
-            if (azulToken()) azulApi('/api/me/profile-actions', {method:'DELETE'}).then(() => azulLoadExploreHistory()).catch(e => console.warn('Cloud pass reset failed:',e));
-            saveState();
-            renderDiscoveryCards();
-            refreshExploreIfVisible();
-            openToast('تمت إعادة ضبط سجل التمرير بنجاح ✨');
+        async function resetDeck() {
+            try {
+                if (azulToken()) {
+                    await azulApi('/api/me/profile-actions', {method:'DELETE'});
+                }
+                appState.swipedIds = [];
+                appState.passedProfiles = [];
+                if (appState.exploreHistoryCounts) appState.exploreHistoryCounts.passed = 0;
+                saveState();
+                if (azulToken()) {
+                    try { await azulLoadExploreHistory(); }
+                    catch (historyError) { console.warn('Canonical history refresh after pass reset failed:', historyError.message); }
+                }
+                renderDiscoveryCards();
+                refreshExploreIfVisible();
+                openToast('تمت إعادة ضبط سجل التمرير بنجاح ✨');
+            } catch (error) {
+                console.error('Cloud pass reset failed:', error);
+                openToast('تعذر إعادة ضبط سجل التخطي. لم يتغير السجل، حاول مجدداً.');
+            }
         }
 
         function selectFilterReligion(val, btn) {
@@ -4720,7 +4758,9 @@
                 appState.pendingReceivedLikes = (appState.pendingReceivedLikes || []).filter(person => String(person.id) !== id);
                 appState.receivedLikes = (appState.receivedLikes || []).map(person => String(person.id) === id ? {...person, likedBack:true} : person);
                 saveState();
-                azulPersistExploreHistory();
+                await azulPersistExploreHistory();
+                try { await azulLoadExploreHistory(); }
+                catch (historyError) { console.warn('Canonical history refresh after targeted like failed:', historyError.message); }
                 refreshExploreIfVisible();
                 if (result && result.match) {
                     try { await azulLoadCloudChats(); } catch (error) { console.warn('Match chat refresh failed:', error.message); }
