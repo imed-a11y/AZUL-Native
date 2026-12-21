@@ -412,11 +412,15 @@ class MainActivity : ComponentActivity() {
             // permission dialog is visible. Keep WebView active until that
             // pending getUserMedia request has been granted or denied.
             if (pendingWebPermission == null) {
+                // Do not pause WebView before the JavaScript cleanup has actually
+                // stopped its MediaStreamTracks. evaluateJavascript is async;
+                // pausing immediately can freeze cleanup and leave Android's
+                // microphone/camera device locked for the next call.
                 webView.evaluateJavascript(
-                    "(function(){if(typeof window.azulReleaseMediaWhenAppHidden==='function'){window.azulReleaseMediaWhenAppHidden();}})()",
-                    null
-                )
-                webView.onPause()
+                    "(function(){if(typeof window.azulReleaseMediaWhenAppHidden==='function'){window.azulReleaseMediaWhenAppHidden();} return true;})()"
+                ) {
+                    if (::webView.isInitialized) webView.onPause()
+                }
             }
         }
         super.onPause()
