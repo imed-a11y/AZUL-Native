@@ -501,7 +501,7 @@ app.post('/api/me/explore-history/migrate', auth, asyncRoute(async (req, res) =>
 
 app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
   const userId = req.user.id;
-  const [likedResult, passedResult, complimentResult] = await Promise.all([
+  const [likedResult, passedResult, complimentResult, likedCountResult, passedCountResult, complimentCountResult] = await Promise.all([
     pool.query(
       `SELECT u.id,u.full_name AS name,u.full_name,u.age,u.gender,u.country,
               p.bio,p.city,p.avatar_url,p.verified,
@@ -554,7 +554,10 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
        ORDER BY c.receiver_id,c.created_at DESC
        LIMIT 100`,
       [userId]
-    )
+    ),
+    pool.query('SELECT count(*)::int AS count FROM likes WHERE from_user_id=$1', [userId]),
+    pool.query("SELECT count(*)::int AS count FROM profile_actions WHERE actor_id=$1 AND action='pass'", [userId]),
+    pool.query('SELECT count(DISTINCT receiver_id)::int AS count FROM compliments WHERE sender_id=$1', [userId])
   ]);
   const normalize = rows => rows.map(row => ({
     ...row,
@@ -578,9 +581,9 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
     passed,
     complimented,
     counts: {
-      liked: liked.length,
-      passed: passed.length,
-      complimented: complimented.length
+      liked: Number(likedCountResult.rows[0]?.count || 0),
+      passed: Number(passedCountResult.rows[0]?.count || 0),
+      complimented: Number(complimentCountResult.rows[0]?.count || 0)
     }
   });
 }));
@@ -688,6 +691,25 @@ app.post('/api/compliments/:complimentId/open', auth, asyncRoute(async (req, res
   );
   if (!result.rowCount) return res.status(404).json({ error: 'COMPLIMENT_NOT_FOUND' });
   res.json({ success: true, compliment: result.rows[0] });
+}));
+
+app.post('/api/compliments/:complimentId/reject', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.complimentId).success)
+    return res.status(400).json({ error: 'INVALID_COMPLIMENT_ID' });
+  const result = await pool.query(
+    `UPDATE compliments
+     SET status='rejected', opened_at=COALESCE(opened_at,now())
+     WHERE id=$1 AND receiver_id=$2 AND status='pending'
+     RETURNING id,opened_at,status`,
+    [req.params.complimentId, req.user.id]
+  );
+  if (result.rowCount) return res.json({ success: true, compliment: result.rows[0] });
+  const existing = await pool.query(
+    'SELECT id,status FROM compliments WHERE id=$1 AND receiver_id=$2',
+    [req.params.complimentId, req.user.id]
+  );
+  if (!existing.rowCount) return res.status(404).json({ error: 'COMPLIMENT_NOT_FOUND' });
+  return res.status(409).json({ error: 'COMPLIMENT_ALREADY_HANDLED', status: existing.rows[0].status });
 }));
 
 app.post('/api/compliments/:complimentId/reply', auth, asyncRoute(async (req, res) => {
