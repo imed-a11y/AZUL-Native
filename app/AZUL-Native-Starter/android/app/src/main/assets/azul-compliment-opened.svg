@@ -1,21 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 130">
-<defs>
- <radialGradient id="warm" cx="48%" cy="48%" r="65%"><stop stop-color="#FFE5A8"/><stop offset=".72" stop-color="#FFD58C" stop-opacity=".72"/><stop offset="1" stop-color="#FFD58C" stop-opacity="0"/></radialGradient>
- <linearGradient id="env" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#B47BFF"/><stop offset=".48" stop-color="#7939D5"/><stop offset="1" stop-color="#4B159E"/></linearGradient>
- <linearGradient id="flap" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#D3A9FF"/><stop offset=".5" stop-color="#8A4AE0"/><stop offset="1" stop-color="#5A22B0"/></linearGradient>
- <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF9E9"/><stop offset="1" stop-color="#F8E8FF"/></linearGradient>
- <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7BE6A3"/><stop offset="1" stop-color="#159A5A"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="4"/><feOffset dy="4"/><feComponentTransfer><feFuncA type="linear" slope=".32"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<ellipse cx="108" cy="66" rx="105" ry="62" fill="url(#warm)"/>
-<path d="M35 44 99 9q9-5 18 1l61 38-6 69H42z" fill="#5D2AB0" opacity=".55"/>
-<path d="M44 49 99 16q9-5 18 1l57 35-4 61H47z" fill="url(#paper)" stroke="#E7C9FF" stroke-width="2" filter="url(#shadow)"/>
-<path d="M91 55c-12-16-35 1-20 17l27 24 27-24c15-16-8-33-27-17l-3 3z" fill="#F3C77E" stroke="#FFF4D7" stroke-width="3"/>
-<path d="M25 55 98 103q8 5 16 0l76-48v57q0 10-11 10H36q-11 0-11-10z" fill="url(#env)" stroke="#D5B4FF" stroke-width="2" filter="url(#shadow)"/>
-<path d="M25 55 98 103q8 5 16 0l76-48" fill="none" stroke="#D8B9FF" stroke-width="2" opacity=".85"/>
-<path d="m25 55 67 55-56 12q-11 0-11-10z" fill="#6B2DBD" opacity=".9"/>
-<path d="m190 55-67 55 56 12q11 0 11-10z" fill="#5A20AA" opacity=".9"/>
-<circle cx="177" cy="100" r="25" fill="url(#green)" stroke="#B6FFD0" stroke-width="4" filter="url(#shadow)"/>
-<path d="m165 100 8 8 16-18" fill="none" stroke="#F4FFF7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="m27 22 3 8 8 3-8 3-3 8-3-8-8-3 8-3zM188 19l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#FFF1C9" stroke="#F5D58D"/>
+  <path d="M43 37 98 9q10-5 20 0l58 29v68q0 9-10 9H52q-9 0-9-9z" fill="#F8F2FF" stroke="#7A3ACB" stroke-width="4" stroke-linejoin="round"/>
+  <path d="m43 38 65 47 68-47" fill="none" stroke="#7A3ACB" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M43 105 91 67m85 38-48-38" fill="none" stroke="#7A3ACB" stroke-width="4" stroke-linecap="round"/>
+  <path d="M91 48c-11-14-31 2-18 16l22 20 23-20c13-14-7-30-19-16l-4 4z" fill="#B47BFF" stroke="#6D28D9" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="177" cy="94" r="23" fill="#1FAD68" stroke="#FFFFFF" stroke-width="3"/>
+  <path d="m166 94 8 8 15-17" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
