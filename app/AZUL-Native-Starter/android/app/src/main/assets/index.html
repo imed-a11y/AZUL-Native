@@ -8224,3 +8224,44 @@ async function azulOpenAcceptedComplimentChat(c){
 #view-chat .azul-chat-empty-slot{min-height:70px}
 #view-chat .azul-chat-mode-switch{box-shadow:0 3px 10px rgba(65,35,100,.07);border:1px solid #eee7f5}
 </style>
+<style id="azul-chat-compact-spacing-v1">
+/* Tighten only vertical rhythm; preserve all card dimensions and chat behavior. */
+#view-chat>.p-4{
+  padding:12px 14px!important;
+  gap:10px!important;
+}
+#view-chat>.p-4.space-y-4> :not([hidden])~:not([hidden]){
+  margin-top:0!important;
+}
+#view-chat #chat-marriage-content{
+  gap:10px!important;
+}
+#view-chat #chat-marriage-content.space-y-4> :not([hidden])~:not([hidden]){
+  margin-top:0!important;
+}
+#view-chat #chat-marriage-content>div:first-child>div:first-child{
+  margin-bottom:6px!important;
+}
+#view-chat #matches-carousel{
+  padding-top:1px!important;
+  padding-bottom:2px!important;
+}
+#view-chat #azul-incoming-compliments-section{
+  padding-top:0!important;
+}
+#view-chat #azul-incoming-compliments-section>div:first-child{
+  margin-bottom:5px!important;
+}
+#view-chat #azul-incoming-compliments-strip{
+  padding-top:1px!important;
+  padding-bottom:3px!important;
+}
+#view-chat #active-chats-list{
+  gap:7px!important;
+}
+#view-chat .azul-chat-active-info{
+  margin-bottom:7px!important;
+  padding:8px 10px!important;
+  line-height:1.5!important;
+}
+</style>
