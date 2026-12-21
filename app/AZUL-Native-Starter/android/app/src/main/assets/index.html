@@ -7771,16 +7771,29 @@ window.addEventListener('message', async function(event) {
           return true;
         }
         async function azulAcquireCallMedia(type){
-          const constraints={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?{facingMode:'user'}:false};
-          try{return await navigator.mediaDevices.getUserMedia(constraints);}
-          catch(first){
-            if(first?.name!=='NotReadableError'&&first?.name!=='AbortError')throw first;
-            // This request has already failed; permit cleanup despite this call's
-            // own startup lock, otherwise stale AZUL tracks can never be released.
-            azulReleaseIdleMediaCapture(true);
-            await new Promise(resolve=>setTimeout(resolve,400));
+          // Acquire microphone and camera independently. Some Android WebView
+          // camera drivers fail combined audio+video requests even when each
+          // device is available on its own.
+          let audioStream=null,videoStream=null;
+          const retryCapture=async constraints=>{
             try{return await navigator.mediaDevices.getUserMedia(constraints);}
-            catch(second){throw second||first;}
+            catch(first){
+              if(first?.name!=='NotReadableError'&&first?.name!=='AbortError')throw first;
+              azulReleaseIdleMediaCapture(true);
+              await new Promise(resolve=>setTimeout(resolve,650));
+              try{return await navigator.mediaDevices.getUserMedia(constraints);}
+              catch(second){throw second||first;}
+            }
+          };
+          try{
+            audioStream=await retryCapture({audio:true,video:false});
+            if(type==='video')videoStream=await retryCapture({audio:false,video:true});
+            const tracks=[...(audioStream?.getAudioTracks?.()||[]),...(videoStream?.getVideoTracks?.()||[])];
+            if(!tracks.length)throw new Error('لم يتم الحصول على مسارات الصوت أو الصورة.');
+            return new MediaStream(tracks);
+          }catch(error){
+            [audioStream,videoStream].forEach(stream=>stream?.getTracks?.().forEach(track=>{try{track.stop();}catch{}}));
+            throw error;
           }
         }
         startSimulatedCall=async function(requested){
