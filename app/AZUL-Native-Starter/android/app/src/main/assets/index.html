@@ -4263,8 +4263,9 @@
             if (!currentProfile) return;
             window.__azulSwipeInProgress = true;
             let actionCommitted = false;
+            const addedSwipeId = !appState.swipedIds.includes(currentProfile.id);
             try {
-                if (!appState.swipedIds.includes(currentProfile.id)) appState.swipedIds.push(currentProfile.id);
+                if (addedSwipeId) appState.swipedIds.push(currentProfile.id);
                 if (direction === 'right') {
                     const cloudLike = azulToken() && azulRealUUID(currentProfile.id);
                     if (cloudLike) {
@@ -4317,7 +4318,7 @@
                     refreshExploreIfVisible();
                 }
             } catch (error) {
-                if (!actionCommitted && appState.swipedIds[appState.swipedIds.length - 1] === currentProfile.id) {
+                if (!actionCommitted && addedSwipeId && appState.swipedIds[appState.swipedIds.length - 1] === currentProfile.id) {
                     appState.swipedIds.pop();
                 }
                 console.error('AZUL instant profile switch failed:', error);
