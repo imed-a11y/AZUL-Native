@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -242,7 +242,27 @@ app.use(cors({ origin: (origin, cb) => {
   return cb(new Error('Origin not allowed'));
 } }));
 app.use(express.json({ limit: '1mb' }));
-app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
+// Rate-limit authenticated traffic per account, not per shared mobile-carrier/NAT IP.
+// This prevents unrelated AZUL users on the same network from blocking one another.
+app.use('/api/', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 1200,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: req => {
+    const authorization = req.headers.authorization || '';
+    if (authorization.startsWith('Bearer ')) {
+      try {
+        const payload = jwt.verify(authorization.slice(7), jwtSecret, {
+          issuer: 'azul-api', audience: 'azul-android'
+        });
+        if (payload && payload.sub) return 'user:' + String(payload.sub);
+      } catch { /* Invalid/expired tokens fall back to the IP bucket. */ }
+    }
+    return ipKeyGenerator(req.ip);
+  }
+}));
+// Keep a separate, stricter limit for login/registration attempts.
 app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
