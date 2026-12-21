@@ -7745,7 +7745,7 @@ window.addEventListener('message', async function(event) {
           const cfg=await azulApi('/api/realtime/turn-credentials');
           if(generation!==azulMediaLifecycleGeneration){azulStopCaptureStream(preAcquiredStream);throw new DOMException('Call setup cancelled because AZUL entered the background.','AbortError');}
           let stream=preAcquiredStream;
-          if(!stream){try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?{facingMode:'user'}:false});}
+          if(!stream){try{stream=await azulGetUserMediaTracked({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?{facingMode:'user'}:false},generation);}
           catch(e){throw new Error(e?.name==='NotAllowedError'?'اسمح للكاميرا والميكروفون من إعدادات Android.':e?.name==='NotReadableError'?'الميكروفون أو الكاميرا مشغولان بتطبيق آخر. أغلق التطبيق الآخر ثم حاول مجدداً.':'تعذر تشغيل الكاميرا أو الميكروفون: '+(e?.message||e.name));}}
           azulLocalStream=stream;azulPendingCaptureStreams.delete(stream);azulPendingIceCandidates=[];const peer=new RTCPeerConnection({iceServers:cfg.iceServers||[{urls:'stun:stun.l.google.com:19302'}]});azulPeer=peer;
           stream.getTracks().forEach(t=>peer.addTrack(t,stream));
