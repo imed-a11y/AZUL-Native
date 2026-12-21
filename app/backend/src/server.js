@@ -477,6 +477,92 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
 }));
 
 
+app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
+  const userId = req.user.id;
+  const [likedResult, passedResult, complimentResult] = await Promise.all([
+    pool.query(
+      `SELECT u.id,u.full_name AS name,u.full_name,u.age,u.gender,u.country,
+              p.bio,p.city,p.avatar_url,p.verified,
+              l.created_at AS action_at,
+              COALESCE(photo_data.photos, '[]'::jsonb) AS photos
+       FROM likes l
+       JOIN users u ON u.id=l.to_user_id
+       LEFT JOIN profiles p ON p.user_id=u.id
+       LEFT JOIN LATERAL (
+         SELECT jsonb_agg(pp.public_url ORDER BY pp.position,pp.created_at) AS photos
+         FROM profile_photos pp WHERE pp.user_id=u.id
+       ) photo_data ON TRUE
+       WHERE l.from_user_id=$1
+       ORDER BY l.created_at DESC
+       LIMIT 100`,
+      [userId]
+    ),
+    pool.query(
+      `SELECT u.id,u.full_name AS name,u.full_name,u.age,u.gender,u.country,
+              p.bio,p.city,p.avatar_url,p.verified,
+              a.created_at AS action_at,
+              COALESCE(photo_data.photos, '[]'::jsonb) AS photos
+       FROM profile_actions a
+       JOIN users u ON u.id=a.target_id
+       LEFT JOIN profiles p ON p.user_id=u.id
+       LEFT JOIN LATERAL (
+         SELECT jsonb_agg(pp.public_url ORDER BY pp.position,pp.created_at) AS photos
+         FROM profile_photos pp WHERE pp.user_id=u.id
+       ) photo_data ON TRUE
+       WHERE a.actor_id=$1 AND a.action='pass'
+       ORDER BY a.created_at DESC
+       LIMIT 100`,
+      [userId]
+    ),
+    pool.query(
+      `SELECT DISTINCT ON (c.receiver_id)
+              c.id AS compliment_id,c.receiver_id AS id,c.body,c.status,
+              c.created_at AS action_at,c.opened_at,
+              u.full_name AS name,u.full_name,u.age,u.gender,u.country,
+              p.bio,p.city,p.avatar_url,p.verified,
+              COALESCE(photo_data.photos, '[]'::jsonb) AS photos
+       FROM compliments c
+       JOIN users u ON u.id=c.receiver_id
+       LEFT JOIN profiles p ON p.user_id=u.id
+       LEFT JOIN LATERAL (
+         SELECT jsonb_agg(pp.public_url ORDER BY pp.position,pp.created_at) AS photos
+         FROM profile_photos pp WHERE pp.user_id=u.id
+       ) photo_data ON TRUE
+       WHERE c.sender_id=$1
+       ORDER BY c.receiver_id,c.created_at DESC
+       LIMIT 100`,
+      [userId]
+    )
+  ]);
+  const normalize = rows => rows.map(row => ({
+    ...row,
+    img: (Array.isArray(row.photos) && row.photos[0]) || row.avatar_url || '',
+    photos: Array.isArray(row.photos) ? row.photos : [],
+    city: row.city || ''
+  }));
+  const liked = normalize(likedResult.rows);
+  const passed = normalize(passedResult.rows);
+  const complimented = normalize(complimentResult.rows).map(row => ({
+    ...row,
+    complimentId: row.compliment_id,
+    profileId: row.id,
+    text: row.body || '',
+    sentAt: row.action_at,
+    openedAt: row.opened_at,
+    responded: row.status === 'replied'
+  }));
+  res.json({
+    liked,
+    passed,
+    complimented,
+    counts: {
+      liked: liked.length,
+      passed: passed.length,
+      complimented: complimented.length
+    }
+  });
+}));
+
 app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
@@ -508,6 +594,7 @@ app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
 app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
   if (req.params.userId === req.user.id) return res.status(400).json({ error: 'CANNOT_LIKE_SELF' });
   await pool.query('INSERT INTO likes(from_user_id,to_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [req.user.id, req.params.userId]);
+  await pool.query("DELETE FROM profile_actions WHERE actor_id=$1 AND target_id=$2 AND action='pass'", [req.user.id, req.params.userId]);
   const reciprocal = await pool.query('SELECT 1 FROM likes WHERE from_user_id=$1 AND to_user_id=$2', [req.params.userId, req.user.id]);
   let match = null;
   if (reciprocal.rowCount) {
@@ -723,6 +810,9 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
   const parsed = z.object({ action: z.enum(['pass','compliment']) }).safeParse(req.body);
   if (!parsed.success || !z.string().uuid().safeParse(req.params.targetId).success || req.params.targetId === req.user.id)
     return res.status(400).json({ error: 'INVALID_ACTION' });
+  if (parsed.data.action === 'pass') {
+    await pool.query('DELETE FROM likes WHERE from_user_id=$1 AND to_user_id=$2', [req.user.id, req.params.targetId]);
+  }
   await pool.query('INSERT INTO profile_actions(actor_id,target_id,action) VALUES($1,$2,$3) ON CONFLICT(actor_id,target_id,action) DO NOTHING', [req.user.id, req.params.targetId, parsed.data.action]);
   res.status(201).json({ success: true, action: parsed.data.action });
 }));

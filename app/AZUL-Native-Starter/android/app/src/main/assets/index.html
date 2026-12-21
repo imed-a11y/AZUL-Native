@@ -3461,14 +3461,33 @@
 
         async function azulLoadExploreHistory() {
             if (!azulToken()) return;
-            const result = await azulApi('/api/me/settings');
-            const history = result?.settings?.exploreHistory || result?.data?.settings?.exploreHistory || {};
-            appState.likedProfileIds = Array.isArray(history.likedProfileIds) ? history.likedProfileIds.map(String) : [];
-            appState.passedProfiles = Array.isArray(history.passedProfiles) ? history.passedProfiles.map(String) : [];
-            appState.complimentedProfiles = Array.isArray(history.complimentedProfiles) ? history.complimentedProfiles : [];
-            appState.likedProfileSnapshots = Array.isArray(history.likedProfileSnapshots) ? history.likedProfileSnapshots : [];
-            appState.passedProfileSnapshots = Array.isArray(history.passedProfileSnapshots) ? history.passedProfileSnapshots : [];
-            appState.complimentedProfileSnapshots = Array.isArray(history.complimentedProfileSnapshots) ? history.complimentedProfileSnapshots : [];
+            const legacyResult = await azulApi('/api/me/settings').catch(() => null);
+            const legacy = legacyResult?.settings?.exploreHistory || legacyResult?.data?.settings?.exploreHistory || {};
+            const canonical = await azulApi('/api/me/explore-history');
+            const liked = Array.isArray(canonical?.liked) ? canonical.liked : [];
+            const passed = Array.isArray(canonical?.passed) ? canonical.passed : [];
+            const complimented = Array.isArray(canonical?.complimented) ? canonical.complimented : [];
+            appState.likedProfileIds = liked.map(person => String(person.id));
+            appState.passedProfiles = passed.map(person => String(person.id));
+            appState.complimentedProfiles = complimented.map(person => ({
+                complimentId: person.complimentId || person.compliment_id || null,
+                profileId: String(person.profileId || person.id),
+                text: person.text || person.body || '',
+                sentAt: person.sentAt || person.action_at || null,
+                openedAt: person.openedAt || person.opened_at || null,
+                status: person.status || 'pending',
+                responded: person.responded === true || person.status === 'replied'
+            }));
+            const mergeSnapshots = (current, fresh, old) => {
+                const map = new Map();
+                [...(Array.isArray(old) ? old : []), ...(Array.isArray(current) ? current : []), ...(Array.isArray(fresh) ? fresh : [])]
+                    .filter(person => person && person.id != null)
+                    .forEach(person => map.set(String(person.id), person));
+                return Array.from(map.values()).slice(-100);
+            };
+            appState.likedProfileSnapshots = mergeSnapshots(appState.likedProfileSnapshots, liked, legacy.likedProfileSnapshots);
+            appState.passedProfileSnapshots = mergeSnapshots(appState.passedProfileSnapshots, passed, legacy.passedProfileSnapshots);
+            appState.complimentedProfileSnapshots = mergeSnapshots(appState.complimentedProfileSnapshots, complimented, legacy.complimentedProfileSnapshots);
             const snapshots = [...appState.likedProfileSnapshots, ...appState.passedProfileSnapshots, ...appState.complimentedProfileSnapshots];
             const byId = new Map((appState.profiles || []).map(person => [String(person.id), person]));
             snapshots.forEach(person => {
@@ -4253,6 +4272,10 @@
                     refreshExploreIfVisible();
                     triggerMatchCelebration(currentProfile, customComplimentText);
                 } else {
+                    if (azulToken() && azulRealUUID(currentProfile.id)) {
+                        try { await azulApiJson('/api/me/profile-actions/' + encodeURIComponent(currentProfile.id), {action:'pass'}); }
+                        catch (error) { console.warn('Cloud pass save failed:', error.message); }
+                    }
                     if (!appState.passedProfiles.includes(currentProfile.id)) appState.passedProfiles.unshift(currentProfile.id);
                     if (!Array.isArray(appState.passedProfileSnapshots)) appState.passedProfileSnapshots = [];
                     appState.passedProfileSnapshots = [currentProfile, ...appState.passedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
@@ -7350,6 +7373,7 @@ window.addEventListener('message', async function(event) {
         };
 
         window.azulLoadSentCompliments=async function(){
+          if(currentExploreTab==='history') { try { await azulLoadExploreHistory(); } catch(e) { console.warn('Canonical history refresh failed:',e.message); } }
           const response=await azulApi('/api/compliments/sent');
           const rows=Array.isArray(response?.compliments)?response.compliments:[];
           const snapshots=Array.isArray(appState.complimentedProfileSnapshots)?appState.complimentedProfileSnapshots:[];
