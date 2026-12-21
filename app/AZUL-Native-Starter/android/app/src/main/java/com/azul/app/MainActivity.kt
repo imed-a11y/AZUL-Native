@@ -403,15 +403,16 @@ class MainActivity : ComponentActivity() {
     // AZUL has no background-call mode; retaining capture here can lock Android's mic.
     override fun onPause() {
         if (::webView.isInitialized) {
-            // Android pauses the Activity while its runtime permission dialog is
-            // displayed. Do not cancel the getUserMedia request waiting for it.
+            // Android can pause the Activity while its camera/microphone
+            // permission dialog is visible. Keep WebView active until that
+            // pending getUserMedia request has been granted or denied.
             if (pendingWebPermission == null) {
                 webView.evaluateJavascript(
                     "(function(){if(typeof window.azulReleaseMediaWhenAppHidden==='function'){window.azulReleaseMediaWhenAppHidden();}})()",
                     null
                 )
+                webView.onPause()
             }
-            webView.onPause()
         }
         super.onPause()
     }
