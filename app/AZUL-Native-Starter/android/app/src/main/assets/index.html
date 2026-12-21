@@ -7708,8 +7708,10 @@ window.addEventListener('message', async function(event) {
         }
         startSimulatedCall=async function(type){
           const partner=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!partner||!azulActiveChatId){openToast('المكالمة تتطلب محادثة حقيقية مفتوحة.');return;}
+          const callType=type==='voice'?'audio':type;
+          if(!['audio','video'].includes(callType)){openToast('نوع المكالمة غير مدعوم.');return;}
           try{
-            const r=await azulApiJson('/api/chats/'+azulActiveChatId+'/calls',{type});azulCurrentCall=r.call;azulCallEventCursor=0;await azulStartPeer(type);azulShowCall(partner,type);
+            const r=await azulApiJson('/api/chats/'+azulActiveChatId+'/calls',{type:callType});azulCurrentCall=r.call;azulCallEventCursor=0;await azulStartPeer(callType);azulShowCall(partner,callType);
             const offer=await azulPeer.createOffer();await azulPeer.setLocalDescription(offer);await azulPostCallEvent('offer',offer);azulPollCallEvents();
           }catch(e){azulFinishCall(false);openToast('تعذر بدء المكالمة: '+e.message);}
         };
