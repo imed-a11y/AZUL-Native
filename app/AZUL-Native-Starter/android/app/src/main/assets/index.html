@@ -2367,28 +2367,26 @@
         <!-- FULL-SCREEN LIVE CHAT ROOM OVERLAY                         -->
         <!-- ========================================================== -->
         <div id="live-chat-screen" class="hidden absolute inset-0 bg-white z-40 flex flex-col animate-fade-scale">
-            <div class="glass-4k border-b border-purple-100 px-4 py-4 flex items-center justify-between" style="padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 8px));">
-                <div class="flex items-center gap-3">
-                    <button onclick="closeLiveChat()" class="w-11 h-11 rounded-full hover:bg-neutral-100 flex items-center justify-center text-obsidian text-lg">
-                        <i class="fa-solid fa-arrow-right"></i>
-                    </button>
-                    <img id="chat-partner-avatar" src="" class="w-16 h-16 rounded-full object-cover border-2 border-AzulViolet">
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <h3 id="chat-partner-name" data-no-translate="1" class="text-xl font-black text-obsidian">خديجة</h3>
-                            <i class="fa-solid fa-circle-check text-AzulViolet text-base"></i>
-                        </div>
-                        <p id="chat-typing-status" class="text-sm text-AzulViolet font-bold">متصلة الآن</p>
+            <div id="azul-live-chat-header" class="glass-4k border-b border-purple-100">
+                <button type="button" onclick="closeLiveChat()" class="azul-chat-back" aria-label="رجوع">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <img id="chat-partner-avatar" src="" alt="" class="azul-chat-header-avatar">
+                <div class="azul-chat-header-identity">
+                    <div class="azul-chat-header-name-row">
+                        <h3 id="chat-partner-name" data-no-translate="1">خديجة</h3>
+                        <i class="fa-solid fa-circle-check" aria-label="موثّق"></i>
                     </div>
+                    <p id="chat-typing-status">متصلة الآن</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="startSimulatedCall('voice')" title="مكالمة صوتية" class="w-12 h-12 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-base active:scale-90 transition">
+                <div class="azul-chat-header-actions">
+                    <button type="button" onclick="startSimulatedCall('voice')" title="مكالمة صوتية" aria-label="مكالمة صوتية">
                         <i class="fa-solid fa-phone"></i>
                     </button>
-                    <button onclick="startSimulatedCall('video')" title="مكالمة فيديو" class="w-12 h-12 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-base active:scale-90 transition">
+                    <button type="button" onclick="startSimulatedCall('video')" title="مكالمة فيديو" aria-label="مكالمة فيديو">
                         <i class="fa-solid fa-video"></i>
                     </button>
-                    <button onclick="openChatMenuModal()" class="w-11 h-11 rounded-full hover:bg-neutral-100 text-neutral-500 flex items-center justify-center text-base">
+                    <button type="button" onclick="openChatMenuModal()" title="المزيد" aria-label="المزيد">
                         <i class="fa-solid fa-ellipsis-vertical"></i>
                     </button>
                 </div>
@@ -8282,5 +8280,65 @@ async function azulOpenAcceptedComplimentChat(c){
   margin-bottom:7px!important;
   padding:8px 10px!important;
   line-height:1.5!important;
+}
+</style>
+
+<style id="azul-live-chat-header-professional-v2">
+/* Scoped header-only layout: keep the avatar circular and prevent the
+   member name from wrapping or colliding with the call controls. */
+#azul-live-chat-header{
+  direction:rtl!important;display:flex!important;align-items:center!important;
+  gap:9px!important;width:100%!important;min-height:88px!important;
+  box-sizing:border-box!important;padding:12px 10px!important;
+  padding-top:max(30px,calc(env(safe-area-inset-top,0px) + 8px))!important;
+  background:rgba(246,243,255,.96)!important;
+  border-bottom:1px solid #e9def5!important;flex:0 0 auto!important;
+}
+#azul-live-chat-header .azul-chat-back{
+  width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important;
+  display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;
+  background:rgba(124,58,237,.08)!important;color:#57239a!important;font-size:17px!important;
+}
+#azul-live-chat-header .azul-chat-header-avatar{
+  display:block!important;width:58px!important;height:58px!important;min-width:58px!important;
+  max-width:58px!important;min-height:58px!important;max-height:58px!important;
+  flex:0 0 58px!important;aspect-ratio:1/1!important;object-fit:cover!important;
+  object-position:center!important;border-radius:50%!important;border:2px solid #7c3aed!important;
+}
+#azul-live-chat-header .azul-chat-header-identity{
+  flex:1 1 auto!important;min-width:0!important;max-width:none!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  gap:2px!important;text-align:right!important;overflow:hidden!important;
+}
+#azul-live-chat-header .azul-chat-header-name-row{
+  display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important;
+}
+#azul-live-chat-header #chat-partner-name{
+  display:block!important;min-width:0!important;max-width:100%!important;margin:0!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  font-size:16px!important;line-height:1.35!important;font-weight:900!important;color:#171321!important;
+}
+#azul-live-chat-header .azul-chat-header-name-row>i{
+  flex:0 0 auto!important;color:#7c3aed!important;font-size:15px!important;
+}
+#azul-live-chat-header #chat-typing-status{
+  margin:0!important;font-size:12px!important;line-height:1.4!important;
+  font-weight:800!important;color:#7139b7!important;white-space:nowrap!important;
+}
+#azul-live-chat-header .azul-chat-header-actions{
+  display:flex!important;align-items:center!important;gap:4px!important;flex:0 0 auto!important;
+}
+#azul-live-chat-header .azul-chat-header-actions button{
+  width:36px!important;height:36px!important;min-width:36px!important;flex:0 0 36px!important;
+  display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;
+  background:#eee7fb!important;color:#7139b7!important;font-size:15px!important;
+}
+@media(max-width:380px){
+  #azul-live-chat-header{gap:6px!important;padding-left:7px!important;padding-right:7px!important}
+  #azul-live-chat-header .azul-chat-back,
+  #azul-live-chat-header .azul-chat-header-actions button{width:33px!important;height:33px!important;min-width:33px!important;flex-basis:33px!important}
+  #azul-live-chat-header .azul-chat-header-avatar{width:54px!important;height:54px!important;min-width:54px!important;max-width:54px!important;min-height:54px!important;max-height:54px!important;flex-basis:54px!important}
+  #azul-live-chat-header #chat-partner-name{font-size:15px!important}
+  #azul-live-chat-header .azul-chat-header-actions{gap:3px!important}
 }
 </style>
