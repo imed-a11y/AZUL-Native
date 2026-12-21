@@ -829,9 +829,11 @@
     pointer-events:none;white-space:nowrap;isolation:isolate;
   }
   #view-explore .explore-history-card .explore-compliment-art{
-    display:block;flex:0 0 130px;width:min(100%,165px);height:130px;max-width:165px;
+    display:block;flex:0 0 104px;width:104px;height:104px;max-width:104px;
     background-image:url("azul-compliment-status-sprite.webp");
     background-repeat:no-repeat;background-size:200% 100%;
+    background-position:center;
+    image-rendering:auto;
   }
   #view-explore .explore-history-card .explore-compliment-status.is-opened .explore-compliment-art{
     background-position:left center;
@@ -4763,7 +4765,7 @@
                         bn:['প্রশংসা খোলা হয়েছে','এখনও খোলা হয়নি']
                     };
                     const complimentLabels = complimentCopy[complimentLang] || complimentCopy.en;
-                    const complimentStatus = selected === 'complimented' ? `<span class="explore-compliment-status ${person._complimentOpened ? 'is-opened' : 'is-pending'}" data-no-translate="1" aria-label="${person._complimentOpened ? complimentLabels[0] : complimentLabels[1]}"><span class="explore-compliment-art" aria-hidden="true"></span><span class="explore-compliment-label" dir="ltr"><i class="fa-solid ${person._complimentOpened ? 'fa-circle-check' : 'fa-hourglass-half'}" aria-hidden="true"></i><b dir="${['ar','ur','fa'].includes(complimentLang) ? 'rtl' : 'ltr'}">${person._complimentOpened ? complimentLabels[0] : complimentLabels[1]}</b></span></span>` : '';
+                    const complimentStatus = selected === 'complimented' ? `<span class="explore-compliment-status ${person._complimentOpened ? 'is-opened' : 'is-pending'}" data-no-translate="1" aria-label="${person._complimentOpened ? complimentLabels[0] : complimentLabels[1]}"><span class="explore-compliment-art" aria-hidden="true"></span></span>` : '';
                     const likedBadge = selected === 'liked' ? `<span class="explore-history-liked-badge" aria-label="أعجبك"><svg class="explore-history-liked-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>أعجبك</span></span>` : '';
                     const passedCard = selected === 'passed';
                     const passedVipUnlocked = !!appState.isGold;
