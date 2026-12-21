@@ -803,6 +803,9 @@
   #view-explore .explore-history-card-info b {font-size:13px;color:#21172C}
   #view-explore .explore-history-card-info small {font-size:10px;color:#8A8191}
   #view-explore .explore-history-note {font-size:10px;line-height:1.45;color:#7651A0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #view-explore .explore-history-card.azul-compliment-status-card{position:relative;isolation:isolate}
+  #view-explore .explore-history-card.azul-compliment-status-card > .explore-history-status-art{position:absolute;z-index:3;left:2%;right:2%;bottom:38px;width:96%;height:min(58%,210px);object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(64,18,112,.2))}
+  #view-explore .explore-history-card.azul-compliment-status-card .explore-history-card-info{position:relative;z-index:4;background:#fff}
   @media(max-width:380px){#view-explore .explore-history-card > img,#view-explore .explore-history-avatar-placeholder{height:160px}}
 </style>
 
@@ -3760,8 +3763,20 @@
             return `<svg class="explore-crown-mark ${extraClass}" viewBox="0 0 64 56" aria-hidden="true" focusable="false"><path d="M7 17 L20 28 L32 12 L44 28 L57 17 L51 49 Q50 52 47 52 H17 Q14 52 13 49 Z"/><circle cx="7" cy="14" r="5.5"/><circle cx="32" cy="7" r="5.5"/><circle cx="57" cy="14" r="5.5"/></svg>`;
         }
 
+        window.azulSentComplimentsCache = null;
+        window.azulSentComplimentsLoadedAt = 0;
+        window.azulSentComplimentsLoading = false;
+        async function azulLoadSentCompliments(force = false) {
+            if (window.azulSentComplimentsLoading) return;
+            if (!force && Array.isArray(window.azulSentComplimentsCache) && Date.now() - window.azulSentComplimentsLoadedAt < 15000) return;
+            window.azulSentComplimentsLoading = true;
+            try { const result = await azulApi('/api/compliments/sent'); window.azulSentComplimentsCache = Array.isArray(result.compliments) ? result.compliments : []; window.azulSentComplimentsLoadedAt = Date.now(); }
+            catch (error) { console.warn('Could not refresh sent compliments', error); if (!Array.isArray(window.azulSentComplimentsCache)) window.azulSentComplimentsCache = []; }
+            finally { window.azulSentComplimentsLoading = false; if (currentExploreTab === 'history' && window.azulHistoryTab === 'complimented') renderExploreGrid(); }
+        }
         function switchExploreHistoryTab(tab) {
             window.azulHistoryTab = ['liked','passed','complimented'].includes(tab) ? tab : 'liked';
+            if (window.azulHistoryTab === 'complimented') azulLoadSentCompliments();
             renderExploreGrid();
         }
 
@@ -3773,30 +3788,39 @@
                 const likedIds = Array.isArray(appState.likedProfileIds) ? appState.likedProfileIds : [];
                 const passedIds = Array.isArray(appState.passedProfiles) ? appState.passedProfiles : [];
                 const complimented = Array.isArray(appState.complimentedProfiles) ? appState.complimentedProfiles : [];
+                if (window.azulSentComplimentsCache === null) azulLoadSentCompliments();
+                const sentCompliments = Array.isArray(window.azulSentComplimentsCache) ? window.azulSentComplimentsCache : [];
                 const historyTabs = [
                     {key:'liked', label:'Liked', icon:'fa-heart', count:likedIds.length},
                     {key:'passed', label:'Passed', icon:'fa-circle-xmark', count:passedIds.length},
-                    {key:'complimented', label:'Complimented', icon:'fa-envelope', count:complimented.filter(x => !x.responded).length}
+                    {key:'complimented', label:'Complimented', icon:'fa-envelope', count:sentCompliments.length}
                 ];
                 if (!window.azulHistoryTab || !historyTabs.some(t => t.key === window.azulHistoryTab)) window.azulHistoryTab = 'liked';
                 const selected = window.azulHistoryTab;
                 let entries = [];
                 if (selected === 'liked') entries = likedIds.slice().reverse().map(id => appState.profiles.find(p => String(p.id) === String(id))).filter(Boolean);
                 if (selected === 'passed') entries = passedIds.slice().reverse().map(id => appState.profiles.find(p => String(p.id) === String(id))).filter(Boolean);
-                if (selected === 'complimented') entries = complimented.filter(x => !x.responded).slice().reverse().map(x => {
-                    const person = appState.profiles.find(p => String(p.id) === String(x.profileId));
-                    return person ? {...person, _complimentText:x.text, _complimentSentAt:x.sentAt} : null;
-                }).filter(Boolean);
+                if (selected === 'complimented') entries = sentCompliments.map(item => {
+                    const person = appState.profiles.find(p => String(p.id) === String(item.receiver_id));
+                    return {...(person || {}), id:item.receiver_id,
+                        name:item.receiver_name || person?.name || person?.full_name || 'AZUL member',
+                        age:item.age || person?.age || '', city:item.city || person?.city || '',
+                        img:item.receiver_avatar || person?.img || person?.avatar_url || person?.photos?.[0] || '',
+                        _complimentText:item.body || '', _complimentSentAt:item.created_at || '',
+                        _complimentOpenedAt:item.opened_at || null, _complimentStatus:item.status || 'pending'};
+                });
                 const emptyCopy = {
                     liked: 'People you like will appear here.',
                     passed: 'Profiles you pass will appear here.',
-                    complimented: 'People you complimented who have not replied yet will appear here.'
+                    complimented: window.azulSentComplimentsLoading ? 'Loading compliments…' : 'People you compliment will appear here.'
                 };
                 const cards = entries.length ? `<div class="explore-history-grid">${entries.map(person => {
                     const image = person.img || person.photos?.[0] || person.avatar_url || person.avatar || '';
                     const safeId = String(person.id).replace(/'/g,"\\\\'");
                     const extra = selected === 'complimented' && person._complimentText ? `<div class="explore-history-note">${String(person._complimentText).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}</div>` : '';
-                    return `<article class="explore-history-card" onclick="openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
+                    const lang = ['ar','en','fr'].includes(document.documentElement.lang) ? document.documentElement.lang : 'ar';
+                    const statusArt = selected === 'complimented' ? `<img class="explore-history-status-art" src="/status-art/${person._complimentOpenedAt ? 'opened' : 'pending'}-${lang}.svg" alt="${person._complimentOpenedAt ? 'Compliment opened' : 'Not opened yet'}" loading="lazy" decoding="async">` : '';
+                    return `<article class="explore-history-card ${selected === 'complimented' ? 'azul-compliment-status-card' : ''}" onclick="openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${statusArt}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
                 }).join('')}</div>` : `<div class="explore-history-empty"><i class="fa-regular ${selected === 'liked' ? 'fa-heart' : selected === 'passed' ? 'fa-circle-xmark' : 'fa-envelope'} text-3xl mb-3"></i><p class="font-bold text-sm">${emptyCopy[selected]}</p></div>`;
                 host.innerHTML = `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`;
                 return;
@@ -6474,6 +6498,7 @@ window.addEventListener('message', async function(event) {
           try{
             const r=await azulApi('/api/compliments/inbox');
             azulIncomingComplimentsCache=Array.isArray(r.compliments)?r.compliments:[];
+            for (const item of azulIncomingComplimentsCache) { if (item.status === 'pending' && !item.opened_at) { try { const opened = await azulApiJson('/api/compliments/'+item.id+'/open',{}); item.opened_at = opened?.compliment?.opened_at || new Date().toISOString(); } catch (e) { console.warn('Compliment open receipt failed', e); } } }
             let modal=document.getElementById('azul-compliment-inbox');
             if(!modal){modal=document.createElement('div');modal.id='azul-compliment-inbox';modal.className='absolute inset-0 z-[95] bg-black/50 flex items-end';document.getElementById('authenticated-main').appendChild(modal);}
             modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto rounded-t-3xl bg-white p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>`<article class="border border-purple-100 rounded-2xl p-3 mb-3"><button type="button" onclick="azulOpenComplimentChat(${i})" class="w-full flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></button><p class="text-sm my-3 rounded-xl bg-purple-50 p-3">${azulEscape(c.body||'')}</p>${c.status==='pending'?`<div class="text-[11px] text-purple-600 font-bold mb-2">اضغط على الصورة لقبول المجاملة وفتح المحادثة</div><details><summary class="text-xs text-AzulRoyal font-bold cursor-pointer">كتابة رد مخصص</summary><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><button type="button" onclick="azulReplyCompliment('${c.id}')" class="mt-2 bg-AzulRoyal text-white rounded-xl px-4 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button></details>`:`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`}</article>`).join(''):'<p class="text-sm text-neutral-500 text-center py-8">لا توجد مجاملات واردة حالياً.</p>'}</div>`;
