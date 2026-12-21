@@ -7663,10 +7663,11 @@ window.addEventListener('message', async function(event) {
           if(!azulActiveChatId){openToast('افتح محادثة حقيقية أولاً.');return;}
           if(azulRecorderStarting||azulMediaCaptureStarting||azulOutgoingCallStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive'))return;
           if(azulCurrentCall||azulLocalStream){openToast('أنه المكالمة قبل بدء التسجيل الصوتي.');return;}
+          azulReleaseIdleMediaCapture();
           if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){openToast('التسجيل الصوتي غير مدعوم أو يحتاج إذن الميكروفون.');return;}
           azulRecorderStarting=true;azulMediaCaptureStarting=true;const session=++azulRecorderSessionId;
           try{
-            let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}catch(e){stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+            let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}catch(e){if(!['OverconstrainedError','ConstraintNotSatisfiedError'].includes(e?.name))throw e;stream=await navigator.mediaDevices.getUserMedia({audio:true});}
             if(session!==azulRecorderSessionId||azulCurrentCall||azulOutgoingCallStarting){stream.getTracks().forEach(t=>t.stop());return;}
             azulRecorderStream=stream;azulMediaCaptureStarting=false;const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t));
             mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);azulRecorderChunks=[];
@@ -7733,13 +7734,16 @@ window.addEventListener('message', async function(event) {
         }
         function azulShowCall(p,type){document.getElementById('call-type-badge').innerText=type==='video'?'مكالمة فيديو حقيقية':'مكالمة صوتية حقيقية';document.getElementById('call-partner-title').innerText=p?.name||'AZUL';document.getElementById('call-partner-photo').src=p?.img||'';document.getElementById('call-modal').classList.remove('hidden');azulCallSeconds=0;clearInterval(azulCallClock);azulCallClock=setInterval(()=>{azulCallSeconds++;document.getElementById('call-timer-display').innerText=`متصل الآن • ${String(Math.floor(azulCallSeconds/60)).padStart(2,'0')}:${String(azulCallSeconds%60).padStart(2,'0')}`;},1000);}
         function azulReleaseIdleMediaCapture(){
-          // Release only orphaned AZUL-owned media resources. Never interrupt an active
-          // recorder, upload, or call; Android cannot release another app's microphone.
-          if(azulCurrentCall||azulRecorderStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive'))return false;
-          const streams=[azulRecorderStream,mediaRecorder?.stream,azulLocalStream].filter(Boolean);
-          streams.forEach(stream=>stream.getTracks?.().forEach(track=>{try{track.stop();}catch{}}));
+          // Stop only idle AZUL-owned tracks. Never interrupt an active recorder,
+          // upload, capture request, or established call.
+          if(azulCurrentCall||azulRecorderStarting||azulMediaCaptureStarting||azulOutgoingCallStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive'))return false;
+          const streams=[azulRecorderStream,mediaRecorder?.stream,azulLocalStream];
+          const tracks=new Set();
+          streams.forEach(stream=>stream?.getTracks?.().forEach(track=>tracks.add(track)));
+          azulPeer?.getSenders?.().forEach(sender=>{if(sender.track)tracks.add(sender.track);});
+          tracks.forEach(track=>{try{track.onended=null;track.stop();}catch{}});
           azulRecorderStream=null;azulLocalStream=null;mediaRecorder=null;azulRecorderChunks=[];
-          if(azulPeer){try{azulPeer.getSenders?.().forEach(sender=>{try{sender.track?.stop();}catch{}});azulPeer.close();}catch{}azulPeer=null;}
+          if(azulPeer){try{azulPeer.ontrack=null;azulPeer.onicecandidate=null;azulPeer.onconnectionstatechange=null;azulPeer.close();}catch{}azulPeer=null;}
           return true;
         }
         async function azulAcquireCallMedia(type){
@@ -7756,7 +7760,7 @@ window.addEventListener('message', async function(event) {
         startSimulatedCall=async function(requested){
           const type=requested==='voice'||requested==='audio'?'audio':requested==='video'?'video':null;if(!type){openToast('نوع المكالمة غير صالح.');return;}
           const p=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!p||!azulActiveChatId){openToast('المكالمة تتطلب محادثة حقيقية مفتوحة.');return;}
-          if(azulOutgoingCallStarting||azulMediaCaptureStarting||azulRecorderStarting||azulRecorderStream||azulCurrentCall||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')){openToast('أنه التسجيل أو المكالمة الحالية أولاً.');return;}
+          if(azulOutgoingCallStarting||azulMediaCaptureStarting||azulRecorderStarting||azulCurrentCall||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')){openToast('أنه التسجيل أو المكالمة الحالية أولاً.');return;}
           azulReleaseIdleMediaCapture();
           azulOutgoingCallStarting=true;azulMediaCaptureStarting=true;let created=false,preparedStream=null;
           try{
@@ -7770,7 +7774,8 @@ window.addEventListener('message', async function(event) {
           finally{azulMediaCaptureStarting=false;azulOutgoingCallStarting=false;}
         };
         async function azulCheckIncomingCalls(){
-          if(azulIncomingCheckInFlight||azulOutgoingCallStarting||azulMediaCaptureStarting||!azulToken()||azulCurrentCall||azulRecorderStarting||azulRecorderStream||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||azulLocalStream)return;
+          if(azulIncomingCheckInFlight||azulOutgoingCallStarting||azulMediaCaptureStarting||!azulToken()||azulCurrentCall||azulRecorderStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive'))return;
+          azulReleaseIdleMediaCapture();
           azulIncomingCheckInFlight=true;let incoming=null,incomingStream=null,accepted=false;
           try{
             const r=await azulApi('/api/calls/incoming');incoming=(r.calls||[])[0];if(!incoming)return;
