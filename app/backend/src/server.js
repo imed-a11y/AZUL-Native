@@ -166,9 +166,6 @@ async function ensureOnboardingTables() {
       UNIQUE(actor_id,target_id,action),
       CHECK(actor_id <> target_id)
     );
-    CREATE INDEX IF NOT EXISTS idx_profile_actions_actor
-      ON profile_actions(actor_id,created_at DESC);
-
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
