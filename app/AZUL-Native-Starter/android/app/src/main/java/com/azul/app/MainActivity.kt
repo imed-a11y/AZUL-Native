@@ -206,6 +206,11 @@ class MainActivity : ComponentActivity() {
 
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
+                    // Only AZUL's bundled HTTPS origin may request camera/microphone.
+                    if (request.origin.scheme != "https" || request.origin.host != "appassets.androidplatform.net") {
+                        request.deny()
+                        return@runOnUiThread
+                    }
                     val needed = mutableListOf<String>()
                     if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
                         ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -221,6 +226,15 @@ class MainActivity : ComponentActivity() {
                         pendingWebPermission = request
                         pendingWebResources = request.resources
                         ActivityCompat.requestPermissions(this@MainActivity, needed.toTypedArray(), WEB_PERMISSION_REQUEST)
+                    }
+                }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                runOnUiThread {
+                    if (pendingWebPermission === request) {
+                        pendingWebPermission = null
+                        pendingWebResources = emptyArray()
                     }
                 }
             }
@@ -388,10 +402,14 @@ class MainActivity : ComponentActivity() {
     // AZUL has no background-call mode; retaining capture here can lock Android's mic.
     override fun onPause() {
         if (::webView.isInitialized) {
-            webView.evaluateJavascript(
-                "(function(){if(typeof window.azulReleaseMediaWhenAppHidden==='function'){window.azulReleaseMediaWhenAppHidden();}})()",
-                null
-            )
+            // Android pauses the Activity while its runtime permission dialog is
+            // displayed. Do not cancel the getUserMedia request waiting for it.
+            if (pendingWebPermission == null) {
+                webView.evaluateJavascript(
+                    "(function(){if(typeof window.azulReleaseMediaWhenAppHidden==='function'){window.azulReleaseMediaWhenAppHidden();}})()",
+                    null
+                )
+            }
             webView.onPause()
         }
         super.onPause()
