@@ -482,21 +482,33 @@ app.post('/api/me/explore-history/migrate', auth, asyncRoute(async (req, res) =>
     passedProfileIds: z.array(z.string().uuid()).max(100).default([])
   }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_HISTORY_MIGRATION' });
-  const ids = [...new Set(parsed.data.passedProfileIds)].filter(id => id !== req.user.id);
-  if (ids.length) {
-    await pool.query(
-      `INSERT INTO profile_actions(actor_id,target_id,action)
-       SELECT $1, target_id, 'pass'
-       FROM unnest($2::uuid[]) AS target_id
-       WHERE NOT EXISTS (
-         SELECT 1 FROM likes l
-         WHERE l.from_user_id=$1 AND l.to_user_id=target_id
-       )
-       ON CONFLICT(actor_id,target_id,action) DO NOTHING`,
-      [req.user.id, ids]
-    );
+  const ids = [...new Set(parsed.data.passedProfileIds)].filter(id => id !== req.user.id).sort();
+  const client = await pool.connect();
+  let migratedPasses = 0;
+  try {
+    await client.query('BEGIN');
+    for (const targetId of ids) {
+      const [first, second] = [req.user.id, targetId].sort();
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', [first, second]);
+      const inserted = await client.query(
+        `INSERT INTO profile_actions(actor_id,target_id,action)
+         SELECT $1,$2,'pass'
+         WHERE NOT EXISTS (
+           SELECT 1 FROM likes WHERE from_user_id=$1 AND to_user_id=$2
+         )
+         ON CONFLICT(actor_id,target_id,action) DO NOTHING`,
+        [req.user.id, targetId]
+      );
+      migratedPasses += inserted.rowCount;
+    }
+    await client.query('COMMIT');
+    res.json({ success: true, migratedPasses });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
   }
-  res.json({ success: true, migratedPasses: ids.length });
 }));
 
 app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
@@ -532,6 +544,9 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
          FROM profile_photos pp WHERE pp.user_id=u.id
        ) photo_data ON TRUE
        WHERE a.actor_id=$1 AND a.action='pass'
+         AND NOT EXISTS (
+           SELECT 1 FROM likes l WHERE l.from_user_id=a.actor_id AND l.to_user_id=a.target_id
+         )
        ORDER BY a.created_at DESC
        LIMIT 100`,
       [userId]
@@ -556,7 +571,9 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
       [userId]
     ),
     pool.query('SELECT count(*)::int AS count FROM likes WHERE from_user_id=$1', [userId]),
-    pool.query("SELECT count(*)::int AS count FROM profile_actions WHERE actor_id=$1 AND action='pass'", [userId]),
+    pool.query(`SELECT count(*)::int AS count FROM profile_actions a
+      WHERE a.actor_id=$1 AND a.action='pass'
+        AND NOT EXISTS (SELECT 1 FROM likes l WHERE l.from_user_id=a.actor_id AND l.to_user_id=a.target_id)`, [userId]),
     pool.query('SELECT count(DISTINCT receiver_id)::int AS count FROM compliments WHERE sender_id=$1', [userId])
   ]);
   const normalize = rows => rows.map(row => ({
@@ -617,18 +634,45 @@ app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
-  if (req.params.userId === req.user.id) return res.status(400).json({ error: 'CANNOT_LIKE_SELF' });
-  await pool.query('INSERT INTO likes(from_user_id,to_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [req.user.id, req.params.userId]);
-  await pool.query("DELETE FROM profile_actions WHERE actor_id=$1 AND target_id=$2 AND action='pass'", [req.user.id, req.params.userId]);
-  const reciprocal = await pool.query('SELECT 1 FROM likes WHERE from_user_id=$1 AND to_user_id=$2', [req.params.userId, req.user.id]);
-  let match = null;
-  if (reciprocal.rowCount) {
-    const ids = [req.user.id, req.params.userId].sort();
-    const created = await pool.query('INSERT INTO matches(user_a, user_b) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id', ids);
-    const found = created.rowCount ? created : await pool.query('SELECT id FROM matches WHERE user_a=$1 AND user_b=$2', ids);
-    match = { id: found.rows[0].id };
+  const targetId = req.params.userId;
+  if (!z.string().uuid().safeParse(targetId).success || targetId === req.user.id)
+    return res.status(400).json({ error: 'INVALID_LIKE_TARGET' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ids = [req.user.id, targetId].sort();
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', ids);
+    await client.query(
+      'INSERT INTO likes(from_user_id,to_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
+      [req.user.id, targetId]
+    );
+    await client.query(
+      "DELETE FROM profile_actions WHERE actor_id=$1 AND target_id=$2 AND action='pass'",
+      [req.user.id, targetId]
+    );
+    const reciprocal = await client.query(
+      'SELECT 1 FROM likes WHERE from_user_id=$1 AND to_user_id=$2',
+      [targetId, req.user.id]
+    );
+    let match = null;
+    if (reciprocal.rowCount) {
+      const created = await client.query(
+        'INSERT INTO matches(user_a,user_b) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id',
+        ids
+      );
+      const found = created.rowCount ? created : await client.query(
+        'SELECT id FROM matches WHERE user_a=$1 AND user_b=$2', ids
+      );
+      match = { id: found.rows[0].id };
+    }
+    await client.query('COMMIT');
+    res.status(201).json({ liked: true, match });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
   }
-  res.status(201).json({ liked: true, match });
 }));
 
 // Compliments: persistent delivery, inbox, sent history, and reply-to-chat flow.
@@ -859,14 +903,30 @@ app.patch('/api/me/account-action', auth, asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) => {
+  const targetId = req.params.targetId;
   const parsed = z.object({ action: z.enum(['pass','compliment']) }).safeParse(req.body);
-  if (!parsed.success || !z.string().uuid().safeParse(req.params.targetId).success || req.params.targetId === req.user.id)
+  if (!parsed.success || !z.string().uuid().safeParse(targetId).success || targetId === req.user.id)
     return res.status(400).json({ error: 'INVALID_ACTION' });
-  if (parsed.data.action === 'pass') {
-    await pool.query('DELETE FROM likes WHERE from_user_id=$1 AND to_user_id=$2', [req.user.id, req.params.targetId]);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const ids = [req.user.id, targetId].sort();
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', ids);
+    if (parsed.data.action === 'pass') {
+      await client.query('DELETE FROM likes WHERE from_user_id=$1 AND to_user_id=$2', [req.user.id, targetId]);
+    }
+    await client.query(
+      'INSERT INTO profile_actions(actor_id,target_id,action) VALUES($1,$2,$3) ON CONFLICT(actor_id,target_id,action) DO NOTHING',
+      [req.user.id, targetId, parsed.data.action]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({ success: true, action: parsed.data.action });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
   }
-  await pool.query('INSERT INTO profile_actions(actor_id,target_id,action) VALUES($1,$2,$3) ON CONFLICT(actor_id,target_id,action) DO NOTHING', [req.user.id, req.params.targetId, parsed.data.action]);
-  res.status(201).json({ success: true, action: parsed.data.action });
 }));
 
 // Cloud-persisted onboarding settings. The client merges onboardingProfile into
