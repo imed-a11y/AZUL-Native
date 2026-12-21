@@ -206,6 +206,10 @@ class MainActivity : ComponentActivity() {
 
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
+                    android.util.Log.i(
+                        "AZUL_MEDIA",
+                        "Web permission request origin=${request.origin} resources=${request.resources.joinToString()}"
+                    )
                     // Only AZUL's bundled HTTPS origin may request camera/microphone.
                     if (request.origin.scheme != "https" || request.origin.host != "appassets.androidplatform.net") {
                         request.deny()
@@ -220,8 +224,13 @@ class MainActivity : ComponentActivity() {
                         ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                         needed += Manifest.permission.CAMERA
                     }
+                    android.util.Log.i(
+                        "AZUL_MEDIA",
+                        "Android permission state camera=${ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED} microphone=${ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED} missing=${needed.joinToString()}"
+                    )
                     if (needed.isEmpty()) {
                         request.grant(request.resources)
+                        android.util.Log.i("AZUL_MEDIA", "Web permission granted immediately")
                     } else {
                         pendingWebPermission = request
                         pendingWebResources = request.resources
@@ -396,6 +405,10 @@ class MainActivity : ComponentActivity() {
             val request = pendingWebPermission
             if (request != null) {
                 val allGranted = permissions.isNotEmpty() && grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+                android.util.Log.i(
+                    "AZUL_MEDIA",
+                    "Runtime permission result permissions=${permissions.joinToString()} results=${grantResults.joinToString()} granted=$allGranted"
+                )
                 if (allGranted) request.grant(pendingWebResources) else request.deny()
             }
             pendingWebPermission = null
