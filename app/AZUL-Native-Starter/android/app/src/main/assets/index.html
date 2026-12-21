@@ -1408,6 +1408,19 @@
   display:none!important;
 }
 </style>
+
+<style id="azul-native-compliment-inbox-polish">
+#azul-compliment-inbox{align-items:flex-end!important;justify-content:center!important;background:rgba(20,10,34,.58)!important;backdrop-filter:blur(3px)}
+#azul-compliment-inbox>div{width:100%!important;max-height:89dvh!important;overflow-y:auto!important;padding:0 15px 24px!important;box-sizing:border-box!important;border-radius:29px 29px 0 0!important;background:#f8f5fc!important;box-shadow:0 -16px 50px rgba(30,12,48,.2)!important}
+#azul-compliment-inbox>div>div:first-child{position:sticky;top:0;z-index:5;margin:0 -15px 15px!important;padding:19px 20px!important;border-radius:29px 29px 0 0!important;background:linear-gradient(115deg,#40176c,#702bad 60%,#9256d3)!important}
+#azul-compliment-inbox>div>div:first-child h3{color:#fff!important;font-size:19px!important;font-weight:900!important}
+#azul-compliment-inbox article{margin:0 0 12px!important;padding:15px!important;border:1px solid #ebe3f3!important;border-radius:22px!important;background:#fff!important;box-shadow:0 6px 20px rgba(45,22,68,.06)!important}
+#azul-compliment-inbox article img{width:64px!important;height:64px!important;min-width:64px!important;max-width:64px!important;object-fit:cover!important;object-position:center!important;border:2px solid #9b65ca!important;border-radius:18px!important;padding:2px!important;background:#fff!important}
+#azul-compliment-inbox article>button:first-child{display:flex!important;align-items:center!important;gap:12px!important;min-height:66px!important;color:#30213f!important}
+#azul-compliment-inbox article p{margin:13px 0!important;padding:13px 14px!important;border:1px solid #f0e8f8!important;border-radius:15px!important;background:linear-gradient(135deg,#fbf8ff,#f5effb)!important;color:#38294a!important;font-size:14px!important;font-weight:650!important;line-height:1.9!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+#azul-compliment-inbox article button{font-weight:850!important}
+#azul-compliment-inbox article textarea{box-sizing:border-box!important;width:100%!important;padding:12px!important;border:1px solid #e5d8f2!important;border-radius:12px!important;background:#fff!important;color:#30213f!important}
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -7606,7 +7619,7 @@ window.addEventListener('message', async function(event) {
             const r=await azulApi('/api/compliments/inbox'); const items=r.compliments||[];
             let modal=document.getElementById('azul-compliment-inbox');
             if(!modal){modal=document.createElement('div');modal.id='azul-compliment-inbox';modal.className='absolute inset-0 z-[80] bg-black/50 flex items-end';document.getElementById('authenticated-main').appendChild(modal);}
-            modal.innerHTML=`<div class="w-full max-h-[82%] overflow-y-auto rounded-t-3xl bg-white p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${items.length?items.map(c=>`<div class="border border-purple-100 rounded-2xl p-3 mb-3"><div class="font-bold text-sm">${azulEscape(c.sender_name||'عضو AZUL')}</div><p class="text-sm my-2">${azulEscape(c.body)}</p>${c.status==='pending'?`<textarea id="azul-reply-${c.id}" class="w-full border rounded-xl p-2 text-sm" placeholder="اكتب ردك الحقيقي..."></textarea><button onclick="azulReplyCompliment('${c.id}')" class="mt-2 bg-AzulRoyal text-white rounded-xl px-4 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button>`:`<p class="text-xs text-AzulViolet">${c.status==='replied'?'تم الرد':'تم رفض المجاملة'}</p>`}</div>`).join(''):'<p class="text-sm text-neutral-500 text-center py-8">لا توجد مجاملات واردة حالياً.</p>'}</div>`;
+            modal.innerHTML=`<div class="w-full max-h-[82%] overflow-y-auto rounded-t-3xl bg-white p-5"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button type="button" aria-label="إغلاق المجاملات الواردة" title="إغلاق" onclick="document.getElementById('azul-compliment-inbox').remove()" class="!inline-flex !items-center !justify-center !w-10 !h-10 !min-w-10 !rounded-full !bg-white/20 !border !border-white/40 !text-white !text-2xl !font-black !leading-none hover:!bg-white/30 active:!scale-95 transition" style="flex:0 0 40px">×</button></div>${items.length?items.map(c=>`<div class="border border-purple-100 rounded-2xl p-3 mb-3"><div class="font-bold text-sm">${azulEscape(c.sender_name||'عضو AZUL')}</div><p class="text-sm my-2">${azulEscape(c.body)}</p>${c.status==='pending'?`<textarea id="azul-reply-${c.id}" class="w-full border rounded-xl p-2 text-sm" placeholder="اكتب ردك الحقيقي..."></textarea><button onclick="azulReplyCompliment('${c.id}')" class="mt-2 bg-AzulRoyal text-white rounded-xl px-4 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button>`:`<p class="text-xs text-AzulViolet">${c.status==='replied'?'تم الرد':'تم رفض المجاملة'}</p>`}</div>`).join(''):'<p class="text-sm text-neutral-500 text-center py-8">لا توجد مجاملات واردة حالياً.</p>'}</div>`;
           }catch(e){openToast('تعذر تحميل المجاملات: '+e.message);}
         };
         function azulEscape(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -7731,7 +7744,7 @@ window.addEventListener('message', async function(event) {
         }
         function azulComplimentPhoto(c){
           const profile=azulComplimentProfile(c);
-          const photos=Array.isArray(profile.photos)?profile.photos:[];
+          const photos=Array.isArray(profile.photos)?profile.photos:(Array.isArray(c.sender_photos)?c.sender_photos:[]);
           const first=photos.find(x=>typeof x==='string'&&x.trim()) ||
             photos.map(x=>typeof x==='object'?(x.url||x.public_url||x.src||''):'').find(Boolean) || '';
           const values=[profile.img,profile.avatar,profile.avatar_url,profile.photo_url,first,
@@ -7759,12 +7772,14 @@ window.addEventListener('message', async function(event) {
           if(!section||!strip||!azulToken())return;
           const r=await azulApi('/api/compliments/inbox');
           azulIncomingComplimentsCache=Array.isArray(r.compliments)?r.compliments:[];
-          if(!azulIncomingComplimentsCache.length){section.classList.add('hidden');strip.innerHTML='';return;}
+          const pending=azulIncomingComplimentsCache.filter(c=>c.status==='pending');
+          if(!pending.length){section.classList.add('hidden');strip.innerHTML='';return;}
           section.classList.remove('hidden');
-          strip.innerHTML=azulIncomingComplimentsCache.map((c,i)=>{
+          strip.innerHTML=pending.map(c=>{
+            const i=azulIncomingComplimentsCache.findIndex(item=>String(item.id)===String(c.id));
             const name=azulEscape(azulComplimentName(c));
-            return `<button type="button" class="azul-chat-compliment-card" onclick="azulOpenComplimentChat(${i})" aria-label="قبول مجاملة من ${name}">
-              <span class="azul-chat-compliment-avatar">${azulComplimentAvatar(c,'w-14 h-14')}${c.status==='pending'?'<i class="azul-chat-compliment-pending"></i>':''}<i class="azul-chat-compliment-heart fa-solid fa-heart"></i></span>
+            return `<button type="button" class="azul-chat-compliment-card" onclick="azulOpenComplimentChat(${i})" aria-label="فتح مجاملة من ${name}">
+              <span class="azul-chat-compliment-avatar">${azulComplimentAvatar(c,'w-14 h-14')}${!c.opened_at?'<i class="azul-chat-compliment-pending"></i>':''}<i class="azul-chat-compliment-heart fa-solid fa-heart"></i></span>
               <span class="azul-chat-compliment-name">${name}</span>
             </button>`;
           }).join('');
@@ -7775,7 +7790,7 @@ window.addEventListener('message', async function(event) {
             azulIncomingComplimentsCache=Array.isArray(r.compliments)?r.compliments:[];
             let modal=document.getElementById('azul-compliment-inbox');
             if(!modal){modal=document.createElement('div');modal.id='azul-compliment-inbox';modal.className='absolute inset-0 z-[95] bg-black/50 flex items-end';document.getElementById('authenticated-main').appendChild(modal);}
-            modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto rounded-t-3xl bg-white p-5" data-azul-inbox-scroll="1"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>{
+            modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto rounded-t-3xl bg-white p-5" data-azul-inbox-scroll="1"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button type="button" aria-label="إغلاق المجاملات الواردة" title="إغلاق" onclick="document.getElementById('azul-compliment-inbox').remove()" class="!inline-flex !items-center !justify-center !w-10 !h-10 !min-w-10 !rounded-full !bg-white/20 !border !border-white/40 !text-white !text-2xl !font-black !leading-none hover:!bg-white/30 active:!scale-95 transition" style="flex:0 0 40px">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>{
               const rejected=['rejected','declined'].includes(c.status);
               const replied=c.status==='replied';
               const opened=!!c.opened_at;
