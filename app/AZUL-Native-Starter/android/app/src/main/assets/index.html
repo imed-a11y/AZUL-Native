@@ -7731,6 +7731,27 @@ window.addEventListener('message', async function(event) {
           if(azulCurrentCall?.id===id)azulCallPollTimer=setTimeout(azulPollCallEvents,900);
         }
         function azulShowCall(p,type){document.getElementById('call-type-badge').innerText=type==='video'?'مكالمة فيديو حقيقية':'مكالمة صوتية حقيقية';document.getElementById('call-partner-title').innerText=p?.name||'AZUL';document.getElementById('call-partner-photo').src=p?.img||'';document.getElementById('call-modal').classList.remove('hidden');azulCallSeconds=0;clearInterval(azulCallClock);azulCallClock=setInterval(()=>{azulCallSeconds++;document.getElementById('call-timer-display').innerText=`متصل الآن • ${String(Math.floor(azulCallSeconds/60)).padStart(2,'0')}:${String(azulCallSeconds%60).padStart(2,'0')}`;},1000);}
+        function azulReleaseIdleMediaCapture(){
+          // Release only orphaned AZUL-owned media resources. Never interrupt an active
+          // recorder, upload, or call; Android cannot release another app's microphone.
+          if(azulCurrentCall||azulRecorderStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive'))return false;
+          const streams=[azulRecorderStream,mediaRecorder?.stream,azulLocalStream].filter(Boolean);
+          streams.forEach(stream=>stream.getTracks?.().forEach(track=>{try{track.stop();}catch{}}));
+          azulRecorderStream=null;azulLocalStream=null;mediaRecorder=null;azulRecorderChunks=[];
+          if(azulPeer){try{azulPeer.getSenders?.().forEach(sender=>{try{sender.track?.stop();}catch{}});azulPeer.close();}catch{}azulPeer=null;}
+          return true;
+        }
+        async function azulAcquireCallMedia(type){
+          const constraints={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?{facingMode:'user'}:false};
+          try{return await navigator.mediaDevices.getUserMedia(constraints);}
+          catch(first){
+            if(first?.name!=='NotReadableError'&&first?.name!=='AbortError')throw first;
+            azulReleaseIdleMediaCapture();
+            await new Promise(resolve=>setTimeout(resolve,400));
+            try{return await navigator.mediaDevices.getUserMedia(constraints);}
+            catch(second){throw second||first;}
+          }
+        }
         startSimulatedCall=async function(requested){
           const type=requested==='voice'||requested==='audio'?'audio':requested==='video'?'video':null;if(!type){openToast('نوع المكالمة غير صالح.');return;}
           const p=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!p||!azulActiveChatId){openToast('المكالمة تتطلب محادثة حقيقية مفتوحة.');return;}
@@ -7738,8 +7759,8 @@ window.addEventListener('message', async function(event) {
           azulOutgoingCallStarting=true;let created=false,preparedStream=null;
           try{
             if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==='undefined')throw new Error('الاتصال غير مدعوم في هذا الجهاز أو السياق.');
-            try{preparedStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?{facingMode:'user'}:false});}
-            catch(e){throw new Error(e?.name==='NotAllowedError'?'اسمح للميكروفون والكاميرا من إعدادات Android.':e?.name==='NotReadableError'?'الميكروفون أو الكاميرا مشغولان بتطبيق آخر. أغلق التطبيق الآخر ثم حاول مجدداً.':'تعذر تشغيل الميكروفون أو الكاميرا: '+(e?.message||e.name));}
+            try{preparedStream=await azulAcquireCallMedia(type);}
+            catch(e){throw new Error(e?.name==='NotAllowedError'?'اسمح للميكروفون والكاميرا من إعدادات Android.':e?.name==='NotReadableError'?'تعذر حجز الميكروفون أو الكاميرا حتى بعد تحرير موارد AZUL. أغلق أي تطبيق أو مكالمة تستخدمهما ثم حاول مجدداً.':e?.name==='AbortError'?'أوقف Android تشغيل الميكروفون أو الكاميرا. أغلق التطبيقات التي تستخدمهما ثم حاول مجدداً.':'تعذر تشغيل الميكروفون أو الكاميرا: '+(e?.message||e.name));}
             const r=await azulApiJson('/api/chats/'+azulActiveChatId+'/calls',{type});azulCurrentCall=r.call;created=true;azulCallEventCursor=0;azulLastHeartbeatAt=0;
             await azulStartPeer(type,preparedStream);preparedStream=null;
             azulShowCall(p,type);const offer=await azulPeer.createOffer();await azulPeer.setLocalDescription(offer);await azulPostCallEvent('offer',offer);azulPollCallEvents();
