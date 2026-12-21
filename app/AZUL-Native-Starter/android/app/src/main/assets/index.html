@@ -5239,53 +5239,20 @@
             box.scrollTop = box.scrollHeight;
         }
 
+        // Legacy chat recorder removed: the active implementation below uses
+        // azulGetUserMediaTracked() and the centralized capture lifecycle.
+        // These placeholders are replaced by the managed implementations later
+        // in this script; they intentionally never open media devices themselves.
         async function startVoiceRecording() {
-            document.getElementById('chat-standard-input-bar').classList.add('hidden');
-            document.getElementById('voice-recording-bar').classList.remove('hidden');
-            voiceRecSeconds = 0;
-            document.getElementById('voice-rec-timer').innerText = '0:00';
-
-            voiceRecInterval = setInterval(() => {
-                voiceRecSeconds++;
-                const mins = Math.floor(voiceRecSeconds / 60);
-                const secs = String(voiceRecSeconds % 60).padStart(2, '0');
-                document.getElementById('voice-rec-timer').innerText = `${mins}:${secs}`;
-            }, 1000);
-
-            try {
-                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    mediaRecorder = new MediaRecorder(stream);
-                    mediaRecorder.start();
-                }
-            } catch (err) {}
+            openToast('جارٍ تهيئة التسجيل الصوتي، حاول مجدداً بعد لحظة.');
         }
 
         function cancelVoiceRecording() {
-            clearInterval(voiceRecInterval);
-            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-                mediaRecorder.stop();
-                mediaRecorder.stream.getTracks().forEach(t => t.stop());
-            }
-            document.getElementById('voice-recording-bar').classList.add('hidden');
-            document.getElementById('chat-standard-input-bar').classList.remove('hidden');
+            // Replaced below by the centralized recorder lifecycle.
         }
 
         function finishVoiceRecording() {
-            const partner = appState.matches.find(m => m.id === activeChatPartnerId);
-            const dur = `0:${String(Math.max(2, voiceRecSeconds)).padStart(2, '0')}`;
-            cancelVoiceRecording();
-            if (!partner) return;
-
-            partner.messages.push({
-                type: 'voice',
-                sender: 'me',
-                duration: dur,
-                time: 'الآن'
-            });
-            saveState();
-            renderChatMessages();
-            openToast('تم إرسال الرسالة الصوتية بنجاح 🎤');
+            // Replaced below by the centralized recorder lifecycle.
         }
 
         function playVoiceAnimation(el) {
