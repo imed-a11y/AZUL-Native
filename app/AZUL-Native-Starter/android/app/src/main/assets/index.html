@@ -7654,9 +7654,19 @@ window.addEventListener('message', async function(event) {
           box.innerHTML=(partner.messages||[]).map(m=>m.type==='voice'?`<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[82%] rounded-2xl p-3 ${m.sender==='me'?'bg-gradient-to-r from-AzulRoyal to-AzulLavender text-white':'bg-white border border-purple-100 text-obsidian'}"><audio controls preload="none" src="${m.audioUrl||''}" class="max-w-full"></audio><span class="text-[10px]">${m.duration||''}</span></div></div>`:`<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-xs ${m.sender==='me'?'bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white':'bg-white text-obsidian border border-purple-100'}"><p>${azulEscape(m.text)}</p><div class="text-[9px] text-right mt-1">${m.time||''}</div></div></div>`).join('');box.scrollTop=box.scrollHeight;
         };
 
+        let azulVoiceRecordingChatId=null;
+        async function azulResolveActiveChatId(){
+          const partnerId=String(activeChatPartnerId||'');
+          if(!azulRealUUID(partnerId))throw new Error('CHAT_PARTNER_REQUIRED');
+          const result=await azulApiJson('/api/chats',{partnerId});
+          const chatId=result?.chat?.id;
+          if(!azulRealUUID(chatId))throw new Error('CHAT_NOT_FOUND');
+          azulActiveChatId=chatId;
+          return chatId;
+        }
         startVoiceRecording=async function(){
-          if(!azulActiveChatId){openToast('افتح محادثة حقيقية أولاً.');return;}
           try{
+            azulVoiceRecordingChatId=await azulResolveActiveChatId();
             azulRecorderStream=await navigator.mediaDevices.getUserMedia({audio:true});
             const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t));
             mediaRecorder=new MediaRecorder(azulRecorderStream,mime?{mimeType:mime}:undefined);azulRecorderChunks=[];
@@ -7672,12 +7682,13 @@ window.addEventListener('message', async function(event) {
           rec.stop();clearInterval(voiceRecInterval);const blob=await blobPromise;azulRecorderStream?.getTracks().forEach(t=>t.stop());azulRecorderStream=null;mediaRecorder=null;
           document.getElementById('voice-recording-bar').classList.add('hidden');document.getElementById('chat-standard-input-bar').classList.remove('hidden');
           try{
-            const contentType=type.split(';')[0];const signed=await azulApiJson('/api/chats/'+azulActiveChatId+'/audio/upload-url',{contentType,size:blob.size});
+            const chatId=azulVoiceRecordingChatId||await azulResolveActiveChatId();azulVoiceRecordingChatId=null;
+            const contentType=type.split(';')[0];const signed=await azulApiJson('/api/chats/'+chatId+'/audio/upload-url',{contentType,size:blob.size});
             const put=await fetch(signed.uploadUrl,{method:'PUT',headers:{'Content-Type':contentType},body:blob});if(!put.ok)throw new Error('AUDIO_UPLOAD_FAILED');
-            await azulApiJson('/api/chats/'+azulActiveChatId+'/audio/complete',{key:signed.key,contentType,size:blob.size,durationSeconds:duration});await azulRefreshMessages();openToast('تم إرسال التسجيل الصوتي الحقيقي 🎤');
-          }catch(e){openToast('تعذر إرسال التسجيل: '+e.message);}
+            await azulApiJson('/api/chats/'+chatId+'/audio/complete',{key:signed.key,contentType,size:blob.size,durationSeconds:duration});await azulRefreshMessages();openToast('تم إرسال التسجيل الصوتي الحقيقي 🎤');
+          }catch(e){azulVoiceRecordingChatId=null;openToast('تعذر إرسال التسجيل: '+e.message);}
         };
-        cancelVoiceRecording= function(){clearInterval(voiceRecInterval);if(mediaRecorder&&mediaRecorder.state!=='inactive'){try{mediaRecorder.stop();}catch{}}azulRecorderStream?.getTracks().forEach(t=>t.stop());azulRecorderStream=null;mediaRecorder=null;azulRecorderChunks=[];document.getElementById('voice-recording-bar')?.classList.add('hidden');document.getElementById('chat-standard-input-bar')?.classList.remove('hidden');};
+        cancelVoiceRecording= function(){clearInterval(voiceRecInterval);if(mediaRecorder&&mediaRecorder.state!=='inactive'){try{mediaRecorder.stop();}catch{}}azulVoiceRecordingChatId=null;azulRecorderStream?.getTracks().forEach(t=>t.stop());azulRecorderStream=null;mediaRecorder=null;azulRecorderChunks=[];document.getElementById('voice-recording-bar')?.classList.add('hidden');document.getElementById('chat-standard-input-bar')?.classList.remove('hidden');};
 
         async function azulPostCallEvent(type,payload={}){if(!azulCurrentCall)return;await azulApiJson('/api/calls/'+azulCurrentCall.id+'/events',{type,payload});}
         async function azulStartPeer(callType){
@@ -7707,11 +7718,13 @@ window.addEventListener('message', async function(event) {
           azulCallSeconds=0;clearInterval(azulCallClock);azulCallClock=setInterval(()=>{azulCallSeconds++;document.getElementById('call-timer-display').innerText=`متصل الآن • ${String(Math.floor(azulCallSeconds/60)).padStart(2,'0')}:${String(azulCallSeconds%60).padStart(2,'0')}`;},1000);
         }
         startSimulatedCall=async function(type){
-          const partner=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!partner||!azulActiveChatId){openToast('المكالمة تتطلب محادثة حقيقية مفتوحة.');return;}
+          const partner=(appState.chatPartners||[]).find(m=>String(m.id)===String(activeChatPartnerId))||(appState.matches||[]).find(m=>String(m.id)===String(activeChatPartnerId));
+          if(!partner){openToast('المكالمة تتطلب محادثة حقيقية مفتوحة.');return;}
           const callType=type==='voice'?'audio':type;
           if(!['audio','video'].includes(callType)){openToast('نوع المكالمة غير مدعوم.');return;}
           try{
-            const r=await azulApiJson('/api/chats/'+azulActiveChatId+'/calls',{type:callType});azulCurrentCall=r.call;azulCallEventCursor=0;await azulStartPeer(callType);azulShowCall(partner,callType);
+            const chatId=await azulResolveActiveChatId();
+            const r=await azulApiJson('/api/chats/'+chatId+'/calls',{type:callType});azulCurrentCall=r.call;azulCallEventCursor=0;await azulStartPeer(callType);azulShowCall(partner,callType);
             const offer=await azulPeer.createOffer();await azulPeer.setLocalDescription(offer);await azulPostCallEvent('offer',offer);azulPollCallEvents();
           }catch(e){azulFinishCall(false);openToast('تعذر بدء المكالمة: '+e.message);}
         };
