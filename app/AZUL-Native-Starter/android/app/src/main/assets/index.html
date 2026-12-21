@@ -4280,6 +4280,8 @@
                     if (azulToken() && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(currentProfile.id||''))) {
                         azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'}).then(async () => {
                             await azulLoadCloudReceivedLikes();
+                            try { await azulLoadExploreHistory(); }
+                            catch (historyError) { console.warn('Canonical explore history refresh after like failed:', historyError.message); }
                             refreshExploreIfVisible();
                         }).catch(error => console.warn('Cloud like save failed:', error.message));
                     }
@@ -7449,10 +7451,20 @@ window.addEventListener('message', async function(event) {
           try{
             const sentResult=await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
             const sent=sentResult?.compliment||{};
-            appState.complimentedProfiles=[{complimentId:sent.id||null,profileId:profile.id,text:sent.body||text,sentAt:sent.created_at||Date.now(),openedAt:sent.opened_at||null,status:sent.status||'pending',responded:sent.status==='replied'},...(appState.complimentedProfiles||[]).filter(x=>String(x.profileId)!==String(profile.id))].slice(0,100);
+            const previousComplimentList=Array.isArray(appState.complimentedProfiles)?appState.complimentedProfiles:[];
+            const wasAlreadyComplimented=previousComplimentList.some(item=>String(item.profileId||item.id)===String(profile.id));
+            const previousHistoryCounts=appState.exploreHistoryCounts||{};
+            appState.complimentedProfiles=[{complimentId:sent.id||null,profileId:profile.id,text:sent.body||text,sentAt:sent.created_at||Date.now(),openedAt:sent.opened_at||null,status:sent.status||'pending',responded:sent.status==='replied'},...previousComplimentList.filter(x=>String(x.profileId||x.id)!==String(profile.id))].slice(0,100);
+            appState.exploreHistoryCounts={
+                liked:Number.isFinite(Number(previousHistoryCounts.liked))?Number(previousHistoryCounts.liked):(appState.likedProfileIds||[]).length,
+                passed:Number.isFinite(Number(previousHistoryCounts.passed))?Number(previousHistoryCounts.passed):(appState.passedProfiles||[]).length,
+                complimented:Math.max(0,Number(previousHistoryCounts.complimented??previousComplimentList.length)+(wasAlreadyComplimented?0:1))
+            };
             if (!Array.isArray(appState.complimentedProfileSnapshots)) appState.complimentedProfileSnapshots = [];
             appState.complimentedProfileSnapshots = [profile, ...appState.complimentedProfileSnapshots.filter(person => String(person.id) !== String(profile.id))].slice(0,100);
-            azulPersistExploreHistory();
+            await azulPersistExploreHistory();
+            try { await azulLoadExploreHistory(); }
+            catch (historyError) { console.warn('Canonical explore history refresh after compliment failed:', historyError.message); }
             window.azulExploreComplimentTargetId=null;input.value='';closeModal('compliment-modal');
             if(appState.complimentsLeft>0)appState.complimentsLeft--;
             syncUserProfileUI();if(currentExploreTab==='history')renderExploreGrid();
