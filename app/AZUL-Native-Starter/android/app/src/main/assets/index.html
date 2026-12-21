@@ -8028,3 +8028,31 @@ async function azulOpenAcceptedComplimentChat(c){
   overflow:hidden!important;
 }
 </style>
+
+<style id="azul-explore-empty-cards-image-final-fix">
+/* Last-in-file override for the older white-card background rule. */
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  padding:20px 16px!important;
+  color:#fff!important;
+  font-size:14px!important;
+  font-weight:800!important;
+  line-height:1.7!important;
+  text-shadow:0 1px 3px rgba(25,8,42,.72)!important;
+  background-color:#321451!important;
+  background-repeat:no-repeat!important;
+  background-position:center!important;
+  background-size:100% 100%!important;
+  box-shadow:0 8px 22px rgba(65,25,105,.18),inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty {
+  background-image:url("./explore-empty-liked.svg")!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty {
+  background-image:url("./explore-empty-second-look.svg")!important;
+}
+</style>
