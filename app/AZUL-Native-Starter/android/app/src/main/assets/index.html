@@ -8065,3 +8065,32 @@ async function azulOpenAcceptedComplimentChat(c){
   background-position:center center!important;
 }
 </style>
+
+<style id="azul-explore-lower-empty-cards-artwork">
+/* Extend purple artwork to lower For You empty states without changing card geometry. */
+#view-explore .explore-shelf-section[data-explore-section="interacted"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="nearby"] .explore-shelf > .explore-shelf-empty {
+  background-image:url("./explore-empty-liked.svg")!important;
+  background-color:#321451!important;
+  background-repeat:no-repeat!important;
+  background-position:center center!important;
+  background-size:112% 112%!important;
+  color:#fff!important;
+  font-weight:800!important;
+  text-shadow:0 2px 7px rgba(20,5,35,.9)!important;
+  border-color:rgba(190,145,239,.72)!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="visitors"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="online"] .explore-shelf > .explore-shelf-empty {
+  background-image:url("./explore-empty-second-look.svg")!important;
+  background-color:#321451!important;
+  background-repeat:no-repeat!important;
+  background-position:center center!important;
+  background-size:112% 112%!important;
+  color:#fff!important;
+  font-weight:800!important;
+  text-shadow:0 2px 7px rgba(20,5,35,.9)!important;
+  border-color:rgba(190,145,239,.72)!important;
+}
+</style>
