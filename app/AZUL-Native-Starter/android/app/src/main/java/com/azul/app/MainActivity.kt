@@ -238,6 +238,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                runOnUiThread {
+                    if (pendingWebPermission === request) {
+                        pendingWebPermission = null
+                        pendingWebResources = emptyArray()
+                    }
+                }
+            }
         }
 
         webView.setDownloadListener(DownloadListener { url, _, contentDisposition, mimeType, _ ->
