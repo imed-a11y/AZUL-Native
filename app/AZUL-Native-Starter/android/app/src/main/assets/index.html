@@ -4854,6 +4854,9 @@
         function switchExploreHistoryTab(tab) {
             window.azulHistoryTab = ['liked','passed','complimented'].includes(tab) ? tab : 'liked';
             renderExploreGrid();
+            if (window.azulHistoryTab === 'complimented' && typeof window.azulLoadSentCompliments === 'function') {
+                window.azulLoadSentCompliments().catch(error => console.warn('Sent compliment status refresh failed:', error.message));
+            }
         }
 
         function renderExploreGrid() {
@@ -7367,6 +7370,8 @@ window.addEventListener('message', async function(event) {
         let azulCallEventCursor = 0;
         let azulCallPollTimer = null;
         let azulIncomingPollTimer = null;
+        let azulSentComplimentsPollTimer = null;
+        let azulSentComplimentsLoadInFlight = false;
         let azulCallSeconds = 0;
         let azulCallClock = null;
         let azulMuted = false;
@@ -7461,27 +7466,35 @@ window.addEventListener('message', async function(event) {
           try{await azulLoadCloudChats();}catch(e){console.warn('Cloud chats unavailable',e.message);}
           try{await window.azulLoadSentCompliments();}catch(e){console.warn('Sent compliments unavailable',e.message);}
           if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(azulCheckIncomingCalls,3500);
+          if(!azulSentComplimentsPollTimer) azulSentComplimentsPollTimer=setInterval(()=>{
+            if(azulToken()) window.azulLoadSentCompliments().catch(e=>console.warn('Sent compliment polling failed:',e.message));
+          },15000);
         };
 
         window.azulLoadSentCompliments=async function(){
-          if(currentExploreTab==='history') { try { await azulLoadExploreHistory(); } catch(e) { console.warn('Canonical history refresh failed:',e.message); } }
-          const response=await azulApi('/api/compliments/sent');
-          const rows=Array.isArray(response?.compliments)?response.compliments:[];
-          const snapshots=Array.isArray(appState.complimentedProfileSnapshots)?appState.complimentedProfileSnapshots:[];
-          const byId=new Map(snapshots.filter(p=>p&&p.id!=null).map(p=>[String(p.id),p]));
-          (appState.profiles||[]).forEach(p=>{if(p&&p.id!=null)byId.set(String(p.id),p);});
-          const latestByReceiver=new Map();
-          rows.forEach(row=>{const id=String(row.receiver_id||'');if(id&&!latestByReceiver.has(id))latestByReceiver.set(id,row);});
-          appState.complimentedProfiles=Array.from(latestByReceiver.values()).map(row=>{
-            const profileId=String(row.receiver_id||'');
-            const person=byId.get(profileId)||{id:profileId,name:row.receiver_name||'AZUL member',full_name:row.receiver_name||'AZUL member',age:row.age||null,city:row.city||'',img:row.receiver_avatar||'',avatar_url:row.receiver_avatar||''};
-            if(!snapshots.some(p=>String(p.id)===profileId)){
-              appState.complimentedProfileSnapshots=[person,...(appState.complimentedProfileSnapshots||[]).filter(p=>String(p.id)!==profileId)].slice(0,100);
-            }
-            return {complimentId:row.id,profileId,text:row.body||'',sentAt:row.created_at||null,openedAt:row.opened_at||null,status:row.status||'pending',responded:row.status==='replied'};
-          });
-          if(currentExploreTab==='history'&&window.azulHistoryTab==='complimented')renderExploreGrid();
-          return rows.length;
+          if (azulSentComplimentsLoadInFlight || !azulToken()) return 0;
+          azulSentComplimentsLoadInFlight = true;
+          try {
+            const response=await azulApi('/api/compliments/sent');
+            const rows=Array.isArray(response?.compliments)?response.compliments:[];
+            const snapshots=Array.isArray(appState.complimentedProfileSnapshots)?appState.complimentedProfileSnapshots:[];
+            const byId=new Map(snapshots.filter(p=>p&&p.id!=null).map(p=>[String(p.id),p]));
+            (appState.profiles||[]).forEach(p=>{if(p&&p.id!=null)byId.set(String(p.id),p);});
+            const latestByReceiver=new Map();
+            rows.forEach(row=>{const id=String(row.receiver_id||'');if(id&&!latestByReceiver.has(id))latestByReceiver.set(id,row);});
+            appState.complimentedProfiles=Array.from(latestByReceiver.values()).map(row=>{
+              const profileId=String(row.receiver_id||'');
+              const person=byId.get(profileId)||{id:profileId,name:row.receiver_name||'AZUL member',full_name:row.receiver_name||'AZUL member',age:row.age||null,city:row.city||'',img:row.receiver_avatar||'',avatar_url:row.receiver_avatar||''};
+              if(!snapshots.some(p=>String(p.id)===profileId)){
+                appState.complimentedProfileSnapshots=[person,...(appState.complimentedProfileSnapshots||[]).filter(p=>String(p.id)!==profileId)].slice(0,100);
+              }
+              return {complimentId:row.id,profileId,text:row.body||'',sentAt:row.created_at||null,openedAt:row.opened_at||null,status:row.status||'pending',responded:row.status==='replied'};
+            });
+            if(currentExploreTab==='history'&&window.azulHistoryTab==='complimented')renderExploreGrid();
+            return rows.length;
+          } finally {
+            azulSentComplimentsLoadInFlight = false;
+          }
         };
         sendCompliment=async function(){
           const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
