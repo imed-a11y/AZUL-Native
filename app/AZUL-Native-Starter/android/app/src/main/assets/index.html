@@ -2367,28 +2367,28 @@
         <!-- FULL-SCREEN LIVE CHAT ROOM OVERLAY                         -->
         <!-- ========================================================== -->
         <div id="live-chat-screen" class="hidden absolute inset-0 bg-white z-40 flex flex-col animate-fade-scale">
-            <div class="glass-4k border-b border-purple-100 px-3.5 py-3 flex items-center justify-between" style="padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 8px));">
-                <div class="flex items-center gap-2.5">
-                    <button onclick="closeLiveChat()" class="w-9 h-9 rounded-full hover:bg-neutral-100 flex items-center justify-center text-obsidian">
+            <div class="glass-4k border-b border-purple-100 px-4 py-4 flex items-center justify-between" style="padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 8px));">
+                <div class="flex items-center gap-3">
+                    <button onclick="closeLiveChat()" class="w-11 h-11 rounded-full hover:bg-neutral-100 flex items-center justify-center text-obsidian text-lg">
                         <i class="fa-solid fa-arrow-right"></i>
                     </button>
-                    <img id="chat-partner-avatar" src="" class="w-10 h-10 rounded-full object-cover border border-AzulViolet">
+                    <img id="chat-partner-avatar" src="" class="w-16 h-16 rounded-full object-cover border-2 border-AzulViolet">
                     <div>
-                        <div class="flex items-center gap-1">
-                            <h3 id="chat-partner-name" data-no-translate="1" class="text-sm font-black text-obsidian">خديجة</h3>
-                            <i class="fa-solid fa-circle-check text-AzulViolet text-xs"></i>
+                        <div class="flex items-center gap-1.5">
+                            <h3 id="chat-partner-name" data-no-translate="1" class="text-xl font-black text-obsidian">خديجة</h3>
+                            <i class="fa-solid fa-circle-check text-AzulViolet text-base"></i>
                         </div>
-                        <p id="chat-typing-status" class="text-[10px] text-AzulViolet font-bold">متصلة الآن</p>
+                        <p id="chat-typing-status" class="text-sm text-AzulViolet font-bold">متصلة الآن</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <button onclick="startSimulatedCall('voice')" title="مكالمة صوتية" class="w-9 h-9 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-xs active:scale-90 transition">
+                <div class="flex items-center gap-2">
+                    <button onclick="startSimulatedCall('voice')" title="مكالمة صوتية" class="w-12 h-12 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-base active:scale-90 transition">
                         <i class="fa-solid fa-phone"></i>
                     </button>
-                    <button onclick="startSimulatedCall('video')" title="مكالمة فيديو" class="w-9 h-9 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-xs active:scale-90 transition">
+                    <button onclick="startSimulatedCall('video')" title="مكالمة فيديو" class="w-12 h-12 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-base active:scale-90 transition">
                         <i class="fa-solid fa-video"></i>
                     </button>
-                    <button onclick="openChatMenuModal()" class="w-9 h-9 rounded-full hover:bg-neutral-100 text-neutral-500 flex items-center justify-center text-xs">
+                    <button onclick="openChatMenuModal()" class="w-11 h-11 rounded-full hover:bg-neutral-100 text-neutral-500 flex items-center justify-center text-base">
                         <i class="fa-solid fa-ellipsis-vertical"></i>
                     </button>
                 </div>
