@@ -384,6 +384,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Stop WebView-owned camera/microphone tracks when the app leaves the foreground.
+    // AZUL has no background-call mode; retaining capture here can lock Android's mic.
+    override fun onPause() {
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "(function(){if(typeof window.azulReleaseMediaWhenAppHidden==='function'){window.azulReleaseMediaWhenAppHidden();}})()",
+                null
+            )
+            webView.onPause()
+        }
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) webView.onResume()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         if (::webView.isInitialized) webView.saveState(outState)
         super.onSaveInstanceState(outState)
