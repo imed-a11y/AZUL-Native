@@ -3485,6 +3485,7 @@
                 text: person.text || person.body || '',
                 sentAt: person.sentAt || person.action_at || null,
                 openedAt: person.openedAt || person.opened_at || null,
+                anyComplimentOpened: person.anyComplimentOpened === true || person.any_compliment_opened === true || person.status === 'replied',
                 status: person.status || 'pending',
                 responded: person.responded === true || person.status === 'replied'
             }));
@@ -7486,10 +7487,10 @@ window.addEventListener('message', async function(event) {
               if(!id)return;
               const existing=latestByReceiver.get(id);
               if(!existing){
-                latestByReceiver.set(id,{...row,_anyComplimentOpened:!!row.opened_at});
-              }else if(row.opened_at){
-                existing._anyComplimentOpened=true;
-                if(!existing.opened_at)existing.opened_at=row.opened_at;
+                latestByReceiver.set(id,{...row,_anyComplimentOpened:!!row.any_compliment_opened||!!row.opened_at||row.status==='replied'});
+              }else{
+                if(row.any_compliment_opened===true||row.opened_at||row.status==='replied') existing._anyComplimentOpened=true;
+                if(row.opened_at&&!existing.opened_at)existing.opened_at=row.opened_at;
               }
             });
             appState.complimentedProfiles=Array.from(latestByReceiver.values()).map(row=>{
@@ -7498,7 +7499,7 @@ window.addEventListener('message', async function(event) {
               if(!snapshots.some(p=>String(p.id)===profileId)){
                 appState.complimentedProfileSnapshots=[person,...(appState.complimentedProfileSnapshots||[]).filter(p=>String(p.id)!==profileId)].slice(0,100);
               }
-              return {complimentId:row.id,profileId,text:row.body||'',sentAt:row.created_at||null,openedAt:row.opened_at||null,anyComplimentOpened:!!row._anyComplimentOpened,status:row.status||'pending',responded:row.status==='replied'};
+              return {complimentId:row.id,profileId,text:row.body||'',sentAt:row.created_at||null,openedAt:row.opened_at||null,anyComplimentOpened:!!row._anyComplimentOpened||row.any_compliment_opened===true||row.status==='replied',status:row.status||'pending',responded:row.status==='replied'};
             });
             if(currentExploreTab==='history'&&window.azulHistoryTab==='complimented')renderExploreGrid();
             return rows.length;
