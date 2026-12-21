@@ -570,6 +570,12 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
       `SELECT DISTINCT ON (c.receiver_id)
               c.id AS compliment_id,c.receiver_id AS id,c.body,c.status,
               c.created_at AS action_at,c.opened_at,
+              EXISTS (
+                SELECT 1 FROM compliments opened
+                WHERE opened.sender_id=c.sender_id
+                  AND opened.receiver_id=c.receiver_id
+                  AND opened.opened_at IS NOT NULL
+              ) AS any_compliment_opened,
               u.full_name AS name,u.full_name,u.age,u.gender,u.country,
               p.bio,p.city,p.avatar_url,p.verified,
               COALESCE(photo_data.photos, '[]'::jsonb) AS photos
@@ -606,6 +612,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
     text: row.body || '',
     sentAt: row.action_at,
     openedAt: row.opened_at,
+    anyComplimentOpened: row.any_compliment_opened === true || row.status === 'replied',
     responded: row.status === 'replied'
   }));
   res.json({
@@ -730,6 +737,12 @@ app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
 app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.sender_id,c.receiver_id,c.body,c.status,c.created_at,c.opened_at,c.reply_body,c.replied_at,
+            EXISTS (
+              SELECT 1 FROM compliments opened
+              WHERE opened.sender_id=c.sender_id
+                AND opened.receiver_id=c.receiver_id
+                AND opened.opened_at IS NOT NULL
+            ) AS any_compliment_opened,
             u.full_name AS receiver_name,u.age,p.city,p.avatar_url AS receiver_avatar
      FROM compliments c JOIN users u ON u.id=c.receiver_id
      LEFT JOIN profiles p ON p.user_id=u.id
