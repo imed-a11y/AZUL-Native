@@ -7755,7 +7755,8 @@ window.addEventListener('message', async function(event) {
         startSimulatedCall=async function(requested){
           const type=requested==='voice'||requested==='audio'?'audio':requested==='video'?'video':null;if(!type){openToast('نوع المكالمة غير صالح.');return;}
           const p=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!p||!azulActiveChatId){openToast('المكالمة تتطلب محادثة حقيقية مفتوحة.');return;}
-          if(azulOutgoingCallStarting||azulCurrentCall||azulRecorderStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||azulLocalStream){openToast('أنه التسجيل أو المكالمة الحالية أولاً.');return;}
+          if(azulOutgoingCallStarting||azulCurrentCall||azulRecorderStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')){openToast('أنه التسجيل أو المكالمة الحالية أولاً.');return;}
+          azulReleaseIdleMediaCapture();
           azulOutgoingCallStarting=true;let created=false,preparedStream=null;
           try{
             if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==='undefined')throw new Error('الاتصال غير مدعوم في هذا الجهاز أو السياق.');
