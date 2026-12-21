@@ -7379,7 +7379,9 @@ window.addEventListener('message', async function(event) {
           const snapshots=Array.isArray(appState.complimentedProfileSnapshots)?appState.complimentedProfileSnapshots:[];
           const byId=new Map(snapshots.filter(p=>p&&p.id!=null).map(p=>[String(p.id),p]));
           (appState.profiles||[]).forEach(p=>{if(p&&p.id!=null)byId.set(String(p.id),p);});
-          appState.complimentedProfiles=rows.map(row=>{
+          const latestByReceiver=new Map();
+          rows.forEach(row=>{const id=String(row.receiver_id||'');if(id&&!latestByReceiver.has(id))latestByReceiver.set(id,row);});
+          appState.complimentedProfiles=Array.from(latestByReceiver.values()).map(row=>{
             const profileId=String(row.receiver_id||'');
             const person=byId.get(profileId)||{id:profileId,name:row.receiver_name||'AZUL member',full_name:row.receiver_name||'AZUL member',age:row.age||null,city:row.city||'',img:row.receiver_avatar||'',avatar_url:row.receiver_avatar||''};
             if(!snapshots.some(p=>String(p.id)===profileId)){
