@@ -7741,6 +7741,9 @@ window.addEventListener('message', async function(event) {
           const id=azulCurrentCall?.id;if(!id)return;
           try{const r=await azulApi('/api/calls/'+id+'/events?after='+azulCallEventCursor);
             for(const e of r.events||[]){if(!azulCurrentCall||azulCurrentCall.id!==id)return;azulCallEventCursor=Math.max(azulCallEventCursor,Number(e.id)||0);
+              // Shared chat storage returns both peers' signaling. Only apply events
+              // produced by the remote peer to this RTCPeerConnection.
+              if(String(e.sender_id)===String(azulCurrentUserId()))continue;
               if(e.event_type==='offer'&&!azulPeer?.currentRemoteDescription){await azulPeer.setRemoteDescription(e.payload);await azulFlushPendingIce();const answer=await azulPeer.createAnswer();await azulPeer.setLocalDescription(answer);await azulPostCallEvent('answer',answer);}
               else if(e.event_type==='answer'&&!azulPeer?.currentRemoteDescription){await azulPeer.setRemoteDescription(e.payload);await azulFlushPendingIce();}
               else if(e.event_type==='ice'&&e.payload){if(azulPeer?.remoteDescription){try{await azulPeer.addIceCandidate(e.payload);}catch(x){console.warn('ICE candidate',x.message);}}else azulPendingIceCandidates.push(e.payload);}
