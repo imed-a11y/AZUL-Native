@@ -7779,42 +7779,33 @@ window.addEventListener('message', async function(event) {
           // Active calls, an active recorder, and uploads are never interrupted.
           if(azulCurrentCall||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||
              (!afterCaptureFailure&&(azulRecorderStarting||azulMediaCaptureStarting||azulOutgoingCallStarting)))return false;
-          const streams=[azulRecorderStream,mediaRecorder?.stream,azulLocalStream];
+          const streams=[azulRecorderStream,mediaRecorder?.stream,azulLocalStream,...Array.from(azulPendingCaptureStreams)];
           const tracks=new Set();
           streams.forEach(stream=>stream?.getTracks?.().forEach(track=>tracks.add(track)));
           azulPeer?.getSenders?.().forEach(sender=>{if(sender.track)tracks.add(sender.track);});
           tracks.forEach(track=>{try{track.onended=null;track.stop();}catch{}});
+          azulPendingCaptureStreams.clear();
           azulRecorderStream=null;azulLocalStream=null;mediaRecorder=null;azulRecorderChunks=[];
           if(azulPeer){try{azulPeer.ontrack=null;azulPeer.onicecandidate=null;azulPeer.onconnectionstatechange=null;azulPeer.close();}catch{}azulPeer=null;}
           return true;
         }
         async function azulAcquireCallMedia(type,generation=azulMediaLifecycleGeneration){
-          // Keep every partial stream visible to lifecycle cleanup while the
-          // second device is being requested; never orphan the microphone.
-          let audioStream=null,videoStream=null;
-          const retryCapture=async constraints=>{
-            try{return await azulGetUserMediaTracked(constraints,generation);}
-            catch(first){
-              if(first?.name!=='NotReadableError')throw first;
-              azulReleaseIdleMediaCapture(true);
-              await new Promise(resolve=>setTimeout(resolve,650));
-              try{return await azulGetUserMediaTracked(constraints,generation);}
-              catch(second){throw second||first;}
-            }
+          // Acquire the requested devices in ONE browser request. Separate
+          // audio-then-video requests can leave Android/WebView holding the
+          // first device while the second request is being negotiated.
+          const constraints={
+            audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
+            video:type==='video'?{facingMode:'user'}:false
           };
           try{
-            audioStream=await retryCapture({audio:true,video:false});
-            if(type==='video')videoStream=await retryCapture({audio:false,video:true});
-            if(generation!==azulMediaLifecycleGeneration)throw new DOMException('Media capture cancelled.','AbortError');
-            const tracks=[...(audioStream?.getAudioTracks?.()||[]),...(videoStream?.getVideoTracks?.()||[])];
-            if(!tracks.length)throw new Error('لم يتم الحصول على مسارات الصوت أو الصورة.');
-            const combined=new MediaStream(tracks);
-            azulPendingCaptureStreams.delete(audioStream);azulPendingCaptureStreams.delete(videoStream);
-            azulPendingCaptureStreams.add(combined);
-            return combined;
-          }catch(error){
-            azulStopCaptureStream(audioStream);azulStopCaptureStream(videoStream);
-            throw error;
+            return await azulGetUserMediaTracked(constraints,generation);
+          }catch(first){
+            if(first?.name!=='NotReadableError')throw first;
+            // A previous failed startup may have left an AZUL-owned pending
+            // stream. Release every idle AZUL track before one controlled retry.
+            azulReleaseIdleMediaCapture(true);
+            await new Promise(resolve=>setTimeout(resolve,900));
+            return azulGetUserMediaTracked(constraints,generation);
           }
         }
         startSimulatedCall=async function(requested){
