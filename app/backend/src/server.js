@@ -935,7 +935,13 @@ function azulCallState(ctx) {
   const types=ctx.rows.map(x=>x.event.event_type);
   if(types.includes('hangup'))return 'ended';
   if(types.includes('reject'))return 'rejected';
-  if(types.includes('accept'))return 'accepted';
+  const invite=ctx.rows.find(x=>x.event.event_type==='invite');
+  const accepted=types.includes('accept');
+  const last=ctx.rows.reduce((latest,row)=>!latest||new Date(row.created_at)>new Date(latest.created_at)?row:latest,null);
+  const ageMs=invite?Date.now()-new Date(invite.created_at).getTime():Infinity;
+  if(!accepted&&ageMs>90000)return 'missed';
+  if(accepted&&last&&Date.now()-new Date(last.created_at).getTime()>6*60*60*1000)return 'ended';
+  if(accepted)return 'accepted';
   return 'ringing';
 }
 app.post('/api/chats/:chatId/calls',auth,asyncRoute(async(req,res)=>{
