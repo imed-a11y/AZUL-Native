@@ -4322,12 +4322,12 @@
                     appState.likedProfileSnapshots = [currentProfile, ...appState.likedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
                     actionCommitted = true;
-                    await azulPersistExploreHistory();
+                    // Keep the swipe lock limited to the authoritative like request.
+                    // Secondary history/settings refreshes must never block the next card.
+                    void azulPersistExploreHistory();
                     if (cloudLike) {
-                        try { await azulLoadCloudReceivedLikes(); }
-                        catch (receivedError) { console.warn('Received likes refresh after like failed:', receivedError.message); }
-                        try { await azulLoadExploreHistory(); }
-                        catch (historyError) { console.warn('Canonical explore history refresh after like failed:', historyError.message); }
+                        void azulLoadCloudReceivedLikes().catch(receivedError =>
+                            console.warn('Received likes background refresh failed:', receivedError.message));
                     }
                     refreshExploreIfVisible();
                     triggerMatchCelebration(currentProfile, customComplimentText);
@@ -4347,11 +4347,9 @@
                     appState.passedProfileSnapshots = [currentProfile, ...appState.passedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
                     actionCommitted = true;
-                    await azulPersistExploreHistory();
-                    if (cloudPass) {
-                        try { await azulLoadExploreHistory(); }
-                        catch (historyError) { console.warn('Canonical explore history refresh after pass failed:', historyError.message); }
-                    }
+                    // Persist the snapshot in the background; the authoritative pass
+                    // endpoint above has already confirmed the action.
+                    void azulPersistExploreHistory();
                     refreshExploreIfVisible();
                 }
             } catch (error) {
