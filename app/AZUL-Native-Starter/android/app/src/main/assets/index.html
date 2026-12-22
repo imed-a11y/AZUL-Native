@@ -3058,51 +3058,35 @@
             </div>
         </div>
 
-        <!-- AZUL premium call experience -->
-        <div id="call-modal" class="hidden fixed inset-0 z-[9999] overflow-hidden bg-[#090711] text-white" style="padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)">
-            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(111,54,213,.34),_transparent_55%)] pointer-events-none"></div>
-            <div id="azul-call-video-stage" class="absolute inset-0 flex items-center justify-center overflow-hidden">
-                <video id="azul-remote-video" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover bg-[#090711]"></video>
-                <div id="azul-video-placeholder" class="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center bg-[radial-gradient(ellipse_at_center,_rgba(91,48,145,.35),_transparent_68%)]">
-                    <div class="relative w-36 h-36 rounded-full p-1 bg-gradient-to-br from-violet-300 via-purple-600 to-fuchsia-900 shadow-[0_0_55px_rgba(139,92,246,.28)]">
-                        <img id="call-partner-photo" src="" class="w-full h-full rounded-full object-cover border-4 border-[#171020]" alt="صورة المتصل">
-                    </div>
-                    <div class="max-w-[280px]">
-                        <p id="azul-video-waiting-title" class="text-sm font-semibold text-white/85">بانتظار صورة الطرف الآخر</p>
-                        <p class="mt-1 text-xs text-white/45">ستظهر الصورة هنا بمجرد تشغيل كاميرا الطرف الآخر</p>
-                    </div>
-                </div>
-                <video id="azul-local-video" autoplay muted playsinline class="hidden absolute top-5 right-5 z-20 w-[clamp(92px,27vw,124px)] aspect-[3/4] object-cover rounded-2xl border border-white/70 shadow-2xl bg-[#171020]"></video>
-                <div class="absolute inset-x-0 top-0 z-30 h-44 bg-gradient-to-b from-black/70 to-transparent pointer-events-none"></div>
-                <div class="absolute inset-x-0 bottom-0 z-30 h-64 bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none"></div>
+        <!-- ========================================================== -->
+        <!-- SIMULATED VOICE / VIDEO CALL OVERLAY                       -->
+        <!-- ========================================================== -->
+        <div id="call-modal" class="hidden absolute inset-0 bg-gradient-to-b from-AzulRoyal via-AzulPlum to-obsidian z-50 flex flex-col items-center justify-between p-8 text-white animate-fade-scale">
+            <div class="text-center mt-6">
+                <span id="call-type-badge" class="text-[11px] font-black bg-white/15 px-3.5 py-1 rounded-full">مكالمة صوتية مشفرة 🛡️</span>
+                <h3 id="call-partner-title" class="text-2xl font-black mt-4">خديجة</h3>
+                <p id="call-timer-display" class="text-sm text-purple-200 font-bold mt-1">جارٍ الاتصال... 00:00</p>
             </div>
-            <header class="absolute top-0 inset-x-0 z-40 flex items-start justify-between px-5 pt-4">
-                <div class="min-w-0 text-right">
-                    <span id="call-type-badge" class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/30 px-3 py-1.5 text-[10px] font-bold text-white/90 backdrop-blur-xl">مكالمة صوتية</span>
-                    <h3 id="call-partner-title" class="mt-3 text-xl font-extrabold tracking-tight drop-shadow-lg">خديجة</h3>
-                    <p id="call-timer-display" class="mt-1 text-xs font-semibold text-white/70">جارٍ الاتصال...</p>
+
+            <div class="relative w-full flex flex-col items-center gap-3">
+                <video id="azul-remote-video" autoplay playsinline class="hidden w-full max-h-[48vh] rounded-2xl bg-black object-contain"></video>
+                <video id="azul-local-video" autoplay muted playsinline class="hidden absolute bottom-2 right-2 w-24 h-32 rounded-xl border-2 border-white object-cover bg-black"></video>
+                <audio id="azul-remote-audio" autoplay></audio>
+                <div class="w-36 h-36 rounded-full border-4 border-AzulSoftLilac/50 p-1.5 animate-pulse">
+                    <img id="call-partner-photo" src="" class="w-full h-full rounded-full object-cover">
                 </div>
-                <div class="rounded-full border border-white/15 bg-black/30 px-3 py-2 text-[10px] font-semibold text-white/80 backdrop-blur-xl">
-                    <i class="fa-solid fa-shield-halved ml-1 text-violet-300"></i> AZUL
-                </div>
-            </header>
-            <audio id="azul-remote-audio" autoplay></audio>
-            <div class="absolute inset-x-0 bottom-0 z-40 px-6 pb-7">
-                <div class="mx-auto mb-5 flex max-w-sm items-center justify-center gap-3 text-[10px] font-medium text-white/65">
-                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,.9)]"></span>
-                    <span id="azul-call-quality-label">اتصال آمن • الصوت والصورة</span>
-                </div>
-                <div class="mx-auto flex max-w-sm items-center justify-center gap-4">
-                    <button onclick="azulToggleMute()" aria-label="كتم الميكروفون" class="w-14 h-14 rounded-2xl border border-white/10 bg-white/10 text-white shadow-lg backdrop-blur-xl active:scale-95 transition">
-                        <i class="fa-solid fa-microphone text-lg"></i>
-                    </button>
-                    <button onclick="azulToggleSpeaker()" aria-label="تبديل السماعة" class="w-14 h-14 rounded-2xl border border-white/10 bg-white/10 text-white shadow-lg backdrop-blur-xl active:scale-95 transition">
-                        <i class="fa-solid fa-volume-high text-lg"></i>
-                    </button>
-                    <button onclick="endSimulatedCall()" aria-label="إنهاء المكالمة" class="w-[68px] h-[68px] rounded-[24px] bg-[#E54855] text-white text-2xl shadow-[0_12px_35px_rgba(229,72,85,.35)] active:scale-95 transition">
-                        <i class="fa-solid fa-phone-slash"></i>
-                    </button>
-                </div>
+            </div>
+
+            <div class="flex items-center gap-6 mb-6">
+                <button onclick="azulToggleMute()" class="w-14 h-14 rounded-full bg-white/15 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-microphone-slash"></i>
+                </button>
+                <button onclick="endSimulatedCall()" class="w-16 h-16 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center text-2xl shadow-xl active:scale-90 transition">
+                    <i class="fa-solid fa-phone-slash"></i>
+                </button>
+                <button onclick="azulToggleSpeaker()" class="w-14 h-14 rounded-full bg-white/15 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
             </div>
         </div>
 
@@ -7802,42 +7786,7 @@ window.addEventListener('message', async function(event) {
             const s=t.getSettings?.()||{};
             console.info('AZUL_AUDIO_CAPTURE',JSON.stringify({echoCancellation:s.echoCancellation,noiseSuppression:s.noiseSuppression,autoGainControl:s.autoGainControl,sampleRate:s.sampleRate,channelCount:s.channelCount}));
           });stream.getTracks().forEach(t=>peer.addTrack(t,stream));
-          peer.ontrack=e=>{
-            // Some WebRTC implementations deliver a track without e.streams[0].
-            // Build a stable remote MediaStream instead of silently discarding that track.
-            if(type==='video'){
-              const v=document.getElementById('azul-remote-video');
-              if(v){
-                let remoteStream=e.streams?.[0];
-                if(!remoteStream){
-                  remoteStream=v.srcObject instanceof MediaStream?v.srcObject:new MediaStream();
-                  if(!remoteStream.getTracks().some(t=>t.id===e.track.id))remoteStream.addTrack(e.track);
-                }
-                v.srcObject=remoteStream;v.muted=false;v.volume=1;v.classList.remove('hidden');
-                const placeholder=document.getElementById('azul-video-placeholder');
-                const waiting=document.getElementById('azul-video-waiting-title');
-                const showWaiting=()=>{if(placeholder)placeholder.classList.remove('hidden');};
-                const hideWaiting=()=>{if(placeholder)placeholder.classList.add('hidden');};
-                if(e.track.kind==='video'){
-                  showWaiting();
-                  e.track.onunmute=()=>{v.play?.().catch(()=>{});};
-                  e.track.onmute=showWaiting;
-                  v.onloadeddata=hideWaiting;v.onplaying=hideWaiting;v.onwaiting=showWaiting;
-                  v.onerror=()=>{if(waiting)waiting.textContent='تعذر عرض فيديو الطرف الآخر';showWaiting();};
-                }
-                v.play?.().catch(err=>{console.warn('Remote video autoplay blocked',err);showWaiting();});
-                console.info('AZUL_REMOTE_TRACK',JSON.stringify({kind:e.track.kind,id:e.track.id,readyState:e.track.readyState,streams:e.streams?.length||0}));
-              }
-            }else{
-              const a=document.getElementById('azul-remote-audio');
-              if(a){
-                let remoteStream=e.streams?.[0];
-                if(!remoteStream){remoteStream=a.srcObject instanceof MediaStream?a.srcObject:new MediaStream();if(!remoteStream.getTracks().some(t=>t.id===e.track.id))remoteStream.addTrack(e.track);}
-                a.srcObject=remoteStream;a.muted=false;a.volume=1;a.play?.().catch(err=>console.warn('Remote audio autoplay blocked',err));
-                console.info('AZUL_REMOTE_TRACK',JSON.stringify({kind:e.track.kind,id:e.track.id,readyState:e.track.readyState,streams:e.streams?.length||0}));
-              }
-            }
-          };
+          peer.ontrack=e=>{const st=e.streams?.[0];if(!st)return;if(type==='video'){const v=document.getElementById('azul-remote-video');if(v){v.srcObject=st;v.muted=false;v.volume=1;v.classList.remove('hidden');v.play?.().catch(()=>{});}}else{const a=document.getElementById('azul-remote-audio');if(a){a.srcObject=st;a.muted=false;a.volume=1;a.play?.().catch(()=>{});}}};
           peer.onicecandidate=e=>{if(e.candidate&&azulCurrentCall)azulPostCallEvent('ice',e.candidate.toJSON()).catch(x=>console.warn('ICE send failed',x.message));};
           stream.getTracks().forEach(track=>{track.onended=()=>{if(peer===azulPeer&&azulCurrentCall){openToast('توقف الميكروفون أو الكاميرا. تم إنهاء المكالمة لحماية الجلسة.');azulFinishCall(true);}};});
           clearTimeout(azulCallSetupTimer);
@@ -7986,7 +7935,7 @@ window.addEventListener('message', async function(event) {
           if(c&&notify)azulApiJson('/api/calls/'+c.id+'/end',{}).catch(()=>{});
           if(azulPeer){azulPeer.ontrack=null;azulPeer.onicecandidate=null;azulPeer.onconnectionstatechange=null;azulPeer.getSenders?.().forEach(sender=>{try{sender.track?.stop();}catch{}});azulPeer.close();azulPeer=null;}
           azulLocalStream?.getTracks().forEach(t=>{try{t.stop();}catch{}});azulLocalStream=null;azulMuted=false;
-          ['azul-remote-video','azul-local-video'].forEach(id=>{const v=document.getElementById(id);if(v){v.pause();v.srcObject=null;v.classList.add('hidden');v.onloadeddata=null;v.onplaying=null;v.onwaiting=null;v.onerror=null;}});document.getElementById('azul-video-placeholder')?.classList.remove('hidden');
+          ['azul-remote-video','azul-local-video'].forEach(id=>{const v=document.getElementById(id);if(v){v.pause();v.srcObject=null;v.classList.add('hidden');}});
           const a=document.getElementById('azul-remote-audio');if(a){a.pause();a.srcObject=null;a.muted=false;}document.getElementById('call-modal')?.classList.add('hidden');
         }
         endSimulatedCall=function(){azulFinishCall(true);openToast('تم إنهاء المكالمة 📞');};
