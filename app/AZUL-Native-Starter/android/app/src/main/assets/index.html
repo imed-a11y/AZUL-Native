@@ -7145,7 +7145,14 @@ window.addEventListener('message', async function(event) {
     } catch (_) { return false; }
   }
 
+  function isExplorePhotoFrame(img) {
+    return !!(img && img.closest && img.closest('#view-explore'));
+  }
+
   function applyCenteredPosition(img, face) {
+    // Explore shelf/history photos must remain in a fixed centered crop.
+    // Face metadata is still retained and used by the marriage deck and avatar frames.
+    if (isExplorePhotoFrame(img)) return;
     const isExploreHero = img.id === 'active-card-photo';
     // If the detected head is close to the top edge, create a dark safe band
     // above the photo exactly like the approved reference: header/icons stay
@@ -7234,6 +7241,14 @@ window.addEventListener('message', async function(event) {
 
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
+    if (isExplorePhotoFrame(img)) {
+      img.style.objectPosition = '50% 50%';
+      img.style.transform = 'none';
+      img.style.transformOrigin = '50% 50%';
+      img.style.transition = 'none';
+      img.style.animation = 'none';
+      return;
+    }
     const currentSrc = img.currentSrc || img.src || '';
     if (!isAzulStoredPhoto(currentSrc)) return;
     if (img.dataset.azulFaceSrc !== currentSrc) {
