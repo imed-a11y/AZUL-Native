@@ -2344,7 +2344,7 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <button onclick="startSimulatedCall('voice')" title="مكالمة صوتية" class="w-9 h-9 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-xs active:scale-90 transition" style="transform:translateX(-15.12px)">
+                    <button onclick="startSimulatedCall('voice')" title="مكالمة صوتية" class="w-9 h-9 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-xs active:scale-90 transition">
                         <i class="fa-solid fa-phone"></i>
                     </button>
                     <button onclick="startSimulatedCall('video')" title="مكالمة فيديو" class="w-9 h-9 rounded-full bg-AzulTint text-AzulRoyal flex items-center justify-center text-xs active:scale-90 transition">
@@ -8885,7 +8885,13 @@ select:-webkit-autofill{
 }
 </style>
 
+
+
 <style id="azul-voice-call-move-toward-video-4mm">
-/* Voice-call button only: shift 4mm toward the adjacent video-call button. */
-#live-chat-screen button[title="مكالمة صوتية"] { transform: translateX(15.12px) !important; }
+/* Physical leftward movement: move the voice-call button 4mm toward the video button. */
+#live-chat-screen button[title="مكالمة صوتية"] {
+  position: relative !important;
+  left: -15.12px !important;
+  right: auto !important;
+}
 </style>
