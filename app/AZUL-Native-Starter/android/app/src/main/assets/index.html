@@ -8624,20 +8624,25 @@ async function azulOpenAcceptedComplimentChat(c){
 
 
 <style id="azul-global-black-input-text-v1">
-/* Keep entered text readable and consistently black across AZUL forms. */
-input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="color]),
+/* Force readable black text in every editable field throughout AZUL. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 textarea,
 select,
 [contenteditable="true"],
 [contenteditable=""]{
-  color:#000000!important;
-  -webkit-text-fill-color:#000000!important;
-  caret-color:#000000!important;
+  color:#000!important;
+  -webkit-text-fill-color:#000!important;
+  caret-color:#000!important;
+}
+#chat-input-field{
+  color:#000!important;
+  -webkit-text-fill-color:#000!important;
+  caret-color:#000!important;
 }
 input::placeholder,
 textarea::placeholder{
-  -webkit-text-fill-color:#777777!important;
-  color:#777777!important;
+  color:#777!important;
+  -webkit-text-fill-color:#777!important;
   opacity:1!important;
 }
 input:-webkit-autofill,
@@ -8645,7 +8650,7 @@ input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 textarea:-webkit-autofill,
 select:-webkit-autofill{
-  -webkit-text-fill-color:#000000!important;
-  caret-color:#000000!important;
+  -webkit-text-fill-color:#000!important;
+  caret-color:#000!important;
 }
 </style>
