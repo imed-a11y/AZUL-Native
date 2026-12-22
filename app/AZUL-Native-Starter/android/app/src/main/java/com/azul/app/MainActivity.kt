@@ -489,6 +489,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4201 && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+            requestFullScreenCallPermissionIfNeeded()
+        }
         if (requestCode == GEOLOCATION_PERMISSION_REQUEST) {
             val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
             pendingGeoOrigin?.let { origin -> pendingGeoCallback?.invoke(origin, granted, false) }
@@ -587,7 +590,31 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4201)
+            return
         }
+        requestFullScreenCallPermissionIfNeeded()
+    }
+
+    private fun requestFullScreenCallPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT < 34) return
+        val manager = getSystemService(android.app.NotificationManager::class.java)
+        if (manager.canUseFullScreenIntent()) return
+        val prefs = getSharedPreferences("azul_call_permissions", MODE_PRIVATE)
+        if (prefs.getBoolean("full_screen_prompt_shown", false)) return
+        prefs.edit().putBoolean("full_screen_prompt_shown", true).apply()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("تفعيل استقبال مكالمات AZUL")
+            .setMessage("حتى تظهر لوحة المكالمة أعلى الهاتف عندما يكون AZUL بالخلفية أو الشاشة مقفلة، اسمح للتطبيق بإشعارات المكالمات بملء الشاشة.")
+            .setNegativeButton("لاحقاً", null)
+            .setPositiveButton("فتح الإعدادات") { _, _ ->
+                runCatching {
+                    startActivity(Intent(
+                        android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        Uri.parse("package:$packageName")
+                    ))
+                }
+            }
+            .show()
     }
 
     // Stop WebView-owned camera/microphone tracks when the app leaves the foreground.
