@@ -7293,21 +7293,28 @@ window.addEventListener('message', async function(event) {
     }
   }, true);
   document.addEventListener('DOMContentLoaded', () => scan(document));
-  const observer = new MutationObserver(records => {
-    records.forEach(record => {
-      if (record.type === 'attributes' && record.target.matches && record.target.matches(SELECTOR)) {
-        delete record.target.dataset.azulFaceCheck;
-        centerFaceForDisplay(record.target);
-      } else {
-        record.addedNodes.forEach(node => {
-          if (node.nodeType === 1) scan(node);
-        });
-      }
+  // Observe only the marriage deck. The previous document-wide observer
+  // rescanned unrelated Explore, chat, community and menu DOM mutations.
+  // Image load events remain delegated at document level, so images in other
+  // sections still receive face positioning when they actually finish loading.
+  const marriageDeck = document.getElementById('cards-wrapper');
+  if (marriageDeck) {
+    const observer = new MutationObserver(records => {
+      records.forEach(record => {
+        if (record.type === 'attributes' && record.target.matches && record.target.matches(SELECTOR)) {
+          delete record.target.dataset.azulFaceCheck;
+          centerFaceForDisplay(record.target);
+        } else {
+          record.addedNodes.forEach(node => {
+            if (node.nodeType === 1) scan(node);
+          });
+        }
+      });
     });
-  });
-  observer.observe(document.documentElement, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['src']
-  });
+    observer.observe(marriageDeck, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['src']
+    });
+  }
   window.addEventListener('resize', () => {
     document.querySelectorAll('img[data-azul-face-center]:not(#active-card-photo)').forEach(img => {
       try { applyCenteredPosition(img, JSON.parse(img.dataset.azulFaceCenter)); } catch (_) {}
