@@ -4299,7 +4299,12 @@
             let actionCommitted = false;
             const addedSwipeId = !appState.swipedIds.includes(currentProfile.id);
             try {
-                if (addedSwipeId) appState.swipedIds.push(currentProfile.id);
+                if (addedSwipeId) {
+                    appState.swipedIds.push(currentProfile.id);
+                    // Advance the visible deck immediately. Network confirmation
+                    // continues below; a failure restores the previous profile.
+                    renderDiscoveryCards();
+                }
                 if (direction === 'right') {
                     const cloudLike = azulToken() && azulRealUUID(currentProfile.id);
                     if (cloudLike) {
@@ -4324,7 +4329,6 @@
                         try { await azulLoadExploreHistory(); }
                         catch (historyError) { console.warn('Canonical explore history refresh after like failed:', historyError.message); }
                     }
-                    renderDiscoveryCards();
                     refreshExploreIfVisible();
                     triggerMatchCelebration(currentProfile, customComplimentText);
                 } else {
@@ -4348,7 +4352,6 @@
                         try { await azulLoadExploreHistory(); }
                         catch (historyError) { console.warn('Canonical explore history refresh after pass failed:', historyError.message); }
                     }
-                    renderDiscoveryCards();
                     refreshExploreIfVisible();
                 }
             } catch (error) {
