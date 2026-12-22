@@ -4903,6 +4903,43 @@
             }
         }
 
+        function azulBindExploreHistorySwipe(host) {
+            if (!host || host.__azulHistorySwipeBound) return;
+            host.__azulHistorySwipeBound = true;
+            host.style.touchAction = 'pan-y';
+            let startX = 0;
+            let startY = 0;
+            let tracking = false;
+            host.addEventListener('pointerdown', event => {
+                if (event.pointerType === 'mouse' && event.button !== 0) return;
+                startX = event.clientX;
+                startY = event.clientY;
+                tracking = true;
+            }, { passive: true });
+            host.addEventListener('pointerup', event => {
+                if (!tracking) return;
+                tracking = false;
+                const dx = event.clientX - startX;
+                const dy = event.clientY - startY;
+                if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+                const tabs = ['liked', 'passed', 'complimented'];
+                const current = Math.max(0, tabs.indexOf(window.azulHistoryTab || 'liked'));
+                const next = dx < 0 ? Math.min(tabs.length - 1, current + 1) : Math.max(0, current - 1);
+                if (next === current) return;
+                window.__azulHistorySwipeClickBlock = true;
+                switchExploreHistoryTab(tabs[next]);
+                setTimeout(() => { window.__azulHistorySwipeClickBlock = false; }, 350);
+            }, { passive: true });
+            host.addEventListener('pointercancel', () => { tracking = false; }, { passive: true });
+            host.addEventListener('click', event => {
+                if (!window.__azulHistorySwipeClickBlock) return;
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+                window.__azulHistorySwipeClickBlock = false;
+            }, true);
+        }
+
         // Preserve image nodes when Explore or Chat refreshes with unchanged content.
         window.__azulStableMarkupCache = window.__azulStableMarkupCache || new WeakMap();
         function azulSetStableMarkup(element, markup) {
@@ -4917,6 +4954,7 @@
             if (!host) return;
 
             if (currentExploreTab === 'history') {
+                azulBindExploreHistorySwipe(host);
                 const likedIds = Array.isArray(appState.likedProfileIds) ? appState.likedProfileIds : [];
                 const passedIds = Array.isArray(appState.passedProfiles) ? appState.passedProfiles : [];
                 const complimented = Array.isArray(appState.complimentedProfiles) ? appState.complimentedProfiles : [];
