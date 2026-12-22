@@ -162,6 +162,8 @@ class MainActivity : ComponentActivity() {
             @JavascriptInterface
             fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
             @JavascriptInterface
+            fun setCallAudioRoute(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
+            @JavascriptInterface
             fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
             @JavascriptInterface
             fun setCallActive(active: Boolean) { runOnUiThread { setCallWakeLock(active) } }
