@@ -17,11 +17,7 @@ import android.widget.TextView
 import androidx.core.view.WindowCompat
 import kotlin.math.abs
 
-/**
- * AZUL's native Dynamic-Island-inspired incoming call surface.
- * The layout deliberately has two visual modes: audio and video.
- * Swipe right answers; swipe left rejects.
- */
+/** Premium native AZUL incoming-call surface. Audio and video use distinct layouts. */
 class IncomingCallActivity : Activity() {
     private var downX = 0f
     private var downY = 0f
@@ -30,10 +26,10 @@ class IncomingCallActivity : Activity() {
     private var callerName = "AZUL"
     private var callType = "audio"
 
-    private val purple = Color.rgb(126, 63, 220)
-    private val deepPurple = Color.rgb(29, 18, 48)
     private val white = Color.WHITE
-    private val muted = Color.rgb(215, 204, 232)
+    private val muted = Color.rgb(203, 196, 221)
+    private val violet = Color.rgb(151, 83, 244)
+    private val deep = Color.rgb(20, 15, 39)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,199 +42,275 @@ class IncomingCallActivity : Activity() {
                 WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         )
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setBackgroundDrawableResource(android.R.color.transparent)
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.attributes = window.attributes.apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             width = WindowManager.LayoutParams.MATCH_PARENT
             height = WindowManager.LayoutParams.WRAP_CONTENT
-            y = dp(7)
+            y = dp(8)
             dimAmount = 0f
         }
-        WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        callId = intent.getStringExtra("azul_incoming_call_id").orEmpty()
-        callerName = intent.getStringExtra("azul_caller_name")?.takeIf { it.isNotBlank() } ?: "AZUL"
-        callType = intent.getStringExtra("azul_call_type")?.lowercase() ?: "audio"
-        val isVideo = callType == "video"
+        readCallExtras(intent)
+        setContentView(if (callType == "video") buildVideoCard() else buildAudioCard())
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+    }
 
-        val shell = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(9), dp(12), dp(8))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(24, 16, 43), Color.rgb(39, 20, 66), Color.rgb(17, 25, 49))
-            ).apply {
-                cornerRadius = dp(30).toFloat()
-                setStroke(dp(1), Color.rgb(157, 104, 239))
-            }
-            elevation = dp(16).toFloat()
-        }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readCallExtras(intent)
+        handled = false
+        setContentView(if (callType == "video") buildVideoCard() else buildAudioCard())
+    }
 
-        val mainRow = LinearLayout(this).apply {
+    private fun readCallExtras(source: Intent?) {
+        callId = source?.getStringExtra("azul_incoming_call_id").orEmpty()
+        callerName = source?.getStringExtra("azul_caller_name")?.takeIf { it.isNotBlank() }
+            ?: source?.getStringExtra("azul_incoming_caller_name")?.takeIf { it.isNotBlank() }
+            ?: "AZUL"
+        callType = source?.getStringExtra("azul_call_type")?.lowercase()
+            ?: source?.getStringExtra("azul_incoming_call_type")?.lowercase()
+            ?: "audio"
+    }
+
+    private fun buildAudioCard(): View {
+        val shell = cardShell()
+        val header = header("AZUL  •  مكالمة صوتية")
+        shell.addView(header)
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(0, dp(17), 0, dp(12))
         }
+        row.addView(avatar(76, violet, "☎"), LinearLayout.LayoutParams(dp(76), dp(76)).apply { marginEnd = dp(14) })
+        row.addView(callerDetails("مكالمة صوتية واردة", "صوت واضح • اتصال آمن"), LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(actionButton("رفض", "×", Color.rgb(222, 54, 79), "reject"), LinearLayout.LayoutParams(dp(58), dp(68)).apply { marginStart = dp(5) })
+        row.addView(actionButton("قبول", "☎", Color.rgb(24, 184, 111), "accept"), LinearLayout.LayoutParams(dp(58), dp(68)).apply { marginStart = dp(7) })
+        shell.addView(row)
+        shell.addView(swipeHint("اسحب يميناً للرد  ·  يساراً للرفض"))
+        attachSwipe(shell)
+        return shell
+    }
 
-        // AZUL identity mark.
-        val brand = TextView(this).apply {
-            text = "♥"
-            textSize = 25f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = circleDrawable(purple)
-        }
-        mainRow.addView(brand, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(8) })
+    private fun buildVideoCard(): View {
+        val shell = cardShell()
+        val header = header("AZUL  •  مكالمة فيديو")
+        shell.addView(header)
 
-        // Caller avatar placeholder. A real avatar can be passed later without changing the UI.
-        val avatarFrame = FrameLayout(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.rgb(74, 45, 102))
-                setStroke(dp(2), Color.rgb(190, 137, 255))
-            }
-        }
-        val initials = TextView(this).apply {
-            text = callerInitials(callerName)
-            textSize = 19f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(white)
-        }
-        avatarFrame.addView(initials, FrameLayout.LayoutParams(-1, -1))
-        val avatarBadge = TextView(this).apply {
-            text = if (isVideo) "▣" else "☎"
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = circleDrawable(purple)
-        }
-        avatarFrame.addView(avatarBadge, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.BOTTOM or Gravity.END))
-        mainRow.addView(avatarFrame, LinearLayout.LayoutParams(dp(54), dp(54)).apply { marginEnd = dp(9) })
-
-        // Caller and call type.
-        val details = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val name = TextView(this).apply {
-            text = callerName
-            textSize = 17f
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(white)
-        }
-        val verified = TextView(this).apply {
-            text = "  ✓"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(197, 145, 255))
-        }
-        val nameRow = LinearLayout(this).apply {
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(name, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(verified)
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            setPadding(0, dp(14), 0, dp(10))
         }
-        val typeLine = TextView(this).apply {
-            text = if (isVideo) "▣  مكالمة فيديو واردة" else "☎  مكالمة صوتية واردة"
-            textSize = 12f
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setTextColor(muted)
-            setPadding(0, dp(3), 0, 0)
+
+        // Distinct video identity: camera tile with a luminous frame beside the caller avatar.
+        val videoTile = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(115, 49, 209), Color.rgb(50, 35, 103), Color.rgb(26, 34, 76))
+            ).apply {
+                cornerRadius = dp(21).toFloat()
+                setStroke(dp(1), Color.rgb(190, 143, 255))
+            }
+            elevation = dp(5).toFloat()
         }
-        val liveLine = TextView(this).apply {
-            text = "●  متصل الآن"
-            textSize = 10f
-            setTextColor(Color.rgb(123, 235, 174))
-            setPadding(0, dp(2), 0, 0)
+        val cameraGlyph = TextView(this).apply {
+            text = "▣"
+            textSize = 29f
+            gravity = Gravity.CENTER
+            setTextColor(white)
         }
-        details.addView(nameRow)
-        details.addView(typeLine)
-        details.addView(liveLine)
-        mainRow.addView(details, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(7) })
+        videoTile.addView(cameraGlyph, FrameLayout.LayoutParams(-1, -1))
+        val videoLabel = TextView(this).apply {
+            text = "VIDEO"
+            textSize = 8f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = rounded(Color.rgb(24, 17, 48), 8)
+            setPadding(dp(6), dp(3), dp(6), dp(3))
+        }
+        videoTile.addView(videoLabel, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(5) })
+        row.addView(videoTile, LinearLayout.LayoutParams(dp(68), dp(76)).apply { marginEnd = dp(11) })
+        row.addView(callerDetails("مكالمة فيديو واردة", "افتح الكاميرا عند الرد"), LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(actionButton("رفض", "×", Color.rgb(222, 54, 79), "reject"), LinearLayout.LayoutParams(dp(58), dp(68)).apply { marginStart = dp(4) })
+        row.addView(actionButton("قبول", "▣", Color.rgb(17, 194, 126), "accept"), LinearLayout.LayoutParams(dp(58), dp(68)).apply { marginStart = dp(6) })
+        shell.addView(row)
+        shell.addView(swipeHint("اسحب يميناً لفتح الفيديو  ·  يساراً للرفض"))
+        attachSwipe(shell)
+        return shell
+    }
 
-        // Separate call-mode styling: video uses a brighter violet accent, audio uses a calmer blue-violet.
-        val rejectColor = Color.rgb(224, 54, 78)
-        val acceptColor = if (isVideo) Color.rgb(21, 205, 111) else Color.rgb(35, 181, 145)
-        val reject = actionControl("×", "رفض", rejectColor)
-        val accept = actionControl(if (isVideo) "▣" else "☎", "قبول", acceptColor)
-        mainRow.addView(reject, LinearLayout.LayoutParams(dp(52), dp(62)).apply { marginEnd = dp(5) })
-        mainRow.addView(accept, LinearLayout.LayoutParams(dp(52), dp(62)))
+    private fun cardShell() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(17), dp(14), dp(17), dp(12))
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(19, 16, 42), Color.rgb(43, 25, 78), Color.rgb(17, 29, 57))
+        ).apply {
+            cornerRadius = dp(30).toFloat()
+            setStroke(dp(1), Color.rgb(157, 105, 235))
+        }
+        elevation = dp(22).toFloat()
+        layoutDirection = View.LAYOUT_DIRECTION_LTR
+    }
 
-        shell.addView(mainRow)
+    private fun header(label: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val mark = TextView(this@IncomingCallActivity).apply {
+            text = "♥"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(168, 67, 255), Color.rgb(89, 31, 183))
+            ).apply { cornerRadius = dp(10).toFloat() }
+        }
+        addView(mark, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) })
+        addView(TextView(this@IncomingCallActivity).apply {
+            text = label
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(221, 203, 255))
+            letterSpacing = 0.04f
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(TextView(this@IncomingCallActivity).apply {
+            text = "●  وارد"
+            textSize = 9f
+            setTextColor(Color.rgb(113, 235, 169))
+        })
+    }
 
-        val swipeHint = TextView(this).apply {
-            text = "اسحب لليمين للقبول     •     اسحب لليسار للرفض"
+    private fun avatar(size: Int, color: Int, badge: String): View {
+        val frame = FrameLayout(this)
+        val face = TextView(this).apply {
+            text = initials(callerName)
+            textSize = 25f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(102, 72, 143), Color.rgb(46, 37, 83))
+            ).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(2), Color.rgb(197, 155, 255))
+            }
+        }
+        frame.addView(face, FrameLayout.LayoutParams(-1, -1))
+        val badgeView = TextView(this).apply {
+            text = badge
             textSize = 10f
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(204, 184, 226))
-            setPadding(0, dp(6), 0, 0)
+            setTextColor(white)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+                setStroke(dp(2), Color.rgb(28, 20, 48))
+            }
         }
-        shell.addView(swipeHint)
+        frame.addView(badgeView, FrameLayout.LayoutParams(dp(27), dp(27), Gravity.BOTTOM or Gravity.END))
+        return frame
+    }
 
-        shell.setOnTouchListener { _, event ->
+    private fun callerDetails(subtitle: String, note: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(TextView(this@IncomingCallActivity).apply {
+            text = callerName
+            textSize = 20f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setTextColor(white)
+        })
+        addView(TextView(this@IncomingCallActivity).apply {
+            text = subtitle
+            textSize = 12f
+            setTextColor(Color.rgb(232, 221, 247))
+            setPadding(0, dp(3), 0, dp(2))
+        })
+        addView(TextView(this@IncomingCallActivity).apply {
+            text = note
+            textSize = 10f
+            setTextColor(muted)
+        })
+    }
+
+    private fun actionButton(label: String, glyph: String, color: Int, action: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { if (!handled) { handled = true; finishWithAction(action) } }
+        val circle = TextView(this@IncomingCallActivity).apply {
+            text = glyph
+            textSize = if (glyph == "×") 29f else 22f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+                setStroke(dp(2), Color.argb(90, 255, 255, 255))
+            }
+            elevation = dp(5).toFloat()
+        }
+        addView(circle, LinearLayout.LayoutParams(dp(48), dp(48)))
+        addView(TextView(this@IncomingCallActivity).apply {
+            text = label
+            textSize = 10f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(3), 0, 0)
+        })
+    }
+
+    private fun swipeHint(text: String) = TextView(this).apply {
+        this.text = text
+        textSize = 10f
+        gravity = Gravity.CENTER
+        setTextColor(Color.rgb(202, 185, 225))
+        setPadding(0, dp(5), 0, 0)
+    }
+
+    private fun attachSwipe(target: View) {
+        target.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY
                     true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                MotionEvent.ACTION_UP -> {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
-                    if (!handled && event.action == MotionEvent.ACTION_UP &&
-                        abs(dx) > dp(58) && abs(dx) > abs(dy) * 1.2f
-                    ) {
+                    if (!handled && abs(dx) > dp(65) && abs(dx) > abs(dy) * 1.2f) {
                         handled = true
                         finishWithAction(if (dx > 0) "accept" else "reject")
                     }
                     true
                 }
+                MotionEvent.ACTION_CANCEL -> true
                 else -> true
             }
         }
-
-        setContentView(shell)
-        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
     }
 
-    private fun actionControl(symbol: String, label: String, color: Int): LinearLayout {
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-        }
-        val circle = TextView(this).apply {
-            text = symbol
-            textSize = if (symbol == "×") 29f else 20f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = circleDrawable(color)
-            elevation = dp(4).toFloat()
-        }
-        column.addView(circle, LinearLayout.LayoutParams(dp(43), dp(43)))
-        val caption = TextView(this).apply {
-            text = label
-            textSize = 9f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            setPadding(0, dp(2), 0, 0)
-        }
-        column.addView(caption)
-        return column
-    }
-
-    private fun circleDrawable(color: Int) = GradientDrawable().apply {
-        shape = GradientDrawable.OVAL
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color)
+        cornerRadius = dp(radius).toFloat()
     }
 
-    private fun callerInitials(value: String): String {
+    private fun initials(value: String): String {
         val parts = value.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         return when {
             parts.isEmpty() -> "A"
@@ -252,6 +324,8 @@ class IncomingCallActivity : Activity() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("azul_incoming_call_id", callId)
             putExtra("azul_incoming_call_action", action)
+            putExtra("azul_incoming_call_type", callType)
+            putExtra("azul_incoming_caller_name", callerName)
         }
         startActivity(launch)
         finish()
