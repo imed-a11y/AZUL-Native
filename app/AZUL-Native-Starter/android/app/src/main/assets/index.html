@@ -7935,6 +7935,12 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
         };
         function azulAskIncomingCall(incoming){
           return new Promise(resolve=>{
+            const nativeAction=window.azulNativeIncomingAction;
+            if(nativeAction==='accept'||nativeAction==='reject'){
+              window.azulNativeIncomingAction=null;
+              resolve(nativeAction==='accept');
+              return;
+            }
             const old=document.getElementById('azul-incoming-call-prompt');if(old)old.remove();
             const wrap=document.createElement('div');wrap.id='azul-incoming-call-prompt';
             wrap.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(12,8,22,.82);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl';
