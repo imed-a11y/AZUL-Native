@@ -1105,7 +1105,7 @@ app.post('/api/chats/:chatId/audio/complete',auth,asyncRoute(async(req,res)=>{
 app.get('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
   const member = await pool.query('SELECT 1 FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [req.params.chatId, req.user.id]);
   if (!member.rowCount) return res.status(404).json({ error: 'CHAT_NOT_FOUND' });
-  const result = await pool.query('SELECT id,sender_id,body,created_at FROM messages WHERE chat_id=$1 ORDER BY created_at ASC LIMIT 500', [req.params.chatId]);
+  const result = await pool.query('SELECT id,sender_id,body,created_at FROM (SELECT id,sender_id,body,created_at FROM messages WHERE chat_id=$1 ORDER BY created_at DESC,id DESC LIMIT 500) recent_messages ORDER BY created_at ASC,id ASC', [req.params.chatId]);
   const groupedCalls=new Map();
   for(const row of result.rows)if(row.body.startsWith(AZUL_CALL_PREFIX)){try{const ev=JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length));if(!groupedCalls.has(ev.call_id))groupedCalls.set(ev.call_id,[]);groupedCalls.get(ev.call_id).push({...ev,sender_id:row.sender_id,created_at:row.created_at});}catch{}}
   const messages=result.rows.filter(row=>!row.body.startsWith(AZUL_CALL_PREFIX)).map(row=>{
