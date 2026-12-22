@@ -122,6 +122,49 @@ class MainActivity : ComponentActivity() {
                 }
             }
             @JavascriptInterface
+            fun startCallRingtone() { runOnUiThread { if (callRingtone == null) callRingtone = runCatching { ToneGenerator(AudioManager.STREAM_RING, 85) }.getOrNull(); runCatching { callRingtone?.startTone(ToneGenerator.TONE_SUP_RINGTONE) } } }
+            @JavascriptInterface
+            fun stopCallRingtone() { runOnUiThread { runCatching { callRingtone?.stopTone() } } }
+            @JavascriptInterface
+            fun setCallAudioRoute(speaker: Boolean) {
+                runOnUiThread {
+                    val manager = getSystemService(AUDIO_SERVICE) as AudioManager
+                    if (speaker) {
+                        if (previousAudioMode == null) previousAudioMode = manager.mode
+                        if (previousSpeakerphone == null) previousSpeakerphone = manager.isSpeakerphoneOn
+                        manager.mode = AudioManager.MODE_IN_COMMUNICATION
+                        manager.isSpeakerphoneOn = true
+                    } else {
+                        manager.isSpeakerphoneOn = previousSpeakerphone ?: false
+                        manager.mode = previousAudioMode ?: AudioManager.MODE_NORMAL
+                        previousSpeakerphone = null; previousAudioMode = null
+                    }
+                }
+            }
+            @JavascriptInterface
+            fun requestPushToken() {
+                FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                    val safe = org.json.JSONObject.quote(token)
+                    runOnUiThread {
+                        if (::webView.isInitialized) webView.evaluateJavascript(
+                            "window.azulHandlePushToken && window.azulHandlePushToken($safe)", null
+                        )
+                    }
+                }.addOnFailureListener { error ->
+                    android.util.Log.w("AZUL_PUSH", "FCM token retrieval failed", error)
+                }
+            }
+            @JavascriptInterface
+            fun startCallAudio(speaker: Boolean) { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(speaker) } }
+            @JavascriptInterface
+            fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
+            @JavascriptInterface
+            fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
+            @JavascriptInterface
+            fun startCallAudio(speaker: Boolean) { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(speaker) } }
+            @JavascriptInterface
+            fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
+            @JavascriptInterface
             fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
         }, "AzulNative")
 
