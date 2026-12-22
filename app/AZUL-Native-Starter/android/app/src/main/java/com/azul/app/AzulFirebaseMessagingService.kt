@@ -63,15 +63,27 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
         }
         val overlayAllowed = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
         var overlayStarted = false
+        var overlayFailure = if (overlayAllowed) "SERVICE_START_NOT_CONFIRMED" else "OVERLAY_PERMISSION_DENIED"
         if (overlayAllowed) {
             overlayStarted = runCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(overlayIntent)
                 else startService(overlayIntent)
                 true
             }.getOrElse { error ->
-                android.util.Log.e("AZUL_CALL_OVERLAY", "Unable to start incoming call overlay service", error)
+                overlayFailure = error.javaClass.simpleName + ": " + (error.message ?: "no detail")
+                android.util.Log.e("AZUL_CALL_OVERLAY", "Unable to start incoming call overlay service: " + overlayFailure, error)
+                getSharedPreferences("azul_call_diagnostics", MODE_PRIVATE).edit()
+                    .putString("last_overlay_start_error", overlayFailure)
+                    .putLong("last_overlay_start_time", System.currentTimeMillis())
+                    .apply()
                 false
             }
+        } else {
+            getSharedPreferences("azul_call_diagnostics", MODE_PRIVATE).edit()
+                .putString("last_overlay_start_error", overlayFailure)
+                .putLong("last_overlay_start_time", System.currentTimeMillis())
+                .apply()
+            android.util.Log.e("AZUL_CALL_OVERLAY", overlayFailure)
         }
         val incomingIntent = Intent(this, IncomingCallActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -86,7 +98,7 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_azul_call_notification)
             .setContentTitle(title)
-            .setContentText("Incoming $kind")
+            .setContentText(if (overlayStarted) "Incoming $kind" else "Overlay unavailable: $overlayFailure")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
