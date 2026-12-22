@@ -7839,7 +7839,7 @@ window.addEventListener('message', async function(event) {
         async function azulPollCallEvents(){
           const id=azulCurrentCall?.id;if(!id)return;
           try{const r=await azulApi('/api/calls/'+id+'/events?after='+azulCallEventCursor);
-            for(const e of r.events||[]){if(!azulCurrentCall||azulCurrentCall.id!==id)return;azulCallEventCursor=Math.max(azulCallEventCursor,Number(e.id)||0);
+            for(const e of r.events||[]){if(!azulCurrentCall||azulCurrentCall.id!==id)return;azulCallEventCursor=String(e.id||azulCallEventCursor||'');
               // Shared chat storage returns both peers' signaling. Only apply events
               // produced by the remote peer to this RTCPeerConnection.
               if(String(e.sender_id)===String(azulCurrentUserId()))continue;
