@@ -1030,7 +1030,30 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
          (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo
        FROM profile_photos pp WHERE pp.user_id=partner.id
      ) photo_data ON TRUE
-     WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY c.created_at DESC`, [req.user.id]);
+     WHERE (c.user_a=$1 OR c.user_b=$1)
+       AND (
+         EXISTS (
+           SELECT 1 FROM matches mt
+           WHERE mt.user_a=LEAST(c.user_a,c.user_b)
+             AND mt.user_b=GREATEST(c.user_a,c.user_b)
+         )
+         OR EXISTS (
+           SELECT 1 FROM compliments cp
+           WHERE cp.sender_id=$1
+             AND cp.receiver_id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
+             AND cp.opened_at IS NOT NULL
+             AND cp.status='pending'
+         )
+         OR EXISTS (
+           SELECT 1 FROM compliments cp
+           WHERE cp.status='replied'
+             AND (
+               (cp.sender_id=c.user_a AND cp.receiver_id=c.user_b)
+               OR (cp.sender_id=c.user_b AND cp.receiver_id=c.user_a)
+             )
+         )
+       )
+     ORDER BY c.created_at DESC`, [req.user.id]);
   res.json({ chats: result.rows });
 }));
 
