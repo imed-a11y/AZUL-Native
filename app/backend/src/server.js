@@ -299,6 +299,21 @@ async function ensureOnboardingTables() {
       reviewed_at TIMESTAMPTZ,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+
+    -- Server-authoritative VIP entitlement. Payment providers will update this
+    -- row later; the mobile client is never allowed to grant itself VIP.
+    CREATE TABLE IF NOT EXISTS user_subscriptions (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      plan VARCHAR(20) NOT NULL CHECK (plan IN ('month','quarter','half_year')),
+      status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','cancelled','expired')),
+      source VARCHAR(40) NOT NULL DEFAULT 'manual',
+      provider_reference TEXT,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      expires_at TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_subscriptions_active
+      ON user_subscriptions(user_id, expires_at) WHERE status='active';
   `);
 }
 
@@ -391,9 +406,45 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   res.json({ token: tokenFor(user), user });
 }));
 
+async function azulChatSeatSnapshot(db, userId) {
+  const [vip, count] = await Promise.all([
+    db.query(`SELECT EXISTS(
+      SELECT 1 FROM user_subscriptions
+      WHERE user_id=$1 AND status='active' AND (expires_at IS NULL OR expires_at > now())
+    ) AS is_vip`, [userId]),
+    db.query('SELECT count(*)::int AS count FROM chats WHERE user_a=$1 OR user_b=$1', [userId])
+  ]);
+  const isVip = vip.rows[0]?.is_vip === true;
+  return { isVip, limit: isVip ? 10 : 5, active: Number(count.rows[0]?.count || 0) };
+}
+
+async function azulCheckChatCapacity(client, userIds) {
+  const ids = [...new Set(userIds.map(String))].sort();
+  await client.query('SELECT id FROM users WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [ids]);
+  const [vipRows, chatRows] = await Promise.all([
+    client.query(`SELECT user_id FROM user_subscriptions
+      WHERE user_id = ANY($1::uuid[]) AND status='active'
+        AND (expires_at IS NULL OR expires_at > now())`, [ids]),
+    client.query('SELECT user_a,user_b FROM chats WHERE user_a = ANY($1::uuid[]) OR user_b = ANY($1::uuid[])', [ids])
+  ]);
+  const vipIds = new Set(vipRows.rows.map(row => String(row.user_id)));
+  const counts = new Map(ids.map(id => [id, 0]));
+  for (const chat of chatRows.rows) {
+    if (counts.has(String(chat.user_a))) counts.set(String(chat.user_a), counts.get(String(chat.user_a)) + 1);
+    if (counts.has(String(chat.user_b))) counts.set(String(chat.user_b), counts.get(String(chat.user_b)) + 1);
+  }
+  for (const id of ids) {
+    const limit = vipIds.has(id) ? 10 : 5;
+    const active = counts.get(id) || 0;
+    if (active >= limit) return { userId: id, limit, active };
+  }
+  return null;
+}
+
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
   const result = await pool.query('SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1', [req.user.id]);
-  res.json({ user: result.rows[0] });
+  const seats = await azulChatSeatSnapshot(pool, req.user.id);
+  res.json({ user: result.rows[0], subscription: { isVip: seats.isVip, chatSeatLimit: seats.limit, activeChatCount: seats.active } });
 }));
 
 // Boost activation is stored in PostgreSQL so it survives app restarts and devices.
@@ -897,6 +948,14 @@ app.post('/api/compliments/:complimentId/reply', auth, asyncRoute(async (req, re
     }
 
     const ids = [compliment.sender_id, compliment.receiver_id].sort();
+    const existingChat = await client.query('SELECT id FROM chats WHERE user_a=$1 AND user_b=$2', ids);
+    if (!existingChat.rowCount) {
+      const capacity = await azulCheckChatCapacity(client, ids);
+      if (capacity) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'CHAT_SEAT_LIMIT_REACHED', details: capacity });
+      }
+    }
     const chatResult = await client.query(
       `INSERT INTO chats(user_a,user_b) VALUES($1,$2)
        ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a
@@ -925,19 +984,42 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({ partnerId: z.string().uuid() }).safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId === req.user.id) return res.status(400).json({ error: 'INVALID_INPUT' });
   const ids = [req.user.id, parsed.data.partnerId].sort();
-  const [mutual, senderOpened, repliedCompliment] = await Promise.all([
-    pool.query('SELECT 1 FROM matches WHERE user_a=$1 AND user_b=$2', ids),
-    pool.query(`SELECT 1 FROM compliments WHERE sender_id=$1 AND receiver_id=$2
-      AND opened_at IS NOT NULL AND status='pending' LIMIT 1`, [req.user.id, parsed.data.partnerId]),
-    pool.query(`SELECT 1 FROM compliments WHERE
-      ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1))
-      AND status='replied' LIMIT 1`, [req.user.id, parsed.data.partnerId])
-  ]);
-  // Pending opened compliments allow the sender; an actual reply allows both participants.
-  if (!mutual.rowCount && !senderOpened.rowCount && !repliedCompliment.rowCount)
-    return res.status(403).json({ error: 'MUTUAL_MATCH_OR_OPENED_COMPLIMENT_REQUIRED' });
-  const created = await pool.query('INSERT INTO chats(user_a,user_b) VALUES($1,$2) ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,created_at', ids);
-  res.status(201).json({ chat: created.rows[0] });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const capacity = await azulCheckChatCapacity(client, ids);
+    const existing = await client.query('SELECT id,user_a,user_b,created_at FROM chats WHERE user_a=$1 AND user_b=$2', ids);
+    if (existing.rowCount) {
+      await client.query('COMMIT');
+      return res.json({ chat: existing.rows[0] });
+    }
+    if (capacity) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'CHAT_SEAT_LIMIT_REACHED', details: capacity });
+    }
+    const [mutual, senderOpened, repliedCompliment] = await Promise.all([
+      client.query('SELECT 1 FROM matches WHERE user_a=$1 AND user_b=$2', ids),
+      client.query(`SELECT 1 FROM compliments WHERE sender_id=$1 AND receiver_id=$2
+        AND opened_at IS NOT NULL AND status='pending' LIMIT 1`, [req.user.id, parsed.data.partnerId]),
+      client.query(`SELECT 1 FROM compliments WHERE
+        ((sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1))
+        AND status='replied' LIMIT 1`, [req.user.id, parsed.data.partnerId])
+    ]);
+    if (!mutual.rowCount && !senderOpened.rowCount && !repliedCompliment.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'MUTUAL_MATCH_OR_OPENED_COMPLIMENT_REQUIRED' });
+    }
+    const created = await client.query(
+      'INSERT INTO chats(user_a,user_b) VALUES($1,$2) RETURNING id,user_a,user_b,created_at', ids
+    );
+    await client.query('COMMIT');
+    return res.status(201).json({ chat: created.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }));
 
 app.get('/api/community/posts', auth, asyncRoute(async (_req, res) => {
@@ -976,7 +1058,8 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
        FROM profile_photos pp WHERE pp.user_id=partner.id
      ) photo_data ON TRUE
      WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY c.created_at DESC`, [req.user.id]);
-  res.json({ chats: result.rows });
+  const seats = await azulChatSeatSnapshot(pool, req.user.id);
+  res.json({ chats: result.rows, limits: { isVip: seats.isVip, chatSeatLimit: seats.limit, activeChatCount: seats.active } });
 }));
 
 // AZUL realtime transport: private call events and voice files in DigitalOcean Spaces.
