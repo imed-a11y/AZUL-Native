@@ -1071,12 +1071,15 @@ app.post('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{
  res.status(201).json({success:true});
 }));
 app.post('/api/calls/:callId/end',auth,asyncRoute(async(req,res)=>{
+ const parsed=z.object({durationSeconds:z.number().int().min(0).max(7200).optional()}).strict().safeParse(req.body||{});
+ if(!parsed.success)return res.status(400).json({error:'INVALID_CALL_DURATION'});
  const client=await pool.connect();let c=null;
  try{
   await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',[String(req.params.callId)]);
   c=await azulCallContext(req.params.callId,req.user.id);
   if(!c){await client.query('ROLLBACK');return res.status(404).json({error:'CALL_NOT_FOUND'});}
-  if(!['ended','rejected','missed'].includes(azulCallState(c)))await client.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3)',[c.chatId,req.user.id,azulCallBody(req.params.callId,'hangup')]);
+  const hasTerminalEvent=c.rows.some(x=>['hangup','reject'].includes(x.event.event_type));
+  if(!hasTerminalEvent)await client.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3)',[c.chatId,req.user.id,azulCallBody(req.params.callId,'hangup',{duration_seconds:parsed.data.durationSeconds??null})]);
   await client.query('COMMIT');
  }catch(error){try{await client.query('ROLLBACK');}catch{}throw error;}finally{client.release();}
  azulSendCallCancellationPush(c.callerId===req.user.id?c.calleeId:c.callerId,req.params.callId).catch(error=>console.warn('AZUL_FCM_CANCEL_FAILED:',error.code||error.message));
@@ -1109,7 +1112,7 @@ app.get('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
     if(!row.body.startsWith(AZUL_VOICE_PREFIX))return {...row,type:'text'};
     try{return {...row,body:'',type:'voice',...JSON.parse(row.body.slice(AZUL_VOICE_PREFIX.length))};}catch{return {...row,body:'',type:'voice',audioUrl:'',duration_seconds:0};}
   });
-  for(const [callId,events] of groupedCalls){const invite=events.find(e=>e.event_type==='invite');if(!invite)continue;const accepted=events.find(e=>e.event_type==='accept'),ended=events.find(e=>['hangup','reject'].includes(e.event_type));const start=accepted?.created_at||invite.created_at;messages.push({id:'call-'+callId,sender_id:invite.sender_id,created_at:invite.created_at,type:'call',call_type:invite.payload?.call_type||'audio',direction:invite.payload?.caller_id===req.user.id?'outgoing':'incoming',status:ended?(ended.event_type==='reject'?'rejected':'ended'):accepted?'active':'missed',duration_seconds:accepted&&ended?Math.max(0,Math.floor((new Date(ended.created_at)-new Date(start))/1000)):0});}
+  for(const [callId,events] of groupedCalls){const invite=events.find(e=>e.event_type==='invite');if(!invite)continue;const accepted=events.find(e=>e.event_type==='accept'),ended=events.find(e=>['hangup','reject'].includes(e.event_type));const start=accepted?.created_at||invite.created_at;const savedDuration=Number(ended?.payload?.duration_seconds);const measuredDuration=accepted&&ended?Math.max(0,Math.floor((new Date(ended.created_at)-new Date(start))/1000)):0;const durationSeconds=accepted&&ended&&Number.isFinite(savedDuration)&&savedDuration>=0?savedDuration:measuredDuration;messages.push({id:'call-'+callId,sender_id:invite.sender_id,created_at:invite.created_at,type:'call',call_type:invite.payload?.call_type||'audio',direction:invite.payload?.caller_id===req.user.id?'outgoing':'incoming',status:ended?(ended.event_type==='reject'?'rejected':'ended'):accepted?'active':'missed',duration_seconds:durationSeconds});}
   messages.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));res.json({messages});
 }));
 
