@@ -987,12 +987,13 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const capacity = await azulCheckChatCapacity(client, ids);
+    await client.query('SELECT id FROM users WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE', [ids]);
     const existing = await client.query('SELECT id,user_a,user_b,created_at FROM chats WHERE user_a=$1 AND user_b=$2', ids);
     if (existing.rowCount) {
       await client.query('COMMIT');
       return res.json({ chat: existing.rows[0] });
     }
+    const capacity = await azulCheckChatCapacity(client, ids);
     if (capacity) {
       await client.query('ROLLBACK');
       return res.status(409).json({ error: 'CHAT_SEAT_LIMIT_REACHED', details: capacity });
