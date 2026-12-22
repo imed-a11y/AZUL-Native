@@ -1052,7 +1052,7 @@ app.post('/api/calls/:callId/accept',auth,asyncRoute(async(req,res)=>{
 }));
 app.get('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{const c=await azulCallContext(req.params.callId,req.user.id);if(!c)return res.status(404).json({error:'CALL_NOT_FOUND'});const after=Math.max(0,Number(req.query.after)||0),events=c.rows.filter(x=>x.event.event_type!=='invite').map((x,i)=>({id:Date.parse(x.created_at)*1000+i,sender_id:x.sender_id,event_type:x.event.event_type,payload:x.event.payload||{}})).filter(x=>x.id>after);res.json({events,callStatus:azulCallState(c)});}));
 app.post('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{
- const p=z.object({type:z.enum(['offer','answer','ice','reject','heartbeat']),payload:z.unknown().optional()}).strict().safeParse(req.body);if(!p.success)return res.status(400).json({error:'INVALID_CALL_EVENT'});
+ const p=z.object({type:z.enum(['offer','answer','ice','reject','heartbeat','camera_request','camera_accept','camera_reject']),payload:z.unknown().optional()}).strict().safeParse(req.body);if(!p.success)return res.status(400).json({error:'INVALID_CALL_EVENT'});
  if(p.data.type==='heartbeat'&&(!p.data.payload||JSON.stringify(p.data.payload).length>1000))return res.status(400).json({error:'INVALID_HEARTBEAT'});
  if(p.data.type==='ice'&&(!p.data.payload||JSON.stringify(p.data.payload).length>12000))return res.status(400).json({error:'INVALID_ICE_CANDIDATE'});if(['offer','answer'].includes(p.data.type)&&(!p.data.payload||JSON.stringify(p.data.payload).length>64000))return res.status(400).json({error:'INVALID_SESSION_DESCRIPTION'});
  let c=null;const client=p.data.type==='reject'?await pool.connect():null;
@@ -1061,7 +1061,7 @@ app.post('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{
   c=await azulCallContext(req.params.callId,req.user.id);if(!c){if(client)await client.query('ROLLBACK');return res.status(404).json({error:'CALL_NOT_FOUND'});}
   const caller=c.callerId===req.user.id,callee=c.calleeId===req.user.id;if(!caller&&!callee){if(client)await client.query('ROLLBACK');return res.status(403).json({error:'CALL_FORBIDDEN'});}
   const state=azulCallState(c);if(['ended','rejected','missed'].includes(state)){if(client)await client.query('ROLLBACK');return res.status(409).json({error:'CALL_ALREADY_ENDED'});}
-  if((p.data.type==='offer'&&!caller)||(p.data.type==='answer'&&!callee)){if(client)await client.query('ROLLBACK');return res.status(403).json({error:'CALL_EVENT_FORBIDDEN'});}
+  if((p.data.type==='offer'&&!caller&&!c.rows.some(x=>x.event.event_type==='camera_accept'))||(p.data.type==='answer'&&!callee&&!c.rows.some(x=>x.event.event_type==='camera_accept'))){if(client)await client.query('ROLLBACK');return res.status(403).json({error:'CALL_EVENT_FORBIDDEN'});}
   if(p.data.type==='heartbeat'&&state!=='accepted'){if(client)await client.query('ROLLBACK');return res.status(409).json({error:'CALL_NOT_ACCEPTED'});}
   if(p.data.type==='reject'&&(!callee||state!=='ringing')){if(client)await client.query('ROLLBACK');return res.status(403).json({error:'CALL_EVENT_FORBIDDEN'});}
   if(client){await client.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3)',[c.chatId,req.user.id,azulCallBody(req.params.callId,'reject')]);await client.query('COMMIT');}
@@ -1102,13 +1102,15 @@ app.post('/api/chats/:chatId/audio/complete',auth,asyncRoute(async(req,res)=>{
 app.get('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
   const member = await pool.query('SELECT 1 FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [req.params.chatId, req.user.id]);
   if (!member.rowCount) return res.status(404).json({ error: 'CHAT_NOT_FOUND' });
-  const result = await pool.query('SELECT id,sender_id,body,created_at FROM messages WHERE chat_id=$1 AND body NOT LIKE $2 ORDER BY created_at ASC LIMIT 200', [req.params.chatId, AZUL_CALL_PREFIX + '%']);
-  const messages = result.rows.map(row => {
-    if (!row.body.startsWith(AZUL_VOICE_PREFIX)) return { ...row, type: 'text' };
-    try { return { ...row, body: '', type: 'voice', ...JSON.parse(row.body.slice(AZUL_VOICE_PREFIX.length)) }; }
-    catch { return { ...row, body: '', type: 'voice', audioUrl: '', duration_seconds: 0 }; }
+  const result = await pool.query('SELECT id,sender_id,body,created_at FROM messages WHERE chat_id=$1 ORDER BY created_at ASC LIMIT 500', [req.params.chatId]);
+  const groupedCalls=new Map();
+  for(const row of result.rows)if(row.body.startsWith(AZUL_CALL_PREFIX)){try{const ev=JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length));if(!groupedCalls.has(ev.call_id))groupedCalls.set(ev.call_id,[]);groupedCalls.get(ev.call_id).push({...ev,sender_id:row.sender_id,created_at:row.created_at});}catch{}}
+  const messages=result.rows.filter(row=>!row.body.startsWith(AZUL_CALL_PREFIX)).map(row=>{
+    if(!row.body.startsWith(AZUL_VOICE_PREFIX))return {...row,type:'text'};
+    try{return {...row,body:'',type:'voice',...JSON.parse(row.body.slice(AZUL_VOICE_PREFIX.length))};}catch{return {...row,body:'',type:'voice',audioUrl:'',duration_seconds:0};}
   });
-  res.json({ messages });
+  for(const [callId,events] of groupedCalls){const invite=events.find(e=>e.event_type==='invite');if(!invite)continue;const accepted=events.find(e=>e.event_type==='accept'),ended=events.find(e=>['hangup','reject'].includes(e.event_type));const start=accepted?.created_at||invite.created_at;messages.push({id:'call-'+callId,sender_id:invite.sender_id,created_at:invite.created_at,type:'call',call_type:invite.payload?.call_type||'audio',direction:invite.payload?.caller_id===req.user.id?'outgoing':'incoming',status:ended?(ended.event_type==='reject'?'rejected':'ended'):accepted?'active':'missed',duration_seconds:accepted&&ended?Math.max(0,Math.floor((new Date(ended.created_at)-new Date(start))/1000)):0});}
+  messages.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));res.json({messages});
 }));
 
 app.post('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
