@@ -6733,7 +6733,20 @@ host.innerHTML='';
 })();
 </script>
 
-<script id="azul-auth-bridge">
+<script>
+let azulAuthRequestInFlight = false;
+function azulAuthFrameResult(success, message = '') { const target = document.getElementById('azul-auth-frame'); target?.contentWindow?.postMessage({ type: 'azul-auth-result', success, message }, '*'); }
+function azulAuthErrorMessage(error) {
+ const code=String(error?.code || error?.message || '');
+ if(code==='AUTH_ACCOUNT_RATE_LIMITED'||code==='AUTH_IP_RATE_LIMITED'||error?.status===429)return 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.';
+ if(code==='INVALID_CREDENTIALS')return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+ if(code==='EMAIL_ALREADY_REGISTERED')return 'هذا البريد مسجل بالفعل. استخدم تسجيل الدخول أو بريداً آخر.';
+ if(code==='INVALID_INPUT')return 'البيانات المدخلة غير صحيحة. تحقق منها وحاول مجدداً.';
+ if(code==='DATABASE_UNAVAILABLE'||code==='DATABASE_RETRY_REQUIRED')return 'قاعدة البيانات مشغولة مؤقتاً. حاول مجدداً بعد قليل.';
+ if(code==='ACCOUNT_PROFILE_RESTORE_FAILED'||code==='ACCOUNT_PROFILE_NOT_FOUND')return 'تم التحقق من الحساب لكن تعذر استعادة الملف الشخصي. حاول مجدداً.';
+ if(error?.status>=500)return 'حدث عطل مؤقت في الخادم. حاول مجدداً بعد قليل.';
+ return 'تعذر إكمال العملية. تحقق من البيانات واتصال الإنترنت ثم حاول مجدداً.';
+}
 window.addEventListener('message', async function(event) {
   const frame = document.getElementById('azul-auth-frame');
   if (!frame || event.source !== frame.contentWindow) return;
@@ -6756,6 +6769,8 @@ window.addEventListener('message', async function(event) {
   }
 
   if (msg.type !== 'azul-auth-submit') return;
+  if (azulAuthRequestInFlight) return;
+  azulAuthRequestInFlight = true;
 
   const data = msg.payload || {};
   const email = String(data.identifier || '').trim();
@@ -6763,13 +6778,15 @@ window.addEventListener('message', async function(event) {
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     openToast('يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.');
-    return;
+    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'تحقق من البريد الإلكتروني.'); return;
   }
 
   if (data.mode === 'register' && String(data.fullName || '').trim().length < 2) {
     openToast('يرجى إدخال الاسم الكامل.');
-    return;
+    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال الاسم الكامل.'); return;
   }
+
+  if (data.mode === 'register' && password.length < 10) { openToast('يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.'); azulAuthRequestInFlight=false; azulAuthFrameResult(false,'كلمة المرور يجب أن تكون 10 أحرف على الأقل.'); return; }
 
   try {
     const registering = data.mode === 'register';
@@ -6783,11 +6800,12 @@ window.addEventListener('message', async function(event) {
       }
     );
 
+    if (!result?.token || !result?.user?.id) throw Object.assign(new Error('INVALID_SERVER_RESPONSE'), { code: 'INVALID_SERVER_RESPONSE' });
     localStorage.setItem(AZUL_TOKEN_KEY, result.token);
     try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
 
     // Admin accounts must leave the customer app before the profile UI is shown.
-    if (!registering && await azulRedirectAdminIfAuthorized()) return;
+    if (!registering && await azulRedirectAdminIfAuthorized()) { azulAuthFrameResult(true); return; }
 
     appState.isAuthenticated = true;
 
@@ -6809,22 +6827,21 @@ window.addEventListener('message', async function(event) {
       }
     }
 
+    let profileRestored = true;
     try {
       await loadCloudMe();
     } catch (profileError) {
-      console.warn('AZUL profile refresh failed after authentication:', profileError);
-      if (!registering) throw profileError;
+      profileRestored = false; console.error('AZUL profile refresh will be retried after authentication:', profileError);
+      appState.userProfile.name = result.user.full_name || data.fullName || appState.userProfile.name; appState.isAuthenticated = true; enforceAuthGate();
     }
 
     syncUserProfileUI();
 
-    if (!registering) {
-      openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
-    }
-
+    if (!registering) openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
+    azulAuthFrameResult(true); if (!profileRestored) openToast('تم التحقق من الحساب. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
   } catch (error) {
-    openToast(error.message || 'تعذر إكمال العملية. حاول مرة أخرى.');
-  }
+    console.error('AZUL authentication flow failed:', error); const message=azulAuthErrorMessage(error); openToast(message); azulAuthFrameResult(false,message);
+  } finally { azulAuthRequestInFlight=false; }
 });
 </script>
 <div aria-label="استكمال الملف الشخصي" aria-modal="true" class="azul-ob-root is-hidden" dir="rtl" id="azul-onboarding-overlay" role="dialog">
