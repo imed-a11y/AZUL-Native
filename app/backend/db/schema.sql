@@ -136,3 +136,16 @@ CREATE TABLE IF NOT EXISTS user_settings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Server-authoritative AZUL VIP entitlement; payment provider integration updates this row.
+CREATE TABLE IF NOT EXISTS user_subscriptions (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  plan VARCHAR(20) NOT NULL CHECK (plan IN ('month','quarter','half_year')),
+  status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','cancelled','expired')),
+  source VARCHAR(40) NOT NULL DEFAULT 'manual',
+  provider_reference TEXT,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_user_subscriptions_active
+  ON user_subscriptions(user_id, expires_at) WHERE status='active';
