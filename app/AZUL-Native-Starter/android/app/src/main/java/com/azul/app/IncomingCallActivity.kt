@@ -111,6 +111,7 @@ class IncomingCallActivity : Activity() {
             }
         }
         setContentView(card)
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
         card.setOnClickListener { /* Keep the banner passive; require a deliberate swipe. */ }
     }
 
