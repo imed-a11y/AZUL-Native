@@ -38,6 +38,10 @@ import androidx.webkit.WebViewClientCompat
 import java.util.ArrayDeque
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        @Volatile var isAppForeground: Boolean = false
+    }
+
     private lateinit var webView: WebView
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private data class PendingMediaPermission(val request: PermissionRequest, val resources: Array<String>)
