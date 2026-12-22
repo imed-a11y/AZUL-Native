@@ -7811,6 +7811,9 @@ window.addEventListener('message', async function(event) {
             const s=t.getSettings?.()||{};
             console.info('AZUL_AUDIO_CAPTURE',JSON.stringify({echoCancellation:s.echoCancellation,noiseSuppression:s.noiseSuppression,autoGainControl:s.autoGainControl,sampleRate:s.sampleRate,channelCount:s.channelCount}));
           });stream.getTracks().forEach(t=>peer.addTrack(t,stream));
+          // Keep a negotiated video media section available during audio calls.
+          // This makes a later upgrade a track replacement instead of adding a new m-line.
+          if(type==='audio')peer.addTransceiver('video',{direction:'sendrecv'});
           peer.ontrack=e=>{if(!e.track)return;const st=e.streams?.[0]||new MediaStream([e.track]);if(e.track.kind==='video'){const v=document.getElementById('azul-remote-video');if(v){v.srcObject=new MediaStream(st.getVideoTracks().length?st.getVideoTracks():[e.track]);v.muted=true;v.volume=0;v.classList.remove('hidden');v.play?.().catch(()=>{});}}else if(e.track.kind==='audio'){const a=document.getElementById('azul-remote-audio');if(a){const existing=a.srcObject instanceof MediaStream?a.srcObject:new MediaStream();if(!existing.getTracks().some(t=>t.id===e.track.id))existing.addTrack(e.track);a.srcObject=existing;a.muted=false;a.volume=1;a.play?.().catch(()=>{});}}};
           peer.onicecandidate=e=>{if(e.candidate&&azulCurrentCall)azulPostCallEvent('ice',e.candidate.toJSON()).catch(x=>console.warn('ICE send failed',x.message));};
           stream.getTracks().forEach(track=>{track.onended=()=>{if(peer===azulPeer&&azulCurrentCall){openToast('توقف الميكروفون أو الكاميرا. تم إنهاء المكالمة لحماية الجلسة.');azulFinishCall(true);}};});
@@ -7980,8 +7983,10 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             if(callId!==azulCurrentCall?.id||peer!==azulPeer||generation!==azulMediaLifecycleGeneration)throw new DOMException('Call changed while camera was starting.','AbortError');
             track=capture.getVideoTracks()[0];if(!track)throw new Error('CAMERA_UNAVAILABLE');
             track.enabled=true;
-            sender=peer.getSenders().find(item=>item.track?.kind==='video');
-            if(sender)await sender.replaceTrack(track);else sender=peer.addTrack(track,azulLocalStream);
+            const videoTransceiver=peer.getTransceivers().find(item=>item.receiver?.track?.kind==='video');
+            sender=videoTransceiver?.sender||peer.getSenders().find(item=>item.track?.kind==='video');
+            if(sender){await sender.replaceTrack(track);if(videoTransceiver)videoTransceiver.direction='sendrecv';}
+            else sender=peer.addTrack(track,azulLocalStream);
             azulLocalStream.addTrack(track);azulPendingCaptureStreams.delete(capture);
             const local=document.getElementById('azul-local-video');if(local){local.srcObject=azulLocalStream;local.classList.remove('hidden');await local.play?.().catch(()=>{});}
             const offer=await peer.createOffer();await peer.setLocalDescription(offer);await azulPostCallEvent('offer',offer);
