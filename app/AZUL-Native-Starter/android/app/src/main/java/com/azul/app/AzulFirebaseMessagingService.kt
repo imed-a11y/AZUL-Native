@@ -27,14 +27,12 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (data["kind"] == "call_cancel") {
             manager.cancel(callId.hashCode())
-            runCatching {
-                startService(Intent(this, IncomingCallOverlayService::class.java).apply {
-                    action = IncomingCallOverlayService.ACTION_DISMISS
-                })
-            }
             return
         }
         if (data["kind"] != "call_invite") return
+
+        val callerName = data["callerName"]?.takeIf { it.isNotBlank() } ?: "AZUL"
+        val callType = data["callType"]?.lowercase() ?: "audio"
         val channelId = "azul_incoming_calls"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -42,74 +40,71 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
-            val channel = NotificationChannel(channelId, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Incoming AZUL voice and video calls"
-                setSound(sound, audio)
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 700, 500, 700)
-            }
-            manager.createNotificationChannel(channel)
+            manager.createNotificationChannel(
+                NotificationChannel(channelId, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Incoming AZUL voice and video calls"
+                    setSound(sound, audio)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 700, 500, 700)
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                }
+            )
         }
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("azul_incoming_call_id", callId)
-        }
-        val callerName = data["callerName"]?.takeIf { it.isNotBlank() } ?: "AZUL"
-        val callType = data["callType"] ?: "audio"
-        val overlayIntent = Intent(this, IncomingCallOverlayService::class.java).apply {
-            putExtra("azul_incoming_call_id", callId)
-            putExtra("azul_caller_name", callerName)
-            putExtra("azul_call_type", callType)
-        }
-        val overlayAllowed = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
-        var overlayStarted = false
-        var overlayFailure = if (overlayAllowed) "SERVICE_START_NOT_CONFIRMED" else "OVERLAY_PERMISSION_DENIED"
-        if (overlayAllowed) {
-            overlayStarted = runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(overlayIntent)
-                else startService(overlayIntent)
-                true
-            }.getOrElse { error ->
-                overlayFailure = error.javaClass.simpleName + ": " + (error.message ?: "no detail")
-                android.util.Log.e("AZUL_CALL_OVERLAY", "Unable to start incoming call overlay service: " + overlayFailure, error)
-                getSharedPreferences("azul_call_diagnostics", MODE_PRIVATE).edit()
-                    .putString("last_overlay_start_error", overlayFailure)
-                    .putLong("last_overlay_start_time", System.currentTimeMillis())
-                    .apply()
-                false
-            }
-        } else {
-            getSharedPreferences("azul_call_diagnostics", MODE_PRIVATE).edit()
-                .putString("last_overlay_start_error", overlayFailure)
-                .putLong("last_overlay_start_time", System.currentTimeMillis())
-                .apply()
-            android.util.Log.e("AZUL_CALL_OVERLAY", overlayFailure)
-        }
-        val incomingIntent = Intent(this, IncomingCallActivity::class.java).apply {
+
+        val telecomAccepted = AzulTelecomCalls.addIncomingCall(this, callId, callerName, callType)
+        getSharedPreferences("azul_call_diagnostics", MODE_PRIVATE).edit()
+            .putBoolean("last_telecom_incoming_registered", telecomAccepted)
+            .putString("last_telecom_call_id", callId)
+            .putLong("last_telecom_incoming_time", System.currentTimeMillis())
+            .apply()
+
+        val person = androidx.core.app.Person.Builder()
+            .setName(callerName)
+            .setImportant(true)
+            .build()
+
+        val fullScreenIntent = Intent(this, IncomingCallActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("azul_incoming_call_id", callId)
             putExtra("azul_caller_name", callerName)
             putExtra("azul_call_type", callType)
         }
-        val pending = PendingIntent.getActivity(this, callId.hashCode(), incomingIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val title = data["callerName"]?.takeIf { it.isNotBlank() } ?: "AZUL"
-        val kind = if (data["callType"] == "video") "Video call" else "Voice call"
+        val fullScreenPending = PendingIntent.getActivity(
+            this, callId.hashCode() + 10, fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        fun actionPending(action: String, requestCode: Int): PendingIntent {
+            val actionIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("azul_incoming_call_id", callId)
+                putExtra("azul_incoming_call_action", action)
+                putExtra("azul_incoming_call_type", callType)
+                putExtra("azul_incoming_caller_name", callerName)
+            }
+            return PendingIntent.getActivity(
+                this, requestCode, actionIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        val declinePending = actionPending("reject", callId.hashCode() + 20)
+        val answerPending = actionPending("accept", callId.hashCode() + 30)
+        val callStyle = NotificationCompat.CallStyle.forIncomingCall(person, declinePending, answerPending)
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_azul_call_notification)
-            .setContentTitle(title)
-            .setContentText(if (overlayStarted) "Incoming $kind" else "Overlay unavailable: $overlayFailure")
+            .setContentTitle(callerName)
+            .setContentText(if (callType == "video") "مكالمة فيديو واردة" else "مكالمة صوتية واردة")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setAutoCancel(true)
-            .setOngoing(false)
+            .setOngoing(true)
             .setTimeoutAfter(45_000L)
             .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
             .setVibrate(longArrayOf(0, 700, 500, 700))
-            .setContentIntent(pending)
-            .setFullScreenIntent(pending, true)
+            .setStyle(callStyle)
+            .setFullScreenIntent(fullScreenPending, true)
             .build()
-        if (!overlayStarted) manager.notify(callId.hashCode(), notification)
+        manager.notify(callId.hashCode(), notification)
     }
 }
