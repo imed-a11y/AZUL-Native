@@ -49,7 +49,13 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("azul_incoming_call_id", callId)
         }
-        val pending = PendingIntent.getActivity(this, callId.hashCode(), intent,
+        val incomingIntent = Intent(this, IncomingCallActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("azul_incoming_call_id", callId)
+            putExtra("azul_caller_name", data["callerName"]?.takeIf { it.isNotBlank() } ?: "AZUL")
+            putExtra("azul_call_type", data["callType"] ?: "audio")
+        }
+        val pending = PendingIntent.getActivity(this, callId.hashCode(), incomingIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val title = data["callerName"]?.takeIf { it.isNotBlank() } ?: "AZUL"
         val kind = if (data["callType"] == "video") "Video call" else "Voice call"
@@ -66,6 +72,7 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
             .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
             .setVibrate(longArrayOf(0, 700, 500, 700))
             .setContentIntent(pending)
+            .setFullScreenIntent(pending, true)
             .build()
         manager.notify(callId.hashCode(), notification)
     }
