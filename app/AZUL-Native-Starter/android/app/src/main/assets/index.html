@@ -3068,7 +3068,7 @@
                 <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/65 pointer-events-none"></div>
             </div>
             <audio id="azul-remote-audio" autoplay></audio>
-            <div class="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+18px)]">
+            <div class="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+18px)]" style="direction:ltr">
                 <button onclick="endSimulatedCall()" aria-label="رجوع وإنهاء المكالمة" class="w-[76px] h-[76px] rounded-full border border-white/25 bg-white/15 backdrop-blur-xl flex items-center justify-center shadow-lg active:scale-95"><i class="fa-solid fa-chevron-left text-3xl"></i></button>
                 <button onclick="openToast('معلومات المكالمة')" aria-label="معلومات المكالمة" class="w-[76px] h-[76px] rounded-full border border-white/25 bg-white/15 backdrop-blur-xl flex items-center justify-center shadow-lg active:scale-95"><i class="fa-solid fa-circle-info text-3xl"></i></button>
             </div>
@@ -3078,13 +3078,13 @@
                 <span id="call-type-badge" class="sr-only">مكالمة فيديو حقيقية</span>
             </div>
             <video id="azul-local-video" autoplay muted playsinline class="hidden absolute z-30 right-5 bottom-[25%] w-[27%] h-[220px] max-h-[22vh] rounded-[25px] border-[3px] border-white object-cover bg-black shadow-2xl"></video>
-            <div class="absolute z-30 bottom-[calc(env(safe-area-inset-bottom)+28px)] left-4 right-4 rounded-[42px] border border-white/25 bg-white/25 backdrop-blur-2xl px-3 py-7 shadow-2xl">
-                <div class="flex items-center justify-around gap-2">
-                    <button onclick="azulToggleSpeaker()" aria-label="مكبر الصوت" class="w-[68px] h-[68px] rounded-full border border-white/25 bg-white/20 flex items-center justify-center active:scale-90"><i class="fa-solid fa-volume-high text-[27px]"></i></button>
-                    <button onclick="azulToggleVideo()" aria-label="الكاميرا" class="w-[68px] h-[68px] rounded-full border border-white/25 bg-white/20 flex items-center justify-center active:scale-90"><i class="fa-solid fa-video text-[26px]"></i></button>
-                    <button onclick="endSimulatedCall()" aria-label="إنهاء المكالمة" class="w-[116px] h-[116px] rounded-full bg-[#ff3038] border border-white/20 flex items-center justify-center shadow-[0_8px_25px_rgba(255,35,45,.45)] active:scale-90"><i class="fa-solid fa-phone-slash text-[39px]"></i></button>
-                    <button onclick="azulToggleMute()" aria-label="الميكروفون" class="w-[68px] h-[68px] rounded-full border border-white/25 bg-white/20 flex items-center justify-center active:scale-90"><i class="fa-solid fa-microphone text-[27px]"></i></button>
-                    <button onclick="azulSwitchCamera()" aria-label="تبديل الكاميرا" class="w-[68px] h-[68px] rounded-full border border-white/25 bg-white/20 flex items-center justify-center active:scale-90"><i class="fa-solid fa-camera-rotate text-[26px]"></i></button>
+            <div class="absolute z-30 bottom-[calc(env(safe-area-inset-bottom)+28px)] left-4 right-4 rounded-[42px] border border-white/25 bg-white/25 backdrop-blur-2xl px-3 py-5 shadow-2xl">
+                <div class="flex flex-nowrap items-center justify-around gap-2" style="direction:ltr">
+                    <button onclick="azulToggleSpeaker()" aria-label="مكبر الصوت" class="w-[68px] h-[68px] min-w-[68px] min-h-[68px] flex-none rounded-full border border-white/25 bg-white/20 flex items-center justify-center active:scale-90" style="width:68px;height:68px;min-width:68px;min-height:68px;flex:0 0 68px"><i class="fa-solid fa-volume-high text-[27px]"></i></button>
+                    <button onclick="azulToggleVideo()" aria-label="الكاميرا" class="w-[68px] h-[68px] min-w-[68px] min-h-[68px] flex-none rounded-full border border-white/25 bg-white/20 flex items-center justify-center active:scale-90" style="width:68px;height:68px;min-width:68px;min-height:68px;flex:0 0 68px"><i class="fa-solid fa-video text-[26px]"></i></button>
+                    <button onclick="endSimulatedCall()" aria-label="إنهاء المكالمة" class="w-[116px] h-[116px] min-w-[116px] min-h-[116px] flex-none aspect-square rounded-full bg-[#ff3038] border border-white/20 flex items-center justify-center shadow-[0_8px_25px_rgba(255,35,45,.45)] active:scale-90" style="width:116px;height:116px;min-width:116px;min-height:116px;flex:0 0 116px;border-radius:9999px"><i class="fa-solid fa-phone-slash text-[39px]"></i></button>
+                    <button onclick="azulToggleMute()" aria-label="الميكروفون" class="w-[68px] h-[68px] min-w-[68px] min-h-[68px] flex-none rounded-full border border-white/25 bg-white/20 flex items-center justify-center active:scale-90" style="width:68px;height:68px;min-width:68px;min-height:68px;flex:0 0 68px"><i class="fa-solid fa-microphone text-[27px]"></i></button>
+                    <button onclick="azulSwitchCamera()" aria-label="تبديل الكاميرا" class="w-[68px] h-[68px] min-w-[68px] min-h-[68px] flex-none rounded-full border border-white/25 bg-white/20 flex items-center justify-center active:scale-90" style="width:68px;height:68px;min-width:68px;min-height:68px;flex:0 0 68px"><i class="fa-solid fa-camera-rotate text-[26px]"></i></button>
                 </div>
             </div>
         </div>
