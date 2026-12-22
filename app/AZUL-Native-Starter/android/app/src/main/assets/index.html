@@ -7556,8 +7556,10 @@ window.addEventListener('message', async function(event) {
             const generic=n=>!n||/^AZUL member$/i.test(n)||/^عضو AZUL$/i.test(n);
             const name=!generic(apiName)?apiName:(!generic(profileName)?profileName:'عضو AZUL');
             const photos=Array.isArray(profile.photos)?profile.photos:[];
-            const photo=photos.find(x=>typeof x==='string'&&x.trim())||profile.img||profile.avatar_url||'';
-            return {id:c.partner_id,chatId:c.id,name,img:photo||c.partner_avatar||'',city:c.partner_city||profile.city||'',online:false,messages:[]};
+            const chatPhotos=Array.isArray(c.partner_photos)?c.partner_photos:[];
+            const photoUrl=value=>typeof value==='string'?value.trim():(value&&typeof value.url==='string'?value.url.trim():'');
+            const photo=photos.map(photoUrl).find(Boolean)||chatPhotos.map(photoUrl).find(Boolean)||photoUrl(profile.img)||photoUrl(profile.avatar_url)||photoUrl(c.partner_avatar)||'';
+            return {id:c.partner_id,chatId:c.id,name:c.partner_name||profile.name||profile.full_name||'عضو AZUL',img:photo,city:c.partner_city||profile.city||'',online:false,messages:[]};
           });
           appState.activeChatIds=appState.matches.map(x=>x.id);
           if(typeof renderChatSection==='function') renderChatSection();
