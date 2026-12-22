@@ -14,6 +14,9 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { readFileSync } from 'node:fs';
+import { initializeApp, cert, getApps } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 
 const { Pool } = pg;
 const app = express();
@@ -29,6 +32,52 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: databaseIsLocal ? false : (process.env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : false)
 });
+
+// Firebase Admin is optional at boot: the API remains healthy if push credentials
+// are not provisioned yet. Call invitations still persist and polling remains a fallback.
+let azulFirebaseMessaging = null;
+try {
+  const firebaseCredentialPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../secrets/firebase-adminsdk.json');
+  const firebaseCredential = JSON.parse(readFileSync(firebaseCredentialPath, 'utf8'));
+  const firebaseApp = getApps().length ? getApps()[0] : initializeApp({ credential: cert(firebaseCredential) });
+  azulFirebaseMessaging = getMessaging(firebaseApp);
+} catch (error) {
+  console.warn('AZUL_FCM_DISABLED: Firebase Admin credentials unavailable or invalid.');
+}
+
+async function azulSendCallCancellationPush(userId, callId) {
+  if (!azulFirebaseMessaging) return;
+  const devices = await pool.query("SELECT id,device_token FROM push_devices WHERE user_id=$1 AND provider='fcm'", [userId]);
+  if (!devices.rows.length) return;
+  const result = await azulFirebaseMessaging.sendEachForMulticast({
+    tokens: devices.rows.map(row => row.device_token),
+    data: { kind: 'call_cancel', callId },
+    android: { priority: 'high', ttl: 15000 }
+  });
+  const invalid = [];
+  result.responses.forEach((response, index) => {
+    if (!response.success && ['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(response.error?.code)) invalid.push(devices.rows[index].id);
+  });
+  if (invalid.length) await pool.query('DELETE FROM push_devices WHERE id = ANY($1::uuid[])', [invalid]);
+}
+
+async function azulSendIncomingCallPush(userId, call) {
+  if (!azulFirebaseMessaging) return;
+  const devices = await pool.query("SELECT id,device_token FROM push_devices WHERE user_id=$1 AND provider='fcm'", [userId]);
+  if (!devices.rows.length) return;
+  const profile = await pool.query('SELECT full_name FROM users WHERE id=$1', [call.caller_id]);
+  const callerName = profile.rows[0]?.full_name || 'AZUL';
+  const result = await azulFirebaseMessaging.sendEachForMulticast({
+    tokens: devices.rows.map(row => row.device_token),
+    data: { kind: 'call_invite', callId: call.id, chatId: call.chat_id, callType: call.call_type, callerName },
+    android: { priority: 'high', ttl: 45000 }
+  });
+  const invalid = [];
+  result.responses.forEach((response, index) => {
+    if (!response.success && ['messaging/registration-token-not-registered','messaging/invalid-registration-token'].includes(response.error?.code)) invalid.push(devices.rows[index].id);
+  });
+  if (invalid.length) await pool.query('DELETE FROM push_devices WHERE id = ANY($1::uuid[])', [invalid]);
+}
 const spaces = process.env.SPACES_ENDPOINT && process.env.SPACES_BUCKET ? new S3Client({
   endpoint: process.env.SPACES_ENDPOINT, region: process.env.SPACES_REGION || 'us-east-1',
   credentials: { accessKeyId: process.env.SPACES_KEY || '', secretAccessKey: process.env.SPACES_SECRET || '' },
@@ -170,6 +219,14 @@ async function ensureOnboardingTables() {
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS push_devices (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      provider VARCHAR(30) NOT NULL,
+      device_token TEXT NOT NULL UNIQUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
 
     CREATE TABLE IF NOT EXISTS profile_photos (
@@ -933,9 +990,22 @@ app.post('/api/chats/:chatId/calls',auth,asyncRoute(async(req,res)=>{
   if(!chat){await client.query('ROLLBACK');return res.status(404).json({error:'CHAT_NOT_FOUND'});}await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',[String(chat.id)]);
   const recent=await client.query('SELECT body FROM messages WHERE chat_id=$1 AND body LIKE $2 ORDER BY created_at DESC LIMIT 150',[chat.id,AZUL_CALL_PREFIX+'%']);
   for(const row of recent.rows){try{const e=JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length));if(e.event_type!=='invite')continue;const ctx=await azulCallContext(e.call_id,req.user.id);if(ctx&&['ringing','accepted'].includes(azulCallState(ctx))){await client.query('ROLLBACK');return res.status(409).json({error:'CALL_ALREADY_ACTIVE'});}}catch{}}
-  const partner=chat.user_a===req.user.id?chat.user_b:chat.user_a,id=crypto.randomUUID();await client.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3)',[chat.id,req.user.id,azulCallBody(id,'invite',{caller_id:req.user.id,callee_id:partner,call_type:p.data.type})]);await client.query('COMMIT');res.status(201).json({call:{id,chat_id:chat.id,caller_id:req.user.id,callee_id:partner,call_type:p.data.type,status:'ringing'}});
+  const partner=chat.user_a===req.user.id?chat.user_b:chat.user_a,id=crypto.randomUUID();await client.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3)',[chat.id,req.user.id,azulCallBody(id,'invite',{caller_id:req.user.id,callee_id:partner,call_type:p.data.type})]);await client.query('COMMIT');azulSendIncomingCallPush(partner,{id,chat_id:chat.id,caller_id:req.user.id,call_type:p.data.type}).catch(error=>console.warn('AZUL_FCM_SEND_FAILED:',error.code||error.message));res.status(201).json({call:{id,chat_id:chat.id,caller_id:req.user.id,callee_id:partner,call_type:p.data.type,status:'ringing'}});
  }catch(e){try{await client.query('ROLLBACK');}catch{}throw e;}finally{client.release();}
 }));
+app.post('/api/push/register',auth,asyncRoute(async(req,res)=>{
+  const parsed=z.object({token:z.string().min(40).max(4096)}).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'INVALID_PUSH_TOKEN'});
+  await pool.query("INSERT INTO push_devices(user_id,provider,device_token) VALUES($1,'fcm',$2) ON CONFLICT(device_token) DO UPDATE SET user_id=EXCLUDED.user_id,provider='fcm'",[req.user.id,parsed.data.token]);
+  res.json({success:true});
+}));
+app.delete('/api/push/register',auth,asyncRoute(async(req,res)=>{
+  const parsed=z.object({token:z.string().min(40).max(4096)}).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'INVALID_PUSH_TOKEN'});
+  await pool.query("DELETE FROM push_devices WHERE user_id=$1 AND provider='fcm' AND device_token=$2",[req.user.id,parsed.data.token]);
+  res.json({success:true});
+}));
+
 app.get('/api/calls/incoming',auth,asyncRoute(async(req,res)=>{
  const r=await pool.query(`
   WITH recent_events AS (
