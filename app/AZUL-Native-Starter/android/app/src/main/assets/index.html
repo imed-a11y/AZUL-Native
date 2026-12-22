@@ -3059,38 +3059,43 @@
         </div>
 
         <!-- ========================================================== -->
-        <!-- SIMULATED VOICE / VIDEO CALL OVERLAY                       -->
-        <!-- ========================================================== -->
-        <div id="call-modal" class="hidden absolute inset-0 bg-gradient-to-b from-AzulRoyal via-AzulPlum to-obsidian z-50 flex flex-col items-center justify-between p-8 text-white animate-fade-scale">
-            <div class="text-center mt-6">
-                <span id="call-type-badge" class="text-[11px] font-black bg-white/15 px-3.5 py-1 rounded-full">مكالمة صوتية مشفرة 🛡️</span>
-                <h3 id="call-partner-title" class="text-2xl font-black mt-4">خديجة</h3>
-                <p id="call-timer-display" class="text-sm text-purple-200 font-bold mt-1">جارٍ الاتصال... 00:00</p>
+        <!-- FULL-SCREEN VOICE / VIDEO CALL -->
+        <div id="call-modal" class="hidden fixed inset-0 z-[100] overflow-hidden bg-[#10100f] text-white">
+            <video id="azul-remote-video" autoplay playsinline class="absolute inset-0 h-full w-full object-cover bg-black"></video>
+            <div class="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/65 pointer-events-none"></div>
+            <audio id="azul-remote-audio" autoplay></audio>
+
+            <div class="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 pt-[max(22px,env(safe-area-inset-top))]">
+                <button onclick="endSimulatedCall()" aria-label="إنهاء والعودة" class="w-14 h-14 rounded-full border border-white/20 bg-white/20 backdrop-blur-xl flex items-center justify-center text-3xl">‹</button>
+                <button onclick="openModal('chat-options-modal')" aria-label="معلومات المكالمة" class="w-14 h-14 rounded-full border border-white/20 bg-white/20 backdrop-blur-xl flex items-center justify-center text-2xl"><i class="fa-solid fa-circle-info"></i></button>
             </div>
 
-            <div class="relative w-full flex flex-col items-center gap-3">
-                <video id="azul-remote-video" autoplay playsinline class="hidden w-full max-h-[48vh] rounded-2xl bg-black object-contain"></video>
-                <video id="azul-local-video" autoplay muted playsinline class="hidden absolute bottom-2 right-2 w-24 h-32 rounded-xl border-2 border-white object-cover bg-black"></video>
-                <audio id="azul-remote-audio" autoplay></audio>
-                <div class="w-36 h-36 rounded-full border-4 border-AzulSoftLilac/50 p-1.5 animate-pulse">
-                    <img id="call-partner-photo" src="" class="w-full h-full rounded-full object-cover">
+            <div class="absolute top-[17%] left-0 right-0 z-10 text-center px-5 pointer-events-none">
+                <h3 id="call-partner-title" class="text-3xl font-black drop-shadow-lg">AZUL</h3>
+                <p id="call-timer-display" class="mt-4 text-lg font-extrabold text-white/90 drop-shadow">جارٍ الاتصال... 00:00</p>
+                <span id="call-type-badge" class="hidden">مكالمة فيديو حقيقية</span>
+            </div>
+
+            <div id="call-video-placeholder" class="absolute inset-0 z-[1] flex items-center justify-center bg-neutral-900">
+                <img id="call-partner-photo" src="" class="h-full w-full object-cover" alt="">
+            </div>
+
+            <div id="call-local-preview" class="absolute right-5 bottom-[25%] z-20 w-[27%] max-w-[190px] aspect-[3/4] overflow-hidden rounded-[26px] border-[3px] border-white shadow-2xl bg-neutral-800">
+                <video id="azul-local-video" autoplay muted playsinline class="h-full w-full object-cover"></video>
+                <span class="absolute bottom-2 left-0 right-0 text-center text-sm font-bold drop-shadow">أنت</span>
+            </div>
+
+            <div class="absolute bottom-0 left-0 right-0 z-30 px-5 pb-[max(28px,env(safe-area-inset-bottom))]">
+                <div class="mx-auto flex max-w-[620px] items-center justify-around gap-2 rounded-[38px] border border-white/20 bg-white/25 px-3 py-6 backdrop-blur-2xl shadow-2xl">
+                    <button onclick="azulToggleSpeaker()" aria-label="مكبر الصوت" class="w-[66px] h-[66px] shrink-0 rounded-full border border-white/20 bg-white/20 flex items-center justify-center text-2xl"><i class="fa-solid fa-volume-high"></i></button>
+                    <button id="azul-video-toggle" onclick="azulToggleVideo()" aria-label="إيقاف الكاميرا" class="w-[66px] h-[66px] shrink-0 rounded-full border border-white/20 bg-white/20 flex items-center justify-center text-2xl"><i class="fa-solid fa-video"></i></button>
+                    <button onclick="endSimulatedCall()" aria-label="إنهاء المكالمة" class="w-[94px] h-[94px] shrink-0 rounded-full bg-[#ff3038] shadow-xl flex items-center justify-center text-4xl active:scale-95 transition"><i class="fa-solid fa-phone"></i></button>
+                    <button onclick="azulToggleMute()" aria-label="الميكروفون" class="w-[66px] h-[66px] shrink-0 rounded-full border border-white/20 bg-white/20 flex items-center justify-center text-2xl"><i class="fa-solid fa-microphone"></i></button>
+                    <button id="azul-camera-switch" onclick="azulSwitchCamera()" aria-label="تبديل الكاميرا" class="w-[66px] h-[66px] shrink-0 rounded-full border border-white/20 bg-white/20 flex items-center justify-center text-2xl"><i class="fa-solid fa-camera-rotate"></i></button>
                 </div>
-            </div>
-
-            <div class="flex items-center gap-6 mb-6">
-                <button onclick="azulToggleMute()" class="w-14 h-14 rounded-full bg-white/15 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-microphone-slash"></i>
-                </button>
-                <button onclick="endSimulatedCall()" class="w-16 h-16 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center text-2xl shadow-xl active:scale-90 transition">
-                    <i class="fa-solid fa-phone-slash"></i>
-                </button>
-                <button onclick="azulToggleSpeaker()" class="w-14 h-14 rounded-full bg-white/15 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-volume-high"></i>
-                </button>
             </div>
         </div>
 
-        <!-- ========================================================== -->
         <!-- CHAT OPTIONS DRAWER                                        -->
         <!-- ========================================================== -->
         <div id="chat-options-modal" class="hidden absolute inset-0 bg-obsidian/70 backdrop-blur-sm z-50 flex items-end justify-center">
@@ -7811,7 +7816,7 @@ window.addEventListener('message', async function(event) {
           }catch(e){console.warn('Call signal poll failed',e.message);}
           if(azulCurrentCall?.id===id)azulCallPollTimer=setTimeout(azulPollCallEvents,900);
         }
-        function azulShowCall(p,type){document.getElementById('call-type-badge').innerText=type==='video'?'مكالمة فيديو حقيقية':'مكالمة صوتية حقيقية';document.getElementById('call-partner-title').innerText=p?.name||'AZUL';document.getElementById('call-partner-photo').src=p?.img||'';document.getElementById('call-modal').classList.remove('hidden');azulCallSeconds=0;clearInterval(azulCallClock);document.getElementById('call-timer-display').innerText='جارٍ الاتصال... 00:00';azulMuted=false;azulSpeakerEnabled=type==='video';azulLocalStream?.getAudioTracks().forEach(t=>t.enabled=true);const mic=document.querySelector('#call-modal button[onclick="azulToggleMute()"] i');if(mic)mic.className='fa-solid fa-microphone';const sp=document.querySelector('#call-modal button[onclick="azulToggleSpeaker()"] i');if(sp)sp.className='fa-solid fa-volume-high';const remote=document.getElementById('azul-remote-audio');if(remote){remote.muted=false;remote.volume=1;}try{window.AzulNative?.setCallAudioRoute?.(type==='video');}catch(e){console.warn('Default audio route unavailable',e);}}
+        function azulShowCall(p,type){document.getElementById('call-type-badge').innerText=type==='video'?'مكالمة فيديو حقيقية':'مكالمة صوتية حقيقية';document.getElementById('call-partner-title').innerText=p?.name||'AZUL';document.getElementById('call-partner-photo').src=p?.img||'';document.getElementById('call-modal').classList.remove('hidden');document.getElementById('call-local-preview').style.display=type==='video'?'block':'none';document.getElementById('azul-video-toggle').style.display=type==='video'?'flex':'none';document.getElementById('azul-camera-switch').style.display=type==='video'?'flex':'none';document.getElementById('azul-remote-video').style.display=type==='video'?'block':'none';document.getElementById('call-video-placeholder').style.display=type==='video'?'none':'flex';azulCameraFacing='user';azulVideoEnabled=true;azulCallSeconds=0;clearInterval(azulCallClock);document.getElementById('call-timer-display').innerText='جارٍ الاتصال... 00:00';azulMuted=false;azulSpeakerEnabled=type==='video';azulLocalStream?.getAudioTracks().forEach(t=>t.enabled=true);const mic=document.querySelector('#call-modal button[onclick="azulToggleMute()"] i');if(mic)mic.className='fa-solid fa-microphone';const sp=document.querySelector('#call-modal button[onclick="azulToggleSpeaker()"] i');if(sp)sp.className='fa-solid fa-volume-high';const remote=document.getElementById('azul-remote-audio');if(remote){remote.muted=false;remote.volume=1;}try{window.AzulNative?.setCallAudioRoute?.(type==='video');}catch(e){console.warn('Default audio route unavailable',e);}}
         function azulReleaseIdleMediaCapture(afterCaptureFailure=false){
           // Normal calls may clean idle tracks only. A failed getUserMedia request may
           // explicitly clean stale AZUL tracks while its own startup lock is held.
@@ -7930,6 +7935,33 @@ window.addEventListener('message', async function(event) {
         function azulToggleMute(){if(!azulLocalStream)return;azulMuted=!azulMuted;azulLocalStream.getAudioTracks().forEach(t=>t.enabled=!azulMuted);const b=document.querySelector('#call-modal button[onclick="azulToggleMute()"] i');if(b)b.className=azulMuted?'fa-solid fa-microphone-slash':'fa-solid fa-microphone';openToast(azulMuted?'تم كتم الميكروفون':'تم تشغيل الميكروفون');}
         let azulSpeakerEnabled=true;
         function azulToggleSpeaker(){azulSpeakerEnabled=!azulSpeakerEnabled;const a=document.getElementById('azul-remote-audio'),v=document.getElementById('azul-remote-video');if(a){a.muted=!azulSpeakerEnabled;a.volume=1;}if(v){v.muted=!azulSpeakerEnabled;v.volume=1;}try{if(window.AzulNative?.setCallAudioRoute)window.AzulNative.setCallAudioRoute(azulSpeakerEnabled);}catch(e){console.warn('Native audio route unavailable',e);}const b=document.querySelector('#call-modal button[onclick="azulToggleSpeaker()"] i');if(b)b.className=azulSpeakerEnabled?'fa-solid fa-volume-high':'fa-solid fa-volume-xmark';openToast(azulSpeakerEnabled?'تم تشغيل مكبر الصوت':'تم إيقاف مكبر الصوت');}
+        let azulCameraFacing='user';
+        let azulVideoEnabled=true;
+        function azulToggleVideo(){
+          const track=azulLocalStream?.getVideoTracks?.()[0];
+          if(!track){openToast('الكاميرا غير متاحة حالياً');return;}
+          azulVideoEnabled=!track.enabled;track.enabled=azulVideoEnabled;
+          const icon=document.querySelector('#azul-video-toggle i');
+          if(icon)icon.className=azulVideoEnabled?'fa-solid fa-video':'fa-solid fa-video-slash';
+          openToast(azulVideoEnabled?'تم تشغيل الكاميرا':'تم إيقاف الكاميرا');
+        }
+        async function azulSwitchCamera(){
+          try{
+            const oldTrack=azulLocalStream?.getVideoTracks?.()[0];
+            if(!oldTrack||!azulPeer){openToast('الكاميرا غير جاهزة بعد');return;}
+            const nextFacing=azulCameraFacing==='user'?'environment':'user';
+            const fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:nextFacing}},audio:false});
+            const nextTrack=fresh.getVideoTracks()[0];
+            if(!nextTrack)throw new Error('No camera track');
+            const sender=azulPeer.getSenders().find(item=>item.track?.kind==='video');
+            if(!sender)throw new Error('Video sender unavailable');
+            await sender.replaceTrack(nextTrack);
+            azulLocalStream.removeTrack(oldTrack);azulLocalStream.addTrack(nextTrack);
+            oldTrack.stop();azulCameraFacing=nextFacing;nextTrack.enabled=azulVideoEnabled;
+            const preview=document.getElementById('azul-local-video');
+            if(preview){preview.srcObject=azulLocalStream;preview.play?.().catch(()=>{});}
+          }catch(error){console.warn('[AZUL_CALL] camera_switch_failed',error);openToast('تعذر تبديل الكاميرا');}
+        }
         function azulFinishCall(notify=true){
           const c=azulCurrentCall;azulCurrentCall=null;clearTimeout(azulCallPollTimer);clearInterval(azulCallClock);clearTimeout(azulCallDisconnectTimer);azulCallDisconnectTimer=null;clearTimeout(azulCallSetupTimer);azulCallSetupTimer=null;azulPendingIceCandidates=[];try{window.AzulNative?.stopCallRingtone?.();window.AzulNative?.setCallAudioRoute?.(false);window.AzulNative?.stopCallAudio?.();}catch{}azulSpeakerEnabled=true;
           if(c&&notify)azulApiJson('/api/calls/'+c.id+'/end',{}).catch(()=>{});
