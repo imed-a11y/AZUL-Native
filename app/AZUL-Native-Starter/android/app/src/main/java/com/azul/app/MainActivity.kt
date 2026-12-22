@@ -160,12 +160,6 @@ class MainActivity : ComponentActivity() {
             fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
             @JavascriptInterface
             fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
-            @JavascriptInterface
-            fun startCallAudio(speaker: Boolean) { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(speaker) } }
-            @JavascriptInterface
-            fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
-            @JavascriptInterface
-            fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
         }, "AzulNative")
 
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
