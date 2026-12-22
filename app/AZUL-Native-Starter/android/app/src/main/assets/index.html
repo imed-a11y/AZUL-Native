@@ -7934,27 +7934,24 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
           finally{azulMediaCaptureStarting=false;azulOutgoingCallStarting=false;azulReleaseMediaOperation('outgoing-call');}
         };
         function azulAskIncomingCall(incoming){
+          // Incoming calls are answered/rejected only through the native AZUL call surface.
+          // Never create the old white HTML modal inside the chat.
           return new Promise(resolve=>{
-            const nativeAction=window.azulNativeIncomingAction;
-            if(nativeAction==='accept'||nativeAction==='reject'){
-              window.azulNativeIncomingAction=null;
-              resolve(nativeAction==='accept');
-              return;
-            }
-            const old=document.getElementById('azul-incoming-call-prompt');if(old)old.remove();
-            const wrap=document.createElement('div');wrap.id='azul-incoming-call-prompt';
-            wrap.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(12,8,22,.82);display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl';
-            const panel=document.createElement('div');panel.style.cssText='width:100%;max-width:360px;background:#fff;border-radius:28px;padding:26px 22px;text-align:center;color:#21152f;box-shadow:0 18px 60px #0008';
-            const title=document.createElement('div');title.textContent=incoming.call_type==='video'?'مكالمة فيديو واردة':'مكالمة صوتية واردة';title.style.cssText='font-size:21px;font-weight:900;margin-bottom:10px;color:#7135d8';
-            const who=document.createElement('div');who.textContent=incoming.caller_name||'عضو AZUL';who.style.cssText='font-size:18px;font-weight:800;margin-bottom:24px';
-            const actions=document.createElement('div');actions.style.cssText='display:flex;gap:12px';
-            const reject=document.createElement('button');reject.type='button';reject.textContent='رفض';reject.style.cssText='flex:1;padding:15px;border:0;border-radius:16px;background:#eee;color:#333;font-weight:900;font-size:16px';
-            const accept=document.createElement('button');accept.type='button';accept.textContent='رد';accept.style.cssText='flex:1;padding:15px;border:0;border-radius:16px;background:#7135d8;color:#fff;font-weight:900;font-size:16px';
-            let settled=false;const finish=value=>{if(settled)return;settled=true;clearTimeout(timer);try{window.AzulNative?.stopCallRingtone?.();}catch{}wrap.remove();resolve(value);};
-            reject.addEventListener('click',()=>finish(false));accept.addEventListener('click',()=>finish(true));
-            actions.append(reject,accept);panel.append(title,who,actions);wrap.append(panel);document.body.append(wrap);
-            try{window.AzulNative?.startCallRingtone?.();}catch(e){console.warn('Ringtone unavailable',e);}
-            const timer=setTimeout(()=>finish(false),45000);
+            const startedAt=Date.now();
+            const poll=()=>{
+              const action=window.azulNativeIncomingAction;
+              if(action==='accept'||action==='reject'){
+                window.azulNativeIncomingAction=null;
+                resolve(action==='accept');
+                return;
+              }
+              if(Date.now()-startedAt>=45000){
+                resolve(false);
+                return;
+              }
+              setTimeout(poll,200);
+            };
+            poll();
           });
         }
         async function azulCheckIncomingCalls(){
