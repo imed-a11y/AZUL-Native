@@ -960,9 +960,22 @@ app.post('/api/community/posts', auth, asyncRoute(async (req, res) => {
 app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.created_at,
-      CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END AS partner_id,
+      partner.id AS partner_id,
+      partner.full_name AS partner_name,
+      p.city AS partner_city,
+      COALESCE(p.avatar_url, photo_data.primary_photo, photo_data.first_photo, '') AS partner_avatar,
+      COALESCE(photo_data.photos, '[]'::jsonb) AS partner_photos,
       (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
-     FROM chats c WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY c.created_at DESC`, [req.user.id]);
+     FROM chats c
+     JOIN users partner ON partner.id = CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
+     LEFT JOIN profiles p ON p.user_id=partner.id
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(pp.public_url ORDER BY pp.position,pp.created_at) AS photos,
+         (array_agg(pp.public_url ORDER BY pp.position,pp.created_at))[1] AS first_photo,
+         (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo
+       FROM profile_photos pp WHERE pp.user_id=partner.id
+     ) photo_data ON TRUE
+     WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY c.created_at DESC`, [req.user.id]);
   res.json({ chats: result.rows });
 }));
 
