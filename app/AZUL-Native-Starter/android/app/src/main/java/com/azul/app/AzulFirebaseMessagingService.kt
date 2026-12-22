@@ -64,6 +64,17 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
             .setImportant(true)
             .build()
 
+        val fullScreenIntent = Intent(this, IncomingCallActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("azul_incoming_call_id", callId)
+            putExtra("azul_caller_name", callerName)
+            putExtra("azul_call_type", callType)
+        }
+        val fullScreenPending = PendingIntent.getActivity(
+            this, callId.hashCode() + 10, fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         fun actionPending(action: String, requestCode: Int): PendingIntent {
             val actionIntent = Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -93,6 +104,7 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
             .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
             .setVibrate(longArrayOf(0, 700, 500, 700))
             .setStyle(callStyle)
+            .setFullScreenIntent(fullScreenPending, true)
             .build()
         manager.notify(callId.hashCode(), notification)
     }
