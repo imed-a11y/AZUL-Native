@@ -534,18 +534,23 @@ class MainActivity : ComponentActivity() {
 
     private fun routeCallAudio(speaker: Boolean) {
         callAudioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        var routed = false
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             val wanted = if (speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-            val device = callAudioManager.availableCommunicationDevices.firstOrNull { it.type == wanted }
+            val devices = callAudioManager.availableCommunicationDevices
+            val device = devices.firstOrNull { it.type == wanted }
             if (device != null) {
-                val selected = callAudioManager.setCommunicationDevice(device)
-                android.util.Log.i("AZUL_AUDIO", "Requested audio route speaker=" + speaker + " selected=" + selected + " device=" + device.type)
+                routed = runCatching { callAudioManager.setCommunicationDevice(device) }.getOrDefault(false)
+                android.util.Log.i("AZUL_AUDIO", "Communication route speaker=" + speaker + " selected=" + routed + " device=" + device.type + " available=" + devices.joinToString { it.type.toString() })
             } else {
-                android.util.Log.w("AZUL_AUDIO", "Requested communication route unavailable speaker=" + speaker)
+                android.util.Log.w("AZUL_AUDIO", "Requested communication route unavailable speaker=" + speaker + " available=" + devices.joinToString { it.type.toString() })
             }
-        } else {
+        }
+        if (!routed) {
             @Suppress("DEPRECATION")
-            callAudioManager.isSpeakerphoneOn = speaker
+            runCatching { callAudioManager.isSpeakerphoneOn = speaker }
+                .onSuccess { android.util.Log.i("AZUL_AUDIO", "Legacy speaker route fallback speaker=" + speaker) }
+                .onFailure { android.util.Log.e("AZUL_AUDIO", "Audio route fallback failed", it) }
         }
     }
 
