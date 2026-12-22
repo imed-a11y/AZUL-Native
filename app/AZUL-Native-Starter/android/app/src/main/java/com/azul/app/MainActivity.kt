@@ -3,6 +3,9 @@ package com.azul.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -29,6 +32,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import androidx.webkit.WebViewAssetLoader
+import com.google.firebase.messaging.FirebaseMessaging
 import androidx.webkit.WebViewClientCompat
 import java.util.ArrayDeque
 
@@ -43,6 +47,8 @@ class MainActivity : ComponentActivity() {
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
     private var statusBarInsetPx: Int = 0
+    private val callAudioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
+    private var callAudioFocusRequest: AudioFocusRequest? = null
     private var callRingtone: ToneGenerator? = null
     private var previousAudioMode: Int? = null
     private var previousSpeakerphone: Boolean? = null
@@ -135,6 +141,25 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            @JavascriptInterface
+            fun requestPushToken() {
+                FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                    val safe = org.json.JSONObject.quote(token)
+                    runOnUiThread {
+                        if (::webView.isInitialized) webView.evaluateJavascript(
+                            "window.azulHandlePushToken && window.azulHandlePushToken($safe)", null
+                        )
+                    }
+                }.addOnFailureListener { error ->
+                    android.util.Log.w("AZUL_PUSH", "FCM token retrieval failed", error)
+                }
+            }
+            @JavascriptInterface
+            fun startCallAudio() { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(true) } }
+            @JavascriptInterface
+            fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
+            @JavascriptInterface
+            fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
         }, "AzulNative")
 
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -170,6 +195,9 @@ class MainActivity : ComponentActivity() {
                 super.onPageFinished(view, url)
                 applyAzulStatusInset()
                 optimizeImageScheduling()
+                requestPushPermissionIfNeeded()
+                webView.postDelayed({ if (::webView.isInitialized) webView.evaluateJavascript("window.AzulNative && window.AzulNative.requestPushToken()", null) }, 1200)
+                webView.postDelayed({ if (::webView.isInitialized) webView.evaluateJavascript("window.azulCheckIncomingCalls && window.azulCheckIncomingCalls()", null) }, 1800)
             }
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
@@ -479,6 +507,56 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun acquireCallAudioFocus() {
+        callAudioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val attributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+            val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attributes)
+                .setOnAudioFocusChangeListener { change ->
+                    if (change == AudioManager.AUDIOFOCUS_LOSS) android.util.Log.i("AZUL_AUDIO", "Call audio focus lost")
+                }.build()
+            callAudioFocusRequest = request
+            callAudioManager.requestAudioFocus(request)
+        } else {
+            @Suppress("DEPRECATION")
+            callAudioManager.requestAudioFocus(null, AudioManager.STREAM_VOICE_CALL, AudioManager.AUDIOFOCUS_GAIN)
+        }
+    }
+
+    private fun routeCallAudio(speaker: Boolean) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val wanted = if (speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+            val device = callAudioManager.availableCommunicationDevices.firstOrNull { it.type == wanted }
+            if (device != null) callAudioManager.setCommunicationDevice(device)
+        } else {
+            @Suppress("DEPRECATION")
+            callAudioManager.isSpeakerphoneOn = speaker
+        }
+    }
+
+    private fun releaseCallAudioFocus() {
+        if (android.os.Build.VERSION.SDK_INT >= 31) callAudioManager.clearCommunicationDevice()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            callAudioFocusRequest?.let { callAudioManager.abandonAudioFocusRequest(it) }
+            callAudioFocusRequest = null
+        } else {
+            @Suppress("DEPRECATION")
+            callAudioManager.abandonAudioFocus(null)
+        }
+        callAudioManager.mode = AudioManager.MODE_NORMAL
+    }
+
+    private fun requestPushPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4201)
+        }
+    }
+
     // Stop WebView-owned camera/microphone tracks when the app leaves the foreground.
     // AZUL has no background-call mode; retaining capture here can lock Android's mic.
     override fun onPause() {
@@ -503,7 +581,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::webView.isInitialized) webView.onResume()
+        if (::webView.isInitialized) {
+            webView.onResume()
+            webView.postDelayed({ if (::webView.isInitialized) webView.evaluateJavascript("window.AzulNative && window.AzulNative.requestPushToken()", null) }, 800)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (::webView.isInitialized) webView.postDelayed({
+            webView.evaluateJavascript("window.azulCheckIncomingCalls && window.azulCheckIncomingCalls()", null)
+        }, 500)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -519,6 +608,7 @@ class MainActivity : ComponentActivity() {
         activeMediaPermissionCanceled = false
         while (mediaPermissionQueue.isNotEmpty()) runCatching { mediaPermissionQueue.removeFirst().request.deny() }
         activeRuntimePermissions = emptySet()
+        releaseCallAudioFocus()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.destroy()

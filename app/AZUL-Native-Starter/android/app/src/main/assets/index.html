@@ -3160,6 +3160,11 @@
             return data;
         }
         window.azulApi = azulApi;
+        window.azulHandlePushToken = async function(token) {
+            if (!token || !azulToken()) return;
+            try { await azulApi('/api/push/register', {method:'POST', body:JSON.stringify({token})}); }
+            catch (error) { console.warn('AZUL push-token registration failed:', error.message); }
+        };
 
         // Check the authenticated account against the server-side admin guard.
         // A successful response from /api/admin/me is the authorization signal;
@@ -3593,7 +3598,10 @@
                     }
                 }
             }
-            if (azulToken()) await refreshBoostStatus();
+            if (azulToken()) {
+                await refreshBoostStatus();
+                try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
+            }
             enforceAuthGate();
         };
 
@@ -3695,6 +3703,7 @@
             try {
                 const result = await azulApi('/api/auth/register', {method:'POST', body:JSON.stringify({fullName:name,email,password,age,gender,country:city,city})});
                 localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
                 appState.isAuthenticated = true;
                 appState.userProfile.name = result.user.full_name;
                 appState.userProfile.bio = city;
@@ -3712,6 +3721,7 @@
             try {
                 const result = await azulApi('/api/auth/login', {method:'POST', body:JSON.stringify({email,password})});
                 localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
                 if (await azulRedirectAdminIfAuthorized()) return;
                 appState.isAuthenticated = true;
                 await loadCloudMe();
@@ -6750,6 +6760,7 @@ window.addEventListener('message', async function(event) {
     );
 
     localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+    try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
 
     // Admin accounts must leave the customer app before the profile UI is shown.
     if (!registering && await azulRedirectAdminIfAuthorized()) return;
@@ -7568,6 +7579,7 @@ window.addEventListener('message', async function(event) {
           try{await window.azulLoadSentCompliments();}catch(e){console.warn('Sent compliments unavailable',e.message);}
           if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(azulCheckIncomingCalls,3500);
           if(!azulSentComplimentsPollTimer) azulSentComplimentsPollTimer=setInterval(()=>{
+          try { window.AzulNative?.startCallAudio?.(); } catch (audioError) { console.warn('Native call audio unavailable', audioError); }
             if(azulToken()) window.azulLoadSentCompliments().catch(e=>console.warn('Sent compliment polling failed:',e.message));
           },15000);
         };
