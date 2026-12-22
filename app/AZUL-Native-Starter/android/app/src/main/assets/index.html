@@ -8184,7 +8184,6 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             scrollRoot?.addEventListener('touchstart',event=>{sheetTouchStartY=event.touches[0]?.clientY||0;},{passive:true});
             scrollRoot?.addEventListener('touchend',event=>{const endY=event.changedTouches[0]?.clientY||0;if(scrollRoot.scrollTop<=0&&endY-sheetTouchStartY>90)window.azulCloseComplimentInbox();},{passive:true});
             if (window.azulComplimentReadObserver) window.azulComplimentReadObserver.disconnect();
-            const scrollRoot=modal.querySelector('[data-azul-inbox-scroll]');
             if (scrollRoot && 'IntersectionObserver' in window) {
               window.azulComplimentReadObserver=new IntersectionObserver(entries=>{
                 entries.forEach(entry=>{
