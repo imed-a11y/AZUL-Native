@@ -3711,6 +3711,8 @@
         async function loadCloudMe() {
             const result = await azulApi('/api/me');
             const u = result.user || {};
+            appState.isGold = result.subscription?.isVip === true;
+            appState.chatSeatLimit = Number(result.subscription?.chatSeatLimit || (appState.isGold ? 10 : 5));
             appState.userProfile.name = u.full_name || '';
             appState.userProfile.bio = u.bio || '';
             appState.userProfile.about = u.bio || '';
@@ -5134,7 +5136,7 @@
         function renderChatSection() {
             const activeList = document.getElementById('active-chats-list');
             const carousel = document.getElementById('matches-carousel');
-            const maxSlots = appState.isGold ? 'غير محدود' : '5';
+            const maxSlots = String(appState.chatSeatLimit || (appState.isGold ? 10 : 5));
 
             const activeChats = appState.activeChatIds
                 .map(id => appState.matches.find(m => m.id === id))
@@ -5630,21 +5632,11 @@
         }
 
         function confirmGoldSubscription() {
-            appState.isGold = true;
-            saveState();
-            closeModal('gold-modal');
-            updateGoldUI();
-            if (typeof confetti === 'function') {
-                confetti({ particleCount: 70, spread: 60, colors: ['#7C3AED', '#7C3AED', '#7C3AED'] });
-            }
-            openToast('مبروك! تم تفعيل عضوية Azul VIP بنجاح 💜✨');
+            openToast('لم يتم ربط الدفع بعد. لن يتم تفعيل Azul VIP قبل تأكيد الدفع.');
         }
 
         function toggleGoldStatus() {
-            appState.isGold = !appState.isGold;
-            saveState();
-            updateGoldUI();
-            openToast(appState.isGold ? 'تم تفعيل وضع عضوية Azul VIP 💜' : 'تم العودة للباقة الأساسية');
+            openToast('حالة Azul VIP تُحدَّد من اشتراك موثّق على الخادم فقط.');
         }
 
         function updateGoldUI() {
@@ -7607,6 +7599,10 @@ window.addEventListener('message', async function(event) {
         async function azulLoadCloudChats(){
           if(!azulToken()) return;
           const r=await azulApi('/api/chats');
+          if(r.limits){
+            appState.isGold=r.limits.isVip===true;
+            appState.chatSeatLimit=Number(r.limits.chatSeatLimit||5);
+          }
           appState.matches=(r.chats||[]).map(c=>{
             const profile=(appState.profiles||[]).find(p=>String(p.id)===String(c.partner_id))||{};
             const apiName=String(c.partner_name||'').trim();
@@ -7729,7 +7725,16 @@ window.addEventListener('message', async function(event) {
             document.getElementById('live-chat-screen').classList.remove('hidden');
             if(!azulChatMessagesPollTimer)azulChatMessagesPollTimer=setInterval(()=>{const screen=document.getElementById('live-chat-screen');if(azulActiveChatId&&screen&&!screen.classList.contains('hidden')&&document.visibilityState==='visible')azulRefreshMessages();},1800);
             await azulRefreshMessages();
-          }catch(e){openToast(e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'يجب وجود تطابق حقيقي أو رد فعلي على مجاملة لفتح المحادثة.':'تعذر فتح المحادثة: '+e.message);}
+          }catch(e){
+            if(e.code==='CHAT_SEAT_LIMIT_REACHED'){
+              const limit=Number(e.details?.limit||appState.chatSeatLimit||5);
+              const active=Number(e.details?.active||limit);
+              if(limit===5) openGoldModal('بلغت الحد الأقصى (5 مقاعد)', 'قم بالترقية إلى Azul VIP لزيادة المقاعد إلى 10 محادثات نشطة.');
+              else openToast('اكتملت المقاعد العشرة النشطة. احذف محادثة لتحرير مقعد.');
+            }else{
+              openToast(e.message==='MUTUAL_MATCH_OR_OPENED_COMPLIMENT_REQUIRED'?'يجب وجود تطابق حقيقي أو رد فعلي على مجاملة لفتح المحادثة.':'تعذر فتح المحادثة: '+e.message);
+            }
+          }
         };
         async function azulRefreshMessages(){
           const chatId=azulActiveChatId,partnerId=activeChatPartnerId;
