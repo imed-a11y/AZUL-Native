@@ -7684,7 +7684,7 @@ window.addEventListener('message', async function(event) {
         async function azulRefreshMessages(){
           if(!azulActiveChatId)return;
           try{const r=await azulApi('/api/chats/'+azulActiveChatId+'/messages');const partner=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!partner)return;
-            partner.messages=(r.messages||[]).map(m=>({id:m.id,type:m.type==='voice'?'voice':'text',sender:m.sender_id===azulCurrentUserId()?'me':'them',text:m.body,time:new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),audioUrl:m.audioUrl,duration:m.duration_seconds?`0:${String(m.duration_seconds).padStart(2,'0')}`:'0:05'}));
+            partner.messages=(r.messages||[]).map(m=>({id:m.id,type:m.type==='voice'?'voice':m.type==='call'?'call':'text',sender:m.sender_id===azulCurrentUserId()?'me':'them',text:m.body||'',time:new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),audioUrl:m.audioUrl,duration:m.duration_seconds?azulFormatCallDuration(m.duration_seconds):'0:05',callType:m.call_type,callStatus:m.status,direction:m.direction}));
             renderChatMessages();
           }catch(e){console.warn('Message refresh failed',e.message);}
         }
@@ -7697,10 +7697,20 @@ window.addEventListener('message', async function(event) {
           if(!azulActiveChatId){openToast('لا توجد محادثة سحابية مفتوحة.');return;}
           try{await azulApiJson('/api/chats/'+azulActiveChatId+'/messages',{body});input.value='';await azulRefreshMessages();}catch(e){openToast('تعذر إرسال الرسالة: '+e.message);}
         };
+        function azulFormatCallDuration(seconds){const n=Math.max(0,Number(seconds)||0);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
         renderChatMessages=function(){
           const box=document.getElementById('chat-messages-box');if(!box)return;
           const partner=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!partner)return;
-          box.innerHTML=(partner.messages||[]).map(m=>m.type==='voice'?`<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[82%] rounded-2xl p-3 ${m.sender==='me'?'bg-gradient-to-r from-AzulRoyal to-AzulLavender text-white':'bg-white border border-purple-100 text-obsidian'}"><audio controls preload="none" src="${m.audioUrl||''}" class="max-w-full"></audio><span class="text-[10px]">${m.duration||''}</span></div></div>`:`<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-xs ${m.sender==='me'?'bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white':'bg-white text-obsidian border border-purple-100'}"><p>${azulEscape(m.text)}</p><div class="text-[9px] text-right mt-1">${m.time||''}</div></div></div>`).join('');box.scrollTop=box.scrollHeight;
+          box.innerHTML=(partner.messages||[]).map(m=>{
+            if(m.type==='call'){
+              const video=m.callType==='video',incoming=m.direction==='incoming';
+              const status=m.callStatus==='rejected'?'تم رفض المكالمة':m.callStatus==='ended'?'انتهت المكالمة':m.callStatus==='active'?'مكالمة متصلة':m.callStatus==='missed'?'مكالمة فائتة':'مكالمة';
+              const duration=m.duration&&m.duration!=='00:00'?' • '+m.duration:'';
+              return `<div class="flex justify-center my-3"><div class="w-[min(88%,330px)] rounded-2xl border border-purple-200 bg-gradient-to-l from-white to-purple-50 px-4 py-3 shadow-sm"><div class="flex items-center gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-purple-100 text-AzulRoyal"><i class="fa-solid ${video?'fa-video':'fa-phone'} text-lg"></i></span><div class="min-w-0 flex-1 text-right"><div class="text-sm font-extrabold text-AzulRoyal">${video?'مكالمة فيديو':'مكالمة صوتية'} ${incoming?'واردة':'صادرة'}</div><div class="mt-1 text-xs font-bold text-neutral-700">${status}${duration}</div><div class="mt-1 text-[10px] text-neutral-400">${m.time||''}</div></div><span class="text-purple-400"><i class="fa-solid ${m.callStatus==='missed'?'fa-phone-slash':m.callStatus==='rejected'?'fa-phone-slash':'fa-check'}"></i></span></div></div></div>`;
+            }
+            if(m.type==='voice')return `<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[82%] rounded-2xl p-3 ${m.sender==='me'?'bg-gradient-to-r from-AzulRoyal to-AzulLavender text-white':'bg-white border border-purple-100 text-obsidian'}"><audio controls preload="none" src="${m.audioUrl||''}" class="max-w-full"></audio><span class="text-[10px]">${m.duration||''}</span><div class="text-[9px] text-right mt-1">${m.time||''}</div></div></div>`;
+            return `<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-xs ${m.sender==='me'?'bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white':'bg-white text-obsidian border border-purple-100'}"><p>${azulEscape(m.text)}</p><div class="text-[9px] text-right mt-1">${m.time||''}</div></div></div>`;
+          }).join('');box.scrollTop=box.scrollHeight;
         };
 
         async function azulAcquireVoiceMedia(generation=azulMediaLifecycleGeneration){
@@ -7792,7 +7802,7 @@ window.addEventListener('message', async function(event) {
             const s=t.getSettings?.()||{};
             console.info('AZUL_AUDIO_CAPTURE',JSON.stringify({echoCancellation:s.echoCancellation,noiseSuppression:s.noiseSuppression,autoGainControl:s.autoGainControl,sampleRate:s.sampleRate,channelCount:s.channelCount}));
           });stream.getTracks().forEach(t=>peer.addTrack(t,stream));
-          peer.ontrack=e=>{if(!e.track)return;const st=e.streams?.[0]||new MediaStream([e.track]);if(e.track.kind==='video'&&type==='video'){const v=document.getElementById('azul-remote-video');if(v){v.srcObject=new MediaStream(st.getVideoTracks().length?st.getVideoTracks():[e.track]);v.muted=true;v.volume=0;v.classList.remove('hidden');v.play?.().catch(()=>{});}}else if(e.track.kind==='audio'){const a=document.getElementById('azul-remote-audio');if(a){const existing=a.srcObject instanceof MediaStream?a.srcObject:new MediaStream();if(!existing.getTracks().some(t=>t.id===e.track.id))existing.addTrack(e.track);a.srcObject=existing;a.muted=false;a.volume=1;a.play?.().catch(()=>{});}}};
+          peer.ontrack=e=>{if(!e.track)return;const st=e.streams?.[0]||new MediaStream([e.track]);if(e.track.kind==='video'){const v=document.getElementById('azul-remote-video');if(v){v.srcObject=new MediaStream(st.getVideoTracks().length?st.getVideoTracks():[e.track]);v.muted=true;v.volume=0;v.classList.remove('hidden');v.play?.().catch(()=>{});}}else if(e.track.kind==='audio'){const a=document.getElementById('azul-remote-audio');if(a){const existing=a.srcObject instanceof MediaStream?a.srcObject:new MediaStream();if(!existing.getTracks().some(t=>t.id===e.track.id))existing.addTrack(e.track);a.srcObject=existing;a.muted=false;a.volume=1;a.play?.().catch(()=>{});}}};
           peer.onicecandidate=e=>{if(e.candidate&&azulCurrentCall)azulPostCallEvent('ice',e.candidate.toJSON()).catch(x=>console.warn('ICE send failed',x.message));};
           stream.getTracks().forEach(track=>{track.onended=()=>{if(peer===azulPeer&&azulCurrentCall){openToast('توقف الميكروفون أو الكاميرا. تم إنهاء المكالمة لحماية الجلسة.');azulFinishCall(true);}};});
           clearTimeout(azulCallSetupTimer);
