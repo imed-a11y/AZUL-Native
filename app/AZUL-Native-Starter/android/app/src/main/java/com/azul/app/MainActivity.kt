@@ -592,7 +592,7 @@ class MainActivity : ComponentActivity() {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4201)
             return
         }
-        requestFullScreenCallPermissionIfNeeded()
+
     }
 
     // Stop WebView-owned camera/microphone tracks when the app leaves the foreground.
