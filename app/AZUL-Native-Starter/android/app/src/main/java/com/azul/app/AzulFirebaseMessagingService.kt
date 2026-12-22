@@ -53,6 +53,19 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
         }
 
         val telecomAccepted = AzulTelecomCalls.addIncomingCall(this, callId, callerName, callType)
+        // When AZUL is already visible, show its native branded incoming-call surface immediately.
+        // Background delivery continues to use the full-screen call intent below.
+        if (MainActivity.isAppForeground) {
+            val foregroundCallIntent = Intent(this, IncomingCallActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("azul_incoming_call_id", callId)
+                putExtra("azul_caller_name", callerName)
+                putExtra("azul_call_type", callType)
+            }
+            runCatching { startActivity(foregroundCallIntent) }.onFailure {
+                android.util.Log.e("AZUL_CALL_UI", "Could not show foreground incoming-call UI", it)
+            }
+        }
         getSharedPreferences("azul_call_diagnostics", MODE_PRIVATE).edit()
             .putBoolean("last_telecom_incoming_registered", telecomAccepted)
             .putString("last_telecom_call_id", callId)
