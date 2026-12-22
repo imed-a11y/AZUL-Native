@@ -330,8 +330,44 @@ app.use('/api/', rateLimit({
     return ipKeyGenerator(req.ip);
   }
 }));
-// Keep a separate, stricter limit for login/registration attempts.
-app.use('/api/auth/', rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false }));
+// Protect shared networks without allowing one account to be attacked from many IPs.
+const authIpFailureLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  handler: (_req, res) => res.status(429).json({ error: 'AUTH_IP_RATE_LIMITED', retryAfterSeconds: 900 })
+});
+const authEmailFailures = new Map();
+const AUTH_EMAIL_FAILURE_LIMIT = 10;
+const AUTH_FAILURE_WINDOW_MS = 15 * 60 * 1000;
+function authEmailFailureGuard(req, res, next) {
+  const rawEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!rawEmail || rawEmail.length > 254) return next();
+  const key = crypto.createHash('sha256').update(rawEmail).digest('hex');
+  const now = Date.now();
+  let bucket = authEmailFailures.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { failures: 0, resetAt: now + AUTH_FAILURE_WINDOW_MS };
+    authEmailFailures.set(key, bucket);
+  }
+  if (bucket.failures >= AUTH_EMAIL_FAILURE_LIMIT) {
+    const retry = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+    res.set('Retry-After', String(retry));
+    return res.status(429).json({ error: 'AUTH_ACCOUNT_RATE_LIMITED', retryAfterSeconds: retry });
+  }
+  bucket.failures += 1;
+  let settled = false;
+  res.once('finish', () => {
+    if (settled) return;
+    settled = true;
+    if ((res.statusCode >= 200 && res.statusCode < 300) || res.statusCode === 429) bucket.failures = Math.max(0, bucket.failures - 1);
+    if (authEmailFailures.size > 50000) {
+      for (const [k, v] of authEmailFailures) if (v.resetAt <= Date.now()) authEmailFailures.delete(k);
+      while (authEmailFailures.size > 50000) authEmailFailures.delete(authEmailFailures.keys().next().value);
+    }
+  });
+  next();
+}
+app.use('/api/auth/', authIpFailureLimiter, authEmailFailureGuard);
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const tokenFor = user => jwt.sign({ sub: user.id, email: user.email }, jwtSecret, { expiresIn: '7d', issuer: 'azul-api', audience: 'azul-android' });
@@ -365,18 +401,24 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
   const { fullName, email, password, age, gender, country, city } = parsed.data;
   const hash = await bcrypt.hash(password, 12);
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    await client.query('BEGIN');
+    const result = await client.query(
       `INSERT INTO users(full_name,email,password_hash,age,gender,country) VALUES($1,$2,$3,$4,$5,$6)
        RETURNING id,full_name,email,age,gender,country,created_at`,
       [fullName, email, hash, age, gender, country || null]
     );
     const user = result.rows[0];
-    await pool.query('INSERT INTO profiles(user_id,city) VALUES($1,$2)', [user.id, city || null]);
+    await client.query('INSERT INTO profiles(user_id,city) VALUES($1,$2)', [user.id, city || null]);
+    await client.query('COMMIT');
     res.status(201).json({ token: tokenFor(user), user });
   } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('AZUL registration rollback failed:', rollbackError.message); }
     if (e.code === '23505') return res.status(409).json({ error: 'EMAIL_ALREADY_REGISTERED' });
     throw e;
+  } finally {
+    client.release();
   }
 }));
 
@@ -387,6 +429,19 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   const result = await pool.query('SELECT id,full_name,email,password_hash,age,gender,country,created_at FROM users WHERE email=$1 AND status=$2', [parsed.data.email, 'active']);
   const user = result.rows[0];
   if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('INSERT INTO profiles(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING', [user.id]);
+    const profileCheck = await client.query('SELECT user_id FROM profiles WHERE user_id=$1', [user.id]);
+    if (!profileCheck.rowCount) throw new Error('PROFILE_RESTORE_FAILED');
+    await client.query('COMMIT');
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('AZUL login profile rollback failed:', rollbackError.message); }
+    throw e;
+  } finally {
+    client.release();
+  }
   delete user.password_hash;
   res.json({ token: tokenFor(user), user });
 }));
