@@ -38,10 +38,6 @@ import androidx.webkit.WebViewClientCompat
 import java.util.ArrayDeque
 
 class MainActivity : ComponentActivity() {
-    companion object {
-        @Volatile var isAppForeground: Boolean = false
-    }
-
     private lateinit var webView: WebView
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private data class PendingMediaPermission(val request: PermissionRequest, val resources: Array<String>)
@@ -685,6 +681,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        @Volatile var isAppForeground: Boolean = false
         private const val FILE_CHOOSER_REQUEST = 4101
         private const val WEB_PERMISSION_REQUEST = 4102
         private const val GEOLOCATION_PERMISSION_REQUEST = 4103
