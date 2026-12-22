@@ -974,7 +974,7 @@ async function azulChatForMember(chatId,userId){const r=await pool.query('SELECT
 async function azulInsertCallEvent(chatId,userId,id,type,payload={}){return pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING created_at',[chatId,userId,azulCallBody(id,type,payload)]);}
 async function azulCallContext(id,userId){
  if(!/^[0-9a-f-]{36}$/i.test(String(id||'')))return null;
- const r=await pool.query('SELECT m.chat_id,m.sender_id,m.body,m.created_at,c.user_a,c.user_b FROM messages m JOIN chats c ON c.id=m.chat_id WHERE m.body LIKE $1 AND m.body LIKE $2 AND (c.user_a=$3 OR c.user_b=$3) ORDER BY m.created_at ASC,m.id ASC LIMIT 1000',[AZUL_CALL_PREFIX+'%','%'+id+'%',userId]);
+ const r=await pool.query('SELECT m.id,m.chat_id,m.sender_id,m.body,m.created_at,c.user_a,c.user_b FROM messages m JOIN chats c ON c.id=m.chat_id WHERE m.body LIKE $1 AND m.body LIKE $2 AND (c.user_a=$3 OR c.user_b=$3) ORDER BY m.created_at ASC,m.id ASC LIMIT 1000',[AZUL_CALL_PREFIX+'%','%'+id+'%',userId]);
  const rows=r.rows.map(row=>{try{return {...row,event:JSON.parse(row.body.slice(AZUL_CALL_PREFIX.length))};}catch{return null;}}).filter(x=>x&&x.event.call_id===id);
  const inv=rows.find(x=>x.event.event_type==='invite');if(!inv)return null;
  return {chatId:inv.chat_id,callerId:inv.event.payload.caller_id,calleeId:inv.event.payload.callee_id,callType:inv.event.payload.call_type,rows};
