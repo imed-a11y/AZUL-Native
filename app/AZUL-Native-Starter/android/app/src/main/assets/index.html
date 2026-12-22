@@ -8621,3 +8621,31 @@ async function azulOpenAcceptedComplimentChat(c){
 #live-chat-screen > .glass-4k > div:last-child > button:last-child{width:30px!important;min-width:30px!important;flex-basis:30px!important}
 }
 </style>
+
+
+<style id="azul-global-black-input-text-v1">
+/* Keep entered text readable and consistently black across AZUL forms. */
+input:not([type="checkbox]):not([type="radio]):not([type="range]):not([type="color]),
+textarea,
+select,
+[contenteditable="true"],
+[contenteditable=""]{
+  color:#000000!important;
+  -webkit-text-fill-color:#000000!important;
+  caret-color:#000000!important;
+}
+input::placeholder,
+textarea::placeholder{
+  -webkit-text-fill-color:#777777!important;
+  color:#777777!important;
+  opacity:1!important;
+}
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill{
+  -webkit-text-fill-color:#000000!important;
+  caret-color:#000000!important;
+}
+</style>
