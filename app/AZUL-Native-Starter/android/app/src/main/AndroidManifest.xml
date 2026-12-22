@@ -41,8 +41,7 @@
             android:launchMode="singleTop"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar"
-            android:taskAffinity=""
+            android:theme="@style/AzulIncomingCallTheme"
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
             android:name="com.azul.app.MainActivity"
