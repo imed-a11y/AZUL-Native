@@ -173,6 +173,9 @@ class MainActivity : ComponentActivity() {
 
         webView.settings.apply {
             javaScriptEnabled = true
+            // WebRTC remote audio/video tracks must be allowed to autoplay in-call.
+            // Playback is explicitly started by AZUL when the remote track arrives.
+            mediaPlaybackRequiresUserGesture = false
             domStorageEnabled = true
             // AZUL uses localStorage, not the obsolete Web SQL database.
             databaseEnabled = false
