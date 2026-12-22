@@ -12,6 +12,7 @@ import android.net.Uri
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.webkit.GeolocationPermissions
@@ -50,6 +51,8 @@ class MainActivity : ComponentActivity() {
     private val callAudioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var callAudioFocusRequest: AudioFocusRequest? = null
     private var callRingtone: ToneGenerator? = null
+    private var callWakeLock: PowerManager.WakeLock? = null
+    @Volatile private var callActive: Boolean = false
     private var previousAudioMode: Int? = null
     private var previousSpeakerphone: Boolean? = null
 
@@ -160,6 +163,8 @@ class MainActivity : ComponentActivity() {
             fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
             @JavascriptInterface
             fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
+            @JavascriptInterface
+            fun setCallActive(active: Boolean) { runOnUiThread { setCallWakeLock(active) } }
         }, "AzulNative")
 
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
@@ -556,6 +561,19 @@ class MainActivity : ComponentActivity() {
         callAudioManager.mode = AudioManager.MODE_NORMAL
     }
 
+    private fun setCallWakeLock(active: Boolean) {
+        callActive = active
+        if (active) {
+            if (callWakeLock?.isHeld != true) {
+                val pm = getSystemService(POWER_SERVICE) as PowerManager
+                callWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AZUL:CallAudio").apply { setReferenceCounted(false); acquire() }
+            }
+        } else {
+            callWakeLock?.let { if (it.isHeld) it.release() }
+            callWakeLock = null
+        }
+    }
+
     private fun requestPushPermissionIfNeeded() {
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -570,7 +588,9 @@ class MainActivity : ComponentActivity() {
             // Android can pause the Activity while its camera/microphone
             // permission dialog is visible. Keep WebView active until that
             // pending getUserMedia request has been granted or denied.
-            if (activeMediaPermission == null) {
+            if (activeMediaPermission == null && callActive) {
+                // Keep WebView/WebRTC running while the display is off; partial wake lock holds CPU only.
+            } else if (activeMediaPermission == null) {
                 // Do not pause WebView before the JavaScript cleanup has actually
                 // stopped its MediaStreamTracks. evaluateJavascript is async;
                 // pausing immediately can freeze cleanup and leave Android's
@@ -614,6 +634,7 @@ class MainActivity : ComponentActivity() {
         activeMediaPermissionCanceled = false
         while (mediaPermissionQueue.isNotEmpty()) runCatching { mediaPermissionQueue.removeFirst().request.deny() }
         activeRuntimePermissions = emptySet()
+        setCallWakeLock(false)
         releaseCallAudioFocus()
         if (::webView.isInitialized) {
             webView.stopLoading()
