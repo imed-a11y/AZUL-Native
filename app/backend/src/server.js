@@ -1050,7 +1050,7 @@ app.post('/api/calls/:callId/accept',auth,asyncRoute(async(req,res)=>{
   res.json({success:true});
  }catch(e){try{await client.query('ROLLBACK');}catch{}throw e;}finally{client.release();}
 }));
-app.get('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{const c=await azulCallContext(req.params.callId,req.user.id);if(!c)return res.status(404).json({error:'CALL_NOT_FOUND'});const after=Math.max(0,Number(req.query.after)||0),events=c.rows.filter(x=>x.event.event_type!=='invite').map(x=>({id:Number(x.id),sender_id:x.sender_id,event_type:x.event.event_type,payload:x.event.payload||{}})).filter(x=>Number.isSafeInteger(x.id)&&x.id>after);res.json({events,callStatus:azulCallState(c)});}));
+app.get('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{const c=await azulCallContext(req.params.callId,req.user.id);if(!c)return res.status(404).json({error:'CALL_NOT_FOUND'});const after=String(req.query.after||''),all=c.rows.filter(x=>x.event.event_type!=='invite'),afterIndex=after?all.findIndex(x=>String(x.id)===after):-1,events=all.slice(afterIndex+1).map(x=>({id:String(x.id),sender_id:x.sender_id,event_type:x.event.event_type,payload:x.event.payload||{}}));res.json({events,callStatus:azulCallState(c)});}));
 app.post('/api/calls/:callId/events',auth,asyncRoute(async(req,res)=>{
  const p=z.object({type:z.enum(['offer','answer','ice','reject','heartbeat','camera_request','camera_accept','camera_reject']),payload:z.unknown().optional()}).strict().safeParse(req.body);if(!p.success)return res.status(400).json({error:'INVALID_CALL_EVENT'});
  if(p.data.type==='heartbeat'&&(!p.data.payload||JSON.stringify(p.data.payload).length>1000))return res.status(400).json({error:'INVALID_HEARTBEAT'});
