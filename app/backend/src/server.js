@@ -1034,7 +1034,7 @@ app.get('/api/calls/incoming',auth,asyncRoute(async(req,res)=>{
          COALESCE(u.full_name,'عضو AZUL') AS caller_name,COALESCE(ph.public_url,'') AS caller_avatar
   FROM active a LEFT JOIN users u ON u.id=a.caller_id::uuid
   LEFT JOIN LATERAL (SELECT public_url FROM profile_photos WHERE user_id=a.caller_id::uuid ORDER BY is_primary DESC,position,created_at LIMIT 1) ph ON TRUE
-  WHERE a.last_event='invite' ORDER BY a.invited_at DESC LIMIT 5
+  WHERE a.last_event NOT IN ('accept','reject','hangup') ORDER BY a.invited_at DESC LIMIT 5
  `,[req.user.id,AZUL_CALL_PREFIX,AZUL_CALL_PREFIX+'%']);
  res.json({calls:r.rows});
 }));
