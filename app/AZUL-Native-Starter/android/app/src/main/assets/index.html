@@ -3713,6 +3713,7 @@
             const u = result.user || {};
             appState.isGold = result.subscription?.isVip === true;
             appState.chatSeatLimit = Number(result.subscription?.chatSeatLimit || (appState.isGold ? 10 : 5));
+            if (typeof updateGoldUI === 'function') updateGoldUI();
             appState.userProfile.name = u.full_name || '';
             appState.userProfile.bio = u.bio || '';
             appState.userProfile.about = u.bio || '';
@@ -7728,9 +7729,14 @@ window.addEventListener('message', async function(event) {
           }catch(e){
             if(e.code==='CHAT_SEAT_LIMIT_REACHED'){
               const limit=Number(e.details?.limit||appState.chatSeatLimit||5);
-              const active=Number(e.details?.active||limit);
-              if(limit===5) openGoldModal('بلغت الحد الأقصى (5 مقاعد)', 'قم بالترقية إلى Azul VIP لزيادة المقاعد إلى 10 محادثات نشطة.');
-              else openToast('اكتملت المقاعد العشرة النشطة. احذف محادثة لتحرير مقعد.');
+              const currentUserId=String(azulCurrentUserId()||'');
+              if(String(e.details?.userId||'')!==currentUserId){
+                openToast('لا يملك هذا العضو مقعد محادثة متاحاً حالياً.');
+              }else if(limit===5){
+                openGoldModal('بلغت الحد الأقصى (5 مقاعد)', 'قم بالترقية إلى Azul VIP لزيادة المقاعد إلى 10 محادثات نشطة.');
+              }else{
+                openToast('اكتملت المقاعد العشرة النشطة. احذف محادثة لتحرير مقعد.');
+              }
             }else{
               openToast(e.message==='MUTUAL_MATCH_OR_OPENED_COMPLIMENT_REQUIRED'?'يجب وجود تطابق حقيقي أو رد فعلي على مجاملة لفتح المحادثة.':'تعذر فتح المحادثة: '+e.message);
             }
