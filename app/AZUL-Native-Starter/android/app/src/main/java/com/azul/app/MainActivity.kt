@@ -10,6 +10,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.media.AudioManager
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.os.Bundle
 import android.view.ViewGroup
@@ -49,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private var statusBarInsetPx: Int = 0
     private val callAudioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private var callAudioFocusRequest: AudioFocusRequest? = null
+    private var callRingtone: Ringtone? = null
     private var callRingtone: ToneGenerator? = null
     private var previousAudioMode: Int? = null
     private var previousSpeakerphone: Boolean? = null
@@ -158,6 +161,31 @@ class MainActivity : ComponentActivity() {
             fun startCallAudio(speaker: Boolean) { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(speaker) } }
             @JavascriptInterface
             fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
+            @JavascriptInterface
+            fun startCallRingtone() {
+                runOnUiThread {
+                    runCatching {
+                        if (callRingtone?.isPlaying == true) return@runCatching
+                        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                        callRingtone?.stop()
+                        callRingtone = RingtoneManager.getRingtone(this@MainActivity, uri)
+                        callRingtone?.audioAttributes = AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) callRingtone?.isLooping = true
+                        callRingtone?.play()
+                    }.onFailure { android.util.Log.w("AZUL_CALL", "Ringtone start failed", it) }
+                }
+            }
+            @JavascriptInterface
+            fun stopCallRingtone() {
+                runOnUiThread {
+                    runCatching { callRingtone?.stop() }
+                    callRingtone = null
+                }
+            }
             @JavascriptInterface
             fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
         }, "AzulNative")
