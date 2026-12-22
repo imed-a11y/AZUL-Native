@@ -12,12 +12,24 @@ import android.telecom.DisconnectCause
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
+import java.util.concurrent.ConcurrentHashMap
 
 object AzulTelecomCalls {
     const val EXTRA_CALL_ID = "com.azul.app.extra.CALL_ID"
     const val EXTRA_CALLER_NAME = "com.azul.app.extra.CALLER_NAME"
     const val EXTRA_CALL_TYPE = "com.azul.app.extra.CALL_TYPE"
     private const val ACCOUNT_ID = "azul_self_managed_voip"
+    private val activeConnections = ConcurrentHashMap<String, AzulIncomingConnection>()
+
+    internal fun track(callId: String, connection: AzulIncomingConnection) {
+        if (callId.isNotBlank()) activeConnections[callId] = connection
+    }
+
+    internal fun untrack(callId: String) { activeConnections.remove(callId) }
+
+    fun markCallActive(callId: String) { activeConnections[callId]?.markActiveFromUi() }
+
+    fun endIncomingCall(callId: String) { activeConnections[callId]?.endFromRemote() }
 
     fun phoneAccountHandle(context: Context): PhoneAccountHandle =
         PhoneAccountHandle(ComponentName(context, AzulConnectionService::class.java), ACCOUNT_ID)
@@ -64,6 +76,7 @@ class AzulConnectionService : ConnectionService() {
         val caller = extras.getString(AzulTelecomCalls.EXTRA_CALLER_NAME).orEmpty().ifBlank { "AZUL" }
         val callType = extras.getString(AzulTelecomCalls.EXTRA_CALL_TYPE).orEmpty().ifBlank { "audio" }
         return AzulIncomingConnection(this, callId, caller, callType).apply {
+            AzulTelecomCalls.track(callId, this)
             setConnectionProperties(Connection.PROPERTY_SELF_MANAGED)
             setAudioModeIsVoip(true)
             setAddress(Uri.parse("azul:$callId"), TelecomManager.PRESENTATION_ALLOWED)
@@ -86,7 +99,7 @@ class AzulConnectionService : ConnectionService() {
     }
 }
 
-private class AzulIncomingConnection(
+internal class AzulIncomingConnection(
     private val context: Context,
     private val callId: String,
     private val callerName: String,
@@ -97,25 +110,36 @@ private class AzulIncomingConnection(
 
     private fun answerCall() {
         setActive()
+        AzulTelecomCalls.markCallActive(callId)
         dispatchToAzul("accept")
+    }
+
+    fun markActiveFromUi() { runCatching { setActive() } }
+
+    fun endFromRemote() {
+        runCatching { setDisconnected(DisconnectCause(DisconnectCause.CANCELED)); destroy() }
+        AzulTelecomCalls.untrack(callId)
     }
 
     override fun onReject() {
         dispatchToAzul("reject")
         setDisconnected(DisconnectCause(DisconnectCause.REJECTED))
         destroy()
+        AzulTelecomCalls.untrack(callId)
     }
 
     override fun onDisconnect() {
         dispatchToAzul("reject")
         setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
         destroy()
+        AzulTelecomCalls.untrack(callId)
     }
 
     override fun onAbort() {
         dispatchToAzul("reject")
         setDisconnected(DisconnectCause(DisconnectCause.CANCELED))
         destroy()
+        AzulTelecomCalls.untrack(callId)
     }
 
     private fun dispatchToAzul(action: String) {
