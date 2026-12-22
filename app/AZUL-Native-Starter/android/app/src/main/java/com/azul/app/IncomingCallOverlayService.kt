@@ -1,6 +1,10 @@
 package com.azul.app
 
 import android.app.Service
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -8,6 +12,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -46,11 +51,48 @@ class IncomingCallOverlayService : Service() {
             return START_NOT_STICKY
         }
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            android.util.Log.e("AZUL_CALL_OVERLAY", "Overlay permission missing")
             stopSelf()
             return START_NOT_STICKY
         }
+        startCallForeground()
         showPanel()
         return START_NOT_STICKY
+    }
+
+    private fun startCallForeground() {
+        val channelId = "azul_call_overlay_service"
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(channelId, "AZUL active call handling", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Keeps the incoming call panel active while AZUL is in the background"
+                    setShowBadge(false)
+                    setSound(null, null)
+                    enableVibration(false)
+                }
+            )
+        }
+        val openApp = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pending = PendingIntent.getActivity(this, callId.hashCode(), openApp,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_azul_call_notification)
+            .setContentTitle("AZUL")
+            .setContentText(if (callType == "video") "مكالمة فيديو واردة" else "مكالمة صوتية واردة")
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(pending)
+            .build()
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(7102, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(7102, notification)
+        }
     }
 
     private fun showPanel() {
