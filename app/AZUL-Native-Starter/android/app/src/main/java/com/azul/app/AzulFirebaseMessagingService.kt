@@ -49,11 +49,22 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("azul_incoming_call_id", callId)
         }
+        val callerName = data["callerName"]?.takeIf { it.isNotBlank() } ?: "AZUL"
+        val callType = data["callType"] ?: "audio"
+        val overlayIntent = Intent(this, IncomingCallOverlayService::class.java).apply {
+            putExtra("azul_incoming_call_id", callId)
+            putExtra("azul_caller_name", callerName)
+            putExtra("azul_call_type", callType)
+        }
+        val overlayAllowed = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
+        if (overlayAllowed) {
+            runCatching { startService(overlayIntent) }
+        }
         val incomingIntent = Intent(this, IncomingCallActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("azul_incoming_call_id", callId)
-            putExtra("azul_caller_name", data["callerName"]?.takeIf { it.isNotBlank() } ?: "AZUL")
-            putExtra("azul_call_type", data["callType"] ?: "audio")
+            putExtra("azul_caller_name", callerName)
+            putExtra("azul_call_type", callType)
         }
         val pending = PendingIntent.getActivity(this, callId.hashCode(), incomingIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -74,6 +85,6 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
             .setContentIntent(pending)
             .setFullScreenIntent(pending, true)
             .build()
-        manager.notify(callId.hashCode(), notification)
+        if (!overlayAllowed) manager.notify(callId.hashCode(), notification)
     }
 }
