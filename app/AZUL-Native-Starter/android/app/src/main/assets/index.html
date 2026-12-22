@@ -8152,14 +8152,37 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             azulIncomingComplimentsCache=Array.isArray(r.compliments)?r.compliments:[];
             let modal=document.getElementById('azul-compliment-inbox');
             if(!modal){modal=document.createElement('div');modal.id='azul-compliment-inbox';modal.className='absolute inset-0 z-[95] bg-black/50 flex items-end';document.getElementById('authenticated-main').appendChild(modal);}
-            modal.innerHTML=`<div class="w-full max-h-[84%] overflow-y-auto rounded-t-3xl bg-white p-5" data-azul-inbox-scroll="1"><div class="flex items-center justify-between mb-4"><h3 class="font-black text-AzulRoyal">المجاملات الواردة</h3><button onclick="document.getElementById('azul-compliment-inbox').remove()" class="text-xl">×</button></div>${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>{
-              const rejected=['rejected','declined'].includes(c.status);
-              const replied=c.status==='replied';
-              const opened=!!c.opened_at;
-              const stateLabel=rejected?'تم رفض المجاملة':replied?'تم الرد وفتح المحادثة':opened?'تم فتح المجاملة — بانتظار الرد':'مجاملة جديدة — لم تُفتح بعد';
-              const action=rejected?`<p class="text-xs font-bold text-neutral-500">${stateLabel}</p>`:replied?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`:!opened?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="mt-2 rounded-xl bg-AzulRoyal text-white px-4 py-2 text-xs font-bold">فتح المجاملة</button>`:`<div class="mt-2 text-[11px] text-purple-700 font-bold">${stateLabel}</div><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment('${c.id}')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment('${c.id}')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">رفض</button></div>`;
-              return `<article data-azul-compliment-index="${i}" class="border border-purple-100 rounded-2xl p-3 mb-3"><div class="flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></div><p class="text-sm my-3 rounded-xl bg-purple-50 p-3">${azulEscape(c.body||'')}</p>${action}</article>`;
-            }).join(''):'<p class="text-sm text-neutral-500 text-center py-8">لا توجد مجاملات واردة حالياً.</p>'}</div>`;
+            modal.innerHTML=`<section class="azul-inbox-sheet" role="dialog" aria-modal="true" aria-labelledby="azul-inbox-title">
+              <div class="azul-inbox-grab-zone" data-azul-inbox-grab>
+                <span class="azul-inbox-grabber"></span>
+                <div class="azul-inbox-heading">
+                  <div><h3 id="azul-inbox-title">المجاملات الواردة</h3><p>رسائلك المميزة من أعضاء AZUL</p></div>
+                  <button type="button" class="azul-inbox-close" onclick="azulCloseComplimentInbox()" aria-label="إغلاق نافذة المجاملات">×</button>
+                </div>
+              </div>
+              <div class="azul-inbox-content" data-azul-inbox-scroll>
+                ${azulIncomingComplimentsCache.length?azulIncomingComplimentsCache.map((c,i)=>{
+                  const rejected=['rejected','declined'].includes(c.status);
+                  const replied=c.status==='replied';
+                  const opened=!!c.opened_at;
+                  const stateLabel=rejected?'تم رفض المجاملة':replied?'تم الرد وفتح المحادثة':opened?'تم فتح المجاملة — بانتظار الرد':'مجاملة جديدة — لم تُفتح بعد';
+                  const action=rejected?`<p class="text-xs font-bold text-neutral-500">${stateLabel}</p>`:replied?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`:!opened?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="mt-2 rounded-xl bg-AzulRoyal text-white px-4 py-2 text-xs font-bold">فتح المجاملة</button>`:`<div class="mt-2 text-[11px] text-purple-700 font-bold">${stateLabel}</div><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment('${c.id}')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment('${c.id}')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">رفض</button></div>`;
+                  return `<article data-azul-compliment-index="${i}" class="azul-inbox-card"><div class="flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></div><p class="azul-inbox-message">${azulEscape(c.body||'')}</p>${action}</article>`;
+                }).join(''):'<div class="azul-inbox-empty"><span class="azul-inbox-empty-icon">✉</span><strong>لا توجد مجاملات واردة حالياً</strong><p>ستظهر هنا المجاملات التي تصلك.</p></div>'}
+              </div>
+              <div class="azul-inbox-swipe-hint">اسحب للأسفل لإغلاق النافذة</div>
+            </section>`;
+            modal.onclick=event=>{if(event.target===modal)window.azulCloseComplimentInbox();};
+            const grabZone=modal.querySelector('[data-azul-inbox-grab]');
+            let inboxTouchStartY=0;
+            grabZone?.addEventListener('touchstart',event=>{inboxTouchStartY=event.touches[0]?.clientY||0;},{passive:true});
+            grabZone?.addEventListener('touchend',event=>{const endY=event.changedTouches[0]?.clientY||0;if(endY-inboxTouchStartY>45)window.azulCloseComplimentInbox();},{passive:true});
+            grabZone?.addEventListener('pointerdown',event=>{inboxTouchStartY=event.clientY;});
+            grabZone?.addEventListener('pointerup',event=>{if(event.clientY-inboxTouchStartY>45)window.azulCloseComplimentInbox();});
+            const scrollRoot=modal.querySelector('[data-azul-inbox-scroll]');
+            let sheetTouchStartY=0;
+            scrollRoot?.addEventListener('touchstart',event=>{sheetTouchStartY=event.touches[0]?.clientY||0;},{passive:true});
+            scrollRoot?.addEventListener('touchend',event=>{const endY=event.changedTouches[0]?.clientY||0;if(scrollRoot.scrollTop<=0&&endY-sheetTouchStartY>90)window.azulCloseComplimentInbox();},{passive:true});
             if (window.azulComplimentReadObserver) window.azulComplimentReadObserver.disconnect();
             const scrollRoot=modal.querySelector('[data-azul-inbox-scroll]');
             if (scrollRoot && 'IntersectionObserver' in window) {
@@ -8177,6 +8200,14 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
               scrollRoot.querySelectorAll('[data-azul-compliment-index]').forEach(card=>window.azulComplimentReadObserver.observe(card));
             }
           }catch(e){openToast('تعذر تحميل المجاملات: '+e.message);}
+        };
+
+        window.azulCloseComplimentInbox=function(){
+          const modal=document.getElementById('azul-compliment-inbox');
+          if(!modal)return;
+          modal.classList.add('azul-inbox-closing');
+          if(window.azulComplimentReadObserver)window.azulComplimentReadObserver.disconnect();
+          modal.remove();
         };
         window.azulMarkComplimentOpened=async function(index){
           const item=azulIncomingComplimentsCache[index];
@@ -8907,4 +8938,25 @@ select:-webkit-autofill{
 #view-explore .passed-vip-card.is-vip-unlocked .passed-vip-action {
   background: linear-gradient(135deg, #7026B5 0%, #5B1898 48%, #43106F 100%) !important;
 }
+</style>
+
+<style id="azul-incoming-compliments-professional-sheet-v1">
+#azul-compliment-inbox{position:absolute!important;inset:0!important;z-index:120!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(20,12,32,.52)!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overscroll-behavior:contain}
+#azul-compliment-inbox .azul-inbox-sheet{width:100%;max-height:84%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#fff 0%,#fcfaff 100%);border-radius:28px 28px 0 0;box-shadow:0 -12px 42px rgba(38,18,62,.18);padding-bottom:env(safe-area-inset-bottom,0px);animation:azulInboxRise .24s ease-out}
+#azul-compliment-inbox .azul-inbox-grab-zone{flex:0 0 auto;padding:9px 20px 14px;touch-action:pan-y;cursor:grab}
+#azul-compliment-inbox .azul-inbox-grabber{display:block;width:44px;height:5px;border-radius:99px;background:#c9b9dc;margin:0 auto 14px}
+#azul-compliment-inbox .azul-inbox-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;direction:rtl}
+#azul-compliment-inbox .azul-inbox-heading h3{margin:0;color:#542080;font-size:19px;font-weight:900;letter-spacing:-.2px}
+#azul-compliment-inbox .azul-inbox-heading p{margin:4px 0 0;color:#9386a2;font-size:11px;font-weight:600}
+#azul-compliment-inbox .azul-inbox-close{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #eadff4;border-radius:50%;background:#f7f1fc;color:#63308f;font-size:25px;line-height:1;box-shadow:0 2px 7px rgba(70,35,100,.08)}
+#azul-compliment-inbox .azul-inbox-content{min-height:110px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 18px 16px}
+#azul-compliment-inbox .azul-inbox-card{margin:0 0 12px;padding:14px;border:1px solid #ece3f4;border-radius:19px;background:#fff;box-shadow:0 4px 13px rgba(65,36,92,.07);direction:rtl}
+#azul-compliment-inbox .azul-inbox-message{margin:12px 0;padding:13px 14px;border:1px solid #f0e7f7;border-radius:14px;background:linear-gradient(135deg,#faf6ff,#f4ecfb);color:#4b3c5a;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+#azul-compliment-inbox .azul-inbox-card textarea{min-height:76px;resize:vertical;border-color:#e6d9f1;background:#fff;color:#30213d}
+#azul-compliment-inbox .azul-inbox-empty{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;color:#766783}
+#azul-compliment-inbox .azul-inbox-empty-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:18px;background:#f1e7fb;color:#7436b1;font-size:27px}
+#azul-compliment-inbox .azul-inbox-empty strong{font-size:14px;color:#554365}
+#azul-compliment-inbox .azul-inbox-empty p{margin:0;font-size:11px;color:#9a8da7}
+#azul-compliment-inbox .azul-inbox-swipe-hint{flex:0 0 auto;padding:4px 12px 10px;text-align:center;color:#a294b0;font-size:10px;font-weight:700}
+@keyframes azulInboxRise{from{transform:translateY(28px);opacity:.7}to{transform:translateY(0);opacity:1}}
 </style>
