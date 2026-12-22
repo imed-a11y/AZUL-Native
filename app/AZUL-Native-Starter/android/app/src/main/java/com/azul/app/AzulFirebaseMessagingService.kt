@@ -27,6 +27,11 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (data["kind"] == "call_cancel") {
             manager.cancel(callId.hashCode())
+            runCatching {
+                startService(Intent(this, IncomingCallOverlayService::class.java).apply {
+                    action = IncomingCallOverlayService.ACTION_DISMISS
+                })
+            }
             return
         }
         if (data["kind"] != "call_invite") return
