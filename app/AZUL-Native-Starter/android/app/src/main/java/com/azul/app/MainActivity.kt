@@ -633,6 +633,15 @@ class MainActivity : ComponentActivity() {
         val action = source?.getStringExtra("azul_incoming_call_action") ?: return
         if (action != "accept" && action != "reject") return
         val callId = source.getStringExtra("azul_incoming_call_id").orEmpty()
+        // Dismiss the Android CallStyle heads-up card as soon as the user answers or rejects.
+        if (callId.isNotBlank()) {
+            runCatching {
+                (getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+                    .cancel(callId.hashCode())
+            }.onFailure {
+                android.util.Log.w("AZUL_CALL_UI", "Could not dismiss incoming call notification", it)
+            }
+        }
         if (action == "accept") AzulTelecomCalls.markCallActive(callId)
         else AzulTelecomCalls.endIncomingCall(callId)
         source.removeExtra("azul_incoming_call_action")
