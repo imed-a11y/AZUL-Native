@@ -205,6 +205,7 @@ class MainActivity : ComponentActivity() {
                 optimizeImageScheduling()
                 requestPushPermissionIfNeeded()
                 webView.postDelayed({ if (::webView.isInitialized) webView.evaluateJavascript("window.AzulNative && window.AzulNative.requestPushToken()", null) }, 1200)
+                webView.postDelayed({ dispatchIncomingCallIntent(intent) }, 1200)
                 webView.postDelayed({ if (::webView.isInitialized) webView.evaluateJavascript("window.azulCheckIncomingCalls && window.azulCheckIncomingCalls()", null) }, 1800)
             }
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
@@ -621,12 +622,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun dispatchIncomingCallIntent(source: Intent?) {
+        val action = source?.getStringExtra("azul_incoming_call_action") ?: return
+        if (action != "accept" && action != "reject") return
+        source.removeExtra("azul_incoming_call_action")
+        if (::webView.isInitialized) {
+            val safeAction = org.json.JSONObject.quote(action)
+            webView.postDelayed({
+                if (::webView.isInitialized) webView.evaluateJavascript(
+                    "window.azulNativeIncomingAction=$safeAction; window.azulCheckIncomingCalls && window.azulCheckIncomingCalls()",
+                    null
+                )
+            }, 450)
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (::webView.isInitialized) webView.postDelayed({
-            webView.evaluateJavascript("window.azulCheckIncomingCalls && window.azulCheckIncomingCalls()", null)
-        }, 500)
+        if (::webView.isInitialized) {
+            dispatchIncomingCallIntent(intent)
+            webView.postDelayed({
+                webView.evaluateJavascript("window.azulCheckIncomingCalls && window.azulCheckIncomingCalls()", null)
+            }, 1100)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
