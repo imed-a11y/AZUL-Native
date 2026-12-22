@@ -3636,10 +3636,8 @@
         function syncAllUIFromState() {
             syncUserProfileUI();
             renderDiscoveryCards();
-            renderExploreGrid();
-            renderChatSection();
-            renderJamaaFeed();
-            updateJamaaProgress();
+            // Render only the active section. Hidden tabs are rendered on demand
+            // by switchMainTab, avoiding expensive off-screen DOM/image work at login.
             updateGoldUI();
             switchMainTab(appState.activeTab || 'marriage');
             if (appState.boostSecondsRemaining > 0) {
@@ -3852,6 +3850,8 @@
                 }
             });
             if (tabName === 'explore') renderExploreGrid();
+            else if (tabName === 'chat') renderChatSection();
+            else if (tabName === 'jamaa') { renderJamaaFeed(); updateJamaaProgress(); }
         }
         window.switchMainTab = switchMainTab;
 
