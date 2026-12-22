@@ -62,8 +62,16 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
             putExtra("azul_call_type", callType)
         }
         val overlayAllowed = Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)
+        var overlayStarted = false
         if (overlayAllowed) {
-            runCatching { startService(overlayIntent) }
+            overlayStarted = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(overlayIntent)
+                else startService(overlayIntent)
+                true
+            }.getOrElse { error ->
+                android.util.Log.e("AZUL_CALL_OVERLAY", "Unable to start incoming call overlay service", error)
+                false
+            }
         }
         val incomingIntent = Intent(this, IncomingCallActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -90,6 +98,6 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
             .setContentIntent(pending)
             .setFullScreenIntent(pending, true)
             .build()
-        if (!overlayAllowed) manager.notify(callId.hashCode(), notification)
+        if (!overlayStarted) manager.notify(callId.hashCode(), notification)
     }
 }
