@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             @JavascriptInterface
-            fun startCallAudio() { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(true) } }
+            fun startCallAudio(speaker: Boolean) { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(speaker) } }
             @JavascriptInterface
             fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
             @JavascriptInterface
@@ -528,10 +528,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun routeCallAudio(speaker: Boolean) {
+        callAudioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             val wanted = if (speaker) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
             val device = callAudioManager.availableCommunicationDevices.firstOrNull { it.type == wanted }
-            if (device != null) callAudioManager.setCommunicationDevice(device)
+            if (device != null) {
+                val selected = callAudioManager.setCommunicationDevice(device)
+                android.util.Log.i("AZUL_AUDIO", "Requested audio route speaker=" + speaker + " selected=" + selected + " device=" + device.type)
+            } else {
+                android.util.Log.w("AZUL_AUDIO", "Requested communication route unavailable speaker=" + speaker)
+            }
         } else {
             @Suppress("DEPRECATION")
             callAudioManager.isSpeakerphoneOn = speaker
