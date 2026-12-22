@@ -8168,27 +8168,9 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
                   const stateLabel=rejected?'تم رفض المجاملة':replied?'تم الرد وفتح المحادثة':opened?'تم فتح المجاملة — بانتظار الرد':'مجاملة جديدة — لم تُفتح بعد';
                   const action=rejected?`<p class="text-xs font-bold text-neutral-500">${stateLabel}</p>`:replied?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`:!opened?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="mt-2 rounded-xl bg-AzulRoyal text-white px-4 py-2 text-xs font-bold">فتح المجاملة</button>`:`<div class="mt-2 text-[11px] text-purple-700 font-bold">${stateLabel}</div><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment('${c.id}')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment('${c.id}')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">رفض</button></div>`;
                   return `<article data-azul-compliment-index="${i}" class="azul-inbox-card"><div class="flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></div><p class="azul-inbox-message">${azulEscape(c.body||'')}</p>${action}</article>`;
-                }).join(''):'<div class="azul-inbox-empty">
-                  <svg class="azul-inbox-envelope-art" viewBox="0 0 140 124" role="img" aria-label="ظرف بنفسجي">
-                    <defs>
-                      <linearGradient id="azulInboxEnvBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C66BFF"/><stop offset=".42" stop-color="#8732D5"/><stop offset="1" stop-color="#4D148F"/></linearGradient>
-                      <linearGradient id="azulInboxEnvFlap" x1=".15" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#D98BFF"/><stop offset=".48" stop-color="#A64BEB"/><stop offset="1" stop-color="#7022B9"/></linearGradient>
-                      <linearGradient id="azulInboxEnvSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9D48E5"/><stop offset="1" stop-color="#57139B"/></linearGradient>
-                      <filter id="azulInboxEnvShadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="4"/></filter>
-                    </defs>
-                    <ellipse cx="70" cy="115" rx="54" ry="6" fill="#542080" opacity=".22" filter="url(#azulInboxEnvShadow)"/>
-                    <rect x="10" y="9" width="120" height="105" rx="13" fill="url(#azulInboxEnvBody)" stroke="#D18BFF" stroke-width="2"/>
-                    <path d="M12 22 L70 70 L128 22 L128 102 Q128 112 118 112 H22 Q12 112 12 102Z" fill="url(#azulInboxEnvSide)" opacity=".94"/>
-                    <path d="M12 20 Q12 10 23 10 H117 Q128 10 128 21 L78 67 Q70 74 62 67Z" fill="url(#azulInboxEnvFlap)" stroke="#D88AFF" stroke-width="1.5"/>
-                    <path d="M17 21 L64 65 Q70 71 76 65 L123 21" fill="none" stroke="#F0C7FF" stroke-width="2" opacity=".42"/>
-                    <path d="M14 96 L53 65 M126 96 L87 65" fill="none" stroke="#D68BFF" stroke-width="1.5" opacity=".38"/>
-                    <path d="M23 14 H116" stroke="#F6DFFF" stroke-width="2" stroke-linecap="round" opacity=".55"/>
-                  </svg>
-                  <strong>لا توجد مجاملات واردة حالياً</strong>
-                  <p>ستظهر هنا المجاملات التي تصلك.</p>
-                </div>'}
+                }).join(''):'<div class="azul-inbox-empty"><span class="azul-inbox-empty-icon">✉</span><strong>لا توجد مجاملات واردة حالياً</strong><p>ستظهر هنا المجاملات التي تصلك.</p></div>'}
               </div>
-              <div class="azul-inbox-wave" aria-hidden="true"></div><div class="azul-inbox-swipe-hint">اسحب للأسفل لإغلاق النافذة</div>
+              <div class="azul-inbox-swipe-hint">اسحب للأسفل لإغلاق النافذة</div>
             </section>`;
             modal.onclick=event=>{if(event.target===modal)window.azulCloseComplimentInbox();};
             const grabZone=modal.querySelector('[data-azul-inbox-grab]');
@@ -8978,24 +8960,4 @@ select:-webkit-autofill{
 @keyframes azulInboxRise{from{transform:translateY(28px);opacity:.7}to{transform:translateY(0);opacity:1}}
 </style>
 
-<style id="azul-incoming-compliments-envelope-design-v2">
-/* Exact visual refresh for the incoming compliments sheet only. */
-#azul-compliment-inbox .azul-inbox-sheet{min-height:56vh;max-height:84vh;border-radius:34px 34px 0 0;background:linear-gradient(180deg,#fff 0%,#fff 72%,#fbf7ff 100%);position:relative}
-#azul-compliment-inbox .azul-inbox-grab-zone{padding:10px 22px 12px}
-#azul-compliment-inbox .azul-inbox-grabber{width:48px;height:6px;background:linear-gradient(90deg,#8e39d6,#b77be0);margin-bottom:18px}
-#azul-compliment-inbox .azul-inbox-heading{position:relative;min-height:66px}
-#azul-compliment-inbox .azul-inbox-heading h3{font-size:21px;color:#542080}
-#azul-compliment-inbox .azul-inbox-heading p{font-size:12px;color:#8f849a}
-#azul-compliment-inbox .azul-inbox-close{position:absolute;left:0;top:0;width:44px;height:44px;flex-basis:44px;border:1px solid #eadcf7;border-radius:50%;background:linear-gradient(145deg,#fbf7ff,#f1e6fb);color:#63249c;font-size:27px;font-weight:500;box-shadow:0 5px 14px rgba(91,35,143,.12)}
-#azul-compliment-inbox .azul-inbox-content{flex:1 1 auto;min-height:0;padding:0 18px 8px}
-#azul-compliment-inbox .azul-inbox-empty{min-height:clamp(300px,42vh,440px);gap:13px;padding:22px 8px 12px;justify-content:center}
-#azul-compliment-inbox .azul-inbox-envelope-art{display:block;width:126px;height:116px;overflow:visible;filter:drop-shadow(0 9px 10px rgba(91,29,145,.2));margin:0 auto 4px}
-#azul-compliment-inbox .azul-inbox-empty strong{font-size:19px;font-weight:900;color:#4b1978}
-#azul-compliment-inbox .azul-inbox-empty p{font-size:14px;color:#8e8497}
-#azul-compliment-inbox .azul-inbox-wave{height:68px;flex:0 0 68px;position:relative;overflow:hidden;background:linear-gradient(180deg,#a94ee9 0%,#7024b5 100%)}
-#azul-compliment-inbox .azul-inbox-wave:before,#azul-compliment-inbox .azul-inbox-wave:after{content:"";position:absolute;top:-27px;width:68%;height:62px;background:#fbf7ff;border-radius:50%}
-#azul-compliment-inbox .azul-inbox-wave:before{left:-12%;transform:rotate(5deg)}
-#azul-compliment-inbox .azul-inbox-wave:after{right:-13%;transform:rotate(-6deg)}
-#azul-compliment-inbox .azul-inbox-swipe-hint{padding:7px 12px 9px;background:#7024b5;color:#f4e8ff;font-size:10px}
-@media (max-height:700px){#azul-compliment-inbox .azul-inbox-empty{min-height:230px}#azul-compliment-inbox .azul-inbox-envelope-art{width:100px;height:94px}#azul-compliment-inbox .azul-inbox-wave{height:48px;flex-basis:48px}}
-</style>
+
