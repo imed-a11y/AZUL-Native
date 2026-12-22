@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AzulTelecomCalls.registerPhoneAccount(this)
 
         // Apply system-bar safe areas once at the native root, not inside HTML.
         // The WebView's actual viewport is reduced, so fixed headers, overlays,
@@ -593,27 +594,6 @@ class MainActivity : ComponentActivity() {
             return
         }
         requestFullScreenCallPermissionIfNeeded()
-        requestCallOverlayPermissionIfNeeded()
-    }
-
-    private fun requestCallOverlayPermissionIfNeeded() {
-        if (android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)) return
-        val prefs = getSharedPreferences("azul_call_permissions", MODE_PRIVATE)
-        if (prefs.getBoolean("overlay_prompt_shown", false)) return
-        prefs.edit().putBoolean("overlay_prompt_shown", true).apply()
-        android.app.AlertDialog.Builder(this)
-            .setTitle("تفعيل لوحة مكالمات AZUL")
-            .setMessage("لإظهار لوحة المكالمة العائمة فوق الشاشة الرئيسية والتطبيقات الأخرى بدلاً من الإشعار العادي، اسمح لـ AZUL بالظهور فوق التطبيقات الأخرى.")
-            .setNegativeButton("لاحقاً", null)
-            .setPositiveButton("السماح") { _, _ ->
-                runCatching {
-                    startActivity(Intent(
-                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    ))
-                }
-            }
-            .show()
     }
 
     private fun requestFullScreenCallPermissionIfNeeded() {
@@ -673,6 +653,9 @@ class MainActivity : ComponentActivity() {
     private fun dispatchIncomingCallIntent(source: Intent?) {
         val action = source?.getStringExtra("azul_incoming_call_action") ?: return
         if (action != "accept" && action != "reject") return
+        val callId = source.getStringExtra("azul_incoming_call_id").orEmpty()
+        if (action == "accept") AzulTelecomCalls.markCallActive(callId)
+        else AzulTelecomCalls.endIncomingCall(callId)
         source.removeExtra("azul_incoming_call_action")
         if (::webView.isInitialized) {
             val safeAction = org.json.JSONObject.quote(action)
