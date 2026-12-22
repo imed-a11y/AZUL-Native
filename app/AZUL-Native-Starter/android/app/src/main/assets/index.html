@@ -7836,7 +7836,7 @@ window.addEventListener('message', async function(event) {
               if(e.event_type==='offer'&&azulPeer){const peer=azulPeer;const collision=azulMakingOffer||peer.signalingState!=='stable';azulIgnoreOffer=!azulPolitePeer&&collision;if(!azulIgnoreOffer){if(collision&&azulPolitePeer)await peer.setLocalDescription({type:'rollback'});await peer.setRemoteDescription(e.payload);await azulFlushPendingIce();const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await azulPostCallEvent('answer',answer);}}
               else if(e.event_type==='camera_request'){const allow=await azulAskCameraPermission();if(!allow){await azulPostCallEvent('camera_reject');}else{try{await azulPostCallEvent('camera_accept');await azulEnableCameraAfterApproval();openToast('تم تشغيل كاميرتك وقبول طلب الفيديو.');}catch(cameraError){console.warn('[AZUL_CAMERA] accepter camera failed',cameraError);openToast('تعذر تشغيل الكاميرا: '+(cameraError?.message||'تحقق من إذن الكاميرا ثم حاول مجدداً.'));}}}
               else if(e.event_type==='camera_accept'){try{await azulEnableCameraAfterApproval();openToast('وافق الطرف الآخر على تشغيل الكاميرا.');}catch(err){console.warn('Camera enable failed',err);openToast('تعذر تشغيل الكاميرا.');}}
-              else if(e.event_type==='camera_reject')openToast('رفض الطرف الآخر تشغيل الكاميرا.');
+              else if(e.event_type==='camera_reject'){if(azulPendingCameraCapture){azulStopCaptureStream(azulPendingCameraCapture);azulPendingCameraCapture=null;}const local=document.getElementById('azul-local-video');if(local&&!azulLocalStream?.getVideoTracks?.().length){local.pause();local.srcObject=null;local.classList.add('hidden');}openToast('رفض الطرف الآخر تشغيل الكاميرا.');}
               else if(e.event_type==='answer'&&azulPeer?.signalingState==='have-local-offer'){await azulPeer.setRemoteDescription(e.payload);await azulFlushPendingIce();}
               else if(e.event_type==='ice'&&e.payload){if(azulIgnoreOffer)continue;if(azulPeer?.remoteDescription){try{await azulPeer.addIceCandidate(e.payload);}catch(x){console.warn('ICE candidate',x.message);}}else azulPendingIceCandidates.push(e.payload);}
               else if(['hangup','reject'].includes(e.event_type)){azulFinishCall(false);return;}
@@ -7968,21 +7968,24 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
         let azulVideoEnabled=true;
         let azulCameraFacing='user';
         function azulAskCameraPermission(){return new Promise(resolve=>{const wrap=document.createElement('div');wrap.style.cssText='position:fixed;inset:0;z-index:100000;background:#100b1dcc;display:flex;align-items:center;justify-content:center;padding:24px';const card=document.createElement('div');card.style.cssText='width:100%;max-width:340px;background:#fff;color:#21152f;border-radius:24px;padding:24px;text-align:center';const title=document.createElement('div');title.textContent='الطرف الآخر يطلب تشغيل الكاميرا';title.style.cssText='font-weight:900;font-size:18px;margin-bottom:20px';const row=document.createElement('div');row.style.cssText='display:flex;gap:10px';const no=document.createElement('button'),yes=document.createElement('button');no.textContent='رفض';yes.textContent='قبول';for(const b of [no,yes])b.style.cssText='flex:1;padding:13px;border-radius:14px;border:0;font-weight:900';no.style.background='#eee';yes.style.background='#7135d8';yes.style.color='#fff';const finish=v=>{wrap.remove();resolve(v);};no.onclick=()=>finish(false);yes.onclick=()=>finish(true);row.append(no,yes);card.append(title,row);wrap.append(card);document.body.append(wrap);});}
-        async function azulRequestCamera(){if(!azulCurrentCall||!azulPeer)return openToast('لا توجد مكالمة نشطة.');if(azulLocalStream?.getVideoTracks?.().some(track=>track.readyState==='live'))return azulToggleVideo();const button=document.querySelector('#call-modal button[onclick="azulToggleVideo()"]');const icon=button?.querySelector('i');if(button){button.disabled=true;button.style.opacity='.65';}if(icon)icon.className='fa-solid fa-spinner fa-spin text-xl';try{await azulPostCallEvent('camera_request');openToast('تم إرسال طلب تشغيل الكاميرا. انتظر موافقة الطرف الآخر.');}catch(e){openToast('تعذر إرسال طلب الكاميرا: '+(e?.message||'حاول مجدداً.'));console.warn('[AZUL_CAMERA] request failed',e);}finally{if(button){button.disabled=false;button.style.opacity='';}if(icon)icon.className='fa-solid fa-video text-xl';}}
+        async function azulRequestCamera(){if(!azulCurrentCall||!azulPeer)return openToast('لا توجد مكالمة نشطة.');if(azulLocalStream?.getVideoTracks?.().some(track=>track.readyState==='live'))return azulToggleVideo();const callId=azulCurrentCall.id,generation=azulMediaLifecycleGeneration,button=document.querySelector('#call-modal button[onclick="azulToggleVideo()"]'),icon=button?.querySelector('i');if(button){button.disabled=true;button.style.opacity='.65';}if(icon)icon.className='fa-solid fa-spinner fa-spin text-xl';try{if(!azulPendingCameraCapture){azulPendingCameraCapture=await azulGetUserMediaTracked({audio:false,video:{facingMode:{ideal:azulCameraFacing}}},generation);if(callId!==azulCurrentCall?.id||generation!==azulMediaLifecycleGeneration){azulStopCaptureStream(azulPendingCameraCapture);azulPendingCameraCapture=null;throw new DOMException('Call changed while camera was starting.','AbortError');}const local=document.getElementById('azul-local-video');if(local){local.srcObject=new MediaStream(azulPendingCameraCapture.getVideoTracks());local.muted=true;local.playsInline=true;local.classList.remove('hidden');await local.play?.().catch(err=>console.warn('[AZUL_CAMERA] local preview blocked',err));}}await azulPostCallEvent('camera_request');openToast('الكاميرا جاهزة لديك. تم إرسال طلب الموافقة للطرف الآخر.');}catch(e){if(azulPendingCameraCapture){azulStopCaptureStream(azulPendingCameraCapture);azulPendingCameraCapture=null;}const local=document.getElementById('azul-local-video');if(local){local.pause();local.srcObject=null;local.classList.add('hidden');}openToast('تعذر تشغيل الكاميرا: '+(e?.message||'تحقق من إذن الكاميرا.'));console.warn('[AZUL_CAMERA] request failed',e);}finally{if(button){button.disabled=false;button.style.opacity='';}if(icon)icon.className='fa-solid fa-video text-xl';}}
         let azulCameraUpgradeInFlight=false;
+        let azulPendingCameraCapture=null;
         async function azulEnableCameraAfterApproval(){
           const callId=azulCurrentCall?.id,peer=azulPeer,generation=azulMediaLifecycleGeneration;
           if(!callId||!peer||!azulLocalStream)throw new Error('CALL_NOT_ACTIVE');
           if(azulCameraUpgradeInFlight)return;
           if(azulLocalStream.getVideoTracks().some(track=>track.readyState==='live'))return;
-          azulCameraUpgradeInFlight=true;let capture=null,track=null,sender=null;
+          azulCameraUpgradeInFlight=true;let capture=azulPendingCameraCapture,track=null,sender=null;
           try{
-            try{capture=await azulGetUserMediaTracked({audio:false,video:{facingMode:{ideal:azulCameraFacing}}},generation);}
-            catch(first){
-              if(first?.name==='NotReadableError'||first?.name==='OverconstrainedError'||first?.name==='ConstraintNotSatisfiedError'){
-                await new Promise(resolve=>setTimeout(resolve,450));
-                capture=await azulGetUserMediaTracked({audio:false,video:true},generation);
-              }else throw first;
+            if(!capture){
+              try{capture=await azulGetUserMediaTracked({audio:false,video:{facingMode:{ideal:azulCameraFacing}}},generation);}
+              catch(first){
+                if(first?.name==='NotReadableError'||first?.name==='OverconstrainedError'||first?.name==='ConstraintNotSatisfiedError'){
+                  await new Promise(resolve=>setTimeout(resolve,450));
+                  capture=await azulGetUserMediaTracked({audio:false,video:true},generation);
+                }else throw first;
+              }
             }
             if(callId!==azulCurrentCall?.id||peer!==azulPeer||generation!==azulMediaLifecycleGeneration)throw new DOMException('Call changed while camera was starting.','AbortError');
             track=capture.getVideoTracks()[0];if(!track)throw new Error('CAMERA_UNAVAILABLE');
@@ -7992,7 +7995,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             let needsRenegotiation=false;
             if(sender){await sender.replaceTrack(track);if(videoTransceiver)videoTransceiver.direction='sendrecv';}
             else{sender=peer.addTrack(track,azulLocalStream);needsRenegotiation=true;}
-            azulLocalStream.addTrack(track);azulPendingCaptureStreams.delete(capture);
+            azulLocalStream.addTrack(track);azulPendingCaptureStreams.delete(capture);if(azulPendingCameraCapture===capture)azulPendingCameraCapture=null;
             const local=document.getElementById('azul-local-video');if(local){local.srcObject=azulLocalStream;local.muted=true;local.playsInline=true;local.classList.remove('hidden');await local.play?.().catch(()=>{});}
             // Audio calls already negotiate a send/receive video m-line at setup.
             // Replacing its null sender track starts video without a fragile second offer.
@@ -8012,7 +8015,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
           azulSetCallConnectedUI(false);const c=azulCurrentCall;azulCurrentCall=null;clearTimeout(azulCallPollTimer);clearInterval(azulCallClock);clearTimeout(azulCallDisconnectTimer);azulCallDisconnectTimer=null;clearTimeout(azulCallSetupTimer);azulCallSetupTimer=null;azulPendingIceCandidates=[];azulMakingOffer=false;azulIgnoreOffer=false;try{window.AzulNative?.stopCallRingtone?.();window.AzulNative?.setCallSpeaker?.(false);window.AzulNative?.stopCallAudio?.();window.AzulNative?.setCallActive?.(false);}catch{}azulSpeakerEnabled=true;
           if(c&&notify)azulApiJson('/api/calls/'+c.id+'/end',{durationSeconds:finishedDurationSeconds}).then(async()=>{const chat=document.getElementById('live-chat-screen');if(azulActiveChatId&&chat&&!chat.classList.contains('hidden'))await azulRefreshMessages();}).catch(error=>console.warn('Call end history save failed',error.message));
           if(azulPeer){azulPeer.ontrack=null;azulPeer.onicecandidate=null;azulPeer.onconnectionstatechange=null;azulPeer.getSenders?.().forEach(sender=>{try{sender.track?.stop();}catch{}});azulPeer.close();azulPeer=null;}
-          azulLocalStream?.getTracks().forEach(t=>{try{t.stop();}catch{}});azulLocalStream=null;azulMuted=false;
+          if(azulPendingCameraCapture){azulStopCaptureStream(azulPendingCameraCapture);azulPendingCameraCapture=null;}azulLocalStream?.getTracks().forEach(t=>{try{t.stop();}catch{}});azulLocalStream=null;azulMuted=false;
           ['azul-remote-video','azul-local-video'].forEach(id=>{const v=document.getElementById(id);if(v){v.pause();v.srcObject=null;v.classList.add('hidden');}});
           const a=document.getElementById('azul-remote-audio');if(a){a.pause();a.srcObject=null;a.muted=false;}document.getElementById('call-modal')?.classList.add('hidden');
         }
