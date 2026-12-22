@@ -4898,6 +4898,15 @@
             }
         }
 
+        // Preserve image nodes when Explore or Chat refreshes with unchanged content.
+        window.__azulStableMarkupCache = window.__azulStableMarkupCache || new WeakMap();
+        function azulSetStableMarkup(element, markup) {
+            if (!element) return;
+            if (window.__azulStableMarkupCache.get(element) === markup) return;
+            window.__azulStableMarkupCache.set(element, markup);
+            element.innerHTML = markup;
+        }
+
         function renderExploreGrid() {
             const host = document.getElementById('explore-sections');
             if (!host) return;
@@ -4972,13 +4981,13 @@
                             : `openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))`;
                     return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}${complimentStatus}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
                 }).join('')}</div>` : `<div class="explore-history-empty"><i class="fa-regular ${selected === 'liked' ? 'fa-heart' : selected === 'passed' ? 'fa-circle-xmark' : 'fa-envelope'} text-3xl mb-3"></i><p class="font-bold text-sm">${emptyCopy[selected]}</p></div>`;
-                host.innerHTML = `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`;
+                azulSetStableMarkup(host, `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`);
                 if (typeof azulOnlineSweep === 'function' && document.documentElement.lang !== 'ar') azulOnlineSweep(host, document.documentElement.lang);
                 return;
             }
 
             const isGold = !!appState.isGold;
-            host.innerHTML = exploreSectionsConfig.map(section => {
+            azulSetStableMarkup(host, exploreSectionsConfig.map(section => {
                 const people = exploreCountablePeople(section.key);
                 const locked = !isGold && (section.vip || section.key === 'recent');
                 const visiblePeople = people.slice(0, section.key === 'compliment' ? 10 : 24);
@@ -5044,7 +5053,7 @@
                     ${lockNote}
                     <div class="explore-shelf">${cards}</div>
                 </section>`;
-            }).join('');
+            }).join(''));
 
         }
 
@@ -5132,8 +5141,8 @@
                         <span>مقعد محادثة متاح — اختر تطابقاً</span>
                     </div>`;
             }
-            activeList.innerHTML = visibleSlotsHtml || '<div class="azul-chat-no-results">لا توجد محادثات تطابق بحثك.</div>';
-            carousel.innerHTML = visibleMatches.map(m => `
+            azulSetStableMarkup(activeList, visibleSlotsHtml || '<div class="azul-chat-no-results">لا توجد محادثات تطابق بحثك.</div>');
+            azulSetStableMarkup(carousel, visibleMatches.map(m => `
                 <div onclick="openLiveChat('${m.id}')" class="azul-chat-match-card">
                     <div class="azul-chat-match-photo">
                         <img src="${m.img}" loading="lazy" decoding="async" fetchpriority="low" alt="">
@@ -5141,7 +5150,7 @@
                     </div>
                     <span class="azul-chat-match-name" data-azul-name-source="${encodeURIComponent(m.name||'')}">${azulName(m.name)}</span>
                 </div>
-            `).join('') || '<div class="azul-chat-no-results">لا توجد نتائج.</div>';
+            `).join('') || '<div class="azul-chat-no-results">لا توجد نتائج.</div>');
         }
 
         function openLiveChat(partnerId) {
