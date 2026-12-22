@@ -4291,18 +4291,22 @@
         }
 
         async function triggerSwipeAction(direction, customComplimentText = null) {
-            if (window.__azulSwipeInProgress) return;
             const available = getFilteredProfiles();
             const currentProfile = available[0];
             if (!currentProfile) return;
-            window.__azulSwipeInProgress = true;
+            // Serialize only duplicate actions for the same profile. A slow
+            // request for profile A must not block the user's swipe to profile B.
+            const pending = window.__azulSwipePendingIds || (window.__azulSwipePendingIds = new Set());
+            const profileKey = String(currentProfile.id);
+            if (pending.has(profileKey)) return;
+            pending.add(profileKey);
             let actionCommitted = false;
             const addedSwipeId = !appState.swipedIds.includes(currentProfile.id);
             try {
                 if (addedSwipeId) {
                     appState.swipedIds.push(currentProfile.id);
-                    // Advance the visible deck immediately. Network confirmation
-                    // continues below; a failure restores the previous profile.
+                    // Immediately expose the next card; its action can proceed
+                    // independently while this profile's server request completes.
                     renderDiscoveryCards();
                 }
                 if (direction === 'right') {
@@ -4353,8 +4357,8 @@
                     refreshExploreIfVisible();
                 }
             } catch (error) {
-                if (!actionCommitted && addedSwipeId && appState.swipedIds[appState.swipedIds.length - 1] === currentProfile.id) {
-                    appState.swipedIds.pop();
+                if (!actionCommitted && addedSwipeId) {
+                    appState.swipedIds = appState.swipedIds.filter(id => String(id) !== profileKey);
                 }
                 console.error('AZUL instant profile switch failed:', error);
                 openToast(direction === 'right'
@@ -4362,7 +4366,7 @@
                     : 'تعذر حفظ التخطي. لم يتم تسجيله، حاول مجدداً.');
                 renderDiscoveryCards();
             } finally {
-                window.__azulSwipeInProgress = false;
+                pending.delete(profileKey);
             }
         }
 
