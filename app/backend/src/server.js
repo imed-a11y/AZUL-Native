@@ -330,45 +330,7 @@ app.use('/api/', rateLimit({
     return ipKeyGenerator(req.ip);
   }
 }));
-// Protect shared networks without allowing one account to be attacked from many IPs.
-const authIpFailureLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  handler: (_req, res) => res.status(429).json({ error: 'AUTH_IP_RATE_LIMITED', retryAfterSeconds: 900 })
-});
-const authEmailFailures = new Map();
-const AUTH_EMAIL_FAILURE_LIMIT = 10;
-const AUTH_FAILURE_WINDOW_MS = 15 * 60 * 1000;
-function authEmailFailureGuard(req, res, next) {
-  const rawEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-  if (!rawEmail || rawEmail.length > 254) return next();
-  const key = crypto.createHash('sha256').update(rawEmail).digest('hex');
-  const now = Date.now();
-  let bucket = authEmailFailures.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    bucket = { failures: 0, resetAt: now + AUTH_FAILURE_WINDOW_MS };
-    authEmailFailures.set(key, bucket);
-  }
-  if (bucket.failures >= AUTH_EMAIL_FAILURE_LIMIT) {
-    const retry = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
-    res.set('Retry-After', String(retry));
-    return res.status(429).json({ error: 'AUTH_ACCOUNT_RATE_LIMITED', retryAfterSeconds: retry });
-  }
-  bucket.failures += 1;
-  let settled = false;
-  res.once('finish', () => {
-    if (settled) return;
-    settled = true;
-    if ((res.statusCode >= 200 && res.statusCode < 300) || res.statusCode === 429) bucket.failures = Math.max(0, bucket.failures - 1);
-    if (authEmailFailures.size > 50000) {
-      for (const [k, v] of authEmailFailures) if (v.resetAt <= Date.now()) authEmailFailures.delete(k);
-      while (authEmailFailures.size > 50000) authEmailFailures.delete(authEmailFailures.keys().next().value);
-    }
-  });
-  next();
-}
-app.use('/api/auth/', authIpFailureLimiter, authEmailFailureGuard);
-
+// Login and registration attempt limits removed at the user's request.
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const tokenFor = user => jwt.sign({ sub: user.id, email: user.email }, jwtSecret, { expiresIn: '7d', issuer: 'azul-api', audience: 'azul-android' });
 const auth = asyncRoute(async (req, res, next) => {
