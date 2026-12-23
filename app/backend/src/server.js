@@ -220,6 +220,12 @@ async function ensureOnboardingTables() {
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE chats ADD COLUMN IF NOT EXISTS chat_kind VARCHAR(20) NOT NULL DEFAULT 'marriage';
+    ALTER TABLE chats DROP CONSTRAINT IF EXISTS chats_user_a_user_b_key;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_chats_pair_kind_unique ON chats(user_a,user_b,chat_kind);
+    ALTER TABLE chats DROP CONSTRAINT IF EXISTS chats_chat_kind_check;
+    ALTER TABLE chats ADD CONSTRAINT chats_chat_kind_check CHECK (chat_kind IN ('marriage','friends'));
+
 
     CREATE TABLE IF NOT EXISTS push_devices (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -447,6 +453,11 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   res.json({ token: tokenFor(user), user });
 }));
 
+app.get('/api/me/vip-access', auth, asyncRoute(async (req, res) => {
+  const r = await pool.query("SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1", [req.user.id]);
+  res.json({ vipActive: !!r.rows[0]?.active, source: 'server_access_flag' });
+}));
+
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
   const result = await pool.query('SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1', [req.user.id]);
   res.json({ user: result.rows[0] });
@@ -470,6 +481,24 @@ app.post('/api/me/boost', auth, asyncRoute(async (req, res) => {
   );
   if (!r.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
   res.status(201).json({ success: true, boostUntil: r.rows[0].boost_until, durationSeconds: 1800 });
+}));
+
+app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
+  const r = await pool.query(
+    `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
+       COALESCE(photo_data.photos,'[]'::jsonb) AS photos
+     FROM users u JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN user_settings us ON us.user_id=u.id
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos
+       FROM profile_photos pp WHERE pp.user_id=u.id
+     ) photo_data ON TRUE
+     WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'`,
+    [req.params.profileId]
+  );
+  if (!r.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
+  res.json({profile:r.rows[0]});
 }));
 
 app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
@@ -954,8 +983,8 @@ app.post('/api/compliments/:complimentId/reply', auth, asyncRoute(async (req, re
 
     const ids = [compliment.sender_id, compliment.receiver_id].sort();
     const chatResult = await client.query(
-      `INSERT INTO chats(user_a,user_b) VALUES($1,$2)
-       ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a
+      `INSERT INTO chats(user_a,user_b,chat_kind) VALUES($1,$2,'marriage')
+       ON CONFLICT(user_a,user_b,chat_kind) DO UPDATE SET user_a=EXCLUDED.user_a
        RETURNING id,user_a,user_b,created_at`, ids
     );
     const chat = chatResult.rows[0];
@@ -992,8 +1021,23 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
   // Pending opened compliments allow the sender; an actual reply allows both participants.
   if (!mutual.rowCount && !senderOpened.rowCount && !repliedCompliment.rowCount)
     return res.status(403).json({ error: 'MUTUAL_MATCH_OR_OPENED_COMPLIMENT_REQUIRED' });
-  const created = await pool.query('INSERT INTO chats(user_a,user_b) VALUES($1,$2) ON CONFLICT(user_a,user_b) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,created_at', ids);
+  const created = await pool.query('INSERT INTO chats(user_a,user_b,chat_kind) VALUES($1,$2,'marriage') ON CONFLICT(user_a,user_b,chat_kind) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,chat_kind,created_at', ids);
   res.status(201).json({ chat: created.rows[0] });
+}));
+
+app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
+  const parsed = z.object({partnerId:z.string().uuid()}).strict().safeParse(req.body);
+  if (!parsed.success || parsed.data.partnerId===req.user.id) return res.status(400).json({error:'INVALID_INPUT'});
+  const vip = await pool.query("SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1",[req.user.id]);
+  if (!vip.rows[0]?.active) return res.status(403).json({error:'VIP_REQUIRED'});
+  const target = await pool.query("SELECT 1 FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'",[parsed.data.partnerId]);
+  if (!target.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
+  const ids=[req.user.id,parsed.data.partnerId].sort();
+  const created=await pool.query(
+    "INSERT INTO chats(user_a,user_b,chat_kind) VALUES($1,$2,'friends') ON CONFLICT(user_a,user_b,chat_kind) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,chat_kind,created_at",
+    ids
+  );
+  res.status(201).json({chat:created.rows[0]});
 }));
 
 app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
@@ -1125,7 +1169,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
          (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo
        FROM profile_photos pp WHERE pp.user_id=partner.id
      ) photo_data ON TRUE
-     WHERE (c.user_a=$1 OR c.user_b=$1)
+     WHERE c.chat_kind='marriage' AND (c.user_a=$1 OR c.user_b=$1)
        AND (
          EXISTS (
            SELECT 1 FROM matches mt
@@ -1149,7 +1193,24 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
          )
        )
      ORDER BY c.created_at DESC`, [req.user.id]);
-  res.json({ chats: result.rows });
+  const friends = await pool.query(
+    `SELECT c.id,c.created_at,partner.id AS partner_id,partner.full_name AS partner_name,
+       p.city AS partner_city,
+       COALESCE(p.avatar_url,photo_data.primary_photo,photo_data.first_photo,'') AS partner_avatar,
+       COALESCE(photo_data.photos,'[]'::jsonb) AS partner_photos,
+       (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
+     FROM chats c
+     JOIN users partner ON partner.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
+     LEFT JOIN profiles p ON p.user_id=partner.id
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(pp.public_url ORDER BY pp.position,pp.created_at) AS photos,
+         (array_agg(pp.public_url ORDER BY pp.position,pp.created_at))[1] AS first_photo,
+         (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo
+       FROM profile_photos pp WHERE pp.user_id=partner.id
+     ) photo_data ON TRUE
+     WHERE c.chat_kind='friends' AND (c.user_a=$1 OR c.user_b=$1)
+     ORDER BY c.created_at DESC`,[req.user.id]);
+  res.json({ chats: result.rows, friendChats: friends.rows });
 }));
 
 // AZUL realtime transport: private call events and voice files in DigitalOcean Spaces.
