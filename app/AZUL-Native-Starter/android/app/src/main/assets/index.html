@@ -7694,6 +7694,39 @@ window.addEventListener('message', async function(event) {
             azulSentComplimentsLoadInFlight = false;
           }
         };
+        // Cinematic paper-plane flight shown only after the compliment API confirms success.
+        function azulPlayComplimentFlight(){
+          if(document.getElementById('azul-compliment-flight'))return;
+          if(!document.getElementById('azul-compliment-flight-style')){
+            const style=document.createElement('style');
+            style.id='azul-compliment-flight-style';
+            style.textContent=`
+              @keyframes azulKiteLaunch{
+                0%{transform:translate3d(-12vw,18vh,0) rotateY(0deg) rotateZ(-24deg) scale(.28);opacity:0}
+                10%{opacity:1}
+                28%{transform:translate3d(0,3vh,0) rotateY(180deg) rotateZ(12deg) scale(.9);opacity:1}
+                48%{transform:translate3d(7vw,-7vh,0) rotateY(360deg) rotateZ(-8deg) scale(1.12);opacity:1}
+                72%{transform:translate3d(13vw,-18vh,0) rotateY(540deg) rotateZ(18deg) scale(.88);opacity:.95}
+                100%{transform:translate3d(24vw,-38vh,0) rotateY(720deg) rotateZ(42deg) scale(.18);opacity:0}
+              }
+              @keyframes azulKiteTrail{0%{opacity:0;transform:scaleX(.1)}18%{opacity:.8}75%{opacity:.45}100%{opacity:0;transform:scaleX(1.2)}}
+              @keyframes azulKiteGlow{0%,100%{opacity:.15;transform:scale(.65)}50%{opacity:.8;transform:scale(1.25)}}
+              #azul-compliment-flight{position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden;perspective:900px}
+              #azul-compliment-flight .azul-kite-wrap{position:absolute;left:50%;top:57%;width:112px;height:112px;margin:-56px;animation:azulKiteLaunch 1.85s cubic-bezier(.2,.72,.24,1) forwards;filter:drop-shadow(0 10px 22px rgba(124,58,237,.55))}
+              #azul-compliment-flight .azul-kite-glow{position:absolute;inset:-28px;border-radius:50%;background:radial-gradient(circle,rgba(192,132,252,.65),rgba(124,58,237,.16) 48%,transparent 72%);animation:azulKiteGlow 650ms ease-in-out infinite}
+              #azul-compliment-flight .azul-kite-trail{position:absolute;width:150px;height:3px;left:-116px;top:59px;border-radius:9px;background:linear-gradient(90deg,transparent,rgba(216,180,254,.1),rgba(192,132,252,.95));transform-origin:right center;animation:azulKiteTrail 1.5s ease-out forwards;box-shadow:0 0 12px rgba(168,85,247,.85)}
+              #azul-compliment-flight svg{position:relative;width:100%;height:100%;overflow:visible}
+              @media(prefers-reduced-motion:reduce){#azul-compliment-flight .azul-kite-wrap{animation-duration:900ms}}
+            `;
+            document.head.appendChild(style);
+          }
+          const layer=document.createElement('div');
+          layer.id='azul-compliment-flight';
+          layer.setAttribute('aria-hidden','true');
+          layer.innerHTML='<div class="azul-kite-wrap"><div class="azul-kite-glow"></div><div class="azul-kite-trail"></div><svg viewBox="0 0 120 120" fill="none"><path d="M10 54 108 10 76 108 55 68 10 54Z" fill="#8B35E8" stroke="#E9D5FF" stroke-width="3" stroke-linejoin="round"/><path d="m55 68 53-58-32 98-21-40Z" fill="#C084FC"/><path d="m10 54 45 14 53-58" stroke="#F5E8FF" stroke-width="2.5" stroke-linecap="round"/><path d="m55 68 8 23" stroke="#F5E8FF" stroke-width="2" stroke-linecap="round"/></svg></div>';
+          document.body.appendChild(layer);
+          window.setTimeout(()=>layer.remove(),2050);
+        }
         sendCompliment=async function(){
           const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
           if(!text){openToast('يرجى كتابة رسالة المجاملة أولاً ✍️');return;}
@@ -7703,6 +7736,7 @@ window.addEventListener('message', async function(event) {
           try{
             const sentResult=await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
             const sent=sentResult?.compliment||{};
+            azulPlayComplimentFlight();
             const previousComplimentList=Array.isArray(appState.complimentedProfiles)?appState.complimentedProfiles:[];
             const wasAlreadyComplimented=previousComplimentList.some(item=>String(item.profileId||item.id)===String(profile.id));
             const previousHistoryCounts=appState.exploreHistoryCounts||{};
