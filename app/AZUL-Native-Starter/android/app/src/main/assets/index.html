@@ -7758,34 +7758,49 @@ window.addEventListener('message', async function(event) {
           if(video.readyState>=3)startPlayback();
         }
         sendCompliment=async function(){
-          const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
+          if(window.azulComplimentSendInFlight)return;
+          const input=document.getElementById('compliment-input');
+          const text=(input?.value||'').trim();
           if(!text){openToast('يرجى كتابة رسالة المجاملة أولاً ✍️');return;}
           if(appState.complimentsLeft<=0&&!appState.isGold){closeModal('compliment-modal');openGoldModal('نفد رصيد المجاملات الفورية','اشترك في Azul VIP للحصول على مجاملات أسبوعية مجانية.');return;}
           const profile=(window.azulExploreComplimentTargetId?appState.profiles.find(p=>p.id===window.azulExploreComplimentTargetId):null)||getFilteredProfiles().find(p=>azulRealUUID(p.id));
           if(!profile||!azulRealUUID(profile.id)){openToast('هذا الملف تجريبي؛ لا يمكن إرسال مجاملة حقيقية إليه.');return;}
+          window.azulComplimentSendInFlight=true;
+          const sendButton=document.querySelector('#compliment-modal button[onclick*="sendCompliment"]');
+          if(sendButton){sendButton.disabled=true;sendButton.style.opacity='.7';}
+          // Start the visual response immediately; do not wait for network or history refresh.
+          azulPlayComplimentFlight();
+          window.azulExploreComplimentTargetId=null;
+          if(input)input.value='';
+          closeModal('compliment-modal');
+          const request=azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
           try{
-            const sentResult=await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
+            const sentResult=await request;
             const sent=sentResult?.compliment||{};
-            azulPlayComplimentFlight();
             const previousComplimentList=Array.isArray(appState.complimentedProfiles)?appState.complimentedProfiles:[];
             const wasAlreadyComplimented=previousComplimentList.some(item=>String(item.profileId||item.id)===String(profile.id));
             const previousHistoryCounts=appState.exploreHistoryCounts||{};
             appState.complimentedProfiles=[{complimentId:sent.id||null,profileId:profile.id,text:sent.body||text,sentAt:sent.created_at||Date.now(),openedAt:sent.opened_at||null,status:sent.status||'pending',responded:sent.status==='replied'},...previousComplimentList.filter(x=>String(x.profileId||x.id)!==String(profile.id))].slice(0,100);
             appState.exploreHistoryCounts={
-                liked:Number.isFinite(Number(previousHistoryCounts.liked))?Number(previousHistoryCounts.liked):(appState.likedProfileIds||[]).length,
-                passed:Number.isFinite(Number(previousHistoryCounts.passed))?Number(previousHistoryCounts.passed):(appState.passedProfiles||[]).length,
-                complimented:Math.max(0,Number(previousHistoryCounts.complimented??previousComplimentList.length)+(wasAlreadyComplimented?0:1))
+              liked:Number.isFinite(Number(previousHistoryCounts.liked))?Number(previousHistoryCounts.liked):(appState.likedProfileIds||[]).length,
+              passed:Number.isFinite(Number(previousHistoryCounts.passed))?Number(previousHistoryCounts.passed):(appState.passedProfiles||[]).length,
+              complimented:Math.max(0,Number(previousHistoryCounts.complimented??previousComplimentList.length)+(wasAlreadyComplimented?0:1))
             };
-            if (!Array.isArray(appState.complimentedProfileSnapshots)) appState.complimentedProfileSnapshots = [];
-            appState.complimentedProfileSnapshots = [profile, ...appState.complimentedProfileSnapshots.filter(person => String(person.id) !== String(profile.id))].slice(0,100);
-            await azulPersistExploreHistory();
-            try { await azulLoadExploreHistory(); }
-            catch (historyError) { console.warn('Canonical explore history refresh after compliment failed:', historyError.message); }
-            window.azulExploreComplimentTargetId=null;input.value='';closeModal('compliment-modal');
+            if(!Array.isArray(appState.complimentedProfileSnapshots))appState.complimentedProfileSnapshots=[];
+            appState.complimentedProfileSnapshots=[profile,...appState.complimentedProfileSnapshots.filter(person=>String(person.id)!==String(profile.id))].slice(0,100);
             if(appState.complimentsLeft>0)appState.complimentsLeft--;
-            syncUserProfileUI();if(currentExploreTab==='history')renderExploreGrid();
+            syncUserProfileUI();
+            if(currentExploreTab==='history')renderExploreGrid();
             openToast('تم إرسال المجاملة وحفظها على الخادم 💌');
-          }catch(e){openToast(e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'':('تعذر إرسال المجاملة: '+e.message));}
+            // Persist and refresh history without blocking the send interaction.
+            azulPersistExploreHistory().catch(historyError=>console.warn('Compliment history persistence failed:',historyError));
+            azulLoadExploreHistory().catch(historyError=>console.warn('Compliment history refresh failed:',historyError));
+          }catch(e){
+            openToast(e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'':('تعذر إرسال المجاملة: '+e.message));
+          }finally{
+            window.azulComplimentSendInFlight=false;
+            if(sendButton){sendButton.disabled=false;sendButton.style.opacity='';}
+          }
         };
 
         window.azulOpenComplimentInbox=async function(){
