@@ -4664,36 +4664,12 @@
             // Preload and decode the first video frame while the compliment window is open.
             azulPrepareComplimentFlight();
         }               if (msgText) {
-                    document.getElementById('chat-input-field').value = msgText;
-                    sendChatMessage();
-                }
-            }
-        }
-
-        function openComplimentModal(targetId = null) {
+                    document.getElemfunction openComplimentModal(targetId = null) {
             window.azulExploreComplimentTargetId = targetId;
             const currentProfile = (targetId ? appState.profiles.find(p => p.id === targetId) : null) || getFilteredProfiles()[0] || appState.profiles[0];
             document.getElementById('compliment-target-label').innerText = `لفت انتباه ${azulName(currentProfile.name)} برسالة مميزة تصلها مباشرة قبل التطابق!`;
             document.getElementById('compliment-modal').classList.remove('hidden');
-        }
-
-        function fillCompliment(text) {
-            document.getElementById('compliment-input').value = text;
-        }
-
-        function sendCompliment() {
-            const input = document.getElementById('compliment-input');
-            const text = input.value.trim();
-            if (!text) {
-                openToast('يرجى كتابة رسالة المجاملة أولاً ✍️');
-                return;
-            }
-            if (appState.complimentsLeft <= 0 && !appState.isGold) {
-                closeModal('compliment-modal');
-                openGoldModal('نفد رصيد المجاملات الفورية', 'اشترك في Azul VIP للحصول على مجاملات أسبوعية مجانية.');
-                return;
-            }
-            const currentProfile = (window.azulExploreComplimentTargetId ? appState.profiles.find(p => p.id === window.azulExploreComplimentTargetId) : null) || getFilteredProfiles()[0] || appState.profiles[0];
+        }lExploreComplimentTargetId ? appState.profiles.find(p => p.id === window.azulExploreComplimentTargetId) : null) || getFilteredProfiles()[0] || appState.profiles[0];
             if (!Array.isArray(appState.complimentedProfiles)) appState.complimentedProfiles = [];
             appState.complimentedProfiles = [
                 { profileId: currentProfile.id, text, sentAt: Date.now(), responded: false },
@@ -7691,47 +7667,67 @@ window.addEventListener('message', async function(event) {
           }
         };
         // Restart the compliment video from a fresh, muted, control-free element on every successful send.
-        function azulPrepareComplimentFlight(){
-          let video=document.getElementById('azul-compliment-video');
-          if(video)return video;
-          video=document.createElement('video');
+        function azulPlayComplimentFlight(){
+          const previous=document.getElementById('azul-compliment-video');
+          if(previous){
+            try{previous.pause();previous.removeAttribute('src');previous.load();}catch(_){}
+            previous.remove();
+          }
+          const video=document.createElement('video');
           video.id='azul-compliment-video';
           video.setAttribute('playsinline','');
           video.setAttribute('webkit-playsinline','');
           video.setAttribute('muted','');
+          video.setAttribute('autoplay','');
           video.setAttribute('preload','auto');
           video.setAttribute('disablepictureinpicture','');
           video.setAttribute('controlslist','nodownload noplaybackrate noremoteplayback');
-          video.muted=true;video.defaultMuted=true;video.controls=false;
-          video.disablePictureInPicture=true;video.playsInline=true;
+          video.muted=true;
+          video.defaultMuted=true;
+          video.controls=false;
+          video.disablePictureInPicture=true;
+          video.playsInline=true;
+          video.autoplay=true;
           video.src='compliment-plane.mp4';
+          // Keep the video fully hidden until its first frame is decoded and playback has started.
           video.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;object-fit:contain;z-index:20;pointer-events:none;opacity:0;visibility:hidden;mix-blend-mode:screen;background:transparent;outline:none;border:0;-webkit-appearance:none;';
-          video.addEventListener('ended',()=>{video.style.opacity='0';video.style.visibility='hidden';},{once:true});
-          video.addEventListener('error',()=>{video.style.opacity='0';video.style.visibility='hidden';});
+          let finished=false;
+          const cleanup=()=>{
+            if(finished)return;
+            finished=true;
+            video.style.opacity='0';
+            video.style.visibility='hidden';
+            window.setTimeout(()=>{try{video.pause();video.removeAttribute('src');video.load();}catch(_){}video.remove();},220);
+          };
+          video.addEventListener('ended',cleanup,{once:true});
+          video.addEventListener('error',cleanup,{once:true});
+          video.addEventListener('pause',()=>{
+            if(!video.ended && video.currentTime>0 && !video.seeking) cleanup();
+          });
           document.body.appendChild(video);
-          video.load();
-          return video;
-        }
-        function azulPlayComplimentFlight(){
-          const video=azulPrepareComplimentFlight();
-          try{video.pause();video.currentTime=0;}catch(_){}
-          video.controls=false;video.muted=true;video.defaultMuted=true;
-          video.style.visibility='hidden';video.style.opacity='0';
-          const reveal=()=>{
-            video.controls=false;
-            video.style.visibility='visible';video.style.opacity='1';
-          };
-          const playNow=()=>{
+          const startPlayback=()=>{
+            if(finished)return;
             video.play().then(()=>{
-              if(typeof video.requestVideoFrameCallback==='function')video.requestVideoFrameCallback(()=>reveal());
-              else requestAnimationFrame(()=>reveal());
-            }).catch(()=>{video.style.visibility='hidden';video.style.opacity='0';});
+              if(finished)return;
+              video.controls=false;
+              // Reveal only after the browser has started playback and has a decoded frame.
+              const reveal=()=>{
+                if(finished)return;
+                video.style.visibility='visible';
+                video.style.opacity='1';
+              };
+              if(typeof video.requestVideoFrameCallback==='function'){
+                video.requestVideoFrameCallback(()=>reveal());
+              }else if(video.readyState>=2){
+                requestAnimationFrame(()=>requestAnimationFrame(reveal));
+              }else{
+                video.addEventListener('loadeddata',reveal,{once:true});
+              }
+            }).catch(cleanup);
           };
-          if(video.readyState>=2)playNow();
-          else{
-            video.addEventListener('loadeddata',playNow,{once:true});
-            video.load();
-          }
+          video.addEventListener('canplay',startPlayback,{once:true});
+          video.load();
+          if(video.readyState>=3)startPlayback();
         }
         sendCompliment=async function(){
           if(window.azulComplimentSendInFlight)return;
@@ -7744,11 +7740,11 @@ window.addEventListener('message', async function(event) {
           window.azulComplimentSendInFlight=true;
           const sendButton=document.querySelector('#compliment-modal button[onclick*="sendCompliment"]');
           if(sendButton){sendButton.disabled=true;sendButton.style.opacity='.7';}
+          // Start the visual response immediately; do not wait for network or history refresh.
+          azulPlayComplimentFlight();
           window.azulExploreComplimentTargetId=null;
           if(input)input.value='';
           closeModal('compliment-modal');
-          // The video is preloaded while the modal is open; start on the first frame after it closes.
-          azulPlayComplimentFlight();
           const request=azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
           try{
             const sentResult=await request;
