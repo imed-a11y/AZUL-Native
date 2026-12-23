@@ -7768,11 +7768,12 @@ window.addEventListener('message', async function(event) {
           window.azulComplimentSendInFlight=true;
           const sendButton=document.querySelector('#compliment-modal button[onclick*="sendCompliment"]');
           if(sendButton){sendButton.disabled=true;sendButton.style.opacity='.7';}
-          // Start the visual response immediately; do not wait for network or history refresh.
-          azulPlayComplimentFlight();
           window.azulExploreComplimentTargetId=null;
           if(input)input.value='';
+          // Close the compose sheet first so the flight animation is visible
+          // over the profile card immediately, without being dimmed by the modal.
           closeModal('compliment-modal');
+          azulPlayComplimentFlight();
           const request=azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
           try{
             const sentResult=await request;
