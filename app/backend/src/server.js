@@ -1049,8 +1049,8 @@ app.post('/api/community/posts', auth, asyncRoute(async (req, res) => {
   try {
     await client.query('BEGIN');
     const created = await client.query(
-      'INSERT INTO community_posts(author_id,body,category) VALUES($1,$2,$3) RETURNING id,author_id,body,category,created_at',
-      [req.user.id, parsed.data.body, parsed.data.category]);
+      'INSERT INTO community_posts(author_id,body) VALUES($1,$2) RETURNING id,author_id,body,created_at',
+      [req.user.id, parsed.data.body]);
     const post = created.rows[0];
     await client.query('INSERT INTO community_post_meta(post_id,category) VALUES($1,$2)', [post.id,parsed.data.category]);
     if (options.length) {
