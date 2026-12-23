@@ -5586,9 +5586,11 @@
             azulRefreshMessages();
         }
         function renderFriendsChats() {
+            const chats=Array.isArray(appState.friendChats)?appState.friendChats:[];
+            const friendsTab=document.getElementById('chat-tab-friends');
+            if(friendsTab) friendsTab.textContent=`الأصدقاء (${chats.length})`;
             const root=document.getElementById('chat-friends-content');
             if(!root) return;
-            const chats=Array.isArray(appState.friendChats)?appState.friendChats:[];
             const rows=chats.map(c=>`<button type="button" onclick="openJamaaFriendChat('${c.id}','${c.chatId}')" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-purple-100 shadow-sm text-right" dir="rtl">
                 <img src="${azulT(c.img||'')}" class="w-12 h-12 rounded-full object-cover" loading="lazy" onerror="this.style.visibility='hidden'">
                 <span class="min-w-0 flex-1"><strong class="block text-sm text-obsidian">${azulName(c.name)}</strong><small class="block text-xs text-neutral-400 truncate">${azulT(c.last_message||'ابدأ المحادثة الآن...')}</small></span>
