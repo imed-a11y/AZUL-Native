@@ -7702,17 +7702,24 @@ window.addEventListener('message', async function(event) {
         function azulPlayLikeHearts(){
           const previous=document.getElementById('azul-like-hearts-effect');
           if(previous)previous.remove();
+
+          // Anchor the effect to the actual like button, not the center of the screen.
+          const likeButton=document.querySelector('#azul-photo-action-bar button[title="إعجاب"]');
+          const rect=likeButton?.getBoundingClientRect();
+          const originX=rect ? rect.left+rect.width/2 : window.innerWidth/2;
+          const originBottom=rect ? window.innerHeight-(rect.top+rect.height/2) : Math.max(24,window.innerHeight*.15);
+
           const overlay=document.createElement('div');
           overlay.id='azul-like-hearts-effect';
           overlay.setAttribute('aria-hidden','true');
-          overlay.style.cssText='position:fixed;inset:0;z-index:9998;pointer-events:none;overflow:hidden;contain:layout paint;';
+          overlay.style.cssText=`position:fixed;inset:0;z-index:9998;pointer-events:none;overflow:hidden;contain:layout paint;--origin-x:${originX}px;--origin-bottom:${originBottom}px;`;
           const style=document.createElement('style');
           style.textContent=`
             @keyframes azulLikeHeartRise{
-              0%{transform:translate3d(0,28px,0) scale(.18) rotate(var(--rot));opacity:0;filter:blur(3px)}
-              12%{opacity:1;filter:blur(0)}
-              65%{opacity:1}
-              100%{transform:translate3d(var(--drift),-245px,0) scale(var(--scale)) rotate(calc(var(--rot)*-1));opacity:0}
+              0%{transform:translate3d(0,12px,0) scale(.2) rotate(var(--rot));opacity:0;filter:blur(2px)}
+              14%{opacity:1;filter:blur(0)}
+              68%{opacity:1}
+              100%{transform:translate3d(var(--drift),-135px,0) scale(var(--scale)) rotate(calc(var(--rot)*-1));opacity:0}
             }
             @keyframes azulLikeSparkRise{
               0%{transform:translate3d(0,0,0) scale(.2);opacity:0}
@@ -7720,45 +7727,43 @@ window.addEventListener('message', async function(event) {
               100%{transform:translate3d(var(--sx),var(--sy),0) scale(0);opacity:0}
             }
             @keyframes azulLikeRing{
-              0%{transform:translate(-50%,-50%) scale(.15);opacity:0}
-              25%{opacity:.9}
-              100%{transform:translate(-50%,-50%) scale(2.4);opacity:0}
+              0%{transform:translate(-50%,-50%) scale(.2);opacity:0}
+              25%{opacity:.85}
+              100%{transform:translate(-50%,-50%) scale(1.75);opacity:0}
             }
             @keyframes azulLikeCore{
-              0%{transform:translate(-50%,-50%) scale(.35);opacity:0}
+              0%{transform:translate(-50%,-50%) scale(.3);opacity:0}
               20%{opacity:1}
-              100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}
+              100%{transform:translate(-50%,-50%) scale(1.2);opacity:0}
             }
-            .azul-like-heart{position:absolute;left:var(--x);bottom:var(--bottom);width:var(--size);height:var(--size);opacity:0;filter:drop-shadow(0 0 7px rgba(188,128,255,.9));animation:azulLikeHeartRise var(--dur) cubic-bezier(.18,.72,.25,1) var(--delay) both}
+            .azul-like-heart{position:absolute;left:calc(var(--origin-x) + var(--x));bottom:calc(var(--origin-bottom) + var(--bottom));width:var(--size);height:var(--size);opacity:0;filter:drop-shadow(0 0 6px rgba(188,128,255,.85));animation:azulLikeHeartRise var(--dur) cubic-bezier(.18,.72,.25,1) var(--delay) both}
             .azul-like-heart svg{width:100%;height:100%;overflow:visible}
-            .azul-like-spark{position:absolute;left:var(--x);bottom:var(--bottom);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#fff 0%,#e5c7ff 28%,rgba(171,104,255,0) 75%);box-shadow:0 0 9px #c69aff;animation:azulLikeSparkRise var(--dur) ease-out var(--delay) both}
-            .azul-like-ring{position:absolute;left:50%;bottom:calc(17vh + 8px);width:78px;height:28px;border:2px solid rgba(211,169,255,.9);border-radius:50%;box-shadow:0 0 16px #a85cff,inset 0 0 12px rgba(182,111,255,.6);animation:azulLikeRing 1.15s ease-out both}
-            .azul-like-core{position:absolute;left:50%;bottom:calc(17vh + 8px);width:36px;height:36px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#e5c5ff 22%,rgba(167,91,255,.7) 48%,transparent 75%);filter:blur(2px);animation:azulLikeCore .85s ease-out both}
+            .azul-like-spark{position:absolute;left:calc(var(--origin-x) + var(--x));bottom:calc(var(--origin-bottom) + var(--bottom));width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle,#fff 0%,#e5c7ff 28%,rgba(171,104,255,0) 75%);box-shadow:0 0 7px #c69aff;animation:azulLikeSparkRise var(--dur) ease-out var(--delay) both}
+            .azul-like-ring{position:absolute;left:var(--origin-x);bottom:var(--origin-bottom);width:58px;height:20px;border:2px solid rgba(211,169,255,.85);border-radius:50%;box-shadow:0 0 12px #a85cff,inset 0 0 8px rgba(182,111,255,.5);animation:azulLikeRing .9s ease-out both}
+            .azul-like-core{position:absolute;left:var(--origin-x);bottom:var(--origin-bottom);width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#e5c5ff 22%,rgba(167,91,255,.7) 48%,transparent 75%);filter:blur(2px);animation:azulLikeCore .7s ease-out both}
             @media(prefers-reduced-motion:reduce){.azul-like-heart,.azul-like-spark,.azul-like-ring,.azul-like-core{animation-duration:.01ms!important}}
           `;
           overlay.appendChild(style);
           const heartSvg='<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="azulLikeHeartGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e5ff"/><stop offset=".42" stop-color="#c58aff"/><stop offset="1" stop-color="#7131c8"/></linearGradient></defs><path d="M32 56S5 39 5 20C5 5 24 1 32 16 40 1 59 5 59 20 59 39 32 56 32 56Z" fill="url(#azulLikeHeartGradient)" stroke="#f1ddff" stroke-width="2"/></svg>';
           const hearts=[
-            [-34,18,25,0,1.0,-22],[-20,28,19,.12,.85,18],[-8,12,30,.22,1.12,-12],
-            [8,24,22,.08,.92,22],[23,15,28,.3,1.05,-18],[36,26,18,.18,.82,14],
-            [-27,8,16,.48,.8,12],[-12,20,20,.56,.9,-20],[13,9,18,.62,.82,17],[28,18,16,.7,.78,-12],
-            [-4,30,14,.82,.75,20],[18,5,13,.9,.7,-16]
+            [-24,4,20,0,.95,-18],[-11,18,15,.12,.82,15],[7,7,22,.2,1,-10],
+            [23,17,16,.08,.86,18],[-4,29,13,.28,.78,-14],[13,27,14,.36,.8,12]
           ];
           hearts.forEach(([x,bottom,size,delay,scale,rot])=>{
             const el=document.createElement('div');el.className='azul-like-heart';
-            el.style.cssText=`--x:calc(50% + ${x}px);--bottom:calc(17vh + ${bottom}px);--size:${size}px;--delay:${delay}s;--dur:2.25s;--scale:${scale};--rot:${rot}deg;--drift:${(x%2?1:-1)*(18+Math.abs(x)*.35)}px`;
+            el.style.cssText=`--x:${x}px;--bottom:${bottom}px;--size:${size}px;--delay:${delay}s;--dur:1.55s;--scale:${scale};--rot:${rot}deg;--drift:${(x%2?1:-1)*(10+Math.abs(x)*.3)}px`;
             el.innerHTML=heartSvg;overlay.appendChild(el);
           });
-          for(let i=0;i<42;i++){
+          for(let i=0;i<20;i++){
             const el=document.createElement('i');el.className='azul-like-spark';
-            const angle=(Math.PI*2*i)/42, radius=34+(i%5)*7;
-            el.style.cssText=`--x:calc(50% + ${Math.cos(angle)*radius}px);--bottom:calc(17vh + ${8+Math.sin(angle)*14}px);--size:${2+(i%4)}px;--delay:${(i%9)*.035}s;--dur:${.8+(i%5)*.13}s;--sx:${Math.cos(angle)*(75+(i%4)*15)}px;--sy:${-65-Math.abs(Math.sin(angle))*95}px`;
+            const angle=(Math.PI*2*i)/20, radius=25+(i%3)*5;
+            el.style.cssText=`--x:${Math.cos(angle)*radius}px;--bottom:${Math.sin(angle)*radius*.45}px;--size:${2+(i%3)}px;--delay:${(i%6)*.025}s;--dur:.75s;--sx:${Math.cos(angle)*(28+(i%3)*8)}px;--sy:${-25-Math.abs(Math.sin(angle))*45}px`;
             overlay.appendChild(el);
           }
           const ring=document.createElement('div');ring.className='azul-like-ring';overlay.appendChild(ring);
           const core=document.createElement('div');core.className='azul-like-core';overlay.appendChild(core);
           document.body.appendChild(overlay);
-          window.setTimeout(()=>overlay.remove(),2900);
+          window.setTimeout(()=>overlay.remove(),1900);
         }
 
         function azulPlayComplimentFlight(){
