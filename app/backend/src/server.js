@@ -300,34 +300,7 @@ async function ensureOnboardingTables() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
   `);
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS community_post_meta (
-      post_id UUID PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
-      category VARCHAR(60) NOT NULL DEFAULT 'نقاش الزواج'
-    );
-    CREATE TABLE IF NOT EXISTS community_polls (
-      post_id UUID PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    );
-    CREATE TABLE IF NOT EXISTS community_poll_options (
-      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      post_id UUID NOT NULL REFERENCES community_polls(post_id) ON DELETE CASCADE,
-      label VARCHAR(180) NOT NULL,
-      position SMALLINT NOT NULL DEFAULT 0,
-      UNIQUE(post_id,id)
-    );
-    CREATE TABLE IF NOT EXISTS community_poll_votes (
-      post_id UUID NOT NULL REFERENCES community_polls(post_id) ON DELETE CASCADE,
-      option_id UUID NOT NULL,
-      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      PRIMARY KEY(post_id,user_id),
-      FOREIGN KEY(post_id,option_id) REFERENCES community_poll_options(post_id,id) ON DELETE CASCADE
-    );
-    CREATE INDEX IF NOT EXISTS idx_community_posts_created ON community_posts(created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_post_comments_post_created ON post_comments(post_id,created_at);
-    CREATE INDEX IF NOT EXISTS idx_community_poll_votes_option ON community_poll_votes(post_id,option_id);
-  `);
+
 }
 
 app.disable('x-powered-by');
