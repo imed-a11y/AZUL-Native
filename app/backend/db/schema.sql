@@ -102,7 +102,10 @@ CREATE TABLE IF NOT EXISTS push_devices (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_posts_created ON community_posts(created_at DESC);
-ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS category VARCHAR(60) NOT NULL DEFAULT 'نقاش الزواج';
+CREATE TABLE IF NOT EXISTS community_post_meta (
+  post_id UUID PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
+  category VARCHAR(60) NOT NULL DEFAULT 'نقاش الزواج'
+);
 CREATE TABLE IF NOT EXISTS community_polls (
   post_id UUID PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
