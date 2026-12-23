@@ -3157,7 +3157,7 @@
         // ordinary users receive 401/403 and continue through the normal app flow.
         async function azulRedirectAdminIfAuthorized() {
             try {
-                await azulApi('/api/admin/me');
+                await azulApi('/api/admin/me', { timeoutMs: 7000 });
                 window.location.replace('https://admin.veltrix-go.com/admin.html');
                 return true;
             } catch (error) {
