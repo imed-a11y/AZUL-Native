@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -352,7 +352,7 @@ app.use('/api/', rateLimit({
         if (payload && payload.sub) return 'user:' + String(payload.sub);
       } catch { /* Invalid/expired tokens fall back to the IP bucket. */ }
     }
-    return ipKeyGenerator(req.ip);
+    return req.ip;
   }
 }));
 // Protect shared networks without allowing one account to be attacked from many IPs.
