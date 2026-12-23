@@ -5088,9 +5088,25 @@
                             <div class="azul-compliment-photo">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
                         </article>`;
                     }
+                    const cardName = azulEscape(person.name || person.full_name || 'عضو AZUL');
+                    const cardAge = person.age !== undefined && person.age !== null && String(person.age).trim() !== '' ? azulEscape(person.age) : '';
+                    const cardCountry = azulEscape(person.country || person.nationality || person.countryName || 'البلد غير محدد');
+                    const cardCountryValue = String(person.country || person.nationality || person.countryName || '').trim();
+                    const cardCountryAliases = {'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','Malaysia':'MY','ماليزيا':'MY','Tunisia':'TN','تونس':'TN','Morocco':'MA','المغرب':'MA','France':'FR','فرنسا':'FR','Egypt':'EG','مصر':'EG','Libya':'LY','ليبيا':'LY','Saudi Arabia':'SA','السعودية':'SA','United Arab Emirates':'AE','الإمارات':'AE'};
+                    const cardCountryCode = String(person.countryCode || person.country_code || person.isoCountryCode || cardCountryAliases[cardCountryValue] || '').trim().toUpperCase();
+                    const cardFlag = /^[A-Z]{2}$/.test(cardCountryCode) ? String.fromCodePoint(...[...cardCountryCode].map(c => 127397 + c.charCodeAt(0))) : '';
+                    const cardVerified = person.verified === true || person.isVerified === true;
                     return `<article class="explore-shelf-card cursor-pointer" style="position:relative;overflow:hidden" onclick="${click}">
                         ${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low" style="position:absolute;inset:0;width:100%;height:100%;min-width:100%;min-height:100%;object-fit:cover;object-position:center;border:0;border-radius:inherit;transform:none;opacity:1">` : '<div class="w-full h-full bg-AzulTint"></div>'}
-                        ${cardLocked ? `<div class="explore-shelf-lock" style="position:absolute;inset:0;border-radius:inherit;background:rgba(22,12,38,.64)"><i class="fa-solid fa-lock"></i><b class="text-[10px]">${section.key === 'recent' ? 'عضو جديد' : 'عضو أعجب بك'}</b>${azulExploreCrownSvg('explore-lock-crown')}</div>` : (person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white"></span>' : '')}
+                        <div class="explore-card-profile-meta" style="position:absolute;top:10px;left:10px;right:10px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:7px 10px;border-radius:12px;background:rgba(20,12,32,.66);color:#fff;text-align:right;direction:rtl;pointer-events:none;box-sizing:border-box">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:900;line-height:1.35">
+                                <span>${cardName}</span>${cardAge ? `<span>${cardAge}</span>` : ''}${cardVerified ? '<i class="fa-solid fa-circle-check" aria-label="حساب موثّق" style="color:#62c5ff;font-size:14px"></i>' : ''}
+                            </div>
+                            <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:1.3">
+                                ${cardFlag ? `<span aria-hidden="true">${cardFlag}</span>` : ''}<span>${cardCountry}</span>
+                            </div>
+                        </div>
+                        ${cardLocked ? `<div class="explore-shelf-lock" style="position:absolute;inset:0;border-radius:inherit;background:rgba(22,12,38,.64);z-index:2"><i class="fa-solid fa-lock"></i><b class="text-[10px]">${section.key === 'recent' ? 'عضو جديد' : 'عضو أعجب بك'}</b>${azulExploreCrownSvg('explore-lock-crown')}</div>` : (person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" style="z-index:4"></span>' : '')}
                     </article>`;
                 }).join('') : `<article class="explore-shelf-card explore-shelf-empty">${emptyText}</article>`;
 
