@@ -8967,17 +8967,25 @@ select:-webkit-autofill{
     position: absolute !important;
     top: 4px !important;
     right: 4px !important;
-    bottom: 49px !important;
+    bottom: 4px !important;
     left: 4px !important;
     width: calc(100% - 8px) !important;
-    height: calc(100% - 53px) !important;
+    height: calc(100% - 8px) !important;
     border-radius: 18px !important;
     object-fit: cover !important;
-    object-position: top center !important;
+    object-position: center center !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
   #view-explore .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .explore-shelf-overlay {
-    inset: 4px 4px 49px !important;
+    inset: 4px !important;
     border-radius: 18px !important;
+  }
+  /* Names are shown only in the dedicated send-compliment cards. */
+  #view-explore .explore-shelf > .explore-shelf-card:not(.azul-compliment-profile-card) > .explore-shelf-person-name { display:none !important; }
+  /* Paid cards: dim the entire photo surface. */
+  #view-explore .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .explore-shelf-lock {
+    inset:4px !important; border-radius:18px !important; background:rgba(22,12,38,.62) !important;
   }
   #view-explore .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .explore-shelf-person-name {
     position: absolute !important;
