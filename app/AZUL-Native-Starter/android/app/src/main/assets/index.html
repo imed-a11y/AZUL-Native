@@ -7718,7 +7718,7 @@ window.addEventListener('message', async function(event) {
           video.autoplay=true;
           video.src='compliment-plane.mp4';
           // Keep the video fully hidden until its first frame is decoded and playback has started.
-          video.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;object-fit:contain;z-index:99999;pointer-events:none;opacity:0;visibility:hidden;mix-blend-mode:screen;background:transparent;outline:none;border:0;-webkit-appearance:none;';
+          video.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;object-fit:contain;z-index:20;pointer-events:none;opacity:0;visibility:hidden;mix-blend-mode:screen;background:transparent;outline:none;border:0;-webkit-appearance:none;';
           let finished=false;
           const cleanup=()=>{
             if(finished)return;
