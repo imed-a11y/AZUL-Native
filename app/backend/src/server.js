@@ -1158,7 +1158,8 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
       p.city AS partner_city,
       COALESCE(p.avatar_url, photo_data.primary_photo, photo_data.first_photo, '') AS partner_avatar,
       COALESCE(photo_data.photos, '[]'::jsonb) AS partner_photos,
-      (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message
+      (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
+      (SELECT COUNT(*)::int FROM messages um WHERE um.chat_id=c.id AND um.sender_id<>$1 AND um.body NOT LIKE 'AZUL_CALL:%' AND um.created_at>COALESCE((SELECT rs.last_read_at FROM chat_read_states rs WHERE rs.chat_id=c.id AND rs.user_id=$1),'-infinity'::timestamptz)) AS unread_count
      FROM chats c
      JOIN users partner ON partner.id = CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
      LEFT JOIN profiles p ON p.user_id=partner.id
@@ -1197,7 +1198,8 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
        p.city AS partner_city,
        COALESCE(p.avatar_url,photo_data.primary_photo,photo_data.first_photo,'') AS partner_avatar,
        COALESCE(photo_data.photos,'[]'::jsonb) AS partner_photos,
-       (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message
+       (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
+      (SELECT COUNT(*)::int FROM messages um WHERE um.chat_id=c.id AND um.sender_id<>$1 AND um.body NOT LIKE 'AZUL_CALL:%' AND um.created_at>COALESCE((SELECT rs.last_read_at FROM chat_read_states rs WHERE rs.chat_id=c.id AND rs.user_id=$1),'-infinity'::timestamptz)) AS unread_count
      FROM chats c
      JOIN users partner ON partner.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
      LEFT JOIN profiles p ON p.user_id=partner.id
@@ -1346,6 +1348,13 @@ app.post('/api/chats/:chatId/audio/complete',auth,asyncRoute(async(req,res)=>{
  if(existing.rowCount){let prior={};try{prior=JSON.parse(existing.rows[0].body.slice(AZUL_VOICE_PREFIX.length));}catch{}return res.status(200).json({message:{id:existing.rows[0].id,sender_id:existing.rows[0].sender_id,created_at:existing.rows[0].created_at,type:'voice',...prior},duplicate:true});}
  const saved=await pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING id,sender_id,created_at',[chat.id,req.user.id,AZUL_VOICE_PREFIX+JSON.stringify({...voice,storage_key:p.data.key})]);res.status(201).json({message:{...saved.rows[0],type:'voice',...voice}});
 
+}));
+
+app.post('/api/chats/:chatId/read', auth, asyncRoute(async (req, res) => {
+  const member=await pool.query('SELECT 1 FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)',[req.params.chatId,req.user.id]);
+  if(!member.rowCount)return res.status(404).json({error:'CHAT_NOT_FOUND'});
+  await pool.query(`INSERT INTO chat_read_states(chat_id,user_id,last_read_at) VALUES($1,$2,now()) ON CONFLICT(chat_id,user_id) DO UPDATE SET last_read_at=GREATEST(chat_read_states.last_read_at,EXCLUDED.last_read_at)`,[req.params.chatId,req.user.id]);
+  res.json({success:true,unreadCount:0});
 }));
 
 app.get('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
