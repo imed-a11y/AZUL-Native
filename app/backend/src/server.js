@@ -1366,8 +1366,12 @@ app.get('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
 app.post('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({ body: z.string().trim().min(1).max(4000) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const member = await pool.query('SELECT 1 FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [req.params.chatId, req.user.id]);
+  const member = await pool.query('SELECT chat_kind FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [req.params.chatId, req.user.id]);
   if (!member.rowCount) return res.status(404).json({ error: 'CHAT_NOT_FOUND' });
+  if (member.rows[0].chat_kind === 'friends') {
+    const vip = await pool.query("SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1", [req.user.id]);
+    if (!vip.rows[0]?.active) return res.status(403).json({ error: 'VIP_REQUIRED' });
+  }
   const result = await pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING id,sender_id,body,created_at', [req.params.chatId, req.user.id, parsed.data.body]);
   res.status(201).json({ message: result.rows[0] });
 }));
