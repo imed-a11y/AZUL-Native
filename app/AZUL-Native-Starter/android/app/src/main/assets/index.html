@@ -5623,7 +5623,9 @@
             const body=textarea?.value.trim()||'';
             if(!body){openToast('اكتب محتوى المنشور أولاً ✍️');return;}
             const pollOptions=['poll-opt-1','poll-opt-2','poll-opt-3'].map(id=>document.getElementById(id)?.value.trim()||'').filter(Boolean);
-            if(selectedNewPostCategory==='استطلاع رأي'&&pollOptions.length<2){openToast('أضف خيارين على الأقل للاستطلاع');return;}
+            if(selectedNewPostCategory==='استطلاع رأي'&&pollOptions.length<2){openToast('أضف خيارين مختلفين على الأقل للاستطلاع');return;}
+            const normalizedPollOptions=pollOptions.map(option=>option.replace(/\\s+/g,' ').trim().toLocaleLowerCase());
+            if(selectedNewPostCategory==='استطلاع رأي'&&new Set(normalizedPollOptions).size!==normalizedPollOptions.length){openToast('خيارات الاستطلاع مكررة. اكتب خياراً مختلفاً لكل خانة.');return;}
             try{
                 await azulApi('/api/community/posts',{method:'POST',body:JSON.stringify({
                     body,category:selectedNewPostCategory,pollOptions:selectedNewPostCategory==='استطلاع رأي'?pollOptions:[]
@@ -5631,7 +5633,11 @@
                 closeModal('new-post-modal');
                 await loadJamaaFeed(false);
                 openToast('تم نشر منشورك في جماعة 💜');
-            }catch(error){openToast(error.message||'تعذر نشر المنشور');}
+            }catch(error){
+                const code=String(error.message||error);
+                const message=code.includes('DUPLICATE_POLL_OPTIONS')?'خيارات الاستطلاع مكررة. اكتب خيارات مختلفة.':code.includes('POLL_NEEDS_TWO_OPTIONS')?'أضف خيارين مختلفين على الأقل للاستطلاع.':code.includes('INTERNAL_SERVER_ERROR')?'تعذر حفظ المنشور حالياً. حاول مرة أخرى بعد قليل.':(code||'تعذر نشر المنشور');
+                openToast(message);
+            }
         }
 
         async function shareJamaaPost(postId) {
