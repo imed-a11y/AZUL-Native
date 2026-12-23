@@ -7971,7 +7971,7 @@ window.addEventListener('message', async function(event) {
             if(appState.complimentsLeft>0)appState.complimentsLeft--;
             syncUserProfileUI();
             if(currentExploreTab==='history')renderExploreGrid();
-            openToast('تم إرسال المجاملة وحفظها على الخادم 💌');
+            openToast('تم إرسال المجاملة 💌');
             // Persist and refresh history without blocking the send interaction.
             azulPersistExploreHistory().catch(historyError=>console.warn('Compliment history persistence failed:',historyError));
             azulLoadExploreHistory().catch(historyError=>console.warn('Compliment history refresh failed:',historyError));
