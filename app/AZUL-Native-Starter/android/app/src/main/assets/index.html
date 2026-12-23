@@ -7694,30 +7694,52 @@ window.addEventListener('message', async function(event) {
             azulSentComplimentsLoadInFlight = false;
           }
         };
-        // Video overlay for the compliment send animation.
+        // Restart the compliment video from a fresh, muted, control-free element on every successful send.
         function azulPlayComplimentFlight(){
-          let video=document.getElementById('azul-compliment-video');
-          if(!video){
-            video=document.createElement('video');
-            video.id='azul-compliment-video';
-            video.className='azul-compliment-video-overlay';
-            video.setAttribute('playsinline','');
-            video.setAttribute('webkit-playsinline','');
-            video.muted=true;
-            video.preload='auto';
-            video.src='compliment-plane.mp4';
-            video.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;object-fit:contain;z-index:99999;pointer-events:none;opacity:0;visibility:hidden;mix-blend-mode:screen;transition:opacity .18s ease; background:transparent;';
-            video.addEventListener('ended',()=>{video.style.opacity='0';video.style.visibility='hidden';});
-            video.addEventListener('error',()=>{video.style.opacity='0';video.style.visibility='hidden';});
-            document.body.appendChild(video);
+          const previous=document.getElementById('azul-compliment-video');
+          if(previous){
+            try{previous.pause();previous.removeAttribute('src');previous.load();}catch(_){}
+            previous.remove();
           }
-          try{video.pause();video.currentTime=0;}catch(_){}
+          const video=document.createElement('video');
+          video.id='azul-compliment-video';
+          video.setAttribute('playsinline','');
+          video.setAttribute('webkit-playsinline','');
+          video.setAttribute('muted','');
+          video.setAttribute('autoplay','');
+          video.setAttribute('preload','auto');
+          video.setAttribute('disablepictureinpicture','');
+          video.setAttribute('controlslist','nodownload noplaybackrate noremoteplayback');
+          video.muted=true;
+          video.defaultMuted=true;
+          video.controls=false;
+          video.disablePictureInPicture=true;
+          video.playsInline=true;
+          video.autoplay=true;
+          video.src='compliment-plane.mp4';
+          video.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;object-fit:contain;z-index:99999;pointer-events:none;opacity:0;visibility:hidden;mix-blend-mode:screen;transition:opacity .18s ease;background:transparent;outline:none;border:0;-webkit-appearance:none;';
+          const hide=()=>{
+            video.style.opacity='0';
+            video.style.visibility='hidden';
+            window.setTimeout(()=>{try{video.pause();video.removeAttribute('src');video.load();}catch(_){}video.remove();},220);
+          };
+          video.addEventListener('ended',hide,{once:true});
+          video.addEventListener('error',hide,{once:true});
+          video.addEventListener('pause',()=>{
+            if(!video.ended && video.currentTime>0 && !video.seeking) hide();
+          });
+          document.body.appendChild(video);
           video.style.visibility='visible';
           video.style.opacity='1';
-          const playPromise=video.play();
-          if(playPromise&&typeof playPromise.catch==='function'){
-            playPromise.catch(()=>{video.style.opacity='0';video.style.visibility='hidden';});
-          }
+          const startPlayback=()=>{
+            video.play().then(()=>{
+              // Keep native media controls disabled; playback is decorative and non-interactive.
+              video.controls=false;
+            }).catch(hide);
+          };
+          if(video.readyState>=2) startPlayback();
+          else video.addEventListener('canplay',startPlayback,{once:true});
+          video.load();
         }
         sendCompliment=async function(){
           const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
