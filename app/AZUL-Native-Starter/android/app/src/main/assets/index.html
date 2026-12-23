@@ -4272,7 +4272,8 @@
                 if (!isDragging) return;
                 isDragging = false;
                 if (currentX > 105) {
-                    triggerSwipeAction('right');
+                    // A right-swipe is a like: play the same hearts effect as the heart button.
+                    triggerSwipeAction('right', null, true);
                 } else if (currentX < -105) {
                     triggerSwipeAction('left');
                 } else {
