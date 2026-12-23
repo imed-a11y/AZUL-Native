@@ -5179,7 +5179,7 @@
             const chats=Array.isArray(appState.friendChats)?appState.friendChats:[];
             const rows=chats.map(c=>{
                 const preview=String(c.last_message||'ابدأ المحادثة الآن...');
-                return `<button type="button" onclick="openJamaaFriendChat('${c.id}','${c.chatId}')" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-purple-100 shadow-sm text-right" dir="rtl">
+                return `<button type="button" onclick="openLiveChat('${c.id}')" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-purple-100 shadow-sm text-right" dir="rtl">
                   <img src="${azulT(c.img||'')}" class="w-12 h-12 rounded-full object-cover" loading="lazy" onerror="this.style.visibility='hidden'">
                   <span class="min-w-0 flex-1"><strong class="block text-sm text-obsidian">${azulName(c.name)}</strong><small class="block text-xs text-neutral-400 truncate">${azulT(preview)}</small></span>
                   <i class="fa-solid fa-message text-AzulRoyal"></i>
@@ -5550,53 +5550,9 @@
             } catch(e) { openToast(e.message==='PROFILE_NOT_FOUND'?'ملف الناشر غير متاح':'تعذر تحميل ملف الناشر: '+e.message); }
         }
         async function openJamaaPublisherMessage(userId) {
-            if (!azulRealUUID(userId) || String(userId)===String(azulCurrentUserId())) {
-                openToast('لا يمكن بدء محادثة مع هذا الحساب.'); return;
-            }
-            try {
-                const result=await azulApiJson('/api/community/friend-chats',{partnerId:userId});
-                const profileResult=await azulApi('/api/profiles/'+encodeURIComponent(userId));
-                const p=profileResult.profile||{};
-                const photos=Array.isArray(p.photos)?p.photos:[];
-                const partner={
-                    id:p.id,name:p.full_name||'عضو Azul',full_name:p.full_name,
-                    img:p.avatar_url||photos[0]||'',avatar:p.avatar_url||photos[0]||'',
-                    photos,city:p.city||'',messages:[]
-                };
-                appState.matches=Array.isArray(appState.matches)?appState.matches:[];
-                const existing=appState.matches.find(x=>String(x.id)===String(userId));
-                if(existing) Object.assign(existing,partner,{chatId:result.chat.id});
-                else appState.matches.unshift({...partner,chatId:result.chat.id});
-                appState.friendChats=Array.isArray(appState.friendChats)?appState.friendChats:[];
-                const friend=appState.friendChats.find(x=>String(x.id)===String(userId));
-                const friendRow={...partner,chatId:result.chat.id,last_message:''};
-                if(friend) Object.assign(friend,friendRow); else appState.friendChats.unshift(friendRow);
-                closeModal('profile-detail-modal');
-                renderFriendsChats();
-                await openJamaaFriendChat(userId,result.chat.id);
-            } catch(e) {
-                if(e.code==='VIP_REQUIRED'||e.message==='VIP_REQUIRED') {
-                    openGoldModal('ميزة حصرية لمشتركي Azul VIP','إرسال رسالة مباشرة إلى ناشري جماعة متاح للمشترك المدفوع فقط. ستُفعّل طريقة الدفع لاحقاً.');
-                } else if(e.message==='PROFILE_NOT_FOUND') openToast('ملف الناشر غير متاح حالياً.');
-                else openToast('تعذر بدء محادثة الأصدقاء: '+e.message);
-            }
-        }
-        async function openJamaaFriendChat(partnerId,chatId) {
-            const partner=appState.matches.find(x=>String(x.id)===String(partnerId));
-            if(!partner||!chatId){openToast('المحادثة غير متاحة حالياً.');return;}
-            activeChatPartnerId=partnerId;
-            azulActiveChatId=chatId;
-            azulChatMessagesFingerprint='';
-            const avatar=document.getElementById('chat-partner-avatar');
-            const name=document.getElementById('chat-partner-name');
-            if(avatar) avatar.src=partner.img||'';
-            if(name) name.innerText=azulName(partner.name||partner.full_name||'عضو Azul');
-            document.getElementById('live-chat-screen').classList.remove('hidden');
-            if(!azulChatMessagesPollTimer) azulChatMessagesPollTimer=setInterval(()=>{
-                const screen=document.getElementById('live-chat-screen');
-                if(azulActiveChatId&&screen&&!screen.classList.contains('hidden')&&document.visibilityState==='visible') azulRefreshMessages();
-            },1800);
-            await azulRefreshMessages();
+            closeModal('profile-detail-modal');
+            if (!appState.isGold) { openGoldModal('ميزة حصرية لمشتركي Azul VIP','اشترك في Azul VIP لإرسال رسالة مباشرة إلى ناشري جماعة.'); return; }
+            await openLiveChat(userId);
         }
 
         function renderJamaaFeed() {
