@@ -5608,7 +5608,7 @@
                 <img src="${azulT(c.img||'')}" class="w-12 h-12 rounded-full object-cover" loading="lazy" onerror="this.style.visibility='hidden'">
                 <span class="min-w-0 flex-1"><strong class="block text-sm text-obsidian">${azulName(c.name)}</strong><small class="block text-xs text-neutral-400 truncate">${azulT(c.last_message||'ابدأ المحادثة الآن...')}</small></span>
                 <i class="fa-solid fa-message text-AzulRoyal"></i></button>`).join('');
-            root.classList.add('space-y-2.5','w-full');
+            root.className='space-y-2.5 w-full';
             root.innerHTML=rows||'<div class="py-10 text-center text-neutral-400 text-xs">لا توجد محادثات أصدقاء بعد.</div>';
         }
 
@@ -7780,10 +7780,6 @@ window.addEventListener('message', async function(event) {
             const photo=photos.map(photoUrl).find(Boolean)||chatPhotos.map(photoUrl).find(Boolean)||photoUrl(profile.img)||photoUrl(profile.avatar_url)||photoUrl(c.partner_avatar)||'';
             return {id:c.partner_id,chatId:c.id,name:c.partner_name||profile.name||profile.full_name||'عضو AZUL',img:photo,city:c.partner_city||profile.city||'',online:false,messages:[],unreadCount:Number(c.unread_count||0)};
           });
-          // Keep publisher/friends conversations exclusively in the Friends tab.
-          // Hide duplicate legacy marriage rows for contacts already in friend chats.
-          const friendPartnerIds=new Set((appState.friendChats||[]).map(x=>String(x.id)));
-          appState.matches=appState.matches.filter(x=>!friendPartnerIds.has(String(x.id)));
           appState.activeChatIds=appState.matches.map(x=>x.id);
           if(typeof renderChatSection==='function') renderChatSection();
         }
