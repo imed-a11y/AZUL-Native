@@ -301,7 +301,10 @@ async function ensureOnboardingTables() {
     );
   `);
   await pool.query(`
-    ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS category VARCHAR(60) NOT NULL DEFAULT 'نقاش الزواج';
+    CREATE TABLE IF NOT EXISTS community_post_meta (
+      post_id UUID PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
+      category VARCHAR(60) NOT NULL DEFAULT 'نقاش الزواج'
+    );
     CREATE TABLE IF NOT EXISTS community_polls (
       post_id UUID PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -1022,7 +1025,7 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
 
 app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT p.id,p.author_id,u.full_name AS author,p.body,p.category,p.created_at,
+    `SELECT p.id,p.author_id,u.full_name AS author,p.body,COALESCE(meta.category,'نقاش الزواج') AS category,p.created_at,
       COALESCE(pr.avatar_url, photos.avatar, '') AS avatar,
       (SELECT count(*)::int FROM post_likes l WHERE l.post_id=p.id) AS likes_count,
       EXISTS(SELECT 1 FROM post_likes mine WHERE mine.post_id=p.id AND mine.user_id=$1) AS liked_by_me,
@@ -1042,6 +1045,7 @@ app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
       ) END AS poll
      FROM community_posts p
      JOIN users u ON u.id=p.author_id
+     LEFT JOIN community_post_meta meta ON meta.post_id=p.id
      LEFT JOIN profiles pr ON pr.user_id=u.id
      LEFT JOIN LATERAL (
        SELECT pp.public_url AS avatar FROM profile_photos pp
@@ -1075,6 +1079,7 @@ app.post('/api/community/posts', auth, asyncRoute(async (req, res) => {
       'INSERT INTO community_posts(author_id,body,category) VALUES($1,$2,$3) RETURNING id,author_id,body,category,created_at',
       [req.user.id, parsed.data.body, parsed.data.category]);
     const post = created.rows[0];
+    await client.query('INSERT INTO community_post_meta(post_id,category) VALUES($1,$2)', [post.id,parsed.data.category]);
     if (options.length) {
       await client.query('INSERT INTO community_polls(post_id) VALUES($1)', [post.id]);
       for (let i=0;i<options.length;i++)
