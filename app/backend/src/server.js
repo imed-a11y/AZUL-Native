@@ -998,7 +998,7 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
 
 app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT p.id,p.author_id,u.full_name AS author,p.body,COALESCE(meta.category,'نقاش الزواج') AS category,media.public_url AS image_url,p.created_at,
+    `SELECT p.id,p.author_id,u.full_name AS author,
       COALESCE(pr.avatar_url, photos.avatar, '') AS avatar,
       (SELECT count(*)::int FROM post_likes l WHERE l.post_id=p.id) AS likes_count,
       EXISTS(SELECT 1 FROM post_likes mine WHERE mine.post_id=p.id AND mine.user_id=$1) AS liked_by_me,
@@ -1019,7 +1019,6 @@ app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
      FROM community_posts p
      JOIN users u ON u.id=p.author_id
      LEFT JOIN community_post_meta meta ON meta.post_id=p.id
-     LEFT JOIN community_post_media media ON media.post_id=p.id
      LEFT JOIN profiles pr ON pr.user_id=u.id
      LEFT JOIN LATERAL (
        SELECT pp.public_url AS avatar FROM profile_photos pp
@@ -1035,51 +1034,17 @@ app.get('/api/community/progress', auth, asyncRoute(async (req, res) => {
   res.json({ likedPosts: result.rows[0].liked_posts, target: 5 });
 }));
 
-app.post('/api/community/posts/image-upload-url', auth, asyncRoute(async (req, res) => {
-  if (!spaces || !process.env.SPACES_BUCKET || !cdnBase())
-    return res.status(503).json({ error: 'COMMUNITY_IMAGE_STORAGE_NOT_CONFIGURED' });
-  const parsed = z.object({
-    contentType: z.enum(PHOTO_TYPES),
-    size: z.number().int().positive().max(PHOTO_MAX_BYTES)
-  }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_COMMUNITY_IMAGE' });
-  const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[parsed.data.contentType];
-  const key = `community/${req.user.id}/${crypto.randomUUID()}.${ext}`;
-  const uploadUrl = await getSignedUrl(spaces, new PutObjectCommand({
-    Bucket: process.env.SPACES_BUCKET, Key: key, ContentType: parsed.data.contentType
-  }), { expiresIn: 300 });
-  res.json({ uploadUrl, key, publicUrl: `${cdnBase()}/${key}`, contentType: parsed.data.contentType, size: parsed.data.size });
-}));
-
 app.post('/api/community/posts', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({
     body: z.string().trim().min(1).max(3000),
     category: z.enum(['نقاش الزواج','نصائح وتجارب','استطلاع رأي']).default('نقاش الزواج'),
-    pollOptions: z.array(z.string().trim().min(1).max(180)).max(3).optional(),
-    imageKey: z.string().min(1).max(500).optional()
+
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
   const options = parsed.data.pollOptions || [];
   if ((parsed.data.category === 'استطلاع رأي' || options.length) && options.length < 2)
     return res.status(400).json({ error: 'POLL_NEEDS_TWO_OPTIONS' });
   if (new Set(options).size !== options.length) return res.status(400).json({ error: 'DUPLICATE_POLL_OPTIONS' });
-  let communityImage = null;
-  if (parsed.data.imageKey) {
-    if (!spaces || !process.env.SPACES_BUCKET || !cdnBase() ||
-        !parsed.data.imageKey.startsWith(`community/${req.user.id}/`))
-      return res.status(400).json({ error: 'INVALID_COMMUNITY_IMAGE_KEY' });
-    const head = await spaces.send(new HeadObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:parsed.data.imageKey}));
-    if (!head.ContentLength || head.ContentLength > PHOTO_MAX_BYTES ||
-        !PHOTO_TYPES.includes(head.ContentType))
-      return res.status(400).json({ error: 'COMMUNITY_IMAGE_METADATA_INVALID' });
-    await spaces.send(new PutObjectAclCommand({Bucket:process.env.SPACES_BUCKET,Key:parsed.data.imageKey,ACL:'public-read'}));
-    communityImage = {
-      key: parsed.data.imageKey,
-      url: `${cdnBase()}/${parsed.data.imageKey}`,
-      contentType: head.ContentType,
-      size: head.ContentLength
-    };
-  }
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -1088,7 +1053,7 @@ app.post('/api/community/posts', auth, asyncRoute(async (req, res) => {
       [req.user.id, parsed.data.body]);
     const post = created.rows[0];
     await client.query('INSERT INTO community_post_meta(post_id,category) VALUES($1,$2)', [post.id,parsed.data.category]);
-    if (communityImage) await client.query('INSERT INTO community_post_media(post_id,object_key,public_url,content_type,byte_size) VALUES($1,$2,$3,$4,$5)', [post.id,communityImage.key,communityImage.url,communityImage.contentType,communityImage.size]);
+
     if (options.length) {
       await client.query('INSERT INTO community_polls(post_id) VALUES($1)', [post.id]);
       for (let i=0;i<options.length;i++)
