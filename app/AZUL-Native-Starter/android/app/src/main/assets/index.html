@@ -9215,3 +9215,36 @@ select:-webkit-autofill{
   border-radius:inherit!important;
 }
 </style>
+
+
+<style id="azul-explore-seven-shelves-photo-no-frame-v3">
+/* Remove the purple card frame: photo itself becomes the complete card surface.
+   Scoped only to the seven profile shelves; Send Compliment is excluded. */
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) {
+  border:0!important;
+  padding:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  border-radius:19px!important;
+  overflow:hidden!important;
+}
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > img,
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .bg-AzulTint {
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  border:0!important;
+  border-radius:inherit!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+}
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .explore-shelf-lock {
+  inset:0!important;
+  border:0!important;
+  border-radius:inherit!important;
+}
+</style>
