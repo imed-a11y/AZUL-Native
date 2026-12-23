@@ -305,7 +305,10 @@ async function ensureOnboardingTables() {
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(cors({ origin: (origin, cb) => {
-  const allowed = (process.env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const configured = (process.env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
+  // Android WebViewAssetLoader serves the packaged app from this fixed HTTPS origin.
+  // Allow it explicitly so native APK requests can reach the same API as the website.
+  const allowed = [...new Set([...configured, 'https://appassets.androidplatform.net'])];
   if (!origin || allowed.length === 0 || allowed.includes(origin)) return cb(null, true);
   return cb(new Error('Origin not allowed'));
 } }));
