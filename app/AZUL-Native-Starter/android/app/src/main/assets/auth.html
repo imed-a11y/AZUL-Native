@@ -609,6 +609,13 @@ body.auth-register-mode .hero-title {
   <script>
     let authMode = 'login';
     let authSubmitting = false;
+    let authRequestWatchdog = null;
+    function clearAuthRequestWatchdog() {
+      if (authRequestWatchdog !== null) {
+        clearTimeout(authRequestWatchdog);
+        authRequestWatchdog = null;
+      }
+    }
     function setAuthSubmitting(busy) {
       authSubmitting = !!busy;
       const button = document.querySelector('#authForm button[type="submit"]');
@@ -676,6 +683,16 @@ body.auth-register-mode .hero-title {
       }
       document.getElementById('passwordInput').setCustomValidity('');
       setAuthSubmitting(true);
+      clearAuthRequestWatchdog();
+      // Never leave the native app's auth form locked if the WebView bridge
+      // or parent page stops responding. The user can safely retry.
+      authRequestWatchdog = setTimeout(() => {
+        authRequestWatchdog = null;
+        if (!authSubmitting) return;
+        setAuthSubmitting(false);
+        const label = document.getElementById('submitLabel');
+        if (label) label.textContent = 'انتهت مهلة الاتصال. تحقق من الإنترنت ثم أعد المحاولة.';
+      }, 27000);
       parent.postMessage({
         type: 'azul-auth-submit',
         payload: {
@@ -688,6 +705,7 @@ body.auth-register-mode .hero-title {
     }
     window.addEventListener('message', event => {
       if (event.source !== parent || event.data?.type !== 'azul-auth-result') return;
+      clearAuthRequestWatchdog();
       if (event.data.success) { setAuthSubmitting(false); return; }
       setAuthSubmitting(false);
       if (event.data.message) {
