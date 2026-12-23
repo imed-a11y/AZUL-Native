@@ -1021,7 +1021,7 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
   // Pending opened compliments allow the sender; an actual reply allows both participants.
   if (!mutual.rowCount && !senderOpened.rowCount && !repliedCompliment.rowCount)
     return res.status(403).json({ error: 'MUTUAL_MATCH_OR_OPENED_COMPLIMENT_REQUIRED' });
-  const created = await pool.query('INSERT INTO chats(user_a,user_b,chat_kind) VALUES($1,$2,'marriage') ON CONFLICT(user_a,user_b,chat_kind) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,chat_kind,created_at', ids);
+  const created = await pool.query(`INSERT INTO chats(user_a,user_b,chat_kind) VALUES($1,$2,'marriage') ON CONFLICT(user_a,user_b,chat_kind) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,chat_kind,created_at`, ids);
   res.status(201).json({ chat: created.rows[0] });
 }));
 
