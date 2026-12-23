@@ -622,8 +622,9 @@ body.auth-register-mode .hero-title {
       if (!button) return;
       button.disabled = authSubmitting;
       button.setAttribute('aria-busy', authSubmitting ? 'true' : 'false');
+      // Keep the button text unchanged while the request is in progress.
       const label = document.getElementById('submitLabel');
-      if (label) label.textContent = authSubmitting ? 'جارٍ المعالجة…' : (authMode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب');
+      if (label) label.textContent = authMode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب';
     }
 
     function setAuthMode(mode) {
