@@ -4366,11 +4366,15 @@
                             console.warn('Received likes background refresh failed:', receivedError.message));
                     }
                     refreshExploreIfVisible();
-                    // A one-sided like is only a like. Show/create a match only
-                    // when the API confirms a reciprocal like and returns a match id.
-                    if (likeResult && likeResult.match && likeResult.match.id) {
-                        await azulLoadCloudChats().catch(chatError =>
-                            console.warn('Matched chats refresh failed:', chatError.message));
+                    // TEMPORARY DESIGN PREVIEW: show the new match celebration after
+                    // any successfully saved like, without changing server-side match rules.
+                    // Remove this preview flag to restore reciprocal-like-only behavior.
+                    const AZUL_MATCH_PREVIEW_MODE = true;
+                    if (AZUL_MATCH_PREVIEW_MODE || (likeResult && likeResult.match && likeResult.match.id)) {
+                        if (likeResult && likeResult.match && likeResult.match.id) {
+                            await azulLoadCloudChats().catch(chatError =>
+                                console.warn('Matched chats refresh failed:', chatError.message));
+                        }
                         triggerMatchCelebration(currentProfile, customComplimentText);
                     }
                 } else {
