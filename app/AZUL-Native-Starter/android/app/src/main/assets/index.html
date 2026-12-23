@@ -3102,20 +3102,26 @@
             const headers = {'Content-Type':'application/json', ...(options.headers||{})};
             if (azulToken()) headers.Authorization = 'Bearer ' + azulToken();
             let response;
+            let raw = '';
             try {
                 const {timeoutMs, ...fetchOptions} = options;
                 const controller = timeoutMs ? new AbortController() : null;
                 const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-                try { response = await fetch(AZUL_API_BASE + path, {...fetchOptions, headers, ...(controller ? {signal: controller.signal} : {})}); }
-                finally { if (timeoutId) clearTimeout(timeoutId); }
+                try {
+                    response = await fetch(AZUL_API_BASE + path, {...fetchOptions, headers, ...(controller ? {signal: controller.signal} : {})});
+                    raw = await response.text();
+                } finally {
+                    if (timeoutId) clearTimeout(timeoutId);
+                }
             } catch (networkError) {
-                const error = new Error('تعذر الوصول إلى خادم AZUL. تحقق من اتصال الإنترنت أو إعدادات الاتصال بالخادم.');
-                error.code = 'NETWORK_ERROR';
+                const error = new Error(networkError?.name === 'AbortError'
+                    ? 'انتهت مهلة الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.'
+                    : 'تعذر الوصول إلى خادم AZUL. تحقق من اتصال الإنترنت أو إعدادات الاتصال بالخادم.');
+                error.code = networkError?.name === 'AbortError' ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR';
                 error.cause = networkError;
                 console.error('AZUL API network error:', path, networkError);
                 throw error;
             }
-            const raw = await response.text().catch(()=> '');
             let data = {};
             if (raw) {
                 try { data = JSON.parse(raw); }
