@@ -689,9 +689,8 @@ body.auth-register-mode .hero-title {
       authRequestWatchdog = setTimeout(() => {
         authRequestWatchdog = null;
         if (!authSubmitting) return;
+        // Reset the action label; timeout text must never expand the submit button.
         setAuthSubmitting(false);
-        const label = document.getElementById('submitLabel');
-        if (label) label.textContent = 'انتهت مهلة الاتصال. تحقق من الإنترنت ثم أعد المحاولة.';
       }, 27000);
       parent.postMessage({
         type: 'azul-auth-submit',
@@ -707,12 +706,8 @@ body.auth-register-mode .hero-title {
       if (event.source !== parent || event.data?.type !== 'azul-auth-result') return;
       clearAuthRequestWatchdog();
       if (event.data.success) { setAuthSubmitting(false); return; }
+      // Keep server error messages out of the submit button.
       setAuthSubmitting(false);
-      if (event.data.message) {
-        const label = document.getElementById('submitLabel');
-        if (label) label.textContent = event.data.message;
-        setTimeout(() => { if (!authSubmitting) setAuthMode(authMode); }, 2200);
-      }
     });
 
     setAuthMode('login');
