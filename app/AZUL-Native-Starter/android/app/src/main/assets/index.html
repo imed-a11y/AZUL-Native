@@ -7694,67 +7694,58 @@ window.addEventListener('message', async function(event) {
             azulSentComplimentsLoadInFlight = false;
           }
         };
-        // Premium cinematic paper-plane flight, launched from the actual send button.
+        // 3D circular paper-plane launch with a soft white smoke trail (3 seconds).
         function azulPlayComplimentFlight(){
           if(document.getElementById('azul-compliment-flight'))return;
           const button=document.querySelector('#compliment-modal button[onclick="sendCompliment()"]');
           const rect=button?.getBoundingClientRect();
           const sx=rect?rect.left+rect.width/2:window.innerWidth/2;
           const sy=rect?rect.top+rect.height/2:window.innerHeight*.72;
-          const ex=window.innerWidth*.78;
-          const ey=window.innerHeight*.18;
-          const dx=ex-sx,dy=ey-sy;
           const layer=document.createElement('div');
           layer.id='azul-compliment-flight';
           layer.setAttribute('aria-hidden','true');
-          layer.style.cssText='position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden;perspective:1100px;';
-          const trail=document.createElementNS('http://www.w3.org/2000/svg','svg');
-          trail.setAttribute('viewBox',`0 0 ${window.innerWidth} ${window.innerHeight}`);
-          trail.setAttribute('preserveAspectRatio','none');
-          trail.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible;';
-          const pathEl=document.createElementNS('http://www.w3.org/2000/svg','path');
-          const cx=(sx+ex)/2- Math.min(120,Math.abs(dx)*.22);
-          const cy=(sy+ey)/2-95;
-          const d=`M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
-          pathEl.setAttribute('d',d);
-          pathEl.setAttribute('fill','none');
-          pathEl.setAttribute('stroke','url(#azulFlightGradient)');
-          pathEl.setAttribute('stroke-width','3');
-          pathEl.setAttribute('stroke-linecap','round');
-          pathEl.setAttribute('stroke-dasharray','1 900');
-          pathEl.style.filter='drop-shadow(0 0 8px #c084fc)';
-          const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
-          defs.innerHTML='<linearGradient id="azulFlightGradient"><stop stop-color="#f5d0fe" stop-opacity="0"/><stop offset=".45" stop-color="#c084fc"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></linearGradient>';
-          trail.append(defs,pathEl);
-          layer.appendChild(trail);
+          layer.style.cssText='position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden;perspective:1200px;';
           const plane=document.createElement('div');
-          plane.style.cssText=`position:absolute;left:${sx-42}px;top:${sy-42}px;width:84px;height:84px;transform-style:preserve-3d;filter:drop-shadow(0 12px 16px rgba(76,29,149,.48));`;
-          plane.innerHTML='<div class="azul-flight-aura"></div><svg viewBox="0 0 120 120" width="100%" height="100%" style="overflow:visible"><defs><linearGradient id="azulPlaneTop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5d0fe"/><stop offset=".42" stop-color="#a855f7"/><stop offset="1" stop-color="#6d28d9"/></linearGradient><linearGradient id="azulPlaneSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7e22ce"/><stop offset="1" stop-color="#3b0764"/></linearGradient></defs><path d="M9 53 108 9 77 110 55 69 9 53Z" fill="url(#azulPlaneTop)" stroke="#f5e8ff" stroke-width="2.4" stroke-linejoin="round"/><path d="m55 69 53-60-31 101-22-41Z" fill="url(#azulPlaneSide)" opacity=".94"/><path d="m9 53 46 16 53-60" stroke="#fff" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round"/><path d="m55 69 22 41-8-37" fill="#e9d5ff" opacity=".9"/><path d="m22 55 73-33" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/></svg>';
+          plane.style.cssText=`position:absolute;left:${sx-42}px;top:${sy-42}px;width:84px;height:84px;transform-style:preserve-3d;filter:drop-shadow(0 12px 18px rgba(76,29,149,.52));will-change:transform,opacity;`;
+          plane.innerHTML='<div class="azul-flight-aura"></div><svg viewBox="0 0 120 120" width="100%" height="100%" style="overflow:visible"><defs><linearGradient id="azulPlaneTop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5d0fe"/><stop offset=".42" stop-color="#a855f7"/><stop offset="1" stop-color="#6d28d9"/></linearGradient><linearGradient id="azulPlaneSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7e22ce"/><stop offset="1" stop-color="#3b0764"/></linearGradient></defs><path d="M9 53 108 9 77 110 55 69 9 53Z" fill="url(#azulPlaneTop)" stroke="#f5e8ff" stroke-width="2.4" stroke-linejoin="round"/><path d="m55 69 53-60-31 101-22-41Z" fill="url(#azulPlaneSide)" opacity=".96"/><path d="m9 53 46 16 53-60" stroke="#fff" stroke-opacity=".95" stroke-width="2.2" stroke-linecap="round"/><path d="m55 69 22 41-8-37" fill="#e9d5ff" opacity=".9"/></svg>';
           layer.appendChild(plane);
-          for(let i=0;i<13;i++){
-            const dot=document.createElement('i');
-            const angle=(i/13)*Math.PI*2;
-            const radius=18+(i%4)*9;
-            dot.style.cssText=`position:absolute;left:${sx}px;top:${sy}px;width:${3+(i%3)}px;height:${3+(i%3)}px;border-radius:50%;background:${i%3===0?'#f5d0fe':'#c084fc'};box-shadow:0 0 10px #c084fc;opacity:0;pointer-events:none;`;
-            layer.appendChild(dot);
-            dot.animate([
-              {transform:'translate(-50%,-50%) scale(.2)',opacity:0},
-              {transform:`translate(${Math.cos(angle)*radius-50}% ,${Math.sin(angle)*radius-50}%) scale(1.2)`,opacity:.95,offset:.25},
-              {transform:`translate(${dx*.42+Math.cos(angle)*radius*2-50}px,${dy*.42+Math.sin(angle)*radius*2-50}px) scale(0)`,opacity:0}
-            ],{duration:1250,delay:i*22,easing:'cubic-bezier(.16,.7,.2,1)',fill:'forwards'});
+          const keyframes=[];
+          const smokeCount=34;
+          for(let i=0;i<=36;i++){
+            const t=i/36;
+            const angle=-Math.PI/2+t*Math.PI*2*1.35;
+            const radius=18+t*Math.min(window.innerWidth*.23,118);
+            const cx=window.innerWidth*.48+t*window.innerWidth*.22;
+            const cy=sy-window.innerHeight*.18-t*window.innerHeight*.24;
+            const x=cx+Math.cos(angle)*radius-sx;
+            const y=cy+Math.sin(angle)*radius-sy;
+            keyframes.push({transform:`translate3d(${x}px,${y}px,${45+Math.sin(angle*2)*65}px) rotateX(${Math.sin(angle)*34}deg) rotateY(${t*1080}deg) rotateZ(${angle*180/Math.PI+42}deg) scale(${.62+Math.sin(t*Math.PI)*.48})`,opacity:t<.08?t/.08:t>.88?(1-t)/.12:1,offset:t});
           }
-          document.body.appendChild(layer);
-          pathEl.animate([{strokeDasharray:'1 900',opacity:0},{strokeDasharray:'180 900',opacity:.9,offset:.2},{strokeDasharray:'650 900',opacity:.6,offset:.72},{strokeDasharray:'900 900',opacity:0}],{duration:1750,easing:'ease-out',fill:'forwards'});
-          plane.animate([
-            {transform:'translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(-28deg) scale(.28)',opacity:0,offset:0},
-            {transform:'translate3d(0,0,45px) rotateX(28deg) rotateY(180deg) rotateZ(22deg) scale(.82)',opacity:1,offset:.18},
-            {transform:`translate3d(${dx*.48}px,${dy*.48-48}px,110px) rotateX(-18deg) rotateY(390deg) rotateZ(-18deg) scale(1.18)`,opacity:1,offset:.52},
-            {transform:`translate3d(${dx}px,${dy}px,0) rotateX(12deg) rotateY(720deg) rotateZ(38deg) scale(.12)`,opacity:0,offset:1}
-          ],{duration:1900,easing:'cubic-bezier(.18,.72,.22,1)',fill:'forwards'});
+          for(let i=0;i<smokeCount;i++){
+            const t=(i+1)/(smokeCount+2);
+            const angle=-Math.PI/2+t*Math.PI*2*1.35;
+            const radius=18+t*Math.min(window.innerWidth*.23,118);
+            const cx=window.innerWidth*.48+t*window.innerWidth*.22;
+            const cy=sy-window.innerHeight*.18-t*window.innerHeight*.24;
+            const x=cx+Math.cos(angle)*radius;
+            const y=cy+Math.sin(angle)*radius;
+            const puff=document.createElement('span');
+            const size=12+(i%5)*5;
+            puff.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.98),rgba(245,245,255,.82) 48%,rgba(220,220,235,.12) 78%,transparent);filter:blur(${2+(i%3)}px);opacity:0;transform:translate(-50%,-50%) scale(.25);will-change:transform,opacity;`;
+            layer.appendChild(puff);
+            puff.animate([
+              {opacity:0,transform:'translate(-50%,-50%) scale(.2)'},
+              {opacity:.82,transform:'translate(-50%,-50%) scale(1.05)',offset:.2},
+              {opacity:.34,transform:`translate(calc(-50% + ${(i%2?1:-1)*(18+i%17)}px),calc(-50% - ${20+i%22}px)) scale(2.5)`,offset:.72},
+              {opacity:0,transform:`translate(calc(-50% + ${(i%2?1:-1)*(32+i%18)}px),calc(-50% - ${35+i%24}px)) scale(3.3)`}
+            ],{duration:1900,delay:t*820,easing:'ease-out',fill:'forwards'});
+          }
           const aura=document.createElement('style');
-          aura.textContent='#azul-compliment-flight .azul-flight-aura{position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(circle,rgba(216,180,254,.68),rgba(147,51,234,.24) 42%,transparent 72%);filter:blur(5px);animation:azulFlightPulse .48s ease-in-out infinite alternate}@keyframes azulFlightPulse{from{transform:scale(.72);opacity:.45}to{transform:scale(1.25);opacity:1}}';
+          aura.textContent='#azul-compliment-flight .azul-flight-aura{position:absolute;inset:-25px;border-radius:50%;background:radial-gradient(circle,rgba(233,213,255,.8),rgba(168,85,247,.3) 42%,transparent 72%);filter:blur(6px);animation:azulFlightPulse .42s ease-in-out infinite alternate}@keyframes azulFlightPulse{from{transform:scale(.72);opacity:.4}to{transform:scale(1.3);opacity:1}}';
           layer.appendChild(aura);
-          window.setTimeout(()=>layer.remove(),2150);
+          document.body.appendChild(layer);
+          plane.animate(keyframes,{duration:3000,easing:'linear',fill:'forwards'});
+          window.setTimeout(()=>layer.remove(),3150);
         }
         sendCompliment=async function(){
           const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
