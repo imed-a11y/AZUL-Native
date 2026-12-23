@@ -2402,31 +2402,53 @@
         <!-- ========================================================== -->
         <!-- MATCH CELEBRATION OVERLAY                                  -->
         <!-- ========================================================== -->
-        <div id="match-modal" class="hidden absolute inset-0 bg-gradient-to-b from-AzulRoyal via-AzulPlum to-obsidian z-50 flex flex-col items-center justify-center p-6 text-center text-white animate-fade-scale">
-            <span class="text-xs font-black bg-white/15 px-4 py-1 rounded-full mb-3 border border-white/20">تطابق جديد في Azul 💜</span>
-            <h2 class="text-3xl font-black tracking-tight">تهانينا! إنه تطابق</h2>
-            <p id="match-subtitle" class="text-xs text-purple-200 mt-1.5 max-w-[270px]">أنت وياسمين أعجبتما ببعضكما البعض.</p>
+<style id="azul-match-celebration-v2">
+#match-modal.azul-match-v2{position:absolute;inset:0;overflow:hidden;isolation:isolate;padding:0!important;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;color:#fff;background:linear-gradient(180deg,#7938e9 0%,#54206f 42%,#180e1b 100%);font-family:inherit}
+#match-modal.azul-match-v2.hidden{display:none}
+#match-modal .azul-match-content{position:relative;z-index:3;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding:clamp(24px,6vh,58px) 24px max(22px,env(safe-area-inset-bottom))}
+#match-modal .azul-match-pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:rgba(255,255,255,.13);font-size:14px;font-weight:900}
+#match-modal .azul-match-title{margin:26px 0 5px;font-size:clamp(30px,7vw,42px);font-weight:1000;line-height:1.2;letter-spacing:-.7px}
+#match-modal #match-subtitle{margin:0;max-width:90%;font-size:14px;line-height:1.6;color:rgba(255,255,255,.82)}
+#match-modal .azul-match-pair{position:relative;width:min(84vw,390px);height:clamp(210px,34vh,310px);margin:clamp(26px,5vh,54px) auto;display:flex;align-items:center;justify-content:center}
+#match-modal .azul-match-photo{position:absolute;object-fit:cover;background:rgba(255,255,255,.08);border:6px solid #fff;box-sizing:border-box}
+#match-modal #match-my-img{width:54%;height:68%;left:0;top:16%;border-radius:50%;z-index:1}
+#match-modal #match-partner-img{width:56%;height:100%;right:0;top:0;border-radius:48% / 34%;z-index:2}
+#match-modal .azul-match-heart{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#7839ed;border:4px solid #fff;color:#fff;font-size:32px;box-shadow:0 8px 28px rgba(23,7,43,.35)}
+#match-modal .azul-match-message{width:100%;max-width:440px;height:66px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.13);padding:0 22px;color:#fff;text-align:center;font-size:14px;outline:none}
+#match-modal .azul-match-message::placeholder{color:rgba(255,255,255,.5)}
+#match-modal .azul-match-start{width:100%;max-width:440px;min-height:66px;margin-top:18px;border:0;border-radius:999px;background:#fff;color:#7135d4;font-size:19px;font-weight:1000;box-shadow:0 8px 28px rgba(12,4,25,.18);transition:transform .16s}
+#match-modal .azul-match-start:active{transform:scale(.98)}
+#match-modal .azul-match-continue{margin-top:22px;padding:8px 18px;border:0;background:transparent;color:rgba(255,255,255,.9);font-size:16px;font-weight:800}
+#match-modal .azul-match-sparkles{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+#match-modal .azul-match-sparkles:before,#match-modal .azul-match-sparkles:after{content:"";position:absolute;inset:-20%;background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 1px,transparent 2px),radial-gradient(circle,rgba(190,125,255,.8) 0 2px,transparent 3px),radial-gradient(circle,rgba(255,210,245,.7) 0 1.5px,transparent 3px);background-size:53px 61px,89px 97px,127px 113px;background-position:0 0,22px 31px,51px 13px;opacity:.42;animation:azulMatchDrift 12s linear infinite}
+#match-modal .azul-match-sparkles:after{opacity:.24;transform:scale(1.2);animation-duration:18s;animation-direction:reverse}
+#match-modal .azul-match-orbit{position:absolute;left:50%;top:48%;width:min(96vw,520px);height:48%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;opacity:.85}
+#match-modal .azul-match-orbit ellipse{fill:none;stroke:#c99aff;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:7 12;filter:drop-shadow(0 0 5px #b77cff);animation:azulMatchOrbit 8s linear infinite}
+#match-modal .azul-match-float-heart{position:absolute;color:#d9a8ff;text-shadow:0 0 12px rgba(190,120,255,.8);font-size:clamp(17px,4vw,30px);animation:azulMatchFloat 4.8s ease-in-out infinite}
+#match-modal .azul-match-float-heart.h1{left:12%;top:42%}
+#match-modal .azul-match-float-heart.h2{right:12%;top:35%;animation-delay:-1.3s}
+#match-modal .azul-match-float-heart.h3{left:22%;bottom:20%;animation-delay:-2.2s}
+#match-modal .azul-match-float-heart.h4{right:22%;bottom:28%;animation-delay:-.7s}
+@keyframes azulMatchDrift{to{background-position:0 420px,22px 531px,51px 613px}}
+@keyframes azulMatchOrbit{to{stroke-dashoffset:-190}}
+@keyframes azulMatchFloat{0%,100%{transform:translateY(0) scale(.92);opacity:.55}50%{transform:translateY(-18px) scale(1.12);opacity:1}}
+@media(max-height:700px){#match-modal .azul-match-content{padding-top:18px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#match-modal .azul-match-title{margin-top:14px;font-size:30px}#match-modal .azul-match-pair{height:clamp(160px,29vh,220px);margin:18px auto}#match-modal .azul-match-message{height:54px}#match-modal .azul-match-start{min-height:56px;margin-top:12px}#match-modal .azul-match-continue{margin-top:10px}}
+</style>
+<div id="match-modal" class="hidden absolute inset-0 z-50 text-center text-white animate-fade-scale azul-match-v2">
+<div class="azul-match-sparkles" aria-hidden="true"></div>
+<svg class="azul-match-orbit" viewBox="0 0 420 360" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="210" cy="180" rx="190" ry="90" transform="rotate(-24 210 180)"></ellipse><ellipse cx="210" cy="180" rx="170" ry="68" transform="rotate(24 210 180)" style="animation-delay:-3s"></ellipse></svg>
+<span class="azul-match-float-heart h1" aria-hidden="true">♥</span><span class="azul-match-float-heart h2" aria-hidden="true">♥</span><span class="azul-match-float-heart h3" aria-hidden="true">♥</span><span class="azul-match-float-heart h4" aria-hidden="true">♥</span>
+<div class="azul-match-content">
+<span class="azul-match-pill">💜 تطابق جديد في Azul</span>
+<h2 class="azul-match-title">تهانينا! إنه تطابق</h2>
+<p id="match-subtitle">أنتما أعجبتما ببعضكما البعض في Azul.</p>
+<div class="azul-match-pair"><img id="match-my-img" class="azul-match-photo" src="" alt="صورتك"><div class="azul-match-heart" aria-hidden="true"><i class="fa-solid fa-heart"></i></div><img id="match-partner-img" class="azul-match-photo" src="" alt="صورة الطرف الآخر"></div>
+<input id="match-instant-msg" type="text" maxlength="300" placeholder="أرسل رسالة ترحيبية فورية..." class="azul-match-message">
+<button onclick="startChatFromMatch()" class="azul-match-start">ابدأ المحادثة الآن　💬</button>
+<button onclick="closeModal('match-modal')" class="azul-match-continue">متابعة التصفح</button>
+</div>
+</div>
 
-            <div class="flex items-center justify-center my-7 relative">
-                <img id="match-my-img" src="https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg" class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-2xl -ml-4">
-                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-AzulViolet to-AzulLavender text-white flex items-center justify-center text-lg shadow-xl z-10 border-2 border-white">
-                    <i class="fa-solid fa-heart"></i>
-                </div>
-                <img id="match-partner-img" src="" class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-2xl -mr-4">
-            </div>
-
-            <div class="w-full max-w-[320px] space-y-2.5">
-                <input id="match-instant-msg" type="text" placeholder="أرسل رسالة ترحيبية فورية..." class="w-full px-4 py-3 rounded-full bg-white/15 border border-white/25 text-white placeholder-purple-200 text-xs focus:outline-none text-center">
-                <button onclick="startChatFromMatch()" class="w-full py-3.5 rounded-full bg-white text-AzulRoyal font-black text-sm shadow-xl active:scale-95 transition">
-                    ابدأ المحادثة الآن 💬
-                </button>
-                <button onclick="closeModal('match-modal')" class="w-full py-2.5 text-xs font-bold text-purple-200 hover:text-white">
-                    متابعة التصفح
-                </button>
-            </div>
-        </div>
-
-        <!-- ========================================================== -->
         <!-- Azul VIP GOLD MODAL                                       -->
         <!-- ========================================================== -->
         <div id="gold-modal" class="hidden absolute inset-0 bg-obsidian/75 backdrop-blur-sm z-50 flex items-end justify-center">
@@ -4626,7 +4648,11 @@
         function triggerMatchCelebration(profile, complimentText = null) {
             activeMatchPartner = profile;
             document.getElementById('match-subtitle').innerText = `أنت و${azulName(profile.name)} أعجبتما ببعضكما البعض في Azul.`;
-            document.getElementById('match-partner-img').src = profile.photos[0];
+            const partnerPhoto = (Array.isArray(profile.photos) && profile.photos[0]) || profile.img || profile.avatar_url || profile.avatar || '';
+            document.getElementById('match-partner-img').src = partnerPhoto;
+            const myPhoto = (appState.userProfile && (appState.userProfile.avatar || appState.userProfile.avatar_url || appState.userProfile.photo)) || '';
+            const myPhotoEl = document.getElementById('match-my-img');
+            myPhotoEl.src = myPhoto || 'https://azul-user-photos.sgp1.digitaloceanspaces.com/static/app-images/6c20c801849ed0d9a49f16d9b56804d635a27f43c465b8546528b07e2d6c7a4f.jpg';
             document.getElementById('match-instant-msg').value = complimentText || '';
             document.getElementById('match-modal').classList.remove('hidden');
 
