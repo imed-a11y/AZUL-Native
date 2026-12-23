@@ -1028,8 +1028,7 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
 app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({partnerId:z.string().uuid()}).strict().safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId===req.user.id) return res.status(400).json({error:'INVALID_INPUT'});
-  const vip = await pool.query("SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1",[req.user.id]);
-  if (!vip.rows[0]?.active) return res.status(403).json({error:'VIP_REQUIRED'});
+  // Publisher friend-chat creation is temporarily free; VIP gating is disabled for this service.
   const target = await pool.query("SELECT 1 FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'",[parsed.data.partnerId]);
   if (!target.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
   const ids=[req.user.id,parsed.data.partnerId].sort();
@@ -1368,10 +1367,7 @@ app.post('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
   const member = await pool.query('SELECT chat_kind FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [req.params.chatId, req.user.id]);
   if (!member.rowCount) return res.status(404).json({ error: 'CHAT_NOT_FOUND' });
-  if (member.rows[0].chat_kind === 'friends') {
-    const vip = await pool.query("SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1", [req.user.id]);
-    if (!vip.rows[0]?.active) return res.status(403).json({ error: 'VIP_REQUIRED' });
-  }
+  // Sending messages in publisher friend chats is temporarily free.
   const result = await pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING id,sender_id,body,created_at', [req.params.chatId, req.user.id, parsed.data.body]);
   res.status(201).json({ message: result.rows[0] });
 }));
