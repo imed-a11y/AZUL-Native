@@ -3198,7 +3198,6 @@
             isAuthenticated: false,
             activeTab: 'marriage',
             isGold: false,
-            friendChats: [],
             receivedLikes: [],
             pendingReceivedLikes: [],
             profileVisitors: [],
@@ -4473,7 +4472,7 @@
                     ${photos.slice(1).map(photo => `<img src="${azulT(photo)}" loading="lazy" decoding="async" fetchpriority="low" class="w-full h-80 object-cover object-top rounded-3xl shadow-4k-soft">`).join('')}
                 </div>
                 <div class="sticky bottom-0 glass-4k border-t border-purple-100 p-4 flex justify-center gap-4">
-                    ${profile.communityPublisher ? `<button onclick="openJamaaPublisherMessage('${azulT(profile.id||'')}')" class="px-5 h-14 rounded-full bg-AzulRoyal text-white text-xs font-black shadow-4k-violet flex items-center gap-2"><i class="fa-solid fa-message"></i> إرسال رسالة</button>` : ''}
+                    ${profile.communityPublisher ? `<button onclick="openJamaaPublisherMessage('${azulT(profile.id||'')}')" class="px-4 h-14 rounded-full bg-AzulRoyal text-white text-xs font-black shadow-4k-violet">إرسال رسالة <i class="fa-solid fa-lock mr-1"></i></button>` : ''}
                     <button onclick="closeModal('profile-detail-modal'); triggerSwipeAction('left')" class="w-14 h-14 rounded-full bg-white border border-neutral-200 shadow-4k-soft flex items-center justify-center text-neutral-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
                     <button onclick="closeModal('profile-detail-modal'); openComplimentModal('${azulT(profile.id || '')}')" class="w-14 h-14 rounded-full bg-AzulLavender text-white shadow-4k-lavender flex items-center justify-center text-lg"><i class="fa-solid fa-paper-plane"></i></button>
                     <button onclick="closeModal('profile-detail-modal'); azulLikeSpecificProfile('${azulT(profile.id || '')}')" class="w-14 h-14 rounded-full bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white shadow-4k-violet flex items-center justify-center text-xl"><i class="fa-solid fa-heart"></i></button>
@@ -5173,22 +5172,6 @@
         }
         window.toggleAzulChatOnlineFilter = toggleAzulChatOnlineFilter;
 
-        function renderFriendsChats() {
-            const root=document.getElementById('chat-friends-content');
-            if(!root) return;
-            const chats=Array.isArray(appState.friendChats)?appState.friendChats:[];
-            const rows=chats.map(c=>{
-                const preview=String(c.last_message||'ابدأ المحادثة الآن...');
-                return `<button type="button" onclick="openLiveChat('${c.id}')" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-purple-100 shadow-sm text-right" dir="rtl">
-                  <img src="${azulT(c.img||'')}" class="w-12 h-12 rounded-full object-cover" loading="lazy" onerror="this.style.visibility='hidden'">
-                  <span class="min-w-0 flex-1"><strong class="block text-sm text-obsidian">${azulName(c.name)}</strong><small class="block text-xs text-neutral-400 truncate">${azulT(preview)}</small></span>
-                  <i class="fa-solid fa-message text-AzulRoyal"></i>
-                </button>`;
-            }).join('');
-            root.className='space-y-2.5 w-full';
-            root.innerHTML=rows||'<div class="py-10 text-center text-neutral-400 text-xs">لا توجد محادثات أصدقاء بعد.</div>';
-        }
-
         function switchChatMode(mode) {
             const marriageTab = document.getElementById('chat-tab-marriage');
             const friendsTab = document.getElementById('chat-tab-friends');
@@ -5538,21 +5521,70 @@
         async function openJamaaPublisherProfile(userId) {
             if (!azulRealUUID(userId)) { openToast('ملف الناشر غير متاح'); return; }
             try {
-                let profile=(appState.profiles||[]).find(p=>String(p.id)===String(userId));
-                if (!profile) {
-                    const r=await azulApi('/api/profiles/'+encodeURIComponent(userId));
-                    const p=r.profile||{};
-                    const photos=Array.isArray(p.photos)?p.photos:[];
-                    profile={...p,id:p.id,name:p.full_name||'عضو Azul',full_name:p.full_name,avatar:p.avatar_url||photos[0]||'',img:p.avatar_url||photos[0]||'',photos,city:p.city,country:p.country,age:p.age,bio:p.bio,verified:!!p.verified,onboardingProfile:p.onboarding_profile||{},onboarding_profile:p.onboarding_profile||{}};
-                }
-                profile.communityPublisher=true;
+                const response=await azulApi('/api/profiles/'+encodeURIComponent(userId));
+                const p=response.profile||{};
+                const photos=Array.isArray(p.photos)?p.photos:[];
+                const profile={...p,id:p.id,name:p.full_name||'عضو Azul',full_name:p.full_name,
+                    avatar:p.avatar_url||photos[0]||'',img:p.avatar_url||photos[0]||'',photos,
+                    city:p.city,country:p.country,age:p.age,bio:p.bio,verified:!!p.verified,
+                    onboardingProfile:p.onboarding_profile||{},onboarding_profile:p.onboarding_profile||{},
+                    communityPublisher:true};
+                appState.jamaaPublisherProfiles=appState.jamaaPublisherProfiles||{};
+                appState.jamaaPublisherProfiles[String(userId)]=profile;
                 openFullProfileDetail(null,profile);
-            } catch(e) { openToast(e.message==='PROFILE_NOT_FOUND'?'ملف الناشر غير متاح':'تعذر تحميل ملف الناشر: '+e.message); }
+            } catch(e) {
+                openToast(e.message==='PROFILE_NOT_FOUND'?'ملف الناشر غير متاح':'تعذر تحميل ملف الناشر: '+e.message);
+            }
         }
         async function openJamaaPublisherMessage(userId) {
-            closeModal('profile-detail-modal');
-            if (!appState.isGold) { openGoldModal('ميزة حصرية لمشتركي Azul VIP','اشترك في Azul VIP لإرسال رسالة مباشرة إلى ناشري جماعة.'); return; }
-            await openLiveChat(userId);
+            if (!azulRealUUID(userId) || String(userId)===String(azulCurrentUserId())) {
+                openToast('لا يمكن بدء محادثة مع هذا الحساب.'); return;
+            }
+            try {
+                const result=await azulApiJson('/api/community/friend-chats',{partnerId:userId});
+                const profile=(appState.jamaaPublisherProfiles||{})[String(userId)];
+                if (!profile) { openToast('أعد فتح ملف الناشر ثم حاول مجدداً.'); return; }
+                const friend={id:String(userId),chatId:result.chat.id,name:profile.name||profile.full_name||'عضو Azul',
+                    img:profile.img||profile.avatar||'',city:profile.city||'',messages:[],last_message:''};
+                appState.friendChats=Array.isArray(appState.friendChats)?appState.friendChats:[];
+                const index=appState.friendChats.findIndex(x=>String(x.id)===String(userId));
+                if(index>=0) appState.friendChats[index]={...appState.friendChats[index],...friend};
+                else appState.friendChats.unshift(friend);
+                closeModal('profile-detail-modal');
+                renderFriendsChats();
+                openJamaaFriendChat(userId,result.chat.id);
+            } catch(e) {
+                if(e.message==='VIP_REQUIRED'||e.code==='VIP_REQUIRED')
+                    openGoldModal('ميزة حصرية لمشتركي Azul VIP','إرسال رسالة مباشرة إلى ناشري جماعة متاح للمشترك المدفوع فقط. ستُربط طريقة الدفع لاحقاً.');
+                else if(e.message==='PROFILE_NOT_FOUND') openToast('ملف الناشر غير متاح حالياً.');
+                else openToast('تعذر بدء المحادثة: '+e.message);
+            }
+        }
+        function openJamaaFriendChat(partnerId,chatId) {
+            const partner=(appState.friendChats||[]).find(x=>String(x.id)===String(partnerId));
+            if(!partner||!chatId) { openToast('المحادثة غير متاحة حالياً.'); return; }
+            partner.chatId=chatId; partner.messages=Array.isArray(partner.messages)?partner.messages:[];
+            activeChatPartnerId=String(partnerId); azulActiveChatId=chatId; azulChatMessagesFingerprint='';
+            const avatar=document.getElementById('chat-partner-avatar'),name=document.getElementById('chat-partner-name');
+            if(avatar) avatar.src=partner.img||'';
+            if(name) name.innerText=azulName(partner.name||'عضو Azul');
+            document.getElementById('live-chat-screen').classList.remove('hidden');
+            if(!azulChatMessagesPollTimer) azulChatMessagesPollTimer=setInterval(()=>{
+                const screen=document.getElementById('live-chat-screen');
+                if(azulActiveChatId&&screen&&!screen.classList.contains('hidden')&&document.visibilityState==='visible') azulRefreshMessages();
+            },1800);
+            azulRefreshMessages();
+        }
+        function renderFriendsChats() {
+            const root=document.getElementById('chat-friends-content');
+            if(!root) return;
+            const chats=Array.isArray(appState.friendChats)?appState.friendChats:[];
+            const rows=chats.map(c=>`<button type="button" onclick="openJamaaFriendChat('${c.id}','${c.chatId}')" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-purple-100 shadow-sm text-right" dir="rtl">
+                <img src="${azulT(c.img||'')}" class="w-12 h-12 rounded-full object-cover" loading="lazy" onerror="this.style.visibility='hidden'">
+                <span class="min-w-0 flex-1"><strong class="block text-sm text-obsidian">${azulName(c.name)}</strong><small class="block text-xs text-neutral-400 truncate">${azulT(c.last_message||'ابدأ المحادثة الآن...')}</small></span>
+                <i class="fa-solid fa-message text-AzulRoyal"></i></button>`).join('');
+            root.className='space-y-2.5 w-full';
+            root.innerHTML=rows||'<div class="py-10 text-center text-neutral-400 text-xs">لا توجد محادثات أصدقاء بعد.</div>';
         }
 
         function renderJamaaFeed() {
@@ -7708,9 +7740,9 @@ window.addEventListener('message', async function(event) {
           const r=await azulApi('/api/chats');
           appState.friendChats=(r.friendChats||[]).map(c=>{
             const photos=Array.isArray(c.partner_photos)?c.partner_photos:[];
-            return {id:c.partner_id,chatId:c.id,name:c.partner_name||'عضو Azul',img:photos[0]||c.partner_avatar||'',city:c.partner_city||'',online:false,messages:[],last_message:c.last_message||''};
+            return {id:c.partner_id,chatId:c.id,name:c.partner_name||'عضو Azul',img:photos[0]||c.partner_avatar||'',city:c.partner_city||'',messages:[],last_message:c.last_message||''};
           });
-          try { const vip=await azulApi('/api/me/vip-access'); appState.isGold=!!vip.vipActive; saveState(); } catch(e) { console.warn('VIP access state unavailable',e.message); }
+          if(typeof renderFriendsChats==='function') renderFriendsChats();
           appState.matches=(r.chats||[]).map(c=>{
             const profile=(appState.profiles||[]).find(p=>String(p.id)===String(c.partner_id))||{};
             const apiName=String(c.partner_name||'').trim();
@@ -7725,7 +7757,6 @@ window.addEventListener('message', async function(event) {
           });
           appState.activeChatIds=appState.matches.map(x=>x.id);
           if(typeof renderChatSection==='function') renderChatSection();
-          if(typeof renderFriendsChats==='function') renderFriendsChats();
         }
         const azulOriginalLoadCloudMe=loadCloudMe;
         loadCloudMe=async function(){
@@ -7970,25 +8001,24 @@ window.addEventListener('message', async function(event) {
         let azulChatMessagesRefreshInFlight=false;
         let azulChatMessagesFingerprint='';
         openLiveChat=async function(partnerId){
-          const friendPartner=appState.friendChats.find(m=>String(m.id)===String(partnerId));
-          const partner=friendPartner||appState.matches.find(m=>String(m.id)===String(partnerId))||appState.profiles.find(p=>String(p.id)===String(partnerId));
+          const partner=appState.matches.find(m=>String(m.id)===String(partnerId))||appState.profiles.find(p=>String(p.id)===String(partnerId));
           if(!partner||!azulRealUUID(partnerId)){openToast('المحادثة الحقيقية متاحة فقط مع عضو مسجل فعلياً.');return;}
           try{
-            const r=friendPartner ? await azulApiJson('/api/community/friend-chats',{partnerId}) : await azulApiJson('/api/chats',{partnerId});
+            const r=await azulApiJson('/api/chats',{partnerId});
             azulActiveChatId=r.chat.id;activeChatPartnerId=partnerId;azulChatMessagesFingerprint='';
-            if(friendPartner){friendPartner.chatId=r.chat.id;} else if(!appState.matches.some(m=>String(m.id)===String(partnerId))){appState.matches.unshift({...partner,chatId:r.chat.id,messages:[]});}
-            const m=friendPartner||appState.matches.find(x=>String(x.id)===String(partnerId));m.chatId=r.chat.id;
+            if(!appState.matches.some(m=>String(m.id)===String(partnerId))){appState.matches.unshift({...partner,chatId:r.chat.id,messages:[]});}
+            const m=appState.matches.find(x=>String(x.id)===String(partnerId));m.chatId=r.chat.id;
             document.getElementById('chat-partner-avatar').src=m.img||'';document.getElementById('chat-partner-name').innerText=azulName(m.name||'AZUL member');
             document.getElementById('live-chat-screen').classList.remove('hidden');
             if(!azulChatMessagesPollTimer)azulChatMessagesPollTimer=setInterval(()=>{const screen=document.getElementById('live-chat-screen');if(azulActiveChatId&&screen&&!screen.classList.contains('hidden')&&document.visibilityState==='visible')azulRefreshMessages();},1800);
             await azulRefreshMessages();
-          }catch(e){openToast(e.message==='VIP_REQUIRED'?'هذه الميزة متاحة لمشتركي Azul VIP فقط.':e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'يجب وجود تطابق حقيقي أو رد فعلي على مجاملة لفتح المحادثة.':'تعذر فتح المحادثة: '+e.message);}
+          }catch(e){openToast(e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'يجب وجود تطابق حقيقي أو رد فعلي على مجاملة لفتح المحادثة.':'تعذر فتح المحادثة: '+e.message);}
         };
         async function azulRefreshMessages(){
           const chatId=azulActiveChatId,partnerId=activeChatPartnerId;
           if(!chatId||azulChatMessagesRefreshInFlight)return;
           azulChatMessagesRefreshInFlight=true;
-          try{const r=await azulApi('/api/chats/'+chatId+'/messages');if(chatId!==azulActiveChatId||String(partnerId)!==String(activeChatPartnerId))return;const partner=appState.matches.find(m=>String(m.id)===String(partnerId))||appState.friendChats.find(m=>String(m.id)===String(partnerId));if(!partner)return;
+          try{const r=await azulApi('/api/chats/'+chatId+'/messages');if(chatId!==azulActiveChatId||String(partnerId)!==String(activeChatPartnerId))return;const partner=appState.matches.find(m=>String(m.id)===String(partnerId))||(appState.friendChats||[]).find(m=>String(m.id)===String(partnerId));if(!partner)return;
             const messages=(r.messages||[]).map(m=>({id:m.id,type:m.type==='voice'?'voice':m.type==='call'?'call':'text',sender:m.sender_id===azulCurrentUserId()?'me':'them',text:m.body||'',time:new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),audioUrl:m.audioUrl,duration:m.duration_seconds!=null?azulFormatCallDuration(m.duration_seconds):(m.type==='call'?'':'0:05'),callType:m.call_type,callStatus:m.status,direction:m.direction}));
             const fingerprint=JSON.stringify(messages.map(m=>[m.id,m.type,m.text,m.time,m.duration,m.callType,m.callStatus,m.direction]));
             partner.messages=messages;
@@ -8008,7 +8038,7 @@ window.addEventListener('message', async function(event) {
         function azulFormatCallDuration(seconds){const n=Math.max(0,Number(seconds)||0);return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
         renderChatMessages=function(){
           const box=document.getElementById('chat-messages-box');if(!box)return;
-          const partner=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!partner)return;
+          const partner=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId))||(appState.friendChats||[]).find(m=>String(m.id)===String(activeChatPartnerId));if(!partner)return;
           box.innerHTML=(partner.messages||[]).map(m=>{
             if(m.type==='call'){
               const video=m.callType==='video',incoming=m.direction==='incoming';
