@@ -2045,7 +2045,7 @@
                         <i class="fa-solid fa-paper-plane"></i>
                         <span id="compliment-count-badge" class="w-5 h-5 rounded-full bg-AzulRoyal text-white text-[10px] font-black flex items-center justify-center absolute -top-1 -right-1 border-2 border-white">2</span>
                     </button>
-                    <button onclick="triggerSwipeAction('right')" title="إعجاب" class="pointer-events-auto w-[60px] h-[60px] rounded-full bg-gradient-to-tr from-AzulRoyal via-AzulViolet to-AzulLavender text-white shadow-4k-violet border-2 border-white/30 flex items-center justify-center text-2xl active:scale-90 transition">
+                    <button onclick="triggerSwipeAction('right', null, true)" title="إعجاب" class="pointer-events-auto w-[60px] h-[60px] rounded-full bg-gradient-to-tr from-AzulRoyal via-AzulViolet to-AzulLavender text-white shadow-4k-violet border-2 border-white/30 flex items-center justify-center text-2xl active:scale-90 transition">
                         <i class="fa-solid fa-heart"></i>
                     </button>
                 </div>
@@ -4295,7 +4295,7 @@
             card.addEventListener('touchend', onEnd, { signal });
         }
 
-        async function triggerSwipeAction(direction, customComplimentText = null) {
+        async function triggerSwipeAction(direction, customComplimentText = null, showLikeEffect = false) {
             const available = getFilteredProfiles();
             const currentProfile = available[0];
             if (!currentProfile) return;
@@ -4332,6 +4332,9 @@
                     appState.likedProfileSnapshots = [currentProfile, ...appState.likedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
                     actionCommitted = true;
+                    // Play the same floating-hearts effect only for the heart button,
+                    // and only after the like request has been accepted.
+                    if (showLikeEffect) azulPlayComplimentFlight();
                     // Keep the swipe lock limited to the authoritative like request.
                     // Secondary history/settings refreshes must never block the next card.
                     void azulPersistExploreHistory();
