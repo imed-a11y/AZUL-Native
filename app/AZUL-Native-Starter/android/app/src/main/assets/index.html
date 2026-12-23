@@ -3856,7 +3856,7 @@
             });
             if (tabName === 'explore') renderExploreGrid();
             else if (tabName === 'chat') renderChatSection();
-            else if (tabName === 'jamaa') { renderJamaaFeed(); updateJamaaProgress(); }
+            else if (tabName === 'jamaa') { loadJamaaFeed(); }
         }
         window.switchMainTab = switchMainTab;
 
@@ -5467,210 +5467,180 @@
             openToast('تم إنهاء المكالمة 📞');
         }
 
-        // --- JAMAA COMMUNITY ---
+        // --- JAMAA COMMUNITY: server-backed feed and interactions ---
         let currentJamaaFilter = 'foryou';
+        let jamaaLikedPostsCount = 0;
+        let jamaaFeedLoading = false;
+
+        function jamaaFormatTime(value) {
+            const date = value ? new Date(value) : new Date();
+            if (Number.isNaN(date.getTime())) return 'الآن';
+            const diff = Math.max(0, Date.now() - date.getTime());
+            if (diff < 60000) return 'الآن';
+            if (diff < 3600000) return 'منذ ' + Math.floor(diff / 60000) + ' دقيقة';
+            if (diff < 86400000) return 'منذ ' + Math.floor(diff / 3600000) + ' ساعة';
+            return date.toLocaleDateString('ar', {day:'numeric',month:'short'});
+        }
+
+        async function loadJamaaFeed(showError = true) {
+            if (jamaaFeedLoading) return;
+            jamaaFeedLoading = true;
+            const feed = document.getElementById('jamaa-feed');
+            if (feed && !appState.jamaaPosts?.length) feed.innerHTML = '<p class="text-center text-neutral-400 text-xs py-8">جارٍ تحميل منشورات المجتمع...</p>';
+            try {
+                const [feedResult, progressResult] = await Promise.all([
+                    azulApi('/api/community/posts'),
+                    azulApi('/api/community/progress')
+                ]);
+                appState.jamaaPosts = (feedResult.posts || []).map(p => ({
+                    id:p.id, author:p.author || 'عضو Azul', handle:'@Azul_member',
+                    category:p.category || 'نقاش الزواج', time:jamaaFormatTime(p.created_at),
+                    avatar:p.avatar || appState.userProfile.avatar || '',
+                    content:p.body || '', poll:p.poll ? {
+                        totalVotes:Number(p.poll.totalVotes||0),
+                        options:(p.poll.options||[]).map(o=>({id:o.id,label:o.label,votes:Number(o.votes||0)}))
+                    } : null,
+                    myVote:p.my_vote || null, liked:!!p.liked_by_me,
+                    likes:Number(p.likes_count||0),
+                    replies:(p.comments||[]).map(c=>({id:c.id,author:c.author||'عضو Azul',text:c.body,created_at:c.created_at}))
+                }));
+                appState.likedPostIds = appState.jamaaPosts.filter(p=>p.liked).map(p=>p.id);
+                appState.votedPolls = Object.fromEntries(appState.jamaaPosts.filter(p=>p.myVote).map(p=>[p.id,p.myVote]));
+                jamaaLikedPostsCount = Number(progressResult.likedPosts||0);
+                renderJamaaFeed();
+                updateJamaaProgress();
+            } catch (error) {
+                console.error('Jamaa feed load failed:',error);
+                if (showError) openToast(error.message || 'تعذر تحميل منشورات جماعة');
+                if (feed && !feed.innerHTML.trim()) feed.innerHTML = '<p class="text-center text-neutral-400 text-xs py-8">تعذر تحميل المنشورات. حاول مرة أخرى.</p>';
+            } finally { jamaaFeedLoading = false; }
+        }
 
         function renderJamaaFeed() {
             const feed = document.getElementById('jamaa-feed');
-            let posts = appState.jamaaPosts;
+            if (!feed) return;
+            let posts = Array.isArray(appState.jamaaPosts) ? appState.jamaaPosts : [];
             if (currentJamaaFilter === 'polls') posts = posts.filter(p => !!p.poll);
-
+            if (!posts.length) {
+                feed.innerHTML = '<div class="p-6 text-center text-neutral-400 text-sm">لا توجد منشورات هنا بعد. كن أول من يشارك 💜</div>';
+                return;
+            }
             feed.innerHTML = posts.map(post => {
-                const isLiked = appState.likedPostIds.includes(post.id);
-                const votedOptId = appState.votedPolls[post.id];
-
+                const isLiked = !!post.liked;
+                const votedOptId = post.myVote || appState.votedPolls?.[post.id];
                 let pollHtml = '';
                 if (post.poll) {
-                    const total = post.poll.totalVotes + (votedOptId ? 1 : 0);
-                    pollHtml = `
-                        <div class="mt-3 space-y-2">
-                            ${post.poll.options.map(opt => {
-                                const count = opt.votes + (votedOptId === opt.id ? 1 : 0);
-                                const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                                const isChosen = votedOptId === opt.id;
-                                return `
-                                    <button onclick="voteJamaaPoll('${post.id}', '${opt.id}')" class="w-full relative overflow-hidden p-3 rounded-2xl border text-right transition ${isChosen ? 'border-AzulViolet bg-AzulTint/70' : 'border-purple-100 bg-neutral-50 hover:bg-AzulTint/40'}">
-                                        ${votedOptId ? `<div class="absolute inset-y-0 right-0 bg-AzulLavender/15 transition-all duration-500" style="width: ${pct}%;"></div>` : ''}
-                                        <div class="relative z-10 flex justify-between items-center text-xs font-extrabold">
-                                            <span class="text-obsidian">${azulT(opt.label)} ${isChosen ? '💜' : ''}</span>
-                                            ${votedOptId ? `<span class="text-AzulRoyal">${pct}%</span>` : ''}
-                                        </div>
-                                    </button>
-                                `;
-                            }).join('')}
-                            <p class="text-[10px] text-neutral-400 font-bold">${total} ${azulT('صوت مشارك')}</p>
-                        </div>
-                    `;
+                    const total = Number(post.poll.totalVotes||0);
+                    pollHtml = `<div class="mt-3 space-y-2">${post.poll.options.map(opt => {
+                        const pct = total > 0 ? Math.round((Number(opt.votes||0) / total) * 100) : 0;
+                        const chosen = votedOptId === opt.id;
+                        return `<button onclick="voteJamaaPoll('${post.id}','${opt.id}')" class="w-full relative overflow-hidden p-3 rounded-2xl border text-right transition ${chosen?'border-AzulViolet bg-AzulTint/70':'border-purple-100 bg-neutral-50'}">
+                            ${votedOptId ? `<div class="absolute inset-y-0 right-0 bg-AzulLavender/15" style="width:${pct}%"></div>` : ''}
+                            <div class="relative z-10 flex justify-between items-center text-xs font-extrabold"><span class="text-obsidian">${azulT(opt.label)} ${chosen?'💜':''}</span>${votedOptId?`<span class="text-AzulRoyal">${pct}%</span>`:''}</div>
+                        </button>`;
+                    }).join('')}<p class="text-[10px] text-neutral-400 font-bold">${total} صوت مشارك</p></div>`;
                 }
-
-                return `
-                    <article class="p-4 rounded-3xl bg-white border border-purple-100/80 shadow-4k-soft">
-                        <div class="flex items-center gap-2.5">
-                            <img src="${post.avatar}" loading="lazy" decoding="async" fetchpriority="low" class="w-10 h-10 rounded-full object-cover">
-                            <div>
-                                <h4 class="text-sm font-black text-obsidian" data-azul-name-source="${encodeURIComponent(post.author||'')}">${azulName(post.author)}</h4>
-                                <p class="text-[11px] text-neutral-400">${post.handle} • <span class="text-AzulViolet font-extrabold">${azulT(post.category)}</span> • ${azulT(post.time)}</p>
-                            </div>
-                        </div>
-
-                        <p class="text-xs text-obsidian mt-3 leading-relaxed font-semibold">
-                            ${azulT(post.content)}
-                        </p>
-
-                        ${pollHtml}
-
-                        ${post.replies && post.replies.length > 0 ? `
-                            <div class="mt-3 p-3 rounded-2xl bg-AzulTint/50 border border-purple-100/70 space-y-2">
-                                ${post.replies.map(r => `
-                                    <div class="text-xs">
-                                        <span class="font-black text-AzulRoyal" data-azul-name-source="${encodeURIComponent(r.author||'')}">${azulName(r.author)}: </span>
-                                        <span class="text-neutral-700">${azulT(r.text)}</span>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        ` : ''}
-
-                        <div class="mt-3 flex items-center gap-2">
-                            <input id="comment-input-${post.id}" type="text" placeholder="اكتب تعليقك هنا..." onkeypress="if(event.key==='Enter') submitPostComment('${post.id}')" class="flex-1 bg-neutral-50 border border-purple-100 rounded-full px-3.5 py-1.5 text-xs focus:outline-none focus:border-AzulViolet">
-                            <button onclick="submitPostComment('${post.id}')" class="px-3.5 py-1.5 rounded-full bg-AzulTint text-AzulRoyal text-xs font-black hover:bg-AzulRoyal hover:text-white transition">تعليق</button>
-                        </div>
-
-                        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-purple-100/60 text-xs font-extrabold text-neutral-500">
-                            <button onclick="toggleJamaaLike('${post.id}')" class="flex items-center gap-1.5 transition ${isLiked ? 'text-AzulViolet' : 'hover:text-obsidian'}">
-                                <i class="${isLiked ? 'fa-solid' : 'fa-regular'} fa-heart text-sm"></i>
-                                <span>${post.likes + (isLiked ? 1 : 0)} ${azulT('إعجاب')}</span>
-                            </button>
-                            <span class="text-[11px] text-neutral-400">${post.replies.length} ${azulT('تعليقات')}</span>
-                            <button onclick="openToast('تم نسخ رابط المنشور 🔗')" class="flex items-center gap-1.5 hover:text-obsidian">
-                                <i class="fa-solid fa-share text-sm"></i>
-                            </button>
-                        </div>
-                    </article>
-                `;
+                const comments = (post.replies||[]).map(r=>`<div class="text-xs"><span class="font-black text-AzulRoyal">${azulName(r.author)}: </span><span class="text-neutral-700">${azulT(r.text)}</span></div>`).join('');
+                return `<article class="p-4 rounded-3xl bg-white border border-purple-100/80 shadow-4k-soft">
+                    <div class="flex items-center gap-2.5"><img src="${post.avatar}" loading="lazy" decoding="async" class="w-10 h-10 rounded-full object-cover" onerror="this.style.visibility='hidden'"><div>
+                    <h4 class="text-sm font-black text-obsidian">${azulName(post.author)}</h4><p class="text-[11px] text-neutral-400">${post.handle} • <span class="text-AzulViolet font-extrabold">${azulT(post.category)}</span> • ${azulT(post.time)}</p></div></div>
+                    <p class="text-xs text-obsidian mt-3 leading-relaxed font-semibold whitespace-pre-wrap">${azulT(post.content)}</p>
+                    ${pollHtml}
+                    ${comments ? `<div class="mt-3 p-3 rounded-2xl bg-AzulTint/50 border border-purple-100/70 space-y-2">${comments}</div>`:''}
+                    <div class="mt-3 flex items-center gap-2"><input id="comment-input-${post.id}" type="text" maxlength="1000" placeholder="اكتب تعليقك هنا..." onkeypress="if(event.key==='Enter') submitPostComment('${post.id}')" class="flex-1 bg-neutral-50 border border-purple-100 rounded-full px-3.5 py-1.5 text-xs focus:outline-none focus:border-AzulViolet">
+                    <button onclick="submitPostComment('${post.id}')" class="px-3.5 py-1.5 rounded-full bg-AzulTint text-AzulRoyal text-xs font-black">تعليق</button></div>
+                    <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-purple-100/60 text-xs font-extrabold text-neutral-500">
+                    <button onclick="toggleJamaaLike('${post.id}')" class="flex items-center gap-1.5 transition ${isLiked?'text-AzulViolet':'hover:text-obsidian'}"><i class="${isLiked?'fa-solid':'fa-regular'} fa-heart text-sm"></i><span>${post.likes} إعجاب</span></button>
+                    <span class="text-[11px] text-neutral-400">${post.replies.length} تعليقات</span>
+                    <button onclick="shareJamaaPost('${post.id}')" class="flex items-center gap-1.5 hover:text-obsidian"><i class="fa-solid fa-share text-sm"></i> مشاركة</button></div>
+                </article>`;
             }).join('');
         }
 
-        function voteJamaaPoll(postId, optId) {
-            appState.votedPolls[postId] = optId;
-            saveState();
-            renderJamaaFeed();
-            openToast('تم تسجيل صوتك في الاستطلاع ✅');
+        async function voteJamaaPoll(postId, optionId) {
+            try {
+                await azulApi(`/api/community/posts/${encodeURIComponent(postId)}/vote`,{method:'POST',body:JSON.stringify({optionId})});
+                await loadJamaaFeed(false);
+                openToast('تم تسجيل صوتك بنجاح 💜');
+            } catch(error) { openToast(error.message || 'تعذر تسجيل التصويت'); }
         }
 
-        function submitPostComment(postId) {
-            const input = document.getElementById(`comment-input-${postId}`);
-            const text = input ? input.value.trim() : '';
-            if (!text) return;
-            const post = appState.jamaaPosts.find(p => p.id === postId);
-            if (!post) return;
-            post.replies.push({
-                author: appState.userProfile.name.split('،')[0],
-                text: text
-            });
-            saveState();
-            renderJamaaFeed();
-            openToast('تمت إضافة تعليقك بنجاح 💬');
+        async function submitPostComment(postId) {
+            const input=document.getElementById(`comment-input-${postId}`);
+            const body=input?input.value.trim():'';
+            if(!body) return;
+            try {
+                await azulApi(`/api/community/posts/${encodeURIComponent(postId)}/comments`,{method:'POST',body:JSON.stringify({body})});
+                await loadJamaaFeed(false);
+                openToast('تم نشر تعليقك 💬');
+            } catch(error) { openToast(error.message || 'تعذر نشر التعليق'); }
         }
 
-        function toggleJamaaLike(postId) {
-            if (appState.likedPostIds.includes(postId)) {
-                appState.likedPostIds = appState.likedPostIds.filter(id => id !== postId);
-            } else {
-                appState.likedPostIds.push(postId);
-            }
-            saveState();
-            updateJamaaProgress();
-            renderJamaaFeed();
+        async function toggleJamaaLike(postId) {
+            try {
+                await azulApi(`/api/community/posts/${encodeURIComponent(postId)}/like`,{method:'POST',body:'{}'});
+                await loadJamaaFeed(false);
+            } catch(error) { openToast(error.message || 'تعذر تسجيل الإعجاب'); }
         }
 
         function updateJamaaProgress() {
-            const count = Math.min(5, appState.likedPostIds.length);
-            document.getElementById('jamaa-progress-text').innerText = `${count} / 5`;
-            document.getElementById('jamaa-progress-bar').style.width = `${(count / 5) * 100}%`;
-
-            const steps = document.querySelectorAll('.jamaa-step');
-            steps.forEach((step, idx) => {
-                if (idx < count) {
-                    step.classList.remove('bg-AzulTint', 'text-AzulLavender');
-                    step.classList.add('bg-AzulRoyal', 'text-white', 'scale-110');
-                } else {
-                    step.classList.add('bg-AzulTint', 'text-AzulLavender');
-                    step.classList.remove('bg-AzulRoyal', 'text-white', 'scale-110');
-                }
+            const count=Math.min(5,Math.max(0,jamaaLikedPostsCount));
+            const text=document.getElementById('jamaa-progress-text');
+            const bar=document.getElementById('jamaa-progress-bar');
+            if(text) text.innerText=`${count} / 5`;
+            if(bar) bar.style.width=`${(count/5)*100}%`;
+            document.querySelectorAll('.jamaa-step').forEach((step,idx)=>{
+                if(idx<count){step.classList.remove('bg-AzulTint','text-AzulLavender');step.classList.add('bg-AzulRoyal','text-white','scale-110');}
+                else{step.classList.add('bg-AzulTint','text-AzulLavender');step.classList.remove('bg-AzulRoyal','text-white','scale-110');}
             });
         }
 
         function switchJamaaTab(tab, btnEl) {
-            currentJamaaFilter = tab;
-            document.querySelectorAll('.jamaa-tab').forEach(b => {
-                b.classList.remove('bg-AzulRoyal', 'text-white');
-                b.classList.add('bg-white', 'text-neutral-700');
-            });
-            btnEl.classList.remove('bg-white', 'text-neutral-700');
-            btnEl.classList.add('bg-AzulRoyal', 'text-white');
+            currentJamaaFilter=tab;
+            document.querySelectorAll('.jamaa-tab').forEach(b=>{b.classList.remove('bg-AzulRoyal','text-white');b.classList.add('bg-white','text-neutral-700');});
+            if(btnEl){btnEl.classList.remove('bg-white','text-neutral-700');btnEl.classList.add('bg-AzulRoyal','text-white');}
             renderJamaaFeed();
         }
 
         function selectPostCategory(cat, btn) {
-            selectedNewPostCategory = cat;
-            document.querySelectorAll('.post-cat-btn').forEach(b => {
-                b.classList.remove('bg-AzulRoyal', 'text-white');
-                b.classList.add('bg-neutral-100', 'text-neutral-700');
-            });
-            btn.classList.remove('bg-neutral-100', 'text-neutral-700');
-            btn.classList.add('bg-AzulRoyal', 'text-white');
-            if (cat.includes('استطلاع')) {
-                document.getElementById('poll-builder-fields').classList.remove('hidden');
-            }
+            selectedNewPostCategory=cat;
+            document.querySelectorAll('.post-cat-btn').forEach(b=>{b.classList.remove('bg-AzulRoyal','text-white');b.classList.add('bg-neutral-100','text-neutral-700');});
+            if(btn){btn.classList.remove('bg-neutral-100','text-neutral-700');btn.classList.add('bg-AzulRoyal','text-white');}
+            document.getElementById('poll-builder-fields')?.classList.toggle('hidden',cat!=='استطلاع رأي');
         }
 
         function openNewPostModal() {
+            selectedNewPostCategory='نقاش الزواج';
+            document.getElementById('new-post-content').value='';
+            ['poll-opt-1','poll-opt-2','poll-opt-3'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+            document.getElementById('poll-builder-fields')?.classList.add('hidden');
+            document.querySelectorAll('.post-cat-btn').forEach((b,i)=>{b.classList.toggle('bg-AzulRoyal',i===0);b.classList.toggle('text-white',i===0);b.classList.toggle('bg-neutral-100',i!==0);b.classList.toggle('text-neutral-700',i!==0);});
             document.getElementById('new-post-modal').classList.remove('hidden');
         }
 
-        function publishJamaaPost() {
-            const textarea = document.getElementById('new-post-content');
-            const text = textarea.value.trim();
-            if (!text) {
-                openToast('اكتب محتوى المنشور أولاً ✍️');
-                return;
-            }
+        async function publishJamaaPost() {
+            const textarea=document.getElementById('new-post-content');
+            const body=textarea?.value.trim()||'';
+            if(!body){openToast('اكتب محتوى المنشور أولاً ✍️');return;}
+            const pollOptions=['poll-opt-1','poll-opt-2','poll-opt-3'].map(id=>document.getElementById(id)?.value.trim()||'').filter(Boolean);
+            if(selectedNewPostCategory==='استطلاع رأي'&&pollOptions.length<2){openToast('أضف خيارين على الأقل للاستطلاع');return;}
+            try{
+                await azulApi('/api/community/posts',{method:'POST',body:JSON.stringify({
+                    body,category:selectedNewPostCategory,pollOptions:selectedNewPostCategory==='استطلاع رأي'?pollOptions:[]
+                })});
+                closeModal('new-post-modal');
+                await loadJamaaFeed(false);
+                openToast('تم نشر منشورك في جماعة 💜');
+            }catch(error){openToast(error.message||'تعذر نشر المنشور');}
+        }
 
-            const opt1 = document.getElementById('poll-opt-1').value.trim();
-            const opt2 = document.getElementById('poll-opt-2').value.trim();
-            const opt3 = document.getElementById('poll-opt-3').value.trim();
-            let pollObj = null;
-
-            if (opt1 && opt2) {
-                const opts = [
-                    { id: 'o1', label: opt1, votes: 1 },
-                    { id: 'o2', label: opt2, votes: 0 }
-                ];
-                if (opt3) opts.push({ id: 'o3', label: opt3, votes: 0 });
-                pollObj = { totalVotes: 1, options: opts };
-            }
-
-            appState.jamaaPosts.unshift({
-                id: 'jp_' + Date.now(),
-                author: appState.userProfile.name.split('،')[0],
-                handle: '@Azul_member',
-                category: pollObj ? 'استطلاع رأي' : selectedNewPostCategory,
-                time: 'الآن',
-                avatar: appState.userProfile.avatar,
-                content: text,
-                poll: pollObj,
-                likes: 1,
-                replies: []
-            });
-
-            textarea.value = '';
-            document.getElementById('poll-opt-1').value = '';
-            document.getElementById('poll-opt-2').value = '';
-            document.getElementById('poll-opt-3').value = '';
-            saveState();
-            closeModal('new-post-modal');
-            renderJamaaFeed();
-            openToast('تم نشر منشورك في جماعة بنجاح! 💜');
+        async function shareJamaaPost(postId) {
+            const url=window.location.origin+'/?communityPost='+encodeURIComponent(postId);
+            try{
+                if(navigator.share) await navigator.share({title:'منشور في Azul',text:'شاهد هذا المنشور في مجتمع Azul',url});
+                else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);openToast('تم نسخ رابط المنشور 🔗');}
+                else{const el=document.createElement('textarea');el.value=url;document.body.appendChild(el);el.select();document.execCommand('copy');el.remove();openToast('تم نسخ رابط المنشور 🔗');}
+            }catch(error){if(error.name!=='AbortError')openToast('تعذرت مشاركة المنشور');}
         }
 
         // --- VIP, BOOST, PROFILE & MODALS ---
