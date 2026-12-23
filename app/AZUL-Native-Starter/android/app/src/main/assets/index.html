@@ -2403,25 +2403,25 @@
         <!-- MATCH CELEBRATION OVERLAY                                  -->
         <!-- ========================================================== -->
 <style id="azul-match-video-style">
-#match-modal.azul-match-v2{position:absolute;inset:0;overflow:hidden;isolation:isolate;padding:0!important;display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;text-align:center;color:#2b1740;background:#fff;font-family:inherit}
+#match-modal.azul-match-v2{position:absolute;inset:0;overflow:hidden;isolation:isolate;padding:0!important;display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;text-align:center;color:#fff;background:#160b22;font-family:inherit}
 #match-modal.azul-match-v2.hidden{display:none}
-#match-modal .azul-match-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#fff}
-#match-modal .azul-match-video-shade{display:none!important}
+#match-modal .azul-match-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#160b22}
+#match-modal .azul-match-video-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(28,8,48,.48) 0%,rgba(31,8,48,.08) 43%,rgba(17,5,28,.74) 100%)}
 #match-modal .azul-match-content{position:relative;z-index:2;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;padding:clamp(46px,9vh,84px) 24px max(24px,env(safe-area-inset-bottom))}
 #match-modal .azul-match-copy{display:flex;flex-direction:column;align-items:center;width:100%}
-#match-modal .azul-match-pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border:1px solid #e4d7f5;border-radius:999px;background:rgba(255,255,255,.92);color:#6d28d9;font-size:14px;font-weight:900;backdrop-filter:blur(8px)}
-#match-modal .azul-match-title{margin:24px 0 6px;font-size:clamp(30px,7vw,42px);font-weight:1000;line-height:1.2;letter-spacing:-.7px;color:#32164f;text-shadow:none}
-#match-modal #match-subtitle{margin:0;max-width:92%;font-size:14px;line-height:1.7;color:#6b5b79;text-shadow:none}
+#match-modal .azul-match-pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border:1px solid rgba(255,255,255,.42);border-radius:999px;background:rgba(255,255,255,.16);font-size:14px;font-weight:900;backdrop-filter:blur(8px)}
+#match-modal .azul-match-title{margin:24px 0 6px;font-size:clamp(30px,7vw,42px);font-weight:1000;line-height:1.2;letter-spacing:-.7px;text-shadow:0 2px 12px rgba(0,0,0,.28)}
+#match-modal #match-subtitle{margin:0;max-width:92%;font-size:14px;line-height:1.7;color:rgba(255,255,255,.94);text-shadow:0 1px 8px rgba(0,0,0,.35)}
 #match-modal .azul-match-actions{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:12px}
-#match-modal .azul-match-message{width:100%;height:64px;box-sizing:border-box;border:1.5px solid #d9c9ed;border-radius:999px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);padding:0 22px;color:#2b1740;text-align:center;font-size:14px;outline:none}
-#match-modal .azul-match-message::placeholder{color:#9485a2}
-#match-modal .azul-match-start{width:100%;min-height:68px;border:0;border-radius:999px;background:linear-gradient(100deg,#7c3aed,#6d28d9);color:#fff;font-size:19px;font-weight:1000;box-shadow:0 8px 22px rgba(124,58,237,.18);transition:transform .16s}
+#match-modal .azul-match-message{width:100%;height:64px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.38);border-radius:999px;background:rgba(255,255,255,.17);backdrop-filter:blur(10px);padding:0 22px;color:#fff;text-align:center;font-size:14px;outline:none}
+#match-modal .azul-match-message::placeholder{color:rgba(255,255,255,.76)}
+#match-modal .azul-match-start{width:100%;min-height:68px;border:0;border-radius:999px;background:#fff;color:#7135d4;font-size:19px;font-weight:1000;box-shadow:0 8px 28px rgba(12,4,25,.24);transition:transform .16s}
 #match-modal .azul-match-start:active{transform:scale(.98)}
-#match-modal .azul-match-continue{margin-top:2px;padding:10px 18px;border:0;background:transparent;color:#6d28d9;font-size:16px;font-weight:800;text-shadow:none}
+#match-modal .azul-match-continue{margin-top:2px;padding:10px 18px;border:0;background:transparent;color:rgba(255,255,255,.96);font-size:16px;font-weight:800;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 @media(max-height:700px){#match-modal .azul-match-content{padding-top:32px;padding-bottom:max(16px,env(safe-area-inset-bottom))}#match-modal .azul-match-title{margin-top:16px;font-size:30px}#match-modal .azul-match-message{height:54px}#match-modal .azul-match-start{min-height:58px}}
 </style>
 <div id="match-modal" class="hidden absolute inset-0 z-50 text-center text-white animate-fade-scale azul-match-v2">
-<video id="azul-match-video" class="azul-match-video" src="https://veltrix-go.com/match-celebration.mp4?v=white-20261223-1" autoplay muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
+<video id="azul-match-video" class="azul-match-video" src="https://veltrix-go.com/match-celebration.mp4?v=black-20261223-2" autoplay muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
 <div class="azul-match-video-shade" aria-hidden="true"></div>
 <div class="azul-match-content">
   <div class="azul-match-copy">
