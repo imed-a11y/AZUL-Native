@@ -5234,7 +5234,7 @@
                     <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card" dir="rtl">
                         <div class="azul-chat-conversation-avatar relative shrink-0">
                             <img src="${chat.img}" loading="lazy" decoding="async" fetchpriority="low" alt="">
-                            ${chat.online ? '<span class="glow-green-dot"></span>' : ''}
+                            ${Number(chat.unreadCount||0)>0 ? `<span class="azul-unread-count">${Number(chat.unreadCount)>99?'99+':Number(chat.unreadCount)}</span>` : (chat.online ? '<span class="glow-green-dot"></span>' : '')}
                         </div>
                         <div class="azul-chat-conversation-copy">
                             <h4 data-azul-name-source="${encodeURIComponent(chat.name||'')}">${azulName(chat.name)}</h4>
@@ -5265,6 +5265,16 @@
             `).join('') || '<div class="azul-chat-no-results">لا توجد نتائج.</div>');
         }
 
+        async function azulMarkConversationRead(chatId, partner) {
+            if(!chatId) return;
+            try {
+                await azulApiJson('/api/chats/'+encodeURIComponent(chatId)+'/read',{});
+                if(partner) partner.unreadCount=0;
+                if(typeof renderChatSection==='function') renderChatSection();
+                if(typeof renderFriendsChats==='function') renderFriendsChats();
+            } catch(error) { console.warn('Could not mark conversation read:',error.message); }
+        }
+
         function openLiveChat(partnerId) {
             const partner = appState.matches.find(m => m.id === partnerId);
             if (!partner) return;
@@ -5284,6 +5294,7 @@
             document.getElementById('chat-partner-name').setAttribute('data-azul-name-source',encodeURIComponent(partner.name||'')); document.getElementById('chat-partner-name').innerText = azulName(partner.name);
             renderChatMessages();
             document.getElementById('live-chat-screen').classList.remove('hidden');
+            azulMarkConversationRead(partner.chatId,partner);
         }
 
         function closeLiveChat() {
@@ -5579,6 +5590,7 @@
             if(avatar) avatar.src=partner.img||'';
             if(name) name.innerText=azulName(partner.name||'عضو Azul');
             document.getElementById('live-chat-screen').classList.remove('hidden');
+            azulMarkConversationRead(chatId,partner);
             if(!azulChatMessagesPollTimer) azulChatMessagesPollTimer=setInterval(()=>{
                 const screen=document.getElementById('live-chat-screen');
                 if(azulActiveChatId&&screen&&!screen.classList.contains('hidden')&&document.visibilityState==='visible') azulRefreshMessages();
@@ -7752,7 +7764,7 @@ window.addEventListener('message', async function(event) {
           const r=await azulApi('/api/chats');
           appState.friendChats=(r.friendChats||[]).map(c=>{
             const photos=Array.isArray(c.partner_photos)?c.partner_photos:[];
-            return {id:c.partner_id,chatId:c.id,name:c.partner_name||'عضو Azul',img:photos[0]||c.partner_avatar||'',city:c.partner_city||'',messages:[],last_message:c.last_message||''};
+            return {id:c.partner_id,chatId:c.id,name:c.partner_name||'عضو Azul',img:photos[0]||c.partner_avatar||'',city:c.partner_city||'',messages:[],last_message:c.last_message||'',unreadCount:Number(c.unread_count||0)};
           });
           if(typeof renderFriendsChats==='function') renderFriendsChats();
           appState.matches=(r.chats||[]).map(c=>{
@@ -7765,7 +7777,7 @@ window.addEventListener('message', async function(event) {
             const chatPhotos=Array.isArray(c.partner_photos)?c.partner_photos:[];
             const photoUrl=value=>typeof value==='string'?value.trim():(value&&typeof value.url==='string'?value.url.trim():'');
             const photo=photos.map(photoUrl).find(Boolean)||chatPhotos.map(photoUrl).find(Boolean)||photoUrl(profile.img)||photoUrl(profile.avatar_url)||photoUrl(c.partner_avatar)||'';
-            return {id:c.partner_id,chatId:c.id,name:c.partner_name||profile.name||profile.full_name||'عضو AZUL',img:photo,city:c.partner_city||profile.city||'',online:false,messages:[]};
+            return {id:c.partner_id,chatId:c.id,name:c.partner_name||profile.name||profile.full_name||'عضو AZUL',img:photo,city:c.partner_city||profile.city||'',online:false,messages:[],unreadCount:Number(c.unread_count||0)};
           });
           appState.activeChatIds=appState.matches.map(x=>x.id);
           if(typeof renderChatSection==='function') renderChatSection();
