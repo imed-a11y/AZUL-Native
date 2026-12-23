@@ -7717,29 +7717,45 @@ window.addEventListener('message', async function(event) {
           video.playsInline=true;
           video.autoplay=true;
           video.src='compliment-plane.mp4';
-          video.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;object-fit:contain;z-index:99999;pointer-events:none;opacity:0;visibility:hidden;mix-blend-mode:screen;transition:opacity .18s ease;background:transparent;outline:none;border:0;-webkit-appearance:none;';
-          const hide=()=>{
+          // Keep the video fully hidden until its first frame is decoded and playback has started.
+          video.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;object-fit:contain;z-index:99999;pointer-events:none;opacity:0;visibility:hidden;mix-blend-mode:screen;background:transparent;outline:none;border:0;-webkit-appearance:none;';
+          let finished=false;
+          const cleanup=()=>{
+            if(finished)return;
+            finished=true;
             video.style.opacity='0';
             video.style.visibility='hidden';
             window.setTimeout(()=>{try{video.pause();video.removeAttribute('src');video.load();}catch(_){}video.remove();},220);
           };
-          video.addEventListener('ended',hide,{once:true});
-          video.addEventListener('error',hide,{once:true});
+          video.addEventListener('ended',cleanup,{once:true});
+          video.addEventListener('error',cleanup,{once:true});
           video.addEventListener('pause',()=>{
-            if(!video.ended && video.currentTime>0 && !video.seeking) hide();
+            if(!video.ended && video.currentTime>0 && !video.seeking) cleanup();
           });
           document.body.appendChild(video);
-          video.style.visibility='visible';
-          video.style.opacity='1';
           const startPlayback=()=>{
+            if(finished)return;
             video.play().then(()=>{
-              // Keep native media controls disabled; playback is decorative and non-interactive.
+              if(finished)return;
               video.controls=false;
-            }).catch(hide);
+              // Reveal only after the browser has started playback and has a decoded frame.
+              const reveal=()=>{
+                if(finished)return;
+                video.style.visibility='visible';
+                video.style.opacity='1';
+              };
+              if(typeof video.requestVideoFrameCallback==='function'){
+                video.requestVideoFrameCallback(()=>reveal());
+              }else if(video.readyState>=2){
+                requestAnimationFrame(()=>requestAnimationFrame(reveal));
+              }else{
+                video.addEventListener('loadeddata',reveal,{once:true});
+              }
+            }).catch(cleanup);
           };
-          if(video.readyState>=2) startPlayback();
-          else video.addEventListener('canplay',startPlayback,{once:true});
+          video.addEventListener('canplay',startPlayback,{once:true});
           video.load();
+          if(video.readyState>=3)startPlayback();
         }
         sendCompliment=async function(){
           const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
