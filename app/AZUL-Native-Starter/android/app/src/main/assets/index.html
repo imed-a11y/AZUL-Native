@@ -5524,6 +5524,13 @@
         async function openJamaaPublisherProfile(userId) {
             if (!azulRealUUID(userId)) { openToast('ملف الناشر غير متاح'); return; }
             try {
+                // Refresh VIP status when opening a publisher profile.
+                try {
+                    const settingsResult=await azulApi('/api/me/settings');
+                    const cloudSettings=settingsResult?.settings||settingsResult?.data?.settings||{};
+                    appState.isGold=cloudSettings.azulVipActive===true||cloudSettings.azulVipActive==='true';
+                    if(typeof updateGoldUI==='function')updateGoldUI();
+                } catch(subscriptionError) { console.warn('VIP status refresh unavailable:',subscriptionError.message); }
                 const response=await azulApi('/api/profiles/'+encodeURIComponent(userId));
                 const p=response.profile||{};
                 const photos=Array.isArray(p.photos)?p.photos:[];
