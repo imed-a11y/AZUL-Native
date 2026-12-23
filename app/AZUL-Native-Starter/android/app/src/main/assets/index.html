@@ -9187,3 +9187,34 @@ select:-webkit-autofill{
   background:rgba(22,12,38,.64)!important;
 }
 </style>
+
+
+<style id="azul-explore-seven-shelves-edge-to-edge-photo-v2">
+/* Edge-to-edge photo on the seven Explore profile shelves; Send Compliment remains excluded. */
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) {
+  position:relative!important;
+  overflow:hidden!important;
+}
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > img,
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .bg-AzulTint {
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+  transform:none!important;
+  opacity:1!important;
+  border:0!important;
+  border-radius:inherit!important;
+}
+/* Keep the full-photo VIP veil aligned to the complete card bounds. */
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .explore-shelf-lock {
+  inset:0!important;
+  border-radius:inherit!important;
+}
+</style>
