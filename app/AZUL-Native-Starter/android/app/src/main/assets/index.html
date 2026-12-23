@@ -6775,7 +6775,8 @@ window.addEventListener('message', async function(event) {
         method: 'POST',
         body: JSON.stringify(registering
           ? {fullName: data.fullName.trim(), email, password, age: null, gender: null}
-          : {email, password})
+          : {email, password}),
+        timeoutMs: 20000
       }
     );
 
@@ -6806,6 +6807,9 @@ window.addEventListener('message', async function(event) {
       }
     }
 
+    // Authentication is complete; release the iframe button before optional profile sync.
+    azulAuthFrameResult(true);
+
     let profileRestored = true;
     try {
       await loadCloudMe();
@@ -6817,7 +6821,7 @@ window.addEventListener('message', async function(event) {
     syncUserProfileUI();
 
     if (!registering) openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
-    azulAuthFrameResult(true); if (!profileRestored) openToast('تم التحقق من الحساب. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
+    if (!profileRestored) openToast('تم التحقق من الحساب. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
   } catch (error) {
     console.error('AZUL authentication flow failed:', error); const message=azulAuthErrorMessage(error); openToast(message); azulAuthFrameResult(false,message);
   } finally { azulAuthRequestInFlight=false; }
