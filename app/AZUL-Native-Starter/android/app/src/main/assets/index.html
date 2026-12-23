@@ -7694,38 +7694,67 @@ window.addEventListener('message', async function(event) {
             azulSentComplimentsLoadInFlight = false;
           }
         };
-        // Cinematic paper-plane flight shown only after the compliment API confirms success.
+        // Premium cinematic paper-plane flight, launched from the actual send button.
         function azulPlayComplimentFlight(){
           if(document.getElementById('azul-compliment-flight'))return;
-          if(!document.getElementById('azul-compliment-flight-style')){
-            const style=document.createElement('style');
-            style.id='azul-compliment-flight-style';
-            style.textContent=`
-              @keyframes azulKiteLaunch{
-                0%{transform:translate3d(-12vw,18vh,0) rotateY(0deg) rotateZ(-24deg) scale(.28);opacity:0}
-                10%{opacity:1}
-                28%{transform:translate3d(0,3vh,0) rotateY(180deg) rotateZ(12deg) scale(.9);opacity:1}
-                48%{transform:translate3d(7vw,-7vh,0) rotateY(360deg) rotateZ(-8deg) scale(1.12);opacity:1}
-                72%{transform:translate3d(13vw,-18vh,0) rotateY(540deg) rotateZ(18deg) scale(.88);opacity:.95}
-                100%{transform:translate3d(24vw,-38vh,0) rotateY(720deg) rotateZ(42deg) scale(.18);opacity:0}
-              }
-              @keyframes azulKiteTrail{0%{opacity:0;transform:scaleX(.1)}18%{opacity:.8}75%{opacity:.45}100%{opacity:0;transform:scaleX(1.2)}}
-              @keyframes azulKiteGlow{0%,100%{opacity:.15;transform:scale(.65)}50%{opacity:.8;transform:scale(1.25)}}
-              #azul-compliment-flight{position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden;perspective:900px}
-              #azul-compliment-flight .azul-kite-wrap{position:absolute;left:50%;top:57%;width:112px;height:112px;margin:-56px;animation:azulKiteLaunch 1.85s cubic-bezier(.2,.72,.24,1) forwards;filter:drop-shadow(0 10px 22px rgba(124,58,237,.55))}
-              #azul-compliment-flight .azul-kite-glow{position:absolute;inset:-28px;border-radius:50%;background:radial-gradient(circle,rgba(192,132,252,.65),rgba(124,58,237,.16) 48%,transparent 72%);animation:azulKiteGlow 650ms ease-in-out infinite}
-              #azul-compliment-flight .azul-kite-trail{position:absolute;width:150px;height:3px;left:-116px;top:59px;border-radius:9px;background:linear-gradient(90deg,transparent,rgba(216,180,254,.1),rgba(192,132,252,.95));transform-origin:right center;animation:azulKiteTrail 1.5s ease-out forwards;box-shadow:0 0 12px rgba(168,85,247,.85)}
-              #azul-compliment-flight svg{position:relative;width:100%;height:100%;overflow:visible}
-              @media(prefers-reduced-motion:reduce){#azul-compliment-flight .azul-kite-wrap{animation-duration:900ms}}
-            `;
-            document.head.appendChild(style);
-          }
+          const button=document.querySelector('#compliment-modal button[onclick="sendCompliment()"]');
+          const rect=button?.getBoundingClientRect();
+          const sx=rect?rect.left+rect.width/2:window.innerWidth/2;
+          const sy=rect?rect.top+rect.height/2:window.innerHeight*.72;
+          const ex=window.innerWidth*.78;
+          const ey=window.innerHeight*.18;
+          const dx=ex-sx,dy=ey-sy;
           const layer=document.createElement('div');
           layer.id='azul-compliment-flight';
           layer.setAttribute('aria-hidden','true');
-          layer.innerHTML='<div class="azul-kite-wrap"><div class="azul-kite-glow"></div><div class="azul-kite-trail"></div><svg viewBox="0 0 120 120" fill="none"><path d="M10 54 108 10 76 108 55 68 10 54Z" fill="#8B35E8" stroke="#E9D5FF" stroke-width="3" stroke-linejoin="round"/><path d="m55 68 53-58-32 98-21-40Z" fill="#C084FC"/><path d="m10 54 45 14 53-58" stroke="#F5E8FF" stroke-width="2.5" stroke-linecap="round"/><path d="m55 68 8 23" stroke="#F5E8FF" stroke-width="2" stroke-linecap="round"/></svg></div>';
+          layer.style.cssText='position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden;perspective:1100px;';
+          const trail=document.createElementNS('http://www.w3.org/2000/svg','svg');
+          trail.setAttribute('viewBox',`0 0 ${window.innerWidth} ${window.innerHeight}`);
+          trail.setAttribute('preserveAspectRatio','none');
+          trail.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible;';
+          const pathEl=document.createElementNS('http://www.w3.org/2000/svg','path');
+          const cx=(sx+ex)/2- Math.min(120,Math.abs(dx)*.22);
+          const cy=(sy+ey)/2-95;
+          const d=`M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
+          pathEl.setAttribute('d',d);
+          pathEl.setAttribute('fill','none');
+          pathEl.setAttribute('stroke','url(#azulFlightGradient)');
+          pathEl.setAttribute('stroke-width','3');
+          pathEl.setAttribute('stroke-linecap','round');
+          pathEl.setAttribute('stroke-dasharray','1 900');
+          pathEl.style.filter='drop-shadow(0 0 8px #c084fc)';
+          const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
+          defs.innerHTML='<linearGradient id="azulFlightGradient"><stop stop-color="#f5d0fe" stop-opacity="0"/><stop offset=".45" stop-color="#c084fc"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></linearGradient>';
+          trail.append(defs,pathEl);
+          layer.appendChild(trail);
+          const plane=document.createElement('div');
+          plane.style.cssText=`position:absolute;left:${sx-42}px;top:${sy-42}px;width:84px;height:84px;transform-style:preserve-3d;filter:drop-shadow(0 12px 16px rgba(76,29,149,.48));`;
+          plane.innerHTML='<div class="azul-flight-aura"></div><svg viewBox="0 0 120 120" width="100%" height="100%" style="overflow:visible"><defs><linearGradient id="azulPlaneTop" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5d0fe"/><stop offset=".42" stop-color="#a855f7"/><stop offset="1" stop-color="#6d28d9"/></linearGradient><linearGradient id="azulPlaneSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7e22ce"/><stop offset="1" stop-color="#3b0764"/></linearGradient></defs><path d="M9 53 108 9 77 110 55 69 9 53Z" fill="url(#azulPlaneTop)" stroke="#f5e8ff" stroke-width="2.4" stroke-linejoin="round"/><path d="m55 69 53-60-31 101-22-41Z" fill="url(#azulPlaneSide)" opacity=".94"/><path d="m9 53 46 16 53-60" stroke="#fff" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round"/><path d="m55 69 22 41-8-37" fill="#e9d5ff" opacity=".9"/><path d="m22 55 73-33" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/></svg>';
+          layer.appendChild(plane);
+          for(let i=0;i<13;i++){
+            const dot=document.createElement('i');
+            const angle=(i/13)*Math.PI*2;
+            const radius=18+(i%4)*9;
+            dot.style.cssText=`position:absolute;left:${sx}px;top:${sy}px;width:${3+(i%3)}px;height:${3+(i%3)}px;border-radius:50%;background:${i%3===0?'#f5d0fe':'#c084fc'};box-shadow:0 0 10px #c084fc;opacity:0;pointer-events:none;`;
+            layer.appendChild(dot);
+            dot.animate([
+              {transform:'translate(-50%,-50%) scale(.2)',opacity:0},
+              {transform:`translate(${Math.cos(angle)*radius-50}% ,${Math.sin(angle)*radius-50}%) scale(1.2)`,opacity:.95,offset:.25},
+              {transform:`translate(${dx*.42+Math.cos(angle)*radius*2-50}px,${dy*.42+Math.sin(angle)*radius*2-50}px) scale(0)`,opacity:0}
+            ],{duration:1250,delay:i*22,easing:'cubic-bezier(.16,.7,.2,1)',fill:'forwards'});
+          }
           document.body.appendChild(layer);
-          window.setTimeout(()=>layer.remove(),2050);
+          pathEl.animate([{strokeDasharray:'1 900',opacity:0},{strokeDasharray:'180 900',opacity:.9,offset:.2},{strokeDasharray:'650 900',opacity:.6,offset:.72},{strokeDasharray:'900 900',opacity:0}],{duration:1750,easing:'ease-out',fill:'forwards'});
+          plane.animate([
+            {transform:'translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(-28deg) scale(.28)',opacity:0,offset:0},
+            {transform:'translate3d(0,0,45px) rotateX(28deg) rotateY(180deg) rotateZ(22deg) scale(.82)',opacity:1,offset:.18},
+            {transform:`translate3d(${dx*.48}px,${dy*.48-48}px,110px) rotateX(-18deg) rotateY(390deg) rotateZ(-18deg) scale(1.18)`,opacity:1,offset:.52},
+            {transform:`translate3d(${dx}px,${dy}px,0) rotateX(12deg) rotateY(720deg) rotateZ(38deg) scale(.12)`,opacity:0,offset:1}
+          ],{duration:1900,easing:'cubic-bezier(.18,.72,.22,1)',fill:'forwards'});
+          const aura=document.createElement('style');
+          aura.textContent='#azul-compliment-flight .azul-flight-aura{position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(circle,rgba(216,180,254,.68),rgba(147,51,234,.24) 42%,transparent 72%);filter:blur(5px);animation:azulFlightPulse .48s ease-in-out infinite alternate}@keyframes azulFlightPulse{from{transform:scale(.72);opacity:.45}to{transform:scale(1.25);opacity:1}}';
+          layer.appendChild(aura);
+          window.setTimeout(()=>layer.remove(),2150);
         }
         sendCompliment=async function(){
           const input=document.getElementById('compliment-input'); const text=(input?.value||'').trim();
