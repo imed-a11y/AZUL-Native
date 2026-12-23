@@ -9150,3 +9150,40 @@ select:-webkit-autofill{
 #azul-compliment-inbox .azul-inbox-empty strong{font-size:15px;font-weight:800;line-height:1.55;color:#4d315f}
 #azul-compliment-inbox .azul-inbox-empty p{font-size:12px;line-height:1.7;color:#9588a1}
 </style>
+
+
+<style id="azul-explore-six-non-compliment-shelves-photo-only-v1">
+/* Explore For You: all profile shelves except the dedicated Send Compliment shelf. */
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) {
+  position:relative!important;
+  overflow:hidden!important;
+}
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > img,
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .bg-AzulTint {
+  position:absolute!important;
+  inset:4px!important;
+  width:calc(100% - 8px)!important;
+  height:calc(100% - 8px)!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+  transform:none!important;
+  opacity:1!important;
+  border-radius:18px!important;
+}
+/* Remove the name/city footer and its gradient; retain status dots and VIP lock labels. */
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf-person-name {
+  display:none!important;
+}
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .explore-shelf-overlay {
+  display:none!important;
+}
+/* VIP lock veil covers the complete photo, while keeping its lock and crown visible. */
+#view-explore .explore-shelf-section:not([data-explore-section="compliment"]) .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > .explore-shelf-lock {
+  position:absolute!important;
+  inset:4px!important;
+  border-radius:18px!important;
+  background:rgba(22,12,38,.64)!important;
+}
+</style>
