@@ -1158,7 +1158,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
       p.city AS partner_city,
       COALESCE(p.avatar_url, photo_data.primary_photo, photo_data.first_photo, '') AS partner_avatar,
       COALESCE(photo_data.photos, '[]'::jsonb) AS partner_photos,
-      (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
+      (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message
      FROM chats c
      JOIN users partner ON partner.id = CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
      LEFT JOIN profiles p ON p.user_id=partner.id
@@ -1197,7 +1197,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
        p.city AS partner_city,
        COALESCE(p.avatar_url,photo_data.primary_photo,photo_data.first_photo,'') AS partner_avatar,
        COALESCE(photo_data.photos,'[]'::jsonb) AS partner_photos,
-       (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
+       (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message
      FROM chats c
      JOIN users partner ON partner.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
      LEFT JOIN profiles p ON p.user_id=partner.id
