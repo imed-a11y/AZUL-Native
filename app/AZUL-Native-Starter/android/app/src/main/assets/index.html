@@ -5088,13 +5088,10 @@
                             <div class="azul-compliment-photo">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
                         </article>`;
                     }
-                    return `<article class="explore-shelf-card cursor-pointer" onclick="${click}">
-                        ${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low" class="${cardLocked ? 'scale-110 opacity-80' : ''}">` : '<div class="w-full h-full bg-AzulTint"></div>'}
-                        <div class="explore-shelf-overlay"></div>
-                        ${cardLocked ? `<div class="explore-shelf-lock"><i class="fa-solid fa-lock"></i><b class="text-[10px]">${section.key === 'recent' ? 'عضو جديد' : 'عضو أعجب بك'}</b>${azulExploreCrownSvg('explore-lock-crown')}</div>` : `
-                            ${person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white"></span>' : ''}
-                            <div class="explore-shelf-person-name">${azulName(person.name || person.full_name || 'عضو AZUL')}${person.age ? '، '+person.age : ''}${subline ? `<div class="text-[10px] font-medium text-white/85 mt-1">${subline}</div>` : ''}</div>`}
-                    </article>`;
+                    return \`<article class="explore-shelf-card cursor-pointer" style="position:relative;overflow:hidden" onclick="\${click}">
+                        \${image ? \`<img src="\${image}" alt="" loading="lazy" decoding="async" fetchpriority="low" style="position:absolute;inset:0;width:100%;height:100%;min-width:100%;min-height:100%;object-fit:cover;object-position:center;border:0;border-radius:inherit;transform:none;opacity:1">\` : '<div class="w-full h-full bg-AzulTint"></div>'}
+                        \${cardLocked ? \`<div class="explore-shelf-lock" style="position:absolute;inset:0;border-radius:inherit;background:rgba(22,12,38,.64)"><i class="fa-solid fa-lock"></i><b class="text-[10px]">\${section.key === 'recent' ? 'عضو جديد' : 'عضو أعجب بك'}</b>\${azulExploreCrownSvg('explore-lock-crown')}</div>\` : (person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white"></span>' : '')}
+                    </article>\`;
                 }).join('') : `<article class="explore-shelf-card explore-shelf-empty">${emptyText}</article>`;
 
                 const lockBadge = locked ? `<span class="explore-shelf-vip" aria-label="عضوية مميزة">${azulExploreCrownSvg()}</span>` : '';
