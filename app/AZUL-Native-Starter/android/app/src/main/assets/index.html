@@ -4316,8 +4316,9 @@
                 }
                 if (direction === 'right') {
                     const cloudLike = azulToken() && azulRealUUID(currentProfile.id);
+                    let likeResult = null;
                     if (cloudLike) {
-                        await azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'});
+                        likeResult = await azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'});
                     }
                     const wasPassed = appState.passedProfiles.some(id => String(id) === String(currentProfile.id));
                     appState.passedProfiles = appState.passedProfiles.filter(id => String(id) !== String(currentProfile.id));
@@ -4339,7 +4340,13 @@
                             console.warn('Received likes background refresh failed:', receivedError.message));
                     }
                     refreshExploreIfVisible();
-                    triggerMatchCelebration(currentProfile, customComplimentText);
+                    // A one-sided like is only a like. Show/create a match only
+                    // when the API confirms a reciprocal like and returns a match id.
+                    if (likeResult && likeResult.match && likeResult.match.id) {
+                        await azulLoadCloudChats().catch(chatError =>
+                            console.warn('Matched chats refresh failed:', chatError.message));
+                        triggerMatchCelebration(currentProfile, customComplimentText);
+                    }
                 } else {
                     const cloudPass = azulToken() && azulRealUUID(currentProfile.id);
                     if (cloudPass) {
