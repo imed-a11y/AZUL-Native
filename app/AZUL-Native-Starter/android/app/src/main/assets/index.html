@@ -5598,7 +5598,9 @@
                 renderFriendsChats();
                 openJamaaFriendChat(userId,result.chat.id);
             } catch(e) {
-                if(e.message==='VIP_REQUIRED'||e.code==='VIP_REQUIRED')
+                if(e.message==='JAMAA_MESSAGES_BLOCKED'||e.code==='JAMAA_MESSAGES_BLOCKED')
+                    openToast('هذا العضو لا يستقبل رسائل من صفحة جماعة حالياً.');
+                else if(e.message==='VIP_REQUIRED'||e.code==='VIP_REQUIRED')
                     openGoldModal('ميزة حصرية لمشتركي Azul VIP','إرسال رسالة مباشرة إلى ناشري جماعة متاح للمشترك المدفوع فقط. ستُربط طريقة الدفع لاحقاً.');
                 else if(e.message==='PROFILE_NOT_FOUND') openToast('ملف الناشر غير متاح حالياً.');
                 else openToast('تعذر بدء المحادثة: '+e.message);
