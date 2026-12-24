@@ -5532,7 +5532,7 @@
                     azulApi('/api/community/progress')
                 ]);
                 appState.jamaaPosts = (feedResult.posts || []).map(p => ({
-                    id:p.id, authorId:p.author_id, author:p.author || 'عضو Azul', handle:'@Azul_member',
+                    id:p.id, content:p.body || p.content || '', authorId:p.author_id, author:p.author || 'عضو Azul', handle:'@Azul_member',
                     category:p.category || 'نقاش الزواج', time:jamaaFormatTime(p.created_at),
                     avatar:p.avatar || appState.userProfile.avatar || '',
                     poll:p.poll ? {
