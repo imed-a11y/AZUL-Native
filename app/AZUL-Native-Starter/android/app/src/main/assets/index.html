@@ -7753,7 +7753,7 @@ window.addEventListener('message', async function(event) {
               height:registration.height || '', weight:registration.weight || '',
               interests:Array.isArray(registration.interests) ? registration.interests : [],
               intent:registration.intent || registration.relationshipIntent || '',
-              azulVipActive: x.azul_vip_active === true,
+              azulVipActive: x.azul_vip_active === true || x.azul_vip_active === 'true' || x.azulVipActive === true || x.azulVipActive === 'true',
               bio:x.bio || registration.bio || registration.about || '',
               verified:!!x.verified, online:false,
               img:photos[0]||'', avatar_url:fallback, photos, photoMetadata, messages:[]
