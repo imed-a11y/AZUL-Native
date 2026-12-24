@@ -8822,10 +8822,26 @@ async function azulOpenAcceptedComplimentChat(c){
             openToast('تم إلغاء التطابق وحذف المحادثة والمجاملة المرتبطة به.');
           }catch(e){openToast('تعذر حذف المحادثة: '+e.message);}
         };
+        function azulShowBlockConfirm(){
+          return new Promise(resolve=>{
+            const overlay=document.createElement('div');
+            overlay.setAttribute('role','presentation');
+            overlay.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,12,25,.58);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(5px);';
+            const dialog=document.createElement('section');
+            dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','azul-block-confirm-title');
+            dialog.style.cssText='width:min(100%,420px);background:#fff;border-radius:26px;padding:28px 24px 22px;box-shadow:0 24px 80px rgba(0,0,0,.24);text-align:center;color:#171321;';
+            dialog.innerHTML='<div style="width:58px;height:58px;margin:0 auto 16px;border-radius:20px;background:#fff0f0;color:#d64545;display:grid;place-items:center;font-size:27px"><i class="fa-solid fa-user-slash"></i></div><h2 id="azul-block-confirm-title" style="font-size:21px;font-weight:800;margin:0 0 10px">حظر هذا المستخدم؟</h2><p style="font-size:14px;line-height:1.8;color:#666;margin:0 0 24px">سيتم إنهاء المحادثة وإزالة التطابق بينكما، ولن يتمكن هذا المستخدم من مراسلتك.</p><div style="display:flex;gap:10px"><button type="button" data-choice="cancel" style="flex:1;border:1px solid #e8e5ee;background:#f7f6f9;color:#444;border-radius:14px;padding:13px;font-weight:700">إلغاء</button><button type="button" data-choice="confirm" style="flex:1;border:0;background:#dc4545;color:#fff;border-radius:14px;padding:13px;font-weight:700">حظر المستخدم</button></div>';
+            overlay.appendChild(dialog);document.body.appendChild(overlay);
+            const finish=value=>{overlay.remove();resolve(value);};
+            overlay.addEventListener('click',e=>{if(e.target===overlay)finish(false);});
+            dialog.querySelector('[data-choice="cancel"]').addEventListener('click',()=>finish(false));
+            dialog.querySelector('[data-choice="confirm"]').addEventListener('click',()=>finish(true));
+          });
+        }
         window.blockCurrentPartner = async function(){
           const partnerId=activeChatPartnerId;
           if(!partnerId){openToast('لا يوجد مستخدم محدد للحظر.');return;}
-          if(!confirm('هل تريد حظر هذا المستخدم؟ سيتم حذف التطابق والمحادثة والمجاملات بينكما ولن يتمكن من مراسلتك.'))return;
+          if(!(await azulShowBlockConfirm()))return;
           try{
             await azulApi('/api/users/'+encodeURIComponent(partnerId)+'/block',{method:'POST',body:'{}'});
             appState.matches=(appState.matches||[]).filter(x=>String(x.id)!==String(partnerId));
