@@ -1115,7 +1115,8 @@ app.post('/api/users/:userId/block', auth, asyncRoute(async (req, res) => {
 
 app.get('/api/me/blocks', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT u.id,u.full_name AS name,COALESCE(p.avatar_url,'') AS avatar,ub.created_at
+    `SELECT u.id,u.full_name AS name,u.age,u.country,
+       COALESCE(p.avatar_url,'') AS avatar,ub.created_at
        FROM user_blocks ub JOIN users u ON u.id=ub.blocked_id
        LEFT JOIN profiles p ON p.user_id=u.id
       WHERE ub.blocker_id=$1 ORDER BY ub.created_at DESC`,
