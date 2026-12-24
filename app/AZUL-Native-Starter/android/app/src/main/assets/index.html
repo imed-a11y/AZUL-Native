@@ -6953,7 +6953,7 @@
           });
         }
         function openAzulSettingAction(action){
-          const messages={purchases:'Your purchases and subscriptions will appear here.',contacts:'Contact blocking can be managed after granting contact permission on your device.',account:'Choose an account action: take a break, restart your search, or delete your profile.'};
+          const messages={purchases:'Your purchases and subscriptions will appear here.',contacts:'Contact blocking can be managed after granting contact permission on your device.',account:'Choose how you would like to manage your AZUL marriage profile.'};
           if(action==='blocked'){ openAzulBlockedProfiles(); return; }
           if(action==='account'){ openAzulAccountActions(); return; }
           openToast(messages[action]||'This option is not available yet.');
@@ -6997,7 +6997,7 @@
     </section>
     <section class="azul-settings-group azul-account-group">
       <h3>Account</h3>
-      <button class="azul-settings-row" onclick="openAzulSettingAction('account')"><span><b>Manage account</b><small>Start again with your marriage search, take a break, or delete your marriage profile.</small></span><i class="fa-regular fa-user"></i></button>
+      <button class="azul-settings-row" onclick="openAzulSettingAction('account')"><span><b>Manage account</b><small>Restart your marriage search, hide your profile, or take a break.</small></span><i class="fa-regular fa-user"></i></button>
       <div class="azul-settings-version"><span>Version</span><span>1.0.0</span></div>
       <button class="azul-settings-logout" onclick="logoutUser()">Log out</button>
     </section>
