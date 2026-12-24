@@ -64,8 +64,27 @@ CREATE TABLE IF NOT EXISTS community_posts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   author_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   body VARCHAR(3000) NOT NULL,
+  category VARCHAR(40) NOT NULL DEFAULT 'نقاش الزواج',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS community_polls (
+  post_id UUID PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS community_poll_options (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  poll_post_id UUID NOT NULL REFERENCES community_polls(post_id) ON DELETE CASCADE,
+  label VARCHAR(160) NOT NULL,
+  position SMALLINT NOT NULL DEFAULT 0,
+  UNIQUE(poll_post_id,position)
+);
+CREATE TABLE IF NOT EXISTS community_poll_votes (
+  post_id UUID NOT NULL REFERENCES community_polls(post_id) ON DELETE CASCADE,
+  option_id UUID NOT NULL REFERENCES community_poll_options(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY(post_id,user_id)
 );
 CREATE TABLE IF NOT EXISTS post_likes (
   post_id UUID NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
