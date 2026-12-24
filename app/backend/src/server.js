@@ -96,6 +96,10 @@ async function detectFaceForPhotoObject(objectKey) {
     const bytes = Buffer.from(await object.Body.transformToByteArray());
     if (!bytes.length || bytes.length > PHOTO_MAX_BYTES)
       return { status: 'unavailable', face: null };
+    // Normalize EXIF orientation before landmarking so the stored face outline
+    // matches the final display image without running detection in the client app.
+    const orientedBytes = await sharp(bytes, { limitInputPixels: 40_000_000, failOn: 'error' })
+      .rotate().jpeg({ quality: 92 }).toBuffer();
 
     const result = await new Promise((resolve) => {
       let stdout = '';
@@ -140,7 +144,7 @@ async function detectFaceForPhotoObject(objectKey) {
         finish(null);
       }, 15000);
       child.stdin.on('error', () => {});
-      child.stdin.end(bytes);
+      child.stdin.end(orientedBytes);
     });
     return result || { status: 'unavailable', face: null };
   } catch (error) {
@@ -831,12 +835,50 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
       head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
     return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
 
-  // Keep the uploaded original immutable. Apply conservative, non-generative sharpening
-  // to every profile photo; only enlarge images whose long edge is below 2K.
-  const displayPhoto = await prepareProfilePhotoForDisplay(parsed.data.key, parsed.data.contentType);
-  // Detect on the final display image so face coordinates match what users see.
-  const faceResult = await detectFaceForPhotoObject(displayPhoto.objectKey);
+  // Enforce the source image's real pixel dimensions before any enhancement.
+  // Upscaling a low-resolution image must never make it pass the 2K requirement.
+  const sourceObject = await spaces.send(new GetObjectCommand({
+    Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key
+  }));
+  if (!sourceObject.Body || typeof sourceObject.Body.transformToByteArray !== 'function')
+    return res.status(422).json({ error: 'INVALID_IMAGE' });
+  const sourceBytes = Buffer.from(await sourceObject.Body.transformToByteArray());
+  if (!sourceBytes.length || sourceBytes.length > PHOTO_MAX_BYTES)
+    return res.status(422).json({ error: 'INVALID_IMAGE' });
+  const orientedSource = await sharp(sourceBytes, { limitInputPixels: 40_000_000, failOn: 'error' })
+    .rotate().jpeg({ quality: 92 }).toBuffer({ resolveWithObject: true });
+  const sourceWidth = orientedSource.info.width;
+  const sourceHeight = orientedSource.info.height;
+  const shortEdge = Math.min(sourceWidth, sourceHeight);
+  const longEdge = Math.max(sourceWidth, sourceHeight);
+  const removeTemporaryUpload = async () => {
+    try {
+      await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key }));
+    } catch (cleanupError) {
+      console.error('AZUL temporary photo cleanup failed:', cleanupError);
+    }
+  };
+  if (shortEdge < 1080 || longEdge < 2048) {
+    await removeTemporaryUpload();
+    return res.status(422).json({ error: 'PHOTO_RESOLUTION_TOO_LOW', minWidth: 2048, minHeight: 1080 });
+  }
+
+  // Detect a human face once during upload, before the expensive enhancement step.
+  // Only photos with a usable human face outline may enter the public profile album.
+  const faceResult = await detectFaceForPhotoObject(parsed.data.key);
   const face = faceResult.face;
+  if (faceResult.status !== 'detected' || !face) {
+    await removeTemporaryUpload();
+    if (faceResult.status === 'not_found') {
+      return res.status(422).json({ error: 'PHOTO_HUMAN_FACE_REQUIRED' });
+    }
+    return res.status(503).json({ error: 'PHOTO_FACE_CHECK_UNAVAILABLE' });
+  }
+
+  // Keep the uploaded original immutable. Enhance only after it passes the
+  // source-resolution and human-face checks. Face coordinates are normalized,
+  // so they remain valid after the display image is resized.
+  const displayPhoto = await prepareProfilePhotoForDisplay(parsed.data.key, parsed.data.contentType);
 
   // Profile photos are public in the app. Apply the ACL with server credentials,
   // not from the customer's phone. Verification selfies remain private.
