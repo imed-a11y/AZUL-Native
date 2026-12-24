@@ -977,6 +977,7 @@
         activeSelect.value = value;
         activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
         state.country = value;
+        state.city = '';
         const cityInput = document.getElementById('ob-city-input');
         if (cityInput) cityInput.value = '';
         activeType = 'city';
@@ -1203,7 +1204,7 @@
       }
       if (!state.city || state.city.trim().length < 2) {
         showToast('يرجى اختيار المدينة من قائمة الموقع');
-        triggers.get('ob-city-country')?.click();
+        document.querySelector('#ob-city-country')?.closest('.azul-ob-select-wrap')?.querySelector('.azul-ob-picker-trigger')?.click();
         return;
       }
       if (state.photoFiles.length < 2 || state.photoFiles.length > 5) {
