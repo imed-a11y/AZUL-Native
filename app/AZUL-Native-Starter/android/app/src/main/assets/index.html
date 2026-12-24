@@ -277,6 +277,11 @@
       .azul-avatar-check { position:absolute; right:-2px; bottom:0; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; background:#8B5CF6; border:3px solid #fff; font-size:14px; }
       .azul-profile-info { flex:1; min-width:0; }
       .azul-profile-name-row { display:flex; align-items:center; justify-content:flex-start; gap:9px; flex-wrap:wrap; margin:0 0 5px; }
+      .azul-profile-verified-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:25px;height:25px;border-radius:50%;color:#78BFCF;background:#EAF8FB;border:1px solid #B8E2E9;font-size:15px;box-shadow:0 2px 6px rgba(84,173,190,.14)}
+      .azul-profile-head{align-items:center!important}
+      .azul-profile-info{display:flex;flex-direction:column;justify-content:center;min-width:0}
+      .azul-profile-name-row{align-items:center;flex-wrap:nowrap;gap:8px}
+      .azul-profile-info h3{min-width:0;overflow-wrap:anywhere}
       .azul-profile-info h3 { font-size:29px; line-height:1.15; font-weight:900; margin:0; color:#080808; }
       .azul-profile-vip-badge { display:inline-flex; align-items:center; gap:5px; padding:5px 9px; border-radius:999px; background:linear-gradient(135deg,#F8F7FF,#F5F3FF); border:1px solid #C4B5FD; color:#7C3AED; font-size:10px; font-weight:900; white-space:nowrap; box-shadow:0 2px 8px rgba(124,58,237,.12); }
       .azul-profile-vip-badge i { color:#7C3AED; font-size:10px; }
@@ -2203,6 +2208,7 @@
                         <div class="azul-profile-info" dir="rtl">
                             <div class="azul-profile-name-row" dir="rtl">
                                 <h3 id="profile-display-name" data-no-translate="1">عماد (Gio)، 27</h3>
+                                <span id="profile-verified-badge" class="hidden azul-profile-verified-badge" aria-label="حساب موثّق" title="حساب موثّق"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
                                 <span id="gold-profile-badge" class="hidden azul-profile-vip-badge" aria-label="عضوية مميزة"><svg class="explore-crown-mark" viewBox="0 0 64 52" aria-hidden="true"><path d="M4 12l13 11L31 3l14 20 15-11-6 34H10L4 12zm7 38h42v2H11z"/></svg></span>
                             </div>
                             <p id="profile-display-bio">مهندس برمجيات أول • الجزائر العاصمة 🇩🇿</p>
@@ -3798,6 +3804,7 @@
             const setChecked = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val; };
 
             const profileNameEl=document.getElementById('profile-display-name'); if(profileNameEl){profileNameEl.setAttribute('data-azul-name-source',encodeURIComponent(u.name||'')); profileNameEl.innerText=azulName(u.name);}
+            const verifiedBadge=document.getElementById('profile-verified-badge'); if(verifiedBadge) verifiedBadge.classList.toggle('hidden',!appState.isVerified);
             setText('profile-display-bio', u.bio);
             setVal('edit-name-input', u.name);
             setVal('edit-bio-input', u.bio);
