@@ -2203,6 +2203,7 @@
                         <div class="azul-profile-info" dir="rtl">
                             <div class="azul-profile-name-row" dir="rtl">
                                 <h3 id="profile-display-name" data-no-translate="1">عماد (Gio)، 27</h3>
+                                <span id="profile-verified-badge" class="hidden azul-profile-verified-badge" role="img" aria-label="حساب موثّق" title="حساب موثّق"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
                                 <span id="gold-profile-badge" class="hidden azul-profile-vip-badge" aria-label="عضوية مميزة"><svg class="explore-crown-mark" viewBox="0 0 64 52" aria-hidden="true"><path d="M4 12l13 11L31 3l14 20 15-11-6 34H10L4 12zm7 38h42v2H11z"/></svg></span>
                             </div>
                             <p id="profile-display-bio">مهندس برمجيات أول • الجزائر العاصمة 🇩🇿</p>
@@ -3798,6 +3799,7 @@
             const setChecked = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val; };
 
             const profileNameEl=document.getElementById('profile-display-name'); if(profileNameEl){profileNameEl.setAttribute('data-azul-name-source',encodeURIComponent(u.name||'')); profileNameEl.innerText=azulName(u.name);}
+            const verifiedBadge=document.getElementById('profile-verified-badge'); if(verifiedBadge) verifiedBadge.classList.toggle('hidden',!appState.isVerified);
             setText('profile-display-bio', u.bio);
             setVal('edit-name-input', u.name);
             setVal('edit-bio-input', u.bio);
@@ -9440,4 +9442,11 @@ select:-webkit-autofill{
   flex:0 0 auto;
   width:100%;
 }
+</style>
+
+<style id="azul-profile-name-verification-layout">
+#profile-display-name{text-transform:capitalize}
+.azul-profile-name-row{display:flex;align-items:center;justify-content:flex-start;gap:9px;flex-wrap:nowrap;min-width:0}
+.azul-profile-name-row #profile-display-name{min-width:0;overflow-wrap:anywhere}
+.azul-profile-verified-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;color:#78BFCF;background:#EAF8FB;border:1px solid #B8E2E9;font-size:15px;box-shadow:0 2px 6px rgba(84,173,190,.14)}
 </style>
