@@ -1465,7 +1465,11 @@ app.post('/api/calls/:callId/accept',auth,asyncRoute(async(req,res)=>{
   await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',[String(req.params.callId)]);
   const c=await azulCallContext(req.params.callId,req.user.id);
   if(!c||c.calleeId!==req.user.id){await client.query('ROLLBACK');return res.status(404).json({error:'CALL_NOT_FOUND'});}
-  if(azulCallState(c)!=='ringing'){await client.query('ROLLBACK');return res.status(409).json({error:'CALL_NOT_RINGING'});}
+  const state=azulCallState(c);
+  // Idempotent acceptance: if the server committed but the mobile response
+  // was lost, a safe retry must return success instead of rejecting the call.
+  if(state==='accepted'){await client.query('COMMIT');return res.json({success:true,alreadyAccepted:true});}
+  if(state!=='ringing'){await client.query('ROLLBACK');return res.status(409).json({error:'CALL_NOT_RINGING'});}
   await client.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3)',[c.chatId,req.user.id,azulCallBody(req.params.callId,'accept')]);
   await client.query('COMMIT');
   azulSendCallCancellationPush(c.calleeId,req.params.callId).catch(error=>console.warn('AZUL_FCM_CANCEL_FAILED:',error.code||error.message));
