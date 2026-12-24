@@ -14,7 +14,8 @@
     photoFiles: [],
     galleryPhotoUrls: [],
     gender: 'male',
-    city: 'الجزائر',
+    country: 'الجزائر',
+    city: '',
     age: 26,
     profession: '',
     maritalStatus: 'أعزب / لم يسبق لي الزواج',
@@ -836,7 +837,8 @@
   }
 
   function collectFormValues() {
-    state.city = document.getElementById('ob-city-country')?.value || state.city;
+    state.country = document.getElementById('ob-city-country')?.value || state.country;
+    state.city = document.getElementById('ob-city-input')?.value.trim() || '';
     state.age = Number(document.getElementById('ob-age')?.value || state.age);
     state.profession = document.getElementById('ob-profession')?.value.trim() || '';
     state.maritalStatus = document.getElementById('ob-marital')?.value || state.maritalStatus;
@@ -1114,6 +1116,16 @@
     document.getElementById('ob-prev-2')?.addEventListener('click', () => goToStep(1));
     document.getElementById('ob-next-2')?.addEventListener('click', () => {
       collectFormValues();
+      if (!state.country || state.country.trim().length < 2) {
+        showToast('يرجى اختيار الدولة');
+        goToStep(1);
+        return;
+      }
+      if (!state.city || state.city.trim().length < 2) {
+        showToast('يرجى إدخال المدينة');
+        document.getElementById('ob-city-input')?.focus();
+        return;
+      }
       if (!state.profession) {
         showToast('يرجى إدخال العمل أو المهنة');
         document.getElementById('ob-profession')?.focus();
@@ -1236,6 +1248,7 @@
 
         const profilePayload = {
           bio: state.bio || '',
+          country: state.country || '',
           city: state.city || ''
         };
         if (avatarUrl) profilePayload.avatarUrl = avatarUrl;
