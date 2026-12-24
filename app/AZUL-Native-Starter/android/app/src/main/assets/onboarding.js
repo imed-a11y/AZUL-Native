@@ -49,6 +49,11 @@
     toast._timer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
   }
 
+  // Only photos that pass the local checks may count toward onboarding or upload.
+  function getValidPhotoFiles() {
+    return (state.photoFiles || []).filter(photo => photo && photo.valid !== false);
+  }
+
   function bindCitySearch() {
     const picker = document.getElementById('ob-location-picker');
     const search = document.getElementById('ob-city-search');
@@ -239,8 +244,52 @@
 
     const MAX_PHOTOS = 5;
     const MAX_FILE_SIZE = 12 * 1024 * 1024;
+    const MIN_2K_SHORT_EDGE = 1080;
+    const MIN_2K_LONG_EDGE = 2048;
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
     let targetSlot = 0;
+
+    async function inspectPhotoFile(file) {
+      let width = 0;
+      let height = 0;
+      try {
+        if (typeof createImageBitmap === 'function') {
+          const bitmap = await createImageBitmap(file);
+          width = bitmap.width;
+          height = bitmap.height;
+          bitmap.close?.();
+        } else {
+          const probeUrl = URL.createObjectURL(file);
+          try {
+            const image = new Image();
+            await new Promise((resolve, reject) => {
+              image.onload = resolve;
+              image.onerror = reject;
+              image.src = probeUrl;
+            });
+            width = image.naturalWidth;
+            height = image.naturalHeight;
+          } finally {
+            URL.revokeObjectURL(probeUrl);
+          }
+        }
+      } catch (error) {
+        return { valid: false, reason: 'decode', message: 'تعذر قراءة الصورة. اختر صورة أخرى.' };
+      }
+
+      const shortEdge = Math.min(width, height);
+      const longEdge = Math.max(width, height);
+      if (shortEdge < MIN_2K_SHORT_EDGE || longEdge < MIN_2K_LONG_EDGE) {
+        return {
+          valid: false,
+          reason: 'resolution',
+          width,
+          height,
+          message: 'دقة الصورة أقل من 2K. اختر صورة بدقة 1080 × 2048 بكسل على الأقل.'
+        };
+      }
+      return { valid: true, width, height, message: '' };
+    }
 
     function openManager() {
       renderGallery();
@@ -257,7 +306,7 @@
     }
 
     function updateMainPreview() {
-      const first = state.photoFiles[0];
+      const first = getValidPhotoFiles()[0];
       if (first) {
         mainImage.src = first.previewUrl;
         mainImage.hidden = false;
@@ -277,7 +326,9 @@
 
     function renderGallery() {
       gallery.innerHTML = '';
-      if (count) count.textContent = `${state.photoFiles.length} / ${MAX_PHOTOS}`;
+      const validCount = getValidPhotoFiles().length;
+      const rejectedCount = state.photoFiles.filter(photo => photo && photo.valid === false).length;
+      if (count) count.textContent = `${validCount} / ${MAX_PHOTOS}`;
 
       for (let index = 0; index < MAX_PHOTOS; index++) {
         const wrap = document.createElement('div');
@@ -293,6 +344,19 @@
           image.src = photo.previewUrl;
           image.alt = index === 0 ? 'الصورة الرئيسية' : `الصورة ${index + 1}`;
           tile.appendChild(image);
+
+          if (photo.valid === false) {
+            tile.classList.add('is-invalid');
+            const invalidOverlay = document.createElement('span');
+            invalidOverlay.className = 'azul-photo-invalid-overlay';
+            invalidOverlay.setAttribute('aria-label', photo.rejectionMessage || 'صورة غير مطابقة');
+            const invalidMark = document.createElement('span');
+            invalidMark.className = 'azul-photo-invalid-mark';
+            invalidMark.textContent = '×';
+            invalidOverlay.appendChild(invalidMark);
+            tile.appendChild(invalidOverlay);
+            tile.setAttribute('aria-label', photo.rejectionMessage || 'صورة غير مطابقة؛ يرجى تغييرها');
+          }
 
           if (index === 0) {
             const mainTag = document.createElement('span');
@@ -343,9 +407,11 @@
       gallery.appendChild(guidelines);
 
       if (hint) {
-        hint.textContent = state.photoFiles.length < 2
-          ? `أضف ${2 - state.photoFiles.length} صورة أخرى على الأقل.`
-          : `تم اختيار ${state.photoFiles.length} صور. يمكنك إضافة المزيد حتى 5 صور.`;
+        hint.textContent = rejectedCount
+          ? `هناك ${rejectedCount} صورة غير مطابقة. استبدل الصور الحمراء بصور بدقة 2K على الأقل.`
+          : validCount < 2
+            ? `أضف ${2 - validCount} صورة أخرى على الأقل.`
+            : `تم قبول ${validCount} صور. يمكنك إضافة المزيد حتى 5 صور.`;
       }
     }
 
@@ -388,43 +454,55 @@
       if (add) chooseAt(Number(add.dataset.photoAdd));
     });
 
-    input.addEventListener('change', (event) => {
+    input.addEventListener('change', async (event) => {
       const selectedFiles = Array.from(event.target.files || []);
       if (!selectedFiles.length) return;
 
       let cursor = targetSlot;
       let added = 0;
+      let rejected = 0;
       let invalidType = false;
       let oversized = false;
       let limitReached = false;
 
-      selectedFiles.forEach((file) => {
+      for (const file of selectedFiles) {
         if (cursor >= MAX_PHOTOS) {
           limitReached = true;
-          return;
+          continue;
         }
         if (!allowedTypes.includes(file.type)) {
           invalidType = true;
-          return;
+          continue;
         }
         if (file.size > MAX_FILE_SIZE) {
           oversized = true;
-          return;
+          continue;
         }
 
+        const inspection = await inspectPhotoFile(file);
         const previewUrl = URL.createObjectURL(file);
         const previous = state.photoFiles[cursor];
         if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
-        state.photoFiles[cursor] = { file, previewUrl, uploadedUrl: '' };
+        state.photoFiles[cursor] = {
+          file,
+          previewUrl,
+          uploadedUrl: '',
+          valid: inspection.valid,
+          rejectionReason: inspection.reason || '',
+          rejectionMessage: inspection.message || ''
+        };
+        if (inspection.valid) added += 1;
+        else rejected += 1;
         cursor += 1;
-        added += 1;
-      });
+      }
 
       state.photoFiles = state.photoFiles.filter(Boolean).slice(0, MAX_PHOTOS);
       renderGallery();
+      updateMainPreview();
       input.value = '';
 
-      if (limitReached) showToast('يمكنك إضافة 5 صور كحد أقصى');
+      if (rejected) showToast('تم رفض صورة غير مطابقة. تظهر باللون الأحمر؛ استبدلها بصورة بدقة 2K على الأقل.');
+      else if (limitReached) showToast('يمكنك إضافة 5 صور كحد أقصى');
       else if (invalidType) showToast('تم تجاهل ملف غير مدعوم. الصيغ المدعومة JPG وPNG وWEBP');
       else if (oversized) showToast('تم تجاهل صورة يتجاوز حجمها 12 ميغابايت');
       else if (added > 1) showToast(`تم اختيار ${added} صور بنجاح`);
@@ -432,8 +510,8 @@
 
     back?.addEventListener('click', closeManager);
     save?.addEventListener('click', () => {
-      if (state.photoFiles.length < 2) {
-        showToast('يرجى إضافة صورتين على الأقل');
+      if (getValidPhotoFiles().length < 2) {
+        showToast('يرجى إضافة صورتين مقبولتين على الأقل بدقة 2K');
         return;
       }
       closeManager();
@@ -1103,8 +1181,8 @@
     // Step 1: profile photos are mandatory (minimum 2, maximum 5).
     document.getElementById('ob-next-1')?.addEventListener('click', () => {
       collectFormValues();
-      if (state.photoFiles.length < 2 || state.photoFiles.length > 5) {
-        showToast('يرجى إضافة صورتين على الأقل وبحد أقصى 5 صور');
+      if (getValidPhotoFiles().length < 2 || getValidPhotoFiles().length > 5) {
+        showToast('يرجى إضافة صورتين مقبولتين على الأقل بدقة 2K وبحد أقصى 5 صور');
         return;
       }
       goToStep(2);
@@ -1148,8 +1226,8 @@
     document.getElementById('ob-prev-5')?.addEventListener('click', () => goToStep(4));
     document.getElementById('ob-finish-btn')?.addEventListener('click', async () => {
       collectFormValues();
-      if (state.photoFiles.length < 2 || state.photoFiles.length > 5) {
-        showToast('يجب إضافة صورتين على الأقل وبحد أقصى 5 صور');
+      if (getValidPhotoFiles().length < 2 || getValidPhotoFiles().length > 5) {
+        showToast('يجب إضافة صورتين مقبولتين على الأقل بدقة 2K وبحد أقصى 5 صور');
         goToStep(1);
         return;
       }
@@ -1171,8 +1249,9 @@
         }
 
         const galleryPhotoUrls = [];
-        for (let index = 0; index < state.photoFiles.length; index++) {
-          const photoItem = state.photoFiles[index];
+        const validPhotoItems = getValidPhotoFiles();
+        for (let index = 0; index < validPhotoItems.length; index++) {
+          const photoItem = validPhotoItems[index];
           if (photoItem.uploadedUrl) {
             galleryPhotoUrls.push(photoItem.uploadedUrl);
             continue;
@@ -1206,7 +1285,7 @@
           if (!photoUrl) throw new Error(`لم يرجع الخادم رابط الصورة ${index + 1}`);
           photoItem.uploadedUrl = photoUrl;
           galleryPhotoUrls.push(photoUrl);
-          showToast(`تم رفع الصورة ${index + 1} من ${state.photoFiles.length}`);
+          showToast(`تم رفع الصورة ${index + 1} من ${validPhotoItems.length}`);
         }
 
         const avatarUrl = galleryPhotoUrls[0] || '';
