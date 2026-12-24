@@ -3516,3 +3516,51 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 
 /* V61 global viewport lock removed: the app shell keeps its native responsive sizing.
    Keyboard locking remains scoped to .azul-ob-root (the five onboarding steps). */
+
+
+/* Invalid profile photos: restrained red glass overlay and a clear rejection mark. */
+.azul-photo-manager .azul-photo-slot.is-filled.is-invalid {
+  border: 2px solid #DC2626 !important;
+  background: #FEE2E2 !important;
+}
+.azul-photo-manager .azul-photo-slot.is-filled.is-invalid .azul-photo-preview-image {
+  filter: blur(2.5px) saturate(.72) brightness(.78);
+  transform: scale(1.035);
+}
+.azul-photo-manager .azul-photo-invalid-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(220, 38, 38, .38);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
+  pointer-events: none;
+}
+.azul-photo-manager .azul-photo-invalid-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 3px solid #FFFFFF;
+  border-radius: 50%;
+  background: rgba(185, 28, 28, .94);
+  color: #FFFFFF;
+  font-family: Arial, sans-serif;
+  font-size: 42px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: 0 1px 3px rgba(0,0,0,.25);
+  box-shadow: 0 5px 18px rgba(127, 29, 29, .35);
+}
+.azul-photo-manager .azul-photo-slot.is-invalid .azul-photo-main-label {
+  z-index: 5;
+  background: #B91C1C;
+}
+.azul-photo-manager .azul-photo-slot.is-invalid .azul-photo-remove,
+.azul-photo-manager .azul-photo-slot.is-invalid .azul-photo-replace {
+  z-index: 6;
+}
