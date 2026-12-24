@@ -6790,8 +6790,8 @@
               field=document.createElement('input');field.className='azul-editor-input';
               field.type=key==='dob'?'date':key==='passcode'?'password':'text';
               field.value=current||'';field.placeholder=key==='passcode'?'Create a passcode':key==='email'?'name@example.com':'';
+              field.id='azul-editor-value';host.appendChild(field);
             }
-            field.id='azul-editor-value';host.appendChild(field);
           }
           document.getElementById('azul-settings-editor').classList.remove('hidden');
         }
