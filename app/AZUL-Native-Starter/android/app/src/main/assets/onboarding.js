@@ -417,7 +417,7 @@
       const guidelines = document.createElement('div');
       guidelines.className = 'azul-photo-guidelines';
       guidelines.dir = 'rtl';
-      guidelines.innerHTML = '<span class="azul-photo-guidelines-icon">i</span><strong>Photo<br>Guidelines</strong><span>أضف صورتين على الأقل، ويمكنك إضافة 5 صور كحد أقصى.</span>';
+      guidelines.innerHTML = '<span class="azul-photo-guidelines-icon">i</span><strong>Photo<br>Guidelines</strong><span>أضف صورتين إلى 5 صور. يجب أن تكون صورة لشخص حقيقي بوجه واضح وبدقة 2K على الأقل. لا تُقبل الحيوانات أو الأنيمي أو الطبيعة.</span>';
       gallery.appendChild(guidelines);
 
       if (hint) {
