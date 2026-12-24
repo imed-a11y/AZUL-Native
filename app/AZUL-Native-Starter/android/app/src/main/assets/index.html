@@ -5746,7 +5746,7 @@
             const pollOptions=pollFields.map(el=>String(el.value??'').trim()).filter(Boolean);
             const isPoll=selectedNewPostCategory==='استطلاع رأي';
             if(isPoll&&pollOptions.length<2){openToast('يرجى إدخال خيارين على الأقل في خانات الاستطلاع.');return;}
-            const normalizedPollOptions=pollOptions.map(option=>option.replace(/[\\s\\u200e\\u200f]+/g,' ').toLocaleLowerCase());
+            const normalizedPollOptions=pollOptions.map(option=>option.replace(/[\s\u200e\u200f]+/g,' ').trim().toLocaleLowerCase());
             if(isPoll&&new Set(normalizedPollOptions).size!==normalizedPollOptions.length){openToast('خيارات الاستطلاع مكررة. اكتب خيارات مختلفة.');return;}
             if(publishJamaaPost._busy)return;
             publishJamaaPost._busy=true;
