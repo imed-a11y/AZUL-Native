@@ -299,6 +299,21 @@
     }
 
     /* الزر البنفسجي الرئيسي */
+    .auth-feedback {
+      display: none;
+      margin: 12px 0 0;
+      padding: 10px 13px;
+      border: 1px solid rgba(239, 68, 68, .22);
+      border-radius: 13px;
+      background: rgba(254, 242, 242, .92);
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.6;
+      text-align: right;
+    }
+    .auth-feedback.is-visible { display: block; }
+
     .primary-btn {
       width: 100%;
       height: 44px;
@@ -548,6 +563,7 @@ body.auth-register-mode .hero-title {
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
         </button>
+        <div id="authFeedback" class="auth-feedback" role="alert" aria-live="polite"></div>
       </form>
 
       <!-- فاصل الدخول السريع -->
@@ -622,6 +638,7 @@ body.auth-register-mode .hero-title {
     function setAuthMode(mode) {
       if (authSubmitting) return;
       authMode = mode;
+      showAuthFeedback('');
       const isLogin = mode === 'login';
     document.body.classList.toggle('auth-register-mode', !isLogin);
 
@@ -665,9 +682,17 @@ body.auth-register-mode .hero-title {
       pwd.type = pwd.type === 'password' ? 'text' : 'password';
     }
 
+    function showAuthFeedback(message) {
+      const box = document.getElementById('authFeedback');
+      if (!box) return;
+      box.textContent = String(message || '');
+      box.classList.toggle('is-visible', !!message);
+    }
+
     function submitAuthForm(event) {
       event.preventDefault();
       if (authSubmitting) return;
+      showAuthFeedback('');
       const password = document.getElementById('passwordInput').value;
       if (authMode === 'register' && password.length < 10) {
         document.getElementById('passwordInput').setCustomValidity('يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.');
@@ -688,13 +713,13 @@ body.auth-register-mode .hero-title {
     }
     window.addEventListener('message', event => {
       if (event.source !== parent || event.data?.type !== 'azul-auth-result') return;
-      if (event.data.success) { setAuthSubmitting(false); return; }
       setAuthSubmitting(false);
-      if (event.data.message) {
-        const label = document.getElementById('submitLabel');
-        if (label) label.textContent = event.data.message;
-        setTimeout(() => { if (!authSubmitting) setAuthMode(authMode); }, 2200);
+      if (event.data.success) {
+        showAuthFeedback('');
+        return;
       }
+      // Keep validation and server errors separate from both auth buttons.
+      showAuthFeedback(event.data.message || 'تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.');
     });
 
     setAuthMode('login');
