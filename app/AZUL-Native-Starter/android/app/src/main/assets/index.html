@@ -6740,7 +6740,7 @@
           const flag=document.getElementById('azul-phone-selected-flag');
           const dial=document.getElementById('azul-phone-selected-code');
           if(flag)flag.textContent=c.f;if(dial)dial.textContent=c.c[0];
-          const menu=document.getElementById('azul-phone-country-list');if(menu)menu.classList.add('hidden');
+          const menu=document.getElementById('azul-phone-country-picker');if(menu)menu.classList.add('hidden');
           const search=document.getElementById('azul-phone-country-search');if(search)search.value='';
           const input=document.getElementById('azul-phone-number');if(input)input.focus();
         }
@@ -6758,9 +6758,9 @@
             const saved=current && typeof current==='object' ? current : {};
             const initial=AZUL_PHONE_COUNTRIES.find(c=>c.i===(saved.countryIso||'MY')) || AZUL_PHONE_COUNTRIES.find(c=>c.i==='MY');
             azulPhoneDraft={countryIso:initial.i,countryName:initial.n,dialCode:initial.c[0],number:String(saved.number|| (typeof current==='string'?current:'' )).replace(/^\\+?\\d{1,4}\\s*/, '')};
-            host.innerHTML='<div class="azul-phone-editor" dir="ltr"><div class="azul-phone-entry"><button type="button" id="azul-phone-country-trigger" class="azul-phone-country-trigger"><span id="azul-phone-selected-flag">'+initial.f+'</span><span id="azul-phone-selected-code">'+initial.c[0]+'</span><i class="fa-solid fa-caret-down"></i></button><input id="azul-phone-number" class="azul-editor-input azul-phone-number" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" value="'+azulPhoneDraft.number.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"><button type="button" id="azul-phone-clear" class="azul-phone-clear" aria-label="Clear">×</button></div><div id="azul-phone-country-list" class="azul-phone-country-list hidden"><input id="azul-phone-country-search" type="search" placeholder="Search country or code" autocomplete="off" style="position:sticky;top:0;width:100%;box-sizing:border-box;padding:14px;border:0;border-bottom:1px solid #eee;background:#fff;font-size:17px;z-index:1"></div></div>';
+            host.innerHTML='<div class="azul-phone-editor" dir="ltr"><div class="azul-phone-entry"><button type="button" id="azul-phone-country-trigger" class="azul-phone-country-trigger"><span id="azul-phone-selected-flag">'+initial.f+'</span><span id="azul-phone-selected-code">'+initial.c[0]+'</span><i class="fa-solid fa-caret-down"></i></button><input id="azul-phone-number" class="azul-editor-input azul-phone-number" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" value="'+azulPhoneDraft.number.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"><button type="button" id="azul-phone-clear" class="azul-phone-clear" aria-label="Clear">×</button></div><div id="azul-phone-country-picker" class="azul-phone-country-picker hidden"><input id="azul-phone-country-search" type="search" placeholder="Search country or code" autocomplete="off"><div id="azul-phone-country-list" class="azul-phone-country-list"></div></div></div>';
             azulRenderPhoneCountries();
-            document.getElementById('azul-phone-country-trigger').onclick=()=>{const list=document.getElementById('azul-phone-country-list');list.classList.toggle('hidden');if(!list.classList.contains('hidden'))document.getElementById('azul-phone-country-search').focus();};
+            document.getElementById('azul-phone-country-trigger').onclick=()=>{const picker=document.getElementById('azul-phone-country-picker');picker.classList.toggle('hidden');if(!picker.classList.contains('hidden'))document.getElementById('azul-phone-country-search').focus();};
             document.getElementById('azul-phone-country-search').oninput=e=>{const search=e.target;azulRenderPhoneCountries(search.value);listSearchRestore(search.value);};
             document.getElementById('azul-phone-clear').onclick=()=>{const input=document.getElementById('azul-phone-number');if(input)input.value='';};
             document.getElementById('azul-phone-country-list').onclick=e=>{const btn=e.target.closest('[data-iso]');if(btn)azulChoosePhoneCountry(btn.dataset.iso);};
@@ -9551,7 +9551,9 @@ select:-webkit-autofill{
 .azul-phone-country-trigger span:first-child{font-size:27px;line-height:1}
 .azul-phone-number{flex:1;min-width:0;border:0!important;box-shadow:none!important;background:transparent!important;padding:8px 0!important;font-size:21px!important;font-weight:700!important}
 .azul-phone-clear{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:#f1f1f3;color:#888;font-size:24px;line-height:1}
-.azul-phone-country-list{position:absolute;z-index:10020;top:72px;left:0;right:0;max-height:min(62vh,560px);overflow:auto;background:#fff;border-radius:24px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px}
+.azul-phone-country-picker{position:absolute;z-index:10020;top:72px;left:0;right:0;max-height:min(62vh,560px);overflow:hidden;background:#fff;border-radius:24px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px}
+.azul-phone-country-picker>input{position:sticky;top:0;width:100%;box-sizing:border-box;padding:14px;border:0;border-bottom:1px solid #eee;background:#fff;font-size:17px;z-index:1}
+.azul-phone-country-list{max-height:calc(min(62vh,560px) - 58px);overflow:auto}
 .azul-phone-country-option{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:10px 12px;border:0;background:#fff;text-align:left;color:#111;font-size:19px}
 .azul-phone-country-option:active{background:#f5f0ff}
 .azul-phone-flag{width:34px;flex:0 0 34px;font-size:27px}
