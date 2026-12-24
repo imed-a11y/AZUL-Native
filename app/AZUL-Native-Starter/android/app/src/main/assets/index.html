@@ -5747,7 +5747,7 @@
             const normalizedPollOptions=pollOptions.map(option=>option.replace(/\\s+/g,' ').trim().toLocaleLowerCase());
             if(selectedNewPostCategory==='استطلاع رأي'&&new Set(normalizedPollOptions).size!==normalizedPollOptions.length){openToast('خيارات الاستطلاع مكررة. اكتب خياراً مختلفاً لكل خانة.');return;}
             try{
-                await azulApi('/api/community/posts',{method:'POST',body:JSON.stringify({body})});
+                await azulApi('/api/community/posts',{method:'POST',body:JSON.stringify({body,category:selectedNewPostCategory,pollOptions:selectedNewPostCategory==='استطلاع رأي'?pollOptions:[]})});
                 closeModal('new-post-modal');
 
                 openToast('تم نشر منشورك في جماعة 💜');
