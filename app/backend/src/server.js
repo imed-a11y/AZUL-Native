@@ -510,6 +510,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     own.latitude !== null && own.longitude !== null;
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+       (COALESCE(us.settings->>'azulVipActive','false') = 'true') AS azul_vip_active,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        p.latitude,p.longitude,
        COALESCE(photo_data.photos, '[]'::jsonb) AS photos,

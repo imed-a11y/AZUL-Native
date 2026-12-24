@@ -4166,7 +4166,7 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <h2 class="text-2xl sm:text-3xl font-black tracking-tight drop-shadow"><span data-azul-name-source="${encodeURIComponent(profile.name||'')}">${azulName(profile.name)}</span>، ${profile.age}</h2>
-                                    ${profile.verified ? '<i class="fa-solid fa-circle-check text-AzulSoftLilac text-lg"></i>' : ''}
+                                    ${profile.verified ? '<i class="fa-solid fa-circle-check text-AzulSoftLilac text-lg" aria-label="حساب موثّق"></i>' : ''}${profile.azulVipActive === true ? '<img src="./images/azul-vip-crown.png" alt="عضوية VIP" title="عضوية VIP" style="width:27px;height:23px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(166,112,0,.25))">' : ''}
                                 </div>
                                 <p class="text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
                                     <span><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1"></i>${azulT(profile.job)}</span>
@@ -7753,6 +7753,7 @@ window.addEventListener('message', async function(event) {
               height:registration.height || '', weight:registration.weight || '',
               interests:Array.isArray(registration.interests) ? registration.interests : [],
               intent:registration.intent || registration.relationshipIntent || '',
+              azulVipActive: x.azul_vip_active === true,
               bio:x.bio || registration.bio || registration.about || '',
               verified:!!x.verified, online:false,
               img:photos[0]||'', avatar_url:fallback, photos, photoMetadata, messages:[]
