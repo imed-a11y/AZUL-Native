@@ -834,25 +834,9 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
   // Keep the uploaded original immutable. Apply conservative, non-generative sharpening
   // to every profile photo; only enlarge images whose long edge is below 2K.
   const displayPhoto = await prepareProfilePhotoForDisplay(parsed.data.key, parsed.data.contentType);
-  // Require MediaPipe to find a human face before a photo can enter the profile.
-  // Fail closed: no-face images (animals, scenery, objects, most illustrations) and
-  // unavailable face checks must never be added to the public profile album.
+  // Detect on the final display image so face coordinates match what users see.
   const faceResult = await detectFaceForPhotoObject(displayPhoto.objectKey);
   const face = faceResult.face;
-  if (faceResult.status !== 'detected' || !face) {
-    const cleanupKeys = new Set([parsed.data.key, displayPhoto.objectKey, displayPhoto.originalObjectKey].filter(Boolean));
-    for (const key of cleanupKeys) {
-      try {
-        await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: key }));
-      } catch (cleanupError) {
-        console.error('AZUL rejected photo cleanup failed:', cleanupError);
-      }
-    }
-    if (faceResult.status === 'not_found') {
-      return res.status(422).json({ error: 'PHOTO_HUMAN_FACE_REQUIRED' });
-    }
-    return res.status(503).json({ error: 'PHOTO_FACE_CHECK_UNAVAILABLE' });
-  }
 
   // Profile photos are public in the app. Apply the ACL with server credentials,
   // not from the customer's phone. Verification selfies remain private.
