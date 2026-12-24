@@ -2404,32 +2404,32 @@
         <!-- MATCH CELEBRATION OVERLAY                                  -->
         <!-- ========================================================== -->
 <style id="azul-match-video-style">
-#match-modal.azul-match-v2{position:absolute;inset:0;overflow:hidden;isolation:isolate;padding:0!important;display:flex;align-items:stretch;justify-content:stretch;text-align:center;color:#fff;background:radial-gradient(ellipse at 50% 48%,#6a3197 0%,#35134f 45%,#160b23 100%);font-family:inherit}
+#match-modal.azul-match-v2{position:absolute;inset:0;overflow:hidden;isolation:isolate;padding:0!important;display:flex;align-items:stretch;justify-content:stretch;text-align:center;color:#fff;background:#170923 url('/match-celebration-lite.mp4') center/cover no-repeat;font-family:inherit}
 #match-modal.azul-match-v2.hidden{display:none}
-#match-modal .azul-match-video,#match-modal .azul-match-video-shade{display:none!important}
-#match-modal.azul-match-v2:before{content:"";position:absolute;inset:-30%;z-index:0;pointer-events:none;background:radial-gradient(circle at 20% 25%,rgba(226,177,255,.22) 0 2px,transparent 4px),radial-gradient(circle at 75% 30%,rgba(226,177,255,.2) 0 3px,transparent 6px),radial-gradient(circle at 60% 78%,rgba(226,177,255,.16) 0 2px,transparent 5px),radial-gradient(ellipse at 50% 50%,transparent 25%,rgba(8,2,17,.42) 100%);background-size:170px 190px,230px 220px,190px 170px,100% 100%;animation:azulMatchAtmosphere 18s linear infinite}
-#match-modal .azul-match-content{position:relative;z-index:2;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;padding:clamp(42px,7vh,68px) 22px max(20px,env(safe-area-inset-bottom));text-align:center;direction:rtl;background:radial-gradient(ellipse at 50% 45%,rgba(174,105,231,.13),transparent 55%)}
-#match-modal .azul-match-copy{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:520px;margin:0 auto}
-#match-modal .azul-match-pill{display:inline-flex;align-items:center;justify-content:center;padding:9px 22px;border:1px solid rgba(255,255,255,.34);border-radius:999px;background:rgba(255,255,255,.12);font-size:15px;font-weight:900;box-shadow:0 8px 30px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.2);backdrop-filter:blur(12px)}
-#match-modal .azul-match-title{margin:22px 0 8px;font-size:clamp(32px,8vw,44px);font-weight:1000;line-height:1.18;letter-spacing:-.6px;text-align:center;text-shadow:0 4px 22px rgba(0,0,0,.25)}
-#match-modal #match-subtitle{margin:0 auto;max-width:94%;font-size:clamp(14px,4vw,17px);line-height:1.8;text-align:center;color:rgba(255,255,255,.92)}
-#match-modal .azul-match-heart-photos{position:relative;z-index:3;display:flex;flex-direction:row;direction:ltr;align-items:center;justify-content:center;gap:clamp(12px,4vw,20px);width:100%;max-width:390px;margin:auto;flex:1 1 auto;min-height:220px;max-height:360px;pointer-events:none;perspective:900px}
-#match-modal .azul-match-heart-photo{position:relative;inset:auto;flex:0 1 44%;width:44%;max-width:172px;height:clamp(205px,30vh,270px);display:block;object-fit:cover;object-position:center 30%;border-radius:26px;border:2px solid rgba(255,255,255,.82);box-shadow:0 22px 48px rgba(0,0,0,.36),0 0 0 6px rgba(205,151,255,.13),inset 0 0 0 1px rgba(255,255,255,.22);opacity:1;visibility:visible;animation:azulMatchCardIn .8s cubic-bezier(.2,.8,.2,1) both;filter:none;-webkit-mask-image:none;mask-image:none;background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.04));backface-visibility:hidden}
-#match-modal .azul-match-heart-photo-left{left:auto;transform:rotateY(7deg) rotateZ(-2deg)}
-#match-modal .azul-match-heart-photo-right{right:auto;transform:rotateY(-7deg) rotateZ(2deg);animation-delay:.12s}
-#match-modal .azul-match-heart-photos:after{content:"♥";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(145deg,#d8a7ff,#843de0 70%);border:3px solid rgba(255,255,255,.94);color:white;font-size:27px;box-shadow:0 0 0 8px rgba(188,123,255,.15),0 10px 28px rgba(0,0,0,.35);animation:azulMatchHeartPulse 2.2s ease-in-out infinite}
-#match-modal .azul-match-actions{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:13px;margin:0 auto}
-#match-modal .azul-match-message{width:100%;height:60px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.38);border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(12px);padding:0 22px;color:#fff;text-align:center;font-size:15px;outline:none}
-#match-modal .azul-match-message::placeholder{color:rgba(255,255,255,.72)}
-#match-modal .azul-match-start{width:100%;min-height:66px;white-space:nowrap;border:0;border-radius:999px;background:linear-gradient(110deg,#fff 0%,#f0e1ff 100%);color:#7135d4;font-size:clamp(17px,4.8vw,20px);font-weight:1000;box-shadow:0 12px 32px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.9);transition:transform .16s}
-#match-modal .azul-match-start:active{transform:scale(.98)}
-#match-modal .azul-match-continue{margin-top:2px;padding:10px 18px;border:0;background:transparent;color:rgba(255,255,255,.97);font-size:17px;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.25)}
-@keyframes azulMatchAtmosphere{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(2%,-2%,0) rotate(4deg)}}
-@keyframes azulMatchCardIn{from{opacity:0;translate:0 24px;scale:.92}to{opacity:1;translate:0 0;scale:1}}
-@keyframes azulMatchHeartPulse{0%,100%{scale:1}50%{scale:1.09}}
-@media(max-height:700px){#match-modal .azul-match-content{padding-top:26px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#match-modal .azul-match-title{margin-top:14px;font-size:30px}#match-modal .azul-match-heart-photos{min-height:175px}#match-modal .azul-match-heart-photo{height:clamp(165px,27vh,215px)}#match-modal .azul-match-message{height:52px}#match-modal .azul-match-start{min-height:58px}}
+#match-modal .azul-match-video{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;display:block;background:radial-gradient(ellipse at 50% 45%,#66318a,#170923)}
+#match-modal .azul-match-video-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(15,5,25,.28),rgba(20,5,35,.08) 40%,rgba(12,3,22,.38))}
+#match-modal .azul-match-mask-defs{position:absolute;width:0;height:0;overflow:hidden}
+#match-modal .azul-match-content{position:relative;z-index:3;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;padding:clamp(38px,6vh,62px) 22px max(18px,env(safe-area-inset-bottom));text-align:center;direction:rtl;background:transparent}
+#match-modal .azul-match-copy{position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:520px;margin:0 auto;text-shadow:0 3px 18px rgba(0,0,0,.65)}
+#match-modal .azul-match-pill{display:inline-flex;align-items:center;justify-content:center;padding:9px 22px;border:1px solid rgba(255,255,255,.48);border-radius:999px;background:rgba(38,15,54,.45);font-size:15px;font-weight:900;box-shadow:0 8px 30px rgba(0,0,0,.24);backdrop-filter:blur(8px)}
+#match-modal .azul-match-title{margin:20px 0 8px;font-size:clamp(30px,8vw,43px);font-weight:1000;line-height:1.2;text-align:center;text-shadow:0 4px 22px rgba(0,0,0,.55)}
+#match-modal #match-subtitle{margin:0 auto;max-width:94%;font-size:clamp(14px,4vw,17px);line-height:1.7;text-align:center;color:rgba(255,255,255,.98);text-shadow:0 2px 14px rgba(0,0,0,.75)}
+#match-modal .azul-match-heart-photos{position:absolute;z-index:2;left:0;right:0;top:34%;height:34%;width:100%;max-width:520px;margin:0 auto;pointer-events:none}
+#match-modal .azul-match-heart-photo{position:absolute;top:0;width:53%;height:100%;display:block;object-fit:cover;object-position:center 28%;clip-path:url(#azul-match-heart-mask);filter:drop-shadow(0 8px 15px rgba(0,0,0,.45));opacity:1;visibility:visible;background:rgba(255,255,255,.06)}
+#match-modal .azul-match-heart-photo-left{left:-2%}
+#match-modal .azul-match-heart-photo-right{right:-2%}
+#match-modal .azul-match-heart-photos:after{content:"♥";position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(145deg,#e7c5ff,#8a3ed8);border:3px solid rgba(255,255,255,.96);color:white;font-size:25px;box-shadow:0 0 0 6px rgba(190,132,255,.22),0 8px 24px rgba(0,0,0,.4)}
+#match-modal .azul-match-actions{position:relative;z-index:4;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:12px;margin:0 auto}
+#match-modal .azul-match-message{width:100%;height:58px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.48);border-radius:999px;background:rgba(34,14,48,.48);backdrop-filter:blur(8px);padding:0 22px;color:#fff;text-align:center;font-size:15px;outline:none}
+#match-modal .azul-match-message::placeholder{color:rgba(255,255,255,.82)}
+#match-modal .azul-match-start{width:100%;min-height:64px;white-space:nowrap;border:0;border-radius:999px;background:linear-gradient(110deg,#fff 0%,#f0e1ff 100%);color:#7135d4;font-size:clamp(17px,4.8vw,20px);font-weight:1000;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+#match-modal .azul-match-continue{margin-top:0;padding:9px 18px;border:0;background:transparent;color:#fff;font-size:17px;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.65)}
+@media(max-height:700px){#match-modal .azul-match-content{padding-top:24px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#match-modal .azul-match-title{margin-top:12px;font-size:29px}#match-modal .azul-match-heart-photos{top:32%;height:31%}#match-modal .azul-match-message{height:50px}#match-modal .azul-match-start{min-height:56px}}
 </style>
 <div id="match-modal" class="hidden absolute inset-0 z-50 text-center text-white animate-fade-scale azul-match-v2">
+<video id="azul-match-video" class="azul-match-video" data-src="/match-celebration-lite.mp4" muted playsinline webkit-playsinline preload="none" aria-hidden="true"></video>
+<div class="azul-match-video-shade" aria-hidden="true"></div>
+<svg class="azul-match-mask-defs" aria-hidden="true" width="0" height="0" viewBox="0 0 100 100"><defs><clipPath id="azul-match-heart-mask" clipPathUnits="objectBoundingBox"><path d="M.5 .91 C.39 .82 .05 .57 .05 .32 C.05 .12 .2 .02 .36 .02 C.44 .02 .49 .07 .5 .14 C.52 .07 .58 .02 .66 .02 C.82 .02 .95 .13 .95 .32 C.95 .57 .61 .82 .5 .91 Z"/></clipPath></defs></svg>
 
 <div class="azul-match-content">
   <div class="azul-match-copy">
@@ -4687,7 +4687,20 @@
             document.getElementById('match-subtitle').innerText = `أنت و${azulName(profile.name)} أعجبتما ببعضكما البعض في Azul.`;
             document.getElementById('match-instant-msg').value = complimentText || '';
             const matchModal = document.getElementById('match-modal');
+            const matchVideo = document.getElementById('azul-match-video');
             matchModal.classList.remove('hidden');
+            if (matchVideo) {
+                const videoUrl = matchVideo.dataset.src;
+                if (videoUrl && !matchVideo.getAttribute('src')) {
+                    matchVideo.setAttribute('src', videoUrl);
+                    matchVideo.load();
+                }
+                try { matchVideo.currentTime = 0; } catch (_) {}
+                const playAttempt = matchVideo.play();
+                if (playAttempt && typeof playAttempt.catch === 'function') {
+                    playAttempt.catch(error => console.warn('Match celebration playback unavailable:', error));
+                }
+            }
 
             let matchObj = appState.matches.find(m => m.id === profile.id || m.name === profile.name);
             if (!matchObj) {
@@ -6636,7 +6649,11 @@
             document.getElementById(id).classList.add('hidden');
             if (id === 'match-modal') {
                 const matchVideo = document.getElementById('azul-match-video');
-                if (matchVideo) { matchVideo.pause(); try { matchVideo.currentTime = 0; } catch (_) {} }
+                if (matchVideo) {
+                    matchVideo.pause();
+                    matchVideo.removeAttribute('src');
+                    matchVideo.load();
+                }
             }
         }
 
