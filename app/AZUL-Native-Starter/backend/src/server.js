@@ -316,18 +316,24 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
+  const category = typeof req.query.category === 'string' ? req.query.category : null;
   const result = await pool.query(
-    `SELECT p.id,p.author_id,u.full_name AS author,p.body,p.category,p.created_at,
+    `SELECT p.id,p.author_id,u.full_name AS author,pr.avatar_url AS avatar,p.body,p.category,p.created_at,
       (SELECT count(*)::int FROM post_likes l WHERE l.post_id=p.id) AS likes_count,
+      EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id=p.id AND l.user_id=$1) AS liked_by_me,
       (SELECT count(*)::int FROM post_comments c WHERE c.post_id=p.id) AS comments_count,
+      COALESCE((SELECT json_agg(json_build_object('id',c.id,'body',c.body,'author',cu.full_name,'created_at',c.created_at) ORDER BY c.created_at ASC)
+        FROM post_comments c JOIN users cu ON cu.id=c.user_id WHERE c.post_id=p.id),'[]'::json) AS comments,
       CASE WHEN cp.post_id IS NULL THEN NULL ELSE json_build_object(
         'totalVotes',(SELECT count(*)::int FROM community_poll_votes v WHERE v.post_id=p.id),
         'options',(SELECT COALESCE(json_agg(json_build_object('id',o.id,'label',o.label,'votes',(SELECT count(*)::int FROM community_poll_votes v WHERE v.option_id=o.id)) ORDER BY o.position),'[]'::json) FROM community_poll_options o WHERE o.poll_post_id=p.id)
       ) END AS poll,
       (SELECT v.option_id FROM community_poll_votes v WHERE v.post_id=p.id AND v.user_id=$1) AS my_vote
      FROM community_posts p JOIN users u ON u.id=p.author_id
+     LEFT JOIN profiles pr ON pr.user_id=p.author_id
      LEFT JOIN community_polls cp ON cp.post_id=p.id
-     ORDER BY p.created_at DESC LIMIT 50`, [req.user.id]);
+     WHERE ($2::varchar IS NULL OR p.category=$2)
+     ORDER BY p.created_at DESC LIMIT 50`, [req.user.id, category]);
   res.json({ posts: result.rows });
 }));
 
@@ -354,6 +360,35 @@ app.post('/api/community/posts/:postId/vote', auth, asyncRoute(async (req,res)=>
   await pool.query('INSERT INTO community_poll_votes(post_id,option_id,user_id) VALUES($1,$2,$3) ON CONFLICT(post_id,user_id) DO UPDATE SET option_id=EXCLUDED.option_id,created_at=now()',[req.params.postId,parsed.data.optionId,req.user.id]);
   res.json({success:true});
 }));
+app.get('/api/community/progress', auth, asyncRoute(async (req,res)=>{
+  const result=await pool.query('SELECT count(*)::int AS "likedPosts" FROM post_likes WHERE user_id=$1',[req.user.id]);
+  res.json({likedPosts:result.rows[0]?.likedPosts||0});
+}));
+
+app.post('/api/community/posts/:postId/like', auth, asyncRoute(async (req,res)=>{
+  const exists=await pool.query('SELECT 1 FROM community_posts WHERE id=$1',[req.params.postId]);
+  if(!exists.rowCount)return res.status(404).json({error:'POST_NOT_FOUND'});
+  const result=await pool.query(
+    `WITH removed AS (DELETE FROM post_likes WHERE post_id=$1 AND user_id=$2 RETURNING post_id)
+     INSERT INTO post_likes(post_id,user_id)
+     SELECT $1,$2 WHERE NOT EXISTS(SELECT 1 FROM removed)
+     ON CONFLICT(post_id,user_id) DO NOTHING
+     RETURNING post_id`,[req.params.postId,req.user.id]);
+  const liked=!!result.rowCount;
+  res.json({liked});
+}));
+
+app.post('/api/community/posts/:postId/comments', auth, asyncRoute(async (req,res)=>{
+  const parsed=z.object({body:z.string().trim().min(1).max(1000)}).safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'INVALID_INPUT'});
+  const result=await pool.query(
+    `INSERT INTO post_comments(post_id,user_id,body)
+     SELECT p.id,$2,$3 FROM community_posts p WHERE p.id=$1
+     RETURNING id,post_id,user_id,body,created_at`,[req.params.postId,req.user.id,parsed.data.body]);
+  if(!result.rowCount)return res.status(404).json({error:'POST_NOT_FOUND'});
+  res.status(201).json({comment:result.rows[0]});
+}));
+
 app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.created_at,
