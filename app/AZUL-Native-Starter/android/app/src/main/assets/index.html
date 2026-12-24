@@ -6704,7 +6704,7 @@
           set('setting-dob', data.dob || 'May 26, 1993');
           set('setting-gender', data.gender || 'Male');
           set('setting-email', data.email || 'Add your email address');
-          set('setting-phone', data.phone || 'Add your phone number');
+          set('setting-phone', data.phone && typeof data.phone==='object' ? (data.phone.dialCode+' '+data.phone.number) : (data.phone || 'Add your phone number'));
           set('setting-language', data.language || 'English');
           set('setting-passcode', data.passcodeEnabled ? 'Passcode is enabled' : 'For additional privacy, require a passcode every time you open the Azul app');
           set('setting-chaperone', data.chaperone || 'Add a trusted person to receive copies of your chats');
@@ -6718,6 +6718,28 @@
         function closeAzulSettings() { document.getElementById('azul-settings-screen').classList.add('hidden'); }
         function saveAzulSettingsToggle(key, input) { const data=azulSettingsData(); data[key]=input.checked; saveState(); }
         let azulCurrentSettingEditor = null;
+        const AZUL_PHONE_COUNTRIES = [{"n":"Afghanistan","i":"AF","f":"🇦🇫","c":["+93"]},{"n":"Åland Islands","i":"AX","f":"🇦🇽","c":["+35818"]},{"n":"Albania","i":"AL","f":"🇦🇱","c":["+355"]},{"n":"Algeria","i":"DZ","f":"🇩🇿","c":["+213"]},{"n":"American Samoa","i":"AS","f":"🇦🇸","c":["+1684"]},{"n":"Andorra","i":"AD","f":"🇦🇩","c":["+376"]},{"n":"Angola","i":"AO","f":"🇦🇴","c":["+244"]},{"n":"Anguilla","i":"AI","f":"🇦🇮","c":["+1264"]},{"n":"Antigua and Barbuda","i":"AG","f":"🇦🇬","c":["+1268"]},{"n":"Argentina","i":"AR","f":"🇦🇷","c":["+54"]},{"n":"Armenia","i":"AM","f":"🇦🇲","c":["+374"]},{"n":"Aruba","i":"AW","f":"🇦🇼","c":["+297"]},{"n":"Australia","i":"AU","f":"🇦🇺","c":["+61"]},{"n":"Austria","i":"AT","f":"🇦🇹","c":["+43"]},{"n":"Azerbaijan","i":"AZ","f":"🇦🇿","c":["+994"]},{"n":"Bahamas","i":"BS","f":"🇧🇸","c":["+1242"]},{"n":"Bahrain","i":"BH","f":"🇧🇭","c":["+973"]},{"n":"Bangladesh","i":"BD","f":"🇧🇩","c":["+880"]},{"n":"Barbados","i":"BB","f":"🇧🇧","c":["+1246"]},{"n":"Belarus","i":"BY","f":"🇧🇾","c":["+375"]},{"n":"Belgium","i":"BE","f":"🇧🇪","c":["+32"]},{"n":"Belize","i":"BZ","f":"🇧🇿","c":["+501"]},{"n":"Benin","i":"BJ","f":"🇧🇯","c":["+229"]},{"n":"Bermuda","i":"BM","f":"🇧🇲","c":["+1441"]},{"n":"Bhutan","i":"BT","f":"🇧🇹","c":["+975"]},{"n":"Bolivia","i":"BO","f":"🇧🇴","c":["+591"]},{"n":"Bosnia and Herzegovina","i":"BA","f":"🇧🇦","c":["+387"]},{"n":"Botswana","i":"BW","f":"🇧🇼","c":["+267"]},{"n":"Bouvet Island","i":"BV","f":"🇧🇻","c":["+47"]},{"n":"Brazil","i":"BR","f":"🇧🇷","c":["+55"]},{"n":"British Indian Ocean Territory","i":"IO","f":"🇮🇴","c":["+246"]},{"n":"British Virgin Islands","i":"VG","f":"🇻🇬","c":["+1284"]},{"n":"Brunei","i":"BN","f":"🇧🇳","c":["+673"]},{"n":"Bulgaria","i":"BG","f":"🇧🇬","c":["+359"]},{"n":"Burkina Faso","i":"BF","f":"🇧🇫","c":["+226"]},{"n":"Burundi","i":"BI","f":"🇧🇮","c":["+257"]},{"n":"Cambodia","i":"KH","f":"🇰🇭","c":["+855"]},{"n":"Cameroon","i":"CM","f":"🇨🇲","c":["+237"]},{"n":"Canada","i":"CA","f":"🇨🇦","c":["+1"]},{"n":"Cape Verde","i":"CV","f":"🇨🇻","c":["+238"]},{"n":"Caribbean Netherlands","i":"BQ","f":"","c":["+599"]},{"n":"Cayman Islands","i":"KY","f":"🇰🇾","c":["+1345"]},{"n":"Central African Republic","i":"CF","f":"🇨🇫","c":["+236"]},{"n":"Chad","i":"TD","f":"🇹🇩","c":["+235"]},{"n":"Chile","i":"CL","f":"🇨🇱","c":["+56"]},{"n":"China","i":"CN","f":"🇨🇳","c":["+86"]},{"n":"Christmas Island","i":"CX","f":"🇨🇽","c":["+61"]},{"n":"Cocos (Keeling) Islands","i":"CC","f":"🇨🇨","c":["+61"]},{"n":"Colombia","i":"CO","f":"🇨🇴","c":["+57"]},{"n":"Comoros","i":"KM","f":"🇰🇲","c":["+269"]},{"n":"Congo","i":"CG","f":"🇨🇬","c":["+242"]},{"n":"Cook Islands","i":"CK","f":"🇨🇰","c":["+682"]},{"n":"Costa Rica","i":"CR","f":"🇨🇷","c":["+506"]},{"n":"Croatia","i":"HR","f":"🇭🇷","c":["+385"]},{"n":"Cuba","i":"CU","f":"🇨🇺","c":["+53"]},{"n":"Curaçao","i":"CW","f":"🇨🇼","c":["+599"]},{"n":"Cyprus","i":"CY","f":"🇨🇾","c":["+357"]},{"n":"Czechia","i":"CZ","f":"🇨🇿","c":["+420"]},{"n":"Denmark","i":"DK","f":"🇩🇰","c":["+45"]},{"n":"Djibouti","i":"DJ","f":"🇩🇯","c":["+253"]},{"n":"Dominica","i":"DM","f":"🇩🇲","c":["+1767"]},{"n":"Dominican Republic","i":"DO","f":"🇩🇴","c":["+1"]},{"n":"DR Congo","i":"CD","f":"🇨🇩","c":["+243"]},{"n":"Ecuador","i":"EC","f":"🇪🇨","c":["+593"]},{"n":"Egypt","i":"EG","f":"🇪🇬","c":["+20"]},{"n":"El Salvador","i":"SV","f":"🇸🇻","c":["+503"]},{"n":"Equatorial Guinea","i":"GQ","f":"🇬🇶","c":["+240"]},{"n":"Eritrea","i":"ER","f":"🇪🇷","c":["+291"]},{"n":"Estonia","i":"EE","f":"🇪🇪","c":["+372"]},{"n":"Eswatini","i":"SZ","f":"🇸🇿","c":["+268"]},{"n":"Ethiopia","i":"ET","f":"🇪🇹","c":["+251"]},{"n":"Falkland Islands","i":"FK","f":"🇫🇰","c":["+500"]},{"n":"Faroe Islands","i":"FO","f":"🇫🇴","c":["+298"]},{"n":"Fiji","i":"FJ","f":"🇫🇯","c":["+679"]},{"n":"Finland","i":"FI","f":"🇫🇮","c":["+358"]},{"n":"France","i":"FR","f":"🇫🇷","c":["+33"]},{"n":"French Guiana","i":"GF","f":"🇬🇫","c":["+594"]},{"n":"French Polynesia","i":"PF","f":"🇵🇫","c":["+689"]},{"n":"French Southern and Antarctic Lands","i":"TF","f":"🇹🇫","c":["+262"]},{"n":"Gabon","i":"GA","f":"🇬🇦","c":["+241"]},{"n":"Gambia","i":"GM","f":"🇬🇲","c":["+220"]},{"n":"Georgia","i":"GE","f":"🇬🇪","c":["+995"]},{"n":"Germany","i":"DE","f":"🇩🇪","c":["+49"]},{"n":"Ghana","i":"GH","f":"🇬🇭","c":["+233"]},{"n":"Gibraltar","i":"GI","f":"🇬🇮","c":["+350"]},{"n":"Greece","i":"GR","f":"🇬🇷","c":["+30"]},{"n":"Greenland","i":"GL","f":"🇬🇱","c":["+299"]},{"n":"Grenada","i":"GD","f":"🇬🇩","c":["+1473"]},{"n":"Guadeloupe","i":"GP","f":"🇬🇵","c":["+590"]},{"n":"Guam","i":"GU","f":"🇬🇺","c":["+1671"]},{"n":"Guatemala","i":"GT","f":"🇬🇹","c":["+502"]},{"n":"Guernsey","i":"GG","f":"🇬🇬","c":["+44"]},{"n":"Guinea","i":"GN","f":"🇬🇳","c":["+224"]},{"n":"Guinea-Bissau","i":"GW","f":"🇬🇼","c":["+245"]},{"n":"Guyana","i":"GY","f":"🇬🇾","c":["+592"]},{"n":"Haiti","i":"HT","f":"🇭🇹","c":["+509"]},{"n":"Honduras","i":"HN","f":"🇭🇳","c":["+504"]},{"n":"Hong Kong","i":"HK","f":"🇭🇰","c":["+852"]},{"n":"Hungary","i":"HU","f":"🇭🇺","c":["+36"]},{"n":"Iceland","i":"IS","f":"🇮🇸","c":["+354"]},{"n":"India","i":"IN","f":"🇮🇳","c":["+91"]},{"n":"Indonesia","i":"ID","f":"🇮🇩","c":["+62"]},{"n":"Iran","i":"IR","f":"🇮🇷","c":["+98"]},{"n":"Iraq","i":"IQ","f":"🇮🇶","c":["+964"]},{"n":"Ireland","i":"IE","f":"🇮🇪","c":["+353"]},{"n":"Isle of Man","i":"IM","f":"🇮🇲","c":["+44"]},{"n":"Israel","i":"IL","f":"🇮🇱","c":["+972"]},{"n":"Italy","i":"IT","f":"🇮🇹","c":["+39"]},{"n":"Ivory Coast","i":"CI","f":"🇨🇮","c":["+225"]},{"n":"Jamaica","i":"JM","f":"🇯🇲","c":["+1876"]},{"n":"Japan","i":"JP","f":"🇯🇵","c":["+81"]},{"n":"Jersey","i":"JE","f":"🇯🇪","c":["+44"]},{"n":"Jordan","i":"JO","f":"🇯🇴","c":["+962"]},{"n":"Kazakhstan","i":"KZ","f":"🇰🇿","c":["+7"]},{"n":"Kenya","i":"KE","f":"🇰🇪","c":["+254"]},{"n":"Kiribati","i":"KI","f":"🇰🇮","c":["+686"]},{"n":"Kosovo","i":"XK","f":"🇽🇰","c":["+383"]},{"n":"Kuwait","i":"KW","f":"🇰🇼","c":["+965"]},{"n":"Kyrgyzstan","i":"KG","f":"🇰🇬","c":["+996"]},{"n":"Laos","i":"LA","f":"🇱🇦","c":["+856"]},{"n":"Latvia","i":"LV","f":"🇱🇻","c":["+371"]},{"n":"Lebanon","i":"LB","f":"🇱🇧","c":["+961"]},{"n":"Lesotho","i":"LS","f":"🇱🇸","c":["+266"]},{"n":"Liberia","i":"LR","f":"🇱🇷","c":["+231"]},{"n":"Libya","i":"LY","f":"🇱🇾","c":["+218"]},{"n":"Liechtenstein","i":"LI","f":"🇱🇮","c":["+423"]},{"n":"Lithuania","i":"LT","f":"🇱🇹","c":["+370"]},{"n":"Luxembourg","i":"LU","f":"🇱🇺","c":["+352"]},{"n":"Macau","i":"MO","f":"🇲🇴","c":["+853"]},{"n":"Madagascar","i":"MG","f":"🇲🇬","c":["+261"]},{"n":"Malawi","i":"MW","f":"🇲🇼","c":["+265"]},{"n":"Malaysia","i":"MY","f":"🇲🇾","c":["+60"]},{"n":"Maldives","i":"MV","f":"🇲🇻","c":["+960"]},{"n":"Mali","i":"ML","f":"🇲🇱","c":["+223"]},{"n":"Malta","i":"MT","f":"🇲🇹","c":["+356"]},{"n":"Marshall Islands","i":"MH","f":"🇲🇭","c":["+692"]},{"n":"Martinique","i":"MQ","f":"🇲🇶","c":["+596"]},{"n":"Mauritania","i":"MR","f":"🇲🇷","c":["+222"]},{"n":"Mauritius","i":"MU","f":"🇲🇺","c":["+230"]},{"n":"Mayotte","i":"YT","f":"🇾🇹","c":["+262"]},{"n":"Mexico","i":"MX","f":"🇲🇽","c":["+52"]},{"n":"Micronesia","i":"FM","f":"🇫🇲","c":["+691"]},{"n":"Moldova","i":"MD","f":"🇲🇩","c":["+373"]},{"n":"Monaco","i":"MC","f":"🇲🇨","c":["+377"]},{"n":"Mongolia","i":"MN","f":"🇲🇳","c":["+976"]},{"n":"Montenegro","i":"ME","f":"🇲🇪","c":["+382"]},{"n":"Montserrat","i":"MS","f":"🇲🇸","c":["+1664"]},{"n":"Morocco","i":"MA","f":"🇲🇦","c":["+212"]},{"n":"Mozambique","i":"MZ","f":"🇲🇿","c":["+258"]},{"n":"Myanmar","i":"MM","f":"🇲🇲","c":["+95"]},{"n":"Namibia","i":"NA","f":"🇳🇦","c":["+264"]},{"n":"Nauru","i":"NR","f":"🇳🇷","c":["+674"]},{"n":"Nepal","i":"NP","f":"🇳🇵","c":["+977"]},{"n":"Netherlands","i":"NL","f":"🇳🇱","c":["+31"]},{"n":"New Caledonia","i":"NC","f":"🇳🇨","c":["+687"]},{"n":"New Zealand","i":"NZ","f":"🇳🇿","c":["+64"]},{"n":"Nicaragua","i":"NI","f":"🇳🇮","c":["+505"]},{"n":"Niger","i":"NE","f":"🇳🇪","c":["+227"]},{"n":"Nigeria","i":"NG","f":"🇳🇬","c":["+234"]},{"n":"Niue","i":"NU","f":"🇳🇺","c":["+683"]},{"n":"Norfolk Island","i":"NF","f":"🇳🇫","c":["+672"]},{"n":"North Korea","i":"KP","f":"🇰🇵","c":["+850"]},{"n":"North Macedonia","i":"MK","f":"🇲🇰","c":["+389"]},{"n":"Northern Mariana Islands","i":"MP","f":"🇲🇵","c":["+1670"]},{"n":"Norway","i":"NO","f":"🇳🇴","c":["+47"]},{"n":"Oman","i":"OM","f":"🇴🇲","c":["+968"]},{"n":"Pakistan","i":"PK","f":"🇵🇰","c":["+92"]},{"n":"Palau","i":"PW","f":"🇵🇼","c":["+680"]},{"n":"Palestine","i":"PS","f":"🇵🇸","c":["+970"]},{"n":"Panama","i":"PA","f":"🇵🇦","c":["+507"]},{"n":"Papua New Guinea","i":"PG","f":"🇵🇬","c":["+675"]},{"n":"Paraguay","i":"PY","f":"🇵🇾","c":["+595"]},{"n":"Peru","i":"PE","f":"🇵🇪","c":["+51"]},{"n":"Philippines","i":"PH","f":"🇵🇭","c":["+63"]},{"n":"Pitcairn Islands","i":"PN","f":"🇵🇳","c":["+64"]},{"n":"Poland","i":"PL","f":"🇵🇱","c":["+48"]},{"n":"Portugal","i":"PT","f":"🇵🇹","c":["+351"]},{"n":"Puerto Rico","i":"PR","f":"🇵🇷","c":["+1"]},{"n":"Qatar","i":"QA","f":"🇶🇦","c":["+974"]},{"n":"Réunion","i":"RE","f":"🇷🇪","c":["+262"]},{"n":"Romania","i":"RO","f":"🇷🇴","c":["+40"]},{"n":"Russia","i":"RU","f":"🇷🇺","c":["+7"]},{"n":"Rwanda","i":"RW","f":"🇷🇼","c":["+250"]},{"n":"Saint Barthélemy","i":"BL","f":"🇧🇱","c":["+590"]},{"n":"Saint Helena, Ascension and Tristan da Cunha","i":"SH","f":"🇸🇭","c":["+2"]},{"n":"Saint Kitts and Nevis","i":"KN","f":"🇰🇳","c":["+1869"]},{"n":"Saint Lucia","i":"LC","f":"🇱🇨","c":["+1758"]},{"n":"Saint Martin","i":"MF","f":"🇲🇫","c":["+590"]},{"n":"Saint Pierre and Miquelon","i":"PM","f":"🇵🇲","c":["+508"]},{"n":"Saint Vincent and the Grenadines","i":"VC","f":"🇻🇨","c":["+1784"]},{"n":"Samoa","i":"WS","f":"🇼🇸","c":["+685"]},{"n":"San Marino","i":"SM","f":"🇸🇲","c":["+378"]},{"n":"São Tomé and Príncipe","i":"ST","f":"🇸🇹","c":["+239"]},{"n":"Saudi Arabia","i":"SA","f":"🇸🇦","c":["+966"]},{"n":"Senegal","i":"SN","f":"🇸🇳","c":["+221"]},{"n":"Serbia","i":"RS","f":"🇷🇸","c":["+381"]},{"n":"Seychelles","i":"SC","f":"🇸🇨","c":["+248"]},{"n":"Sierra Leone","i":"SL","f":"🇸🇱","c":["+232"]},{"n":"Singapore","i":"SG","f":"🇸🇬","c":["+65"]},{"n":"Sint Maarten","i":"SX","f":"🇸🇽","c":["+1721"]},{"n":"Slovakia","i":"SK","f":"🇸🇰","c":["+421"]},{"n":"Slovenia","i":"SI","f":"🇸🇮","c":["+386"]},{"n":"Solomon Islands","i":"SB","f":"🇸🇧","c":["+677"]},{"n":"Somalia","i":"SO","f":"🇸🇴","c":["+252"]},{"n":"South Africa","i":"ZA","f":"🇿🇦","c":["+27"]},{"n":"South Georgia","i":"GS","f":"🇬🇸","c":["+500"]},{"n":"South Korea","i":"KR","f":"🇰🇷","c":["+82"]},{"n":"South Sudan","i":"SS","f":"🇸🇸","c":["+211"]},{"n":"Spain","i":"ES","f":"🇪🇸","c":["+34"]},{"n":"Sri Lanka","i":"LK","f":"🇱🇰","c":["+94"]},{"n":"Sudan","i":"SD","f":"🇸🇩","c":["+249"]},{"n":"Suriname","i":"SR","f":"🇸🇷","c":["+597"]},{"n":"Svalbard and Jan Mayen","i":"SJ","f":"🇸🇯","c":["+4779"]},{"n":"Sweden","i":"SE","f":"🇸🇪","c":["+46"]},{"n":"Switzerland","i":"CH","f":"🇨🇭","c":["+41"]},{"n":"Syria","i":"SY","f":"🇸🇾","c":["+963"]},{"n":"Taiwan","i":"TW","f":"🇹🇼","c":["+886"]},{"n":"Tajikistan","i":"TJ","f":"🇹🇯","c":["+992"]},{"n":"Tanzania","i":"TZ","f":"🇹🇿","c":["+255"]},{"n":"Thailand","i":"TH","f":"🇹🇭","c":["+66"]},{"n":"Timor-Leste","i":"TL","f":"🇹🇱","c":["+670"]},{"n":"Togo","i":"TG","f":"🇹🇬","c":["+228"]},{"n":"Tokelau","i":"TK","f":"🇹🇰","c":["+690"]},{"n":"Tonga","i":"TO","f":"🇹🇴","c":["+676"]},{"n":"Trinidad and Tobago","i":"TT","f":"🇹🇹","c":["+1868"]},{"n":"Tunisia","i":"TN","f":"🇹🇳","c":["+216"]},{"n":"Türkiye","i":"TR","f":"🇹🇷","c":["+90"]},{"n":"Turkmenistan","i":"TM","f":"🇹🇲","c":["+993"]},{"n":"Turks and Caicos Islands","i":"TC","f":"🇹🇨","c":["+1649"]},{"n":"Tuvalu","i":"TV","f":"🇹🇻","c":["+688"]},{"n":"Uganda","i":"UG","f":"🇺🇬","c":["+256"]},{"n":"Ukraine","i":"UA","f":"🇺🇦","c":["+380"]},{"n":"United Arab Emirates","i":"AE","f":"🇦🇪","c":["+971"]},{"n":"United Kingdom","i":"GB","f":"🇬🇧","c":["+44"]},{"n":"United States","i":"US","f":"🇺🇸","c":["+1"]},{"n":"United States Minor Outlying Islands","i":"UM","f":"🇺🇲","c":["+1808"]},{"n":"United States Virgin Islands","i":"VI","f":"🇻🇮","c":["+1340"]},{"n":"Uruguay","i":"UY","f":"🇺🇾","c":["+598"]},{"n":"Uzbekistan","i":"UZ","f":"🇺🇿","c":["+998"]},{"n":"Vanuatu","i":"VU","f":"🇻🇺","c":["+678"]},{"n":"Vatican City","i":"VA","f":"🇻🇦","c":["+3"]},{"n":"Venezuela","i":"VE","f":"🇻🇪","c":["+58"]},{"n":"Vietnam","i":"VN","f":"🇻🇳","c":["+84"]},{"n":"Wallis and Futuna","i":"WF","f":"🇼🇫","c":["+681"]},{"n":"Western Sahara","i":"EH","f":"🇪🇭","c":["+2"]},{"n":"Yemen","i":"YE","f":"🇾🇪","c":["+967"]},{"n":"Zambia","i":"ZM","f":"🇿🇲","c":["+260"]},{"n":"Zimbabwe","i":"ZW","f":"🇿🇼","c":["+263"]}];
+        let azulPhoneDraft = { countryIso:'MY', countryName:'Malaysia', dialCode:'+60', number:'' };
+        function azulPhoneCountryList(query='') {
+          const q=String(query||'').trim().toLocaleLowerCase();
+          return AZUL_PHONE_COUNTRIES.filter(c=>!q || c.n.toLocaleLowerCase().includes(q) || c.c.some(code=>code.includes(q.replace(/\\s/g,''))));
+        }
+        function azulRenderPhoneCountries(query='') {
+          const list=document.getElementById('azul-phone-country-list');
+          if(!list)return;
+          const rows=azulPhoneCountryList(query);
+          list.innerHTML=rows.map(c=>'<button type="button" class="azul-phone-country-option" data-iso="'+c.i+'"><span class="azul-phone-flag">'+c.f+'</span><span class="azul-phone-country-name">'+c.n+'</span><span class="azul-phone-dial">'+c.c[0]+'</span></button>').join('') || '<div class="azul-phone-empty">No countries found</div>';
+        }
+        function azulChoosePhoneCountry(iso) {
+          const c=AZUL_PHONE_COUNTRIES.find(x=>x.i===iso); if(!c)return;
+          azulPhoneDraft.countryIso=c.i; azulPhoneDraft.countryName=c.n; azulPhoneDraft.dialCode=c.c[0];
+          const flag=document.getElementById('azul-phone-selected-flag');
+          const dial=document.getElementById('azul-phone-selected-code');
+          if(flag)flag.textContent=c.f;if(dial)dial.textContent=c.c[0];
+          const menu=document.getElementById('azul-phone-country-list');if(menu)menu.classList.add('hidden');
+          const search=document.getElementById('azul-phone-country-search');if(search)search.value='';
+          const input=document.getElementById('azul-phone-number');if(input)input.focus();
+        }
         function openAzulSettingEditor(key) {
           azulCurrentSettingEditor=key;
           const data=azulSettingsData();
@@ -6726,28 +6748,47 @@
           const current=data[key] !== undefined ? data[key] : defaults[key];
           const title=document.getElementById('azul-editor-title'); title.textContent=azulSettingLabels[key]||'Edit setting';
           const host=document.getElementById('azul-editor-fields');
-if(!host){console.error('AZUL editor fields element is missing');return;}
-host.innerHTML='';
-          let field;
-          if(key==='gender'||key==='language'||key==='visibility') {
-            field=document.createElement('select'); field.className='azul-editor-input';
-            const opts= key==='gender'?['Male','Female']:key==='language'?['English','العربية','Français']:['Everyone','People I’ve liked','Nobody'];
-            opts.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;field.appendChild(o)}); field.value=current;
+          if(!host){console.error('AZUL editor fields element is missing');return;}
+          host.innerHTML='';
+          if(key==='phone') {
+            const saved=current && typeof current==='object' ? current : {};
+            const initial=AZUL_PHONE_COUNTRIES.find(c=>c.i===(saved.countryIso||'MY')) || AZUL_PHONE_COUNTRIES.find(c=>c.i==='MY');
+            azulPhoneDraft={countryIso:initial.i,countryName:initial.n,dialCode:initial.c[0],number:String(saved.number|| (typeof current==='string'?current:'' )).replace(/^\\+?\\d{1,4}\\s*/, '')};
+            host.innerHTML='<div class="azul-phone-editor" dir="ltr"><div class="azul-phone-entry"><button type="button" id="azul-phone-country-trigger" class="azul-phone-country-trigger"><span id="azul-phone-selected-flag">'+initial.f+'</span><span id="azul-phone-selected-code">'+initial.c[0]+'</span><i class="fa-solid fa-caret-down"></i></button><input id="azul-phone-number" class="azul-editor-input azul-phone-number" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" value="'+azulPhoneDraft.number.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"><button type="button" id="azul-phone-clear" class="azul-phone-clear" aria-label="Clear">×</button></div><div id="azul-phone-country-list" class="azul-phone-country-list hidden"></div></div>';
+            azulRenderPhoneCountries();
+            document.getElementById('azul-phone-country-trigger').onclick=()=>document.getElementById('azul-phone-country-list').classList.toggle('hidden');
+            document.getElementById('azul-phone-clear').onclick=()=>{const input=document.getElementById('azul-phone-number');if(input)input.value='';};
+            document.getElementById('azul-phone-country-list').onclick=e=>{const btn=e.target.closest('[data-iso]');if(btn)azulChoosePhoneCountry(btn.dataset.iso);};
           } else {
-            field=document.createElement('input'); field.className='azul-editor-input';
-            field.type=key==='dob'?'date':key==='passcode'?'password':'text';
-            field.value=current||''; field.placeholder=key==='passcode'?'Create a passcode':key==='email'?'name@example.com':key==='phone'?'Phone number':'';
+            let field;
+            if(key==='gender'||key==='language'||key==='visibility') {
+              field=document.createElement('select'); field.className='azul-editor-input';
+              const opts=key==='gender'?['Male','Female']:key==='language'?['English','العربية','Français']:['Everyone','People I’ve liked','Nobody'];
+              opts.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;field.appendChild(o)});field.value=current;
+            } else {
+              field=document.createElement('input');field.className='azul-editor-input';
+              field.type=key==='dob'?'date':key==='passcode'?'password':'text';
+              field.value=current||'';field.placeholder=key==='passcode'?'Create a passcode':key==='email'?'name@example.com':'';
+            }
+            field.id='azul-editor-value';host.appendChild(field);
           }
-          field.id='azul-editor-value'; host.appendChild(field);
           document.getElementById('azul-settings-editor').classList.remove('hidden');
         }
         function closeAzulSettingEditor(){document.getElementById('azul-settings-editor').classList.add('hidden');}
         function saveAzulSettingEditor(){
-          const key=azulCurrentSettingEditor, field=document.getElementById('azul-editor-value'); if(!key||!field)return;
-          const data=azulSettingsData(); data[key]=field.value;
-          if(key==='passcode') data.passcodeEnabled=!!field.value;
-          if(key==='firstName' && field.value.trim()){appState.userProfile.name=field.value.trim();syncUserProfileUI();}
-          saveState(); closeAzulSettingEditor(); openAzulSettings(); openToast('Settings saved');
+          const key=azulCurrentSettingEditor;
+          const data=azulSettingsData();
+          if(key==='phone') {
+            const input=document.getElementById('azul-phone-number');if(!input)return;
+            const number=input.value.replace(/[^0-9]/g,'');
+            data.phone=number?{countryIso:azulPhoneDraft.countryIso,countryName:azulPhoneDraft.countryName,dialCode:azulPhoneDraft.dialCode,number}: '';
+          } else {
+            const field=document.getElementById('azul-editor-value');if(!key||!field)return;
+            data[key]=field.value;
+            if(key==='passcode')data.passcodeEnabled=!!field.value;
+            if(key==='firstName'&&field.value.trim()){appState.userProfile.name=field.value.trim();syncUserProfileUI();}
+          }
+          saveState();closeAzulSettingEditor();openAzulSettings();openToast('Settings saved');
         }
         function openAzulSettingAction(action){
           const messages={purchases:'Your purchases and subscriptions will appear here.',blocked:'You have no blocked profiles yet.',contacts:'Contact blocking can be managed after granting contact permission on your device.',account:'Choose an account action: take a break, restart your search, or delete your profile.'};
@@ -9496,4 +9537,20 @@ select:-webkit-autofill{
     image-rendering:auto !important;
     backface-visibility:hidden;
   }
+</style>
+
+<style id="azul-settings-international-phone-v1">
+.azul-phone-editor{position:relative;width:100%}
+.azul-phone-entry{display:flex;align-items:center;gap:12px;min-height:62px;border-bottom:1.5px solid #aaa;padding:4px 2px 10px}
+.azul-phone-country-trigger{display:flex;align-items:center;gap:10px;flex:0 0 auto;border:0;background:transparent;color:#111;font-size:20px;font-weight:700;padding:8px 4px}
+.azul-phone-country-trigger span:first-child{font-size:27px;line-height:1}
+.azul-phone-number{flex:1;min-width:0;border:0!important;box-shadow:none!important;background:transparent!important;padding:8px 0!important;font-size:21px!important;font-weight:700!important}
+.azul-phone-clear{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:#f1f1f3;color:#888;font-size:24px;line-height:1}
+.azul-phone-country-list{position:absolute;z-index:10020;top:72px;left:0;right:0;max-height:min(62vh,560px);overflow:auto;background:#fff;border-radius:24px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:8px}
+.azul-phone-country-option{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:10px 12px;border:0;background:#fff;text-align:left;color:#111;font-size:19px}
+.azul-phone-country-option:active{background:#f5f0ff}
+.azul-phone-flag{width:34px;flex:0 0 34px;font-size:27px}
+.azul-phone-country-name{flex:1;min-width:0}
+.azul-phone-dial{white-space:nowrap;color:#555}
+.azul-phone-empty{padding:20px;text-align:center;color:#777}
 </style>
