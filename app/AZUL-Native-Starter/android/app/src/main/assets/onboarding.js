@@ -1039,13 +1039,15 @@
         if (activeType !== 'city' || search.value.trim() !== q) return;
         list.replaceChildren();
         const seen = new Set();
-        const countryName = (state.country || activeSelect?.value || '').toLocaleLowerCase();
+        const selectedCountry = countryOptions.find(item => item.ar === (state.country || activeSelect?.value || ''));
+        const countryAliases = [state.country, selectedCountry?.en].filter(Boolean).map(value => value.toLocaleLowerCase());
         const cities = (data.features || []).map(feature => {
           const p = feature.properties || {};
           const country = p.country || '';
           const city = p.city || p.town || p.village || p.municipality || p.locality || p.name || '';
           return { city, country };
-        }).filter(item => item.city && (!item.country || item.country.toLocaleLowerCase() === countryName) &&
+        }).filter(item => item.city &&
+          (!item.country || !countryAliases.length || countryAliases.includes(item.country.toLocaleLowerCase())) &&
           !seen.has(item.city) && seen.add(item.city));
         cities.forEach(item => {
           const button = document.createElement('button');
