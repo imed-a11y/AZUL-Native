@@ -6730,6 +6730,10 @@
           const rows=azulPhoneCountryList(query);
           list.innerHTML=rows.map(c=>'<button type="button" class="azul-phone-country-option" data-iso="'+c.i+'"><span class="azul-phone-flag">'+c.f+'</span><span class="azul-phone-country-name">'+c.n+'</span><span class="azul-phone-dial">'+c.c[0]+'</span></button>').join('') || '<div class="azul-phone-empty">No countries found</div>';
         }
+        function listSearchRestore(value) {
+          const search=document.getElementById('azul-phone-country-search');
+          if(search){search.value=value;search.focus();search.setSelectionRange(value.length,value.length);}
+        }
         function azulChoosePhoneCountry(iso) {
           const c=AZUL_PHONE_COUNTRIES.find(x=>x.i===iso); if(!c)return;
           azulPhoneDraft.countryIso=c.i; azulPhoneDraft.countryName=c.n; azulPhoneDraft.dialCode=c.c[0];
@@ -6754,9 +6758,10 @@
             const saved=current && typeof current==='object' ? current : {};
             const initial=AZUL_PHONE_COUNTRIES.find(c=>c.i===(saved.countryIso||'MY')) || AZUL_PHONE_COUNTRIES.find(c=>c.i==='MY');
             azulPhoneDraft={countryIso:initial.i,countryName:initial.n,dialCode:initial.c[0],number:String(saved.number|| (typeof current==='string'?current:'' )).replace(/^\\+?\\d{1,4}\\s*/, '')};
-            host.innerHTML='<div class="azul-phone-editor" dir="ltr"><div class="azul-phone-entry"><button type="button" id="azul-phone-country-trigger" class="azul-phone-country-trigger"><span id="azul-phone-selected-flag">'+initial.f+'</span><span id="azul-phone-selected-code">'+initial.c[0]+'</span><i class="fa-solid fa-caret-down"></i></button><input id="azul-phone-number" class="azul-editor-input azul-phone-number" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" value="'+azulPhoneDraft.number.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"><button type="button" id="azul-phone-clear" class="azul-phone-clear" aria-label="Clear">×</button></div><div id="azul-phone-country-list" class="azul-phone-country-list hidden"></div></div>';
+            host.innerHTML='<div class="azul-phone-editor" dir="ltr"><div class="azul-phone-entry"><button type="button" id="azul-phone-country-trigger" class="azul-phone-country-trigger"><span id="azul-phone-selected-flag">'+initial.f+'</span><span id="azul-phone-selected-code">'+initial.c[0]+'</span><i class="fa-solid fa-caret-down"></i></button><input id="azul-phone-number" class="azul-editor-input azul-phone-number" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" value="'+azulPhoneDraft.number.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"><button type="button" id="azul-phone-clear" class="azul-phone-clear" aria-label="Clear">×</button></div><div id="azul-phone-country-list" class="azul-phone-country-list hidden"><input id="azul-phone-country-search" type="search" placeholder="Search country or code" autocomplete="off" style="position:sticky;top:0;width:100%;box-sizing:border-box;padding:14px;border:0;border-bottom:1px solid #eee;background:#fff;font-size:17px;z-index:1"></div></div>';
             azulRenderPhoneCountries();
-            document.getElementById('azul-phone-country-trigger').onclick=()=>document.getElementById('azul-phone-country-list').classList.toggle('hidden');
+            document.getElementById('azul-phone-country-trigger').onclick=()=>{const list=document.getElementById('azul-phone-country-list');list.classList.toggle('hidden');if(!list.classList.contains('hidden'))document.getElementById('azul-phone-country-search').focus();};
+            document.getElementById('azul-phone-country-search').oninput=e=>{const search=e.target;azulRenderPhoneCountries(search.value);listSearchRestore(search.value);};
             document.getElementById('azul-phone-clear').onclick=()=>{const input=document.getElementById('azul-phone-number');if(input)input.value='';};
             document.getElementById('azul-phone-country-list').onclick=e=>{const btn=e.target.closest('[data-iso]');if(btn)azulChoosePhoneCountry(btn.dataset.iso);};
           } else {
