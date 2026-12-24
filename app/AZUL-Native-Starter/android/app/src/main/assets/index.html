@@ -6673,18 +6673,26 @@
             }
         }
 
-        function openToast(message) {
+        function openToast(message, durationMs = 2500) {
             const container = document.getElementById('toast-container');
+            if (!container) {
+                console.warn('AZUL toast container is unavailable:', message);
+                return;
+            }
             const toast = document.createElement('div');
             toast.className = 'glass-dark-4k text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-xl border border-white/15 flex items-center justify-between animate-fade-scale';
-            toast.innerHTML = `<span>${message}</span>`;
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            const text = document.createElement('span');
+            text.textContent = String(message || '');
+            toast.appendChild(text);
             container.appendChild(toast);
 
             setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transition = 'opacity 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
-            }, 2500);
+            }, Math.max(1000, Number(durationMs) || 2500));
         }
     
         // --- AZUL SETTINGS SCREEN ---
@@ -6958,12 +6966,15 @@
                 if(!result||result.success!==true)throw new Error('The server did not confirm this account change.');
                 if(azulAccountChoice==='delete'){
                   localStorage.removeItem(AZUL_TOKEN_KEY);
+                  document.documentElement.classList.remove('azul-session-check');
                   appState.isAuthenticated=false;
                   closeAzulAccountActions();
                   const settingsScreen=document.getElementById('azul-settings-screen');
                   if(settingsScreen)settingsScreen.classList.add('hidden');
+                  const settingsEditor=document.getElementById('azul-settings-editor');
+                  if(settingsEditor)settingsEditor.classList.add('hidden');
                   enforceAuthGate();
-                  openToast('Deletion scheduled. Sign in within 14 days to restore your account.');
+                  openToast('تم طلب حذف حسابك. يمكنك استعادة حسابك بمجرد تسجيل الدخول مجدداً خلال 14 يوماً.', 5000);
                   return;
                 }
                 if(azulAccountChoice==='restart'){
