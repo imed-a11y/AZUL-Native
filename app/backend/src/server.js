@@ -220,6 +220,15 @@ async function ensureOnboardingTables() {
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS user_blocks (
+      blocker_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      blocked_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY(blocker_id,blocked_id),
+      CHECK(blocker_id <> blocked_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_blocks_blocker_created
+      ON user_blocks(blocker_id,created_at DESC);
     ALTER TABLE chats ADD COLUMN IF NOT EXISTS chat_kind VARCHAR(20) NOT NULL DEFAULT 'marriage';
     ALTER TABLE chats DROP CONSTRAINT IF EXISTS chats_user_a_user_b_key;
     CREATE UNIQUE INDEX IF NOT EXISTS idx_chats_pair_kind_unique ON chats(user_a,user_b,chat_kind);
