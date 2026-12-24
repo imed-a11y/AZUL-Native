@@ -9885,3 +9885,33 @@ select:-webkit-autofill{
 #azul-blocked-profiles.hidden{display:none!important}
 #azul-blocked-profiles:not(.hidden){display:block!important}
 </style>
+
+<style id="azul-settings-safe-top-spacing-v1">
+/* Keep settings and every settings subpage below the Android status-bar area. */
+.azul-settings-header{
+  box-sizing:border-box!important;
+  height:calc(76px + max(env(safe-area-inset-top, 0px), 24px))!important;
+  min-height:calc(76px + max(env(safe-area-inset-top, 0px), 24px))!important;
+  padding-top:max(env(safe-area-inset-top, 0px), 24px)!important;
+}
+#azul-account-actions>header{
+  box-sizing:border-box!important;
+  height:calc(64px + max(env(safe-area-inset-top, 0px), 24px))!important;
+  min-height:calc(64px + max(env(safe-area-inset-top, 0px), 24px))!important;
+  flex-basis:calc(64px + max(env(safe-area-inset-top, 0px), 24px))!important;
+  padding-top:max(env(safe-area-inset-top, 0px), 24px)!important;
+}
+#azul-settings-editor.azul-phone-fullscreen #azul-editor-title{
+  box-sizing:border-box!important;
+  height:calc(76px + max(env(safe-area-inset-top, 0px), 24px))!important;
+  min-height:calc(76px + max(env(safe-area-inset-top, 0px), 24px))!important;
+  padding-top:max(env(safe-area-inset-top, 0px), 24px)!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-dialog-close{
+  top:calc(16px + max(env(safe-area-inset-top, 0px), 24px))!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-country-picker{
+  top:calc(88px + max(env(safe-area-inset-top, 0px), 24px))!important;
+}
+</style>
+
