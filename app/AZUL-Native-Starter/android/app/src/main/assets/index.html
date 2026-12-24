@@ -8647,26 +8647,47 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             poll();
           });
         }
+        async function azulCallRequestWithRetry(path,options={},attempts=3){
+          let lastError=null;
+          for(let attempt=0;attempt<attempts;attempt++){
+            try{return await azulApi(path,{...options,timeoutMs:options.timeoutMs||20000});}
+            catch(error){
+              lastError=error;
+              const retryable=error?.code==='NETWORK_ERROR'||error?.name==='AbortError'||Number(error?.status)>=500||Number(error?.status)===429;
+              if(!retryable||attempt===attempts-1)throw error;
+              await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));
+            }
+          }
+          throw lastError||new Error('CALL_SERVER_UNAVAILABLE');
+        }
         async function azulCheckIncomingCalls(){
           if(azulIncomingCheckInFlight||document.getElementById('azul-incoming-call-prompt')||azulOutgoingCallStarting||azulMediaCaptureStarting||!azulToken()||azulCurrentCall||azulRecorderStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||!azulClaimMediaOperation('incoming-check'))return;
           azulReleaseIdleMediaCapture();
           azulIncomingCheckInFlight=true;let incoming=null,incomingStream=null,accepted=false;const lifecycle=azulMediaLifecycleGeneration;
           try{
-            const r=await azulApi('/api/calls/incoming',{timeoutMs:8000});if(lifecycle!==azulMediaLifecycleGeneration)return;incoming=(r.calls||[])[0];if(!incoming)return;
+            const r=await azulCallRequestWithRetry('/api/calls/incoming',{method:'GET'},3);
+            if(lifecycle!==azulMediaLifecycleGeneration)return;
+            incoming=(r.calls||[])[0];if(!incoming)return;
             const ok=await azulAskIncomingCall(incoming);
-            if(!ok){await azulApiJson('/api/calls/'+incoming.id+'/events',{type:'reject'});return;}
+            if(!ok){await azulCallRequestWithRetry('/api/calls/'+incoming.id+'/events',{method:'POST',body:JSON.stringify({type:'reject'})},2);return;}
             azulMediaCaptureStarting=true;
             incomingStream=await azulAcquireCallMedia(incoming.call_type,lifecycle);
             if(lifecycle!==azulMediaLifecycleGeneration)throw new DOMException('Incoming call setup cancelled.','AbortError');
-            await azulApiJson('/api/calls/'+incoming.id+'/accept',{});
+            await azulCallRequestWithRetry('/api/calls/'+incoming.id+'/accept',{method:'POST',body:'{}'},3);
             accepted=true;azulCurrentCall=incoming;azulCallEventCursor=0;azulLastHeartbeatAt=0;
             await azulStartPeer(incoming.call_type,incomingStream,lifecycle);incomingStream=null;azulMediaCaptureStarting=false;
             azulShowCall({name:incoming.caller_name,img:incoming.caller_avatar},incoming.call_type);azulPollCallEvents();
           }catch(e){
             azulStopCaptureStream(incomingStream);incomingStream=null;
-            try{window.AzulNative?.stopCallRingtone?.();}catch{}if(accepted&&azulCurrentCall)azulFinishCall(true);
+            try{window.AzulNative?.stopCallRingtone?.();}catch{}
+            if(accepted&&azulCurrentCall)azulFinishCall(true);
             else if(incoming?.id)azulApiJson('/api/calls/'+incoming.id+'/events',{type:'reject'}).catch(()=>{});
-            console.warn('Incoming call setup failed',e.message);openToast('تعذر قبول المكالمة: '+(e.message||'خطأ غير معروف'));
+            console.warn('Incoming call setup failed',e.message,e.code||e.name);
+            // A failed background poll is not a failed call; keep it silent and
+            // let the next poll recover instead of showing a recurring false alarm.
+            if(incoming&&e?.code!=='NETWORK_ERROR'&&e?.name!=='AbortError'){
+              openToast('تعذر تجهيز المكالمة. تحقق من إذن الميكروفون أو أعد المحاولة.');
+            }
           }finally{azulMediaCaptureStarting=false;azulIncomingCheckInFlight=false;azulReleaseMediaOperation('incoming-check');}
         }
         function azulToggleMute(){if(!azulLocalStream&&!azulPeer)return;azulMuted=!azulMuted;const outgoingAudio=new Set([...(azulLocalStream?.getAudioTracks?.()||[]),...(azulPeer?.getSenders?.()||[]).map(s=>s.track).filter(t=>t?.kind==='audio')]);outgoingAudio.forEach(track=>{try{track.enabled=!azulMuted;}catch(e){console.warn('Outgoing microphone mute failed',e);}});const b=document.querySelector('#call-modal button[onclick="azulToggleMute()"] i');if(b)b.className=azulMuted?'fa-solid fa-microphone-slash':'fa-solid fa-microphone';const button=document.querySelector('#call-modal button[onclick="azulToggleMute()"]');if(button)button.setAttribute('aria-label',azulMuted?'تشغيل الميكروفون':'كتم الميكروفون');console.info('AZUL_MIC_MUTE',JSON.stringify({muted:azulMuted,outgoingAudioTracks:outgoingAudio.size,enabled:[...outgoingAudio].map(t=>t.enabled)}));openToast(azulMuted?'تم كتم الميكروفون':'تم تشغيل الميكروفون');}
