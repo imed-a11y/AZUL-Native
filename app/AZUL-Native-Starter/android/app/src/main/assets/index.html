@@ -2408,7 +2408,7 @@
 #match-modal.azul-match-v2.hidden{display:none}
 #match-modal .azul-match-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#160b22}
 #match-modal .azul-match-video-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(28,8,48,.48) 0%,rgba(31,8,48,.08) 43%,rgba(17,5,28,.74) 100%)}
-#match-modal .azul-match-content{position:relative;z-index:2;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;padding:clamp(46px,9vh,84px) 24px max(24px,env(safe-area-inset-bottom))}
+#match-modal .azul-match-content{position:relative;z-index:4;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;padding:clamp(46px,9vh,84px) 24px max(24px,env(safe-area-inset-bottom))}
 #match-modal .azul-match-copy{display:flex;flex-direction:column;align-items:center;width:100%}
 #match-modal .azul-match-pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border:1px solid rgba(255,255,255,.42);border-radius:999px;background:rgba(255,255,255,.16);font-size:14px;font-weight:900;backdrop-filter:blur(8px)}
 #match-modal .azul-match-title{margin:24px 0 6px;font-size:clamp(30px,7vw,42px);font-weight:1000;line-height:1.2;letter-spacing:-.7px;text-shadow:0 2px 12px rgba(0,0,0,.28)}
@@ -2426,8 +2426,8 @@
 #match-modal .azul-match-photo:last-child{transform:translateX(-10px)}
 #match-modal .azul-match-heart{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:58px;height:58px;display:flex;align-items:center;justify-content:center;color:#b56cff;font-size:42px;filter:drop-shadow(0 3px 12px rgba(0,0,0,.6));pointer-events:none}
 #match-modal .azul-match-heart i{-webkit-text-stroke:1px rgba(255,255,255,.9)}
-#match-modal .azul-match-heart-photos{position:absolute;inset:0;z-index:3;pointer-events:none}
-#match-modal .azul-match-heart-photo{position:absolute;top:31.5%;width:48%;height:34%;object-fit:cover;object-position:center 38%;opacity:0;animation:azulMatchPhotoReveal .8s ease 3.1s forwards;filter:drop-shadow(0 2px 7px rgba(0,0,0,.38));-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath fill='white' d='M100 170 C82 153 8 103 8 55 C8 5 67 -5 100 39 C133 -5 192 5 192 55 C192 103 118 153 100 170Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath fill='white' d='M100 170 C82 153 8 103 8 55 C8 5 67 -5 100 39 C133 -5 192 5 192 55 C192 103 118 153 100 170Z'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+#match-modal .azul-match-heart-photos{position:absolute;inset:0;z-index:2;pointer-events:none}
+#match-modal .azul-match-heart-photo{position:absolute;top:31%;width:49%;height:33%;object-fit:cover;object-position:center 38%;opacity:1;visibility:visible;animation:none;filter:drop-shadow(0 2px 7px rgba(0,0,0,.38));-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath fill='white' d='M100 170 C82 153 8 103 8 55 C8 5 67 -5 100 39 C133 -5 192 5 192 55 C192 103 118 153 100 170Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath fill='white' d='M100 170 C82 153 8 103 8 55 C8 5 67 -5 100 39 C133 -5 192 5 192 55 C192 103 118 153 100 170Z'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 @keyframes azulMatchPhotoReveal{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
 #match-modal .azul-match-heart-photo-left{left:2.5%}
 #match-modal .azul-match-heart-photo-right{right:2.5%}
@@ -2436,12 +2436,12 @@
 <div id="match-modal" class="hidden absolute inset-0 z-50 text-center text-white animate-fade-scale azul-match-v2">
 <video id="azul-match-video" class="azul-match-video" src="https://veltrix-go.com/match-celebration.mp4?v=purple-hearts-20261224-1" autoplay muted loop playsinline webkit-playsinline preload="auto" aria-hidden="true"></video>
 <div class="azul-match-video-shade" aria-hidden="true"></div>
+  <div class="azul-match-heart-photos" aria-label="صور الشخصين المتطابقين"><img id="azul-match-my-photo" class="azul-match-heart-photo azul-match-heart-photo-left" src="" alt="صورتك"><img id="azul-match-partner-photo" class="azul-match-heart-photo azul-match-heart-photo-right" src="" alt="صورة الشخص المطابق"></div>
 <div class="azul-match-content">
   <div class="azul-match-copy">
     <span class="azul-match-pill">💜 تطابق جديد في Azul</span>
     <h2 class="azul-match-title">تهانينا! إنه تطابق</h2>
     <p id="match-subtitle">أنتما أعجبتما ببعضكما البعض في Azul.</p>
-  <div class="azul-match-heart-photos" aria-label="صور الشخصين المتطابقين"><img id="azul-match-my-photo" class="azul-match-heart-photo azul-match-heart-photo-left" src="" alt="صورتك"><img id="azul-match-partner-photo" class="azul-match-heart-photo azul-match-heart-photo-right" src="" alt="صورة الشخص المطابق"></div>
   </div>
   <div class="azul-match-actions">
     <input id="match-instant-msg" type="text" maxlength="300" placeholder="أرسل رسالة ترحيبية فورية..." class="azul-match-message">
@@ -4667,11 +4667,14 @@
             const myPhotoCandidates = [
                 document.getElementById('nav-user-avatar')?.getAttribute('src'),
                 appState.userProfile?.avatar, appState.userProfile?.avatar_url,
-                ...(Array.isArray(appState.userProfile?.photos) ? appState.userProfile.photos : [])
+                ...(Array.isArray(appState.userProfile?.photos) ? appState.userProfile.photos : []),
+                ...Array.from(document.querySelectorAll('[id*="user-avatar"],[data-user-avatar]')).map(el => el.getAttribute('src'))
             ];
             const partnerPhotoCandidates = [
                 ...(Array.isArray(profile?.photos) ? profile.photos : []),
-                profile?.img, profile?.avatar, profile?.avatar_url, profile?.photo_url
+                profile?.img, profile?.avatar, profile?.avatar_url, profile?.photo_url,
+                document.getElementById('active-card-photo')?.currentSrc,
+                document.getElementById('active-card-photo')?.src
             ];
             const currentAvatar = myPhotoCandidates.map(photoUrl).find(Boolean) || '';
             const partnerPhoto = partnerPhotoCandidates.map(photoUrl).find(Boolean) || '';
