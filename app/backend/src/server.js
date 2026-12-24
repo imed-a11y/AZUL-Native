@@ -1078,6 +1078,27 @@ app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
   res.status(201).json({chat:created.rows[0]});
 }));
 
+app.get('/api/me/blocks', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT u.id,u.full_name AS name,COALESCE(p.avatar_url,'') AS avatar,ub.created_at
+       FROM user_blocks ub JOIN users u ON u.id=ub.blocked_id
+       LEFT JOIN profiles p ON p.user_id=u.id
+      WHERE ub.blocker_id=$1 ORDER BY ub.created_at DESC`,
+    [req.user.id]
+  );
+  res.json({blocks:result.rows});
+}));
+app.delete('/api/me/blocks/:blockedId', auth, asyncRoute(async (req, res) => {
+  const parsed=z.string().uuid().safeParse(req.params.blockedId);
+  if(!parsed.success||parsed.data===req.user.id)return res.status(400).json({error:'INVALID_INPUT'});
+  const result=await pool.query(
+    'DELETE FROM user_blocks WHERE blocker_id=$1 AND blocked_id=$2 RETURNING blocked_id',
+    [req.user.id,parsed.data]
+  );
+  if(!result.rowCount)return res.status(404).json({error:'BLOCK_NOT_FOUND'});
+  res.json({success:true,unblockedId:result.rows[0].blocked_id});
+}));
+
 app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT p.id,p.author_id,u.full_name AS author,
