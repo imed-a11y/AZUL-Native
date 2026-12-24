@@ -8838,7 +8838,7 @@ async function azulOpenAcceptedComplimentChat(c){
             await azulLoadCloudChats();
             await window.azulRefreshComplimentStrip();
             openToast('تم حظر المستخدم وحذف المحادثة والتطابق.');
-          }catch(e){openToast('تعذر حظر المستخدم: '+e.message);}
+          }catch(e){console.error('Block user failed:',e);openToast('تعذر إكمال الحظر الآن. تحقق من الاتصال ثم حاول مرة أخرى.');}
         };
 
         document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&azulToken()){azulLoadCloudChats().catch(()=>{});if(azulActiveChatId)azulRefreshMessages();}});
