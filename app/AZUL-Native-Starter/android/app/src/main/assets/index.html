@@ -6883,16 +6883,18 @@
         }
         window.openAzulBlockedProfiles = openAzulBlockedProfiles;
         window.closeAzulBlockedProfiles = closeAzulBlockedProfiles;
+        function closeAzulAccountActions(){document.getElementById('azul-account-actions')?.remove();}
+        function openAzulAccountActions(){
+          closeAzulAccountActions();
+          const overlay=document.createElement('div');overlay.id='azul-account-actions';overlay.style.cssText='position:fixed;inset:0;z-index:100500;background:rgba(20,16,30,.58);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:16px;';
+          overlay.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="azul-account-actions-title" style="width:min(100%,520px);background:#fff;border-radius:28px;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 20px 70px rgba(0,0,0,.25);color:#191522"><div style="width:42px;height:5px;border-radius:8px;background:#e7e3ee;margin:0 auto 18px"></div><div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:16px;background:#f1eaff;color:#7438df;display:grid;place-items:center;font-size:21px"><i class="fa-solid fa-user-gear"></i></div><div><h3 id="azul-account-actions-title" style="font-size:21px;font-weight:800;margin:0">Manage account</h3><p style="font-size:13px;color:#777;margin:3px 0 0">Choose an account action</p></div></div><div style="display:grid;gap:10px;margin-top:20px"><button data-choice="1" style="display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:15px;border:1px solid #eee9f5;border-radius:17px;background:#fff;color:#211b2b"><span style="width:42px;height:42px;border-radius:13px;background:#f2edff;color:#7139db;display:grid;place-items:center"><i class="fa-regular fa-pause-circle"></i></span><span><b style="display:block">Take a break</b><small style="color:#85808d">Pause your marriage profile temporarily</small></span><i class="fa-solid fa-chevron-right" style="margin-left:auto;color:#aaa"></i></button><button data-choice="2" style="display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:15px;border:1px solid #eee9f5;border-radius:17px;background:#fff;color:#211b2b"><span style="width:42px;height:42px;border-radius:13px;background:#f2edff;color:#7139db;display:grid;place-items:center"><i class="fa-solid fa-rotate"></i></span><span><b style="display:block">Restart marriage search</b><small style="color:#85808d">Start your search again</small></span><i class="fa-solid fa-chevron-right" style="margin-left:auto;color:#aaa"></i></button><button data-choice="3" style="display:flex;align-items:center;gap:13px;text-align:left;width:100%;padding:15px;border:1px solid #f5e2e2;border-radius:17px;background:#fffafa;color:#a83232"><span style="width:42px;height:42px;border-radius:13px;background:#ffeded;color:#d04444;display:grid;place-items:center"><i class="fa-regular fa-trash-can"></i></span><span><b style="display:block">Delete profile</b><small style="color:#a77b7b">Request permanent profile deletion</small></span><i class="fa-solid fa-chevron-right" style="margin-left:auto;color:#c99"></i></button></div><button data-close style="width:100%;margin-top:16px;border:0;border-radius:15px;padding:14px;background:#f5f3f8;color:#514b5b;font-weight:700">Cancel</button></section>';
+          document.body.appendChild(overlay);
+          overlay.addEventListener('click',e=>{if(e.target===overlay||e.target.closest('[data-close]')){closeAzulAccountActions();return;}const b=e.target.closest('[data-choice]');if(!b)return;const choice=b.dataset.choice;closeAzulAccountActions();if(choice==='1')openToast('Take a break: profile pause option selected.');else if(choice==='2')openToast('Your marriage search can be restarted from here.');else if(choice==='3')openToast('To protect your account, profile deletion requires confirmation through support.');});
+        }
         function openAzulSettingAction(action){
           const messages={purchases:'Your purchases and subscriptions will appear here.',contacts:'Contact blocking can be managed after granting contact permission on your device.',account:'Choose an account action: take a break, restart your search, or delete your profile.'};
           if(action==='blocked'){ openAzulBlockedProfiles(); return; }
-          if(action==='account'){
-            const choice=prompt('Account options:\n1 - Take a break\n2 - Restart marriage search\n3 - Delete profile\nEnter 1, 2 or 3');
-            if(choice==='1') openToast('Take a break: profile pause option selected.');
-            else if(choice==='2') openToast('Your marriage search can be restarted from here.');
-            else if(choice==='3') openToast('To protect your account, profile deletion requires confirmation through support.');
-            return;
-          }
+          if(action==='account'){ openAzulAccountActions(); return; }
           openToast(messages[action]||'This option is not available yet.');
         }
 
