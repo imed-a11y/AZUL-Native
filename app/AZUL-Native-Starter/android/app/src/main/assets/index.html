@@ -6941,8 +6941,9 @@
                   if(Array.isArray(appState.complimentedProfiles))appState.complimentedProfiles=[];
                   saveState();
                 }
+                const completedChoice=azulAccountChoice;
                 closeAzulAccountActions();
-                openToast(azulAccountChoice==='restart'?'Your marriage search has been restarted.':azulAccountChoice==='hide'?'Your profile is now hidden.':azulAccountChoice==='break'?'Your AZUL profile is paused.':'Your profile has been hidden. Best wishes!');
+                openToast(completedChoice==='restart'?'Your marriage search has been restarted.':completedChoice==='hide'?'Your profile is now hidden.':completedChoice==='break'?'Your AZUL profile is paused.':'Your profile has been hidden. Best wishes!');
               }catch(error){
                 console.error('AZUL account action failed:',error);
                 continueButton.disabled=false;
