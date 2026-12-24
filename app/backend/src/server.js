@@ -344,6 +344,50 @@ async function ensureOnboardingTables() {
     CREATE INDEX IF NOT EXISTS idx_community_poll_votes_option ON community_poll_votes(post_id,option_id);
   `);
 
+  await pool.query(`
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ;
+    CREATE INDEX IF NOT EXISTS idx_users_pending_deletion
+      ON users(deletion_requested_at) WHERE status='deleted' AND deletion_requested_at IS NOT NULL;
+  `);
+}
+
+async function purgeExpiredAzulAccounts(){
+  const due=await pool.query(
+    "SELECT id FROM users WHERE status='deleted' AND deletion_requested_at <= now()-interval '14 days' ORDER BY deletion_requested_at LIMIT 25"
+  );
+  let removed=0;
+  for(const candidate of due.rows){
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN');
+      const locked=await client.query(
+        "SELECT id FROM users WHERE id=$1 AND status='deleted' AND deletion_requested_at <= now()-interval '14 days' FOR UPDATE SKIP LOCKED",
+        [candidate.id]
+      );
+      if(!locked.rowCount){await client.query('ROLLBACK');continue;}
+      const photoKeys=await client.query('SELECT object_key FROM profile_photos WHERE user_id=$1',[candidate.id]);
+      const selfieKeys=await client.query('SELECT selfie_object_key AS object_key FROM verification_submissions WHERE user_id=$1',[candidate.id]);
+      if(spaces&&process.env.SPACES_BUCKET){
+        for(const row of photoKeys.rows){
+          await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:row.object_key}));
+          await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:row.object_key+'.natural2k.jpg'})).catch(error=>{
+            if(error?.name!=='NoSuchKey'&&error?.$metadata?.httpStatusCode!==404)throw error;
+          });
+        }
+        for(const row of selfieKeys.rows){
+          await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:row.object_key}));
+        }
+      }
+      await client.query('DELETE FROM users WHERE id=$1 AND status=$2',[candidate.id,'deleted']);
+      await client.query('COMMIT');
+      removed++;
+    }catch(error){
+      await client.query('ROLLBACK').catch(()=>{});
+      console.error('AZUL scheduled account deletion failed:',candidate.id,error.message);
+    }finally{client.release();}
+  }
+  if(removed)console.log('AZUL expired accounts permanently deleted:',removed);
+  return removed;
 }
 
 app.disable('x-powered-by');
@@ -470,9 +514,36 @@ const loginSchema = z.object({ email: z.string().trim().email().transform(v => v
 app.post('/api/auth/login', asyncRoute(async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const result = await pool.query('SELECT id,full_name,email,password_hash,age,gender,country,created_at FROM users WHERE email=$1 AND status=$2', [parsed.data.email, 'active']);
+  const result = await pool.query('SELECT id,full_name,email,password_hash,age,gender,country,created_at,status,deletion_requested_at FROM users WHERE email=$1', [parsed.data.email]);
   const user = result.rows[0];
   if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
+  if (user.status === 'deleted') {
+    if (!user.deletion_requested_at || new Date(user.deletion_requested_at).getTime() <= Date.now() - 14 * 24 * 60 * 60 * 1000) {
+      return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
+    }
+    const restoreClient = await pool.connect();
+    try {
+      await restoreClient.query('BEGIN');
+      const restored = await restoreClient.query(
+        "UPDATE users SET status='active',deletion_requested_at=NULL WHERE id=$1 AND status='deleted' AND deletion_requested_at > now()-interval '14 days' RETURNING id",
+        [user.id]
+      );
+      if (!restored.rowCount) {
+        await restoreClient.query('ROLLBACK');
+        return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
+      }
+      await restoreClient.query("UPDATE profiles SET visibility='public',account_state='active',updated_at=now() WHERE user_id=$1", [user.id]);
+      await restoreClient.query('COMMIT');
+      user.status='active';
+      user.deletion_requested_at=null;
+    } catch (e) {
+      await restoreClient.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      restoreClient.release();
+    }
+  }
+  if (user.status !== 'active') return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -487,6 +558,8 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
     client.release();
   }
   delete user.password_hash;
+  delete user.status;
+  delete user.deletion_requested_at;
   res.json({ token: tokenFor(user), user });
 }));
 
@@ -1487,10 +1560,19 @@ app.get('/api/me/account-state', auth, asyncRoute(async (req, res) => {
 }));
 
 app.patch('/api/me/account-action', auth, asyncRoute(async (req, res) => {
-  const parsed = z.object({ action: z.enum(['start_again','hide_profile','take_break','met_partner','resume']) }).safeParse(req.body);
+  const parsed = z.object({ action: z.enum(['start_again','hide_profile','take_break','met_partner','resume','delete_account']) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_ACTION' });
   const action = parsed.data.action;
-  if (action === 'start_again') {
+  if (action === 'delete_account') {
+    const result = await pool.query(
+      "UPDATE users SET status='deleted',deletion_requested_at=now() WHERE id=$1 AND status='active' RETURNING deletion_requested_at",
+      [req.user.id]
+    );
+    if (!result.rowCount) return res.status(409).json({ error: 'ACCOUNT_NOT_ACTIVE' });
+    await pool.query("UPDATE profiles SET visibility='private',account_state='paused',updated_at=now() WHERE user_id=$1", [req.user.id]);
+    const deletionDate = new Date(new Date(result.rows[0].deletion_requested_at).getTime() + 14 * 24 * 60 * 60 * 1000);
+    return res.json({ success: true, deletionScheduledAt: deletionDate.toISOString(), gracePeriodDays: 14 });
+  } else if (action === 'start_again') {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -1892,7 +1974,12 @@ async function repairExistingProfilePhotoPermissions() {
 }
 
 ensureOnboardingTables()
-  .then(() => {
+  .then(async () => {
+    await purgeExpiredAzulAccounts();
+    const deletionSweep=setInterval(()=>purgeExpiredAzulAccounts().catch(error=>
+      console.error('AZUL account deletion sweep failed:',error.message)
+    ),60*60*1000);
+    deletionSweep.unref?.();
     app.listen(port, () => {
       console.log(`AZUL API listening on ${port}`);
       repairExistingProfilePhotoPermissions().catch(error =>
