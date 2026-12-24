@@ -7380,6 +7380,20 @@ window.addEventListener('message', async function(event) {
   }
 
   function applyCenteredPosition(img, face) {
+    // Keep the menu avatar on a stable centered crop; never apply AI face zoom
+    // or translation to this small circular thumbnail.
+    if (img && img.id === 'menu-user-avatar') {
+      img.style.top = '0';
+      img.style.height = '100%';
+      img.style.objectFit = 'cover';
+      img.style.objectPosition = '50% 50%';
+      img.style.transform = 'none';
+      img.style.transformOrigin = '50% 50%';
+      img.style.animation = 'none';
+      img.style.transition = 'none';
+      img.dataset.azulFaceZoom = '1';
+      return;
+    }
     // Explore shelf/history photos must remain in a fixed centered crop.
     // Face metadata is still retained and used by the marriage deck and avatar frames.
     if (isExplorePhotoFrame(img)) return;
@@ -9462,4 +9476,24 @@ select:-webkit-autofill{
 .azul-profile-verified-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;width:26px;height:26px;color:#A8D8E1;background:transparent;border:0;border-radius:0;font-size:15px;box-shadow:none}
 .azul-profile-verified-badge svg{display:block;width:100%;height:100%;overflow:visible}
 #gold-profile-badge .profile-gold-crown{display:block;width:29px;height:24px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(166,112,0,.22))}
+</style>
+
+<style id="azul-menu-avatar-stable-render-v1">
+  /* Isolated fix: only the profile photo in the Menu page. */
+  #menu-user-avatar {
+    display:block !important;
+    width:100% !important;
+    height:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    max-width:none !important;
+    max-height:none !important;
+    box-sizing:border-box !important;
+    object-fit:cover !important;
+    object-position:50% 50% !important;
+    transform:none !important;
+    filter:none !important;
+    image-rendering:auto !important;
+    backface-visibility:hidden;
+  }
 </style>
