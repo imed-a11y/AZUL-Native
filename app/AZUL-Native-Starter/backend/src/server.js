@@ -33,6 +33,14 @@ const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 // on every deployment and does not modify existing user/profile records.
 async function ensureOnboardingTables() {
   await pool.query(`
+    ALTER TABLE community_posts ADD COLUMN IF NOT EXISTS category VARCHAR(40) NOT NULL DEFAULT 'نقاش الزواج';
+
+    CREATE TABLE IF NOT EXISTS community_polls (post_id UUID PRIMARY KEY REFERENCES community_posts(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+    CREATE TABLE IF NOT EXISTS community_poll_options (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), poll_post_id UUID NOT NULL REFERENCES community_polls(post_id) ON DELETE CASCADE, label VARCHAR(160) NOT NULL, position SMALLINT NOT NULL DEFAULT 0, UNIQUE(poll_post_id, position));
+    CREATE TABLE IF NOT EXISTS community_poll_votes (post_id UUID NOT NULL REFERENCES community_polls(post_id) ON DELETE CASCADE, option_id UUID NOT NULL REFERENCES community_poll_options(id) ON DELETE CASCADE, user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(post_id,user_id));
+    CREATE INDEX IF NOT EXISTS idx_community_poll_options_post ON community_poll_options(poll_post_id,position);
+    CREATE INDEX IF NOT EXISTS idx_community_poll_votes_option ON community_poll_votes(option_id);
+
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -307,23 +315,45 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
   res.status(201).json({ chat: created.rows[0] });
 }));
 
-app.get('/api/community/posts', auth, asyncRoute(async (_req, res) => {
+app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT p.id,p.author_id,u.full_name,p.body,p.created_at,
+    `SELECT p.id,p.author_id,u.full_name AS author,p.body,p.category,p.created_at,
       (SELECT count(*)::int FROM post_likes l WHERE l.post_id=p.id) AS likes_count,
-      (SELECT count(*)::int FROM post_comments c WHERE c.post_id=p.id) AS comments_count
+      (SELECT count(*)::int FROM post_comments c WHERE c.post_id=p.id) AS comments_count,
+      CASE WHEN cp.post_id IS NULL THEN NULL ELSE json_build_object(
+        'totalVotes',(SELECT count(*)::int FROM community_poll_votes v WHERE v.post_id=p.id),
+        'options',(SELECT COALESCE(json_agg(json_build_object('id',o.id,'label',o.label,'votes',(SELECT count(*)::int FROM community_poll_votes v WHERE v.option_id=o.id)) ORDER BY o.position),'[]'::json) FROM community_poll_options o WHERE o.poll_post_id=p.id)
+      ) END AS poll,
+      (SELECT v.option_id FROM community_poll_votes v WHERE v.post_id=p.id AND v.user_id=$1) AS my_vote
      FROM community_posts p JOIN users u ON u.id=p.author_id
-     ORDER BY p.created_at DESC LIMIT 50`);
+     LEFT JOIN community_polls cp ON cp.post_id=p.id
+     ORDER BY p.created_at DESC LIMIT 50`, [req.user.id]);
   res.json({ posts: result.rows });
 }));
 
 app.post('/api/community/posts', auth, asyncRoute(async (req, res) => {
-  const parsed = z.object({ body: z.string().trim().min(1).max(3000) }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const result = await pool.query('INSERT INTO community_posts(author_id,body) VALUES($1,$2) RETURNING id,author_id,body,created_at', [req.user.id, parsed.data.body]);
-  res.status(201).json({ post: result.rows[0] });
+  const parsed = z.object({ body:z.string().trim().min(1).max(3000), category:z.string().trim().max(40).optional().default('نقاش الزواج'), pollOptions:z.array(z.string().trim().min(1).max(160)).max(3).optional().default([]) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error:'INVALID_INPUT' });
+  const {body,category,pollOptions}=parsed.data; const isPoll=category==='استطلاع رأي';
+  if (isPoll && pollOptions.length<2) return res.status(400).json({error:'POLL_NEEDS_TWO_OPTIONS'});
+  if (!isPoll && pollOptions.length) return res.status(400).json({error:'POLL_CATEGORY_REQUIRED'});
+  if (new Set(pollOptions.map(x=>x.replace(/\\s+/g,' ').toLocaleLowerCase())).size!==pollOptions.length) return res.status(400).json({error:'DUPLICATE_POLL_OPTIONS'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const created=await client.query('INSERT INTO community_posts(author_id,body,category) VALUES($1,$2,$3) RETURNING id,author_id,body,category,created_at',[req.user.id,body,category]);
+    if(isPoll){const postId=created.rows[0].id; await client.query('INSERT INTO community_polls(post_id) VALUES($1)',[postId]); for(let i=0;i<pollOptions.length;i++) await client.query('INSERT INTO community_poll_options(poll_post_id,label,position) VALUES($1,$2,$3)',[postId,pollOptions[i],i]);}
+    await client.query('COMMIT'); res.status(201).json({post:created.rows[0]});
+  } catch(error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
 }));
 
+app.post('/api/community/posts/:postId/vote', auth, asyncRoute(async (req,res)=>{
+  const parsed=z.object({optionId:z.string().uuid()}).safeParse(req.body); if(!parsed.success)return res.status(400).json({error:'INVALID_INPUT'});
+  const option=await pool.query('SELECT 1 FROM community_poll_options WHERE id=$1 AND poll_post_id=$2',[parsed.data.optionId,req.params.postId]);
+  if(!option.rowCount)return res.status(400).json({error:'INVALID_POLL_OPTION'});
+  await pool.query('INSERT INTO community_poll_votes(post_id,option_id,user_id) VALUES($1,$2,$3) ON CONFLICT(post_id,user_id) DO UPDATE SET option_id=EXCLUDED.option_id,created_at=now()',[req.params.postId,parsed.data.optionId,req.user.id]);
+  res.json({success:true});
+}));
 app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.created_at,
