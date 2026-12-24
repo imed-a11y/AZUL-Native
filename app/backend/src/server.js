@@ -367,6 +367,9 @@ async function purgeExpiredAzulAccounts(){
       if(!locked.rowCount){await client.query('ROLLBACK');continue;}
       const photoKeys=await client.query('SELECT object_key FROM profile_photos WHERE user_id=$1',[candidate.id]);
       const selfieKeys=await client.query('SELECT selfie_object_key AS object_key FROM verification_submissions WHERE user_id=$1',[candidate.id]);
+      if((photoKeys.rowCount||selfieKeys.rowCount)&&(!spaces||!process.env.SPACES_BUCKET)){
+        throw new Error('OBJECT_STORAGE_UNAVAILABLE');
+      }
       if(spaces&&process.env.SPACES_BUCKET){
         for(const row of photoKeys.rows){
           await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:row.object_key}));
@@ -1564,13 +1567,28 @@ app.patch('/api/me/account-action', auth, asyncRoute(async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_ACTION' });
   const action = parsed.data.action;
   if (action === 'delete_account') {
-    const result = await pool.query(
-      "UPDATE users SET status='deleted',deletion_requested_at=now() WHERE id=$1 AND status='active' RETURNING deletion_requested_at",
-      [req.user.id]
-    );
-    if (!result.rowCount) return res.status(409).json({ error: 'ACCOUNT_NOT_ACTIVE' });
-    await pool.query("UPDATE profiles SET visibility='private',account_state='paused',updated_at=now() WHERE user_id=$1", [req.user.id]);
-    const deletionDate = new Date(new Date(result.rows[0].deletion_requested_at).getTime() + 14 * 24 * 60 * 60 * 1000);
+    const client = await pool.connect();
+    let requestedAt;
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(
+        "UPDATE users SET status='deleted',deletion_requested_at=now() WHERE id=$1 AND status='active' RETURNING deletion_requested_at",
+        [req.user.id]
+      );
+      if (!result.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'ACCOUNT_NOT_ACTIVE' });
+      }
+      requestedAt = result.rows[0].deletion_requested_at;
+      await client.query("UPDATE profiles SET visibility='private',account_state='paused',updated_at=now() WHERE user_id=$1", [req.user.id]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+    const deletionDate = new Date(new Date(requestedAt).getTime() + 14 * 24 * 60 * 60 * 1000);
     return res.json({ success: true, deletionScheduledAt: deletionDate.toISOString(), gracePeriodDays: 14 });
   } else if (action === 'start_again') {
     const client = await pool.connect();
