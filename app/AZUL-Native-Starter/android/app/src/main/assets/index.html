@@ -8660,19 +8660,6 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
           }
           throw lastError||new Error('CALL_SERVER_UNAVAILABLE');
         }
-        async function azulCallRequestWithRetry(path,options={},attempts=3){
-          let lastError=null;
-          for(let attempt=0;attempt<attempts;attempt++){
-            try{return await azulApi(path,{...options,timeoutMs:options.timeoutMs||20000});}
-            catch(error){
-              lastError=error;
-              const retryable=error?.code==='NETWORK_ERROR'||error?.name==='AbortError'||Number(error?.status)>=500||Number(error?.status)===429;
-              if(!retryable||attempt===attempts-1)throw error;
-              await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));
-            }
-          }
-          throw lastError||new Error('CALL_SERVER_UNAVAILABLE');
-        }
         async function azulCheckIncomingCalls(){
           if(azulIncomingCheckInFlight||document.getElementById('azul-incoming-call-prompt')||azulOutgoingCallStarting||azulMediaCaptureStarting||!azulToken()||azulCurrentCall||azulRecorderStarting||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||!azulClaimMediaOperation('incoming-check'))return;
           azulReleaseIdleMediaCapture();
@@ -8696,8 +8683,8 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             if(accepted&&azulCurrentCall)azulFinishCall(true);
             else if(incoming?.id)azulApiJson('/api/calls/'+incoming.id+'/events',{type:'reject'}).catch(()=>{});
             console.warn('Incoming call setup failed',e.message,e.code||e.name);
-            // Background polling is best-effort: transient network failures are retried silently.
-            // Only show a concise actionable message for a real local media/setup failure.
+            // A failed background poll is not a failed call; keep it silent and
+            // let the next poll recover instead of showing a recurring false alarm.
             if(incoming&&e?.code!=='NETWORK_ERROR'&&e?.name!=='AbortError'){
               openToast('تعذر تجهيز المكالمة. تحقق من إذن الميكروفون أو أعد المحاولة.');
             }
