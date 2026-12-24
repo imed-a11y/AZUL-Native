@@ -6754,7 +6754,10 @@
           const host=document.getElementById('azul-editor-fields');
           if(!host){console.error('AZUL editor fields element is missing');return;}
           host.innerHTML='';
+          const editor=document.getElementById('azul-settings-editor');
           if(key==='phone') {
+            editor.classList.add('azul-phone-fullscreen');
+            title.textContent='Phone number';
             const saved=current && typeof current==='object' ? current : {};
             const initial=AZUL_PHONE_COUNTRIES.find(c=>c.i===(saved.countryIso||'MY')) || AZUL_PHONE_COUNTRIES.find(c=>c.i==='MY');
             azulPhoneDraft={countryIso:initial.i,countryName:initial.n,dialCode:initial.c[0],number:String(saved.number|| (typeof current==='string'?current:'' )).replace(/^\+?\d{1,4}\s*/, '')};
@@ -6765,6 +6768,7 @@
             document.getElementById('azul-phone-clear').onclick=()=>{const input=document.getElementById('azul-phone-number');if(input)input.value='';};
             document.getElementById('azul-phone-country-list').onclick=e=>{const btn=e.target.closest('[data-iso]');if(btn)azulChoosePhoneCountry(btn.dataset.iso);};
           } else {
+            document.getElementById('azul-settings-editor').classList.remove('azul-phone-fullscreen');
             let field;
             if(key==='gender'||key==='language'||key==='visibility') {
               field=document.createElement('select'); field.className='azul-editor-input';
@@ -6779,7 +6783,7 @@
           }
           document.getElementById('azul-settings-editor').classList.remove('hidden');
         }
-        function closeAzulSettingEditor(){document.getElementById('azul-settings-editor').classList.add('hidden');}
+        function closeAzulSettingEditor(){const editor=document.getElementById('azul-settings-editor');editor.classList.add('hidden');editor.classList.remove('azul-phone-fullscreen');}
         function saveAzulSettingEditor(){
           const key=azulCurrentSettingEditor;
           const data=azulSettingsData();
@@ -9560,4 +9564,61 @@ select:-webkit-autofill{
 .azul-phone-country-name{flex:1;min-width:0}
 .azul-phone-dial{white-space:nowrap;color:#555}
 .azul-phone-empty{padding:20px;text-align:center;color:#777}
+</style>
+
+<style id="azul-phone-editor-fullscreen-v1">
+#azul-settings-editor.azul-phone-fullscreen{
+ position:fixed!important;inset:0!important;z-index:130!important;display:block!important;
+ background:#fff!important;color:#09090b!important;overflow-y:auto!important;
+ padding:0!important;margin:0!important;border-radius:0!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-settings-dialog{
+ position:relative!important;width:100%!important;min-height:100dvh!important;height:100%!important;
+ max-height:none!important;margin:0!important;padding:0 30px 28px!important;
+ border-radius:0!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;
+ justify-content:flex-start!important;box-sizing:border-box!important;background:#fff!important;
+}
+#azul-settings-editor.azul-phone-fullscreen #azul-editor-title{
+ order:-2!important;display:flex!important;align-items:center!important;justify-content:center!important;
+ height:76px!important;min-height:76px!important;margin:0 -30px 0!important;padding:0 54px!important;
+ border-bottom:1px solid #e9e9ed!important;font-size:22px!important;font-weight:700!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-dialog-close{
+ position:absolute!important;z-index:3!important;left:18px!important;top:16px!important;
+ width:40px!important;height:44px!important;background:transparent!important;border:0!important;
+ color:#111!important;font-size:19px!important;box-shadow:none!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-dialog-close .fa-xmark{display:none!important}
+#azul-settings-editor.azul-phone-fullscreen .azul-dialog-close:before{
+ content:"";display:block;width:12px;height:12px;border-left:3px solid #111;border-bottom:3px solid #111;transform:rotate(45deg);margin-left:8px
+}
+#azul-settings-editor.azul-phone-fullscreen #azul-editor-fields{
+ position:relative!important;display:block!important;flex:1 1 auto!important;min-height:0!important;
+ padding-top: min(72vh,500px)!important;box-sizing:border-box!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-editor{width:100%!important}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-entry{min-height:68px!important;gap:12px!important;padding:4px 0 12px!important}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-country-trigger{font-size:21px!important;gap:10px!important;padding:8px 4px!important}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-number{font-size:21px!important;color:#111!important}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-country-picker{
+ position:relative!important;top:auto!important;left:auto!important;right:auto!important;
+ max-height:56vh!important;margin-top:40px!important;padding:8px!important;
+ border-radius:24px!important;box-shadow:0 5px 18px rgba(0,0,0,.16)!important;
+ overflow:hidden!important;background:#fff!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-country-picker>input{
+ position:sticky!important;top:0!important;padding:12px 14px!important;border:0!important;
+ border-bottom:1px solid #eee!important;font-size:17px!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-country-list{
+ max-height:calc(56vh - 56px)!important;overflow-y:auto!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-country-option{
+ min-height:76px!important;padding:12px 14px!important;font-size:19px!important;gap:16px!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-editor-save{
+ position:sticky!important;bottom:0!important;flex:0 0 auto!important;width:100%!important;
+ min-height:58px!important;margin:16px 0 0!important;border-radius:14px!important;
+}
+#azul-settings-editor.azul-phone-fullscreen .azul-phone-country-picker.hidden{display:none!important}
 </style>
