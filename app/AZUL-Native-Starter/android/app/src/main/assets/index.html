@@ -6852,6 +6852,8 @@
           const list=document.getElementById('azul-blocked-profiles-list');
           if(!screen||!list)return;
           screen.classList.remove('hidden');
+          screen.style.setProperty('display','block','important');
+          screen.style.setProperty('z-index','99999','important');
           list.innerHTML='<p class="py-8 text-center text-neutral-500">Loading blocked profiles...</p>';
           try{
             const result=await azulApi('/api/me/blocks');
@@ -6866,7 +6868,7 @@
             console.error('Blocked profiles load failed:',error);
           }
         }
-        function closeAzulBlockedProfiles(){document.getElementById('azul-blocked-profiles')?.classList.add('hidden');}
+        function closeAzulBlockedProfiles(){const screen=document.getElementById('azul-blocked-profiles');if(screen){screen.classList.add('hidden');screen.style.setProperty('display','none','important');}}
         async function azulUnblockProfile(userId,button){
           if(!azulRealUUID(userId)||!button)return;
           button.disabled=true;button.textContent='...';
@@ -6879,6 +6881,8 @@
             openToast('Profile unblocked successfully');
           }catch(error){button.disabled=false;button.textContent='Unblock';openToast('Could not unblock this profile. Please try again.');console.error('Unblock failed:',error);}
         }
+        window.openAzulBlockedProfiles = openAzulBlockedProfiles;
+        window.closeAzulBlockedProfiles = closeAzulBlockedProfiles;
         function openAzulSettingAction(action){
           const messages={purchases:'Your purchases and subscriptions will appear here.',contacts:'Contact blocking can be managed after granting contact permission on your device.',account:'Choose an account action: take a break, restart your search, or delete your profile.'};
           if(action==='blocked'){ openAzulBlockedProfiles(); return; }
@@ -6925,7 +6929,7 @@
       <button class="azul-settings-row" onclick="openAzulSettingEditor('visibility')"><span><b>Who can see my marriage profile</b><small id="setting-visibility">Choose who can see your profile</small></span><i class="fa-regular fa-eye-slash"></i></button>
       <label class="azul-settings-row"><span><b>My marriage profile sharing link</b><small>Allow your marriage profile to be shared via a link. Hidden photos stay hidden.</small></span><input id="azul-setting-sharing" class="azul-switch" type="checkbox" onchange="saveAzulSettingsToggle('sharingLink',this)"></label>
       <label class="azul-settings-row"><span><b>Block messages from Jamaa</b><small>Prevent members from starting a chat with you from the Jamaa community page.</small></span><input id="azul-setting-block-chat" class="azul-switch" type="checkbox" onchange="saveAzulSettingsToggle('blockJamaaMessages',this)"></label>
-      <button class="azul-settings-row" onclick="openAzulSettingAction('blocked')"><span><b>Profiles I’ve blocked</b><small>View and manage everyone you have blocked</small></span><i class="fa-regular fa-address-book"></i></button>
+      <button class="azul-settings-row" onclick="window.openAzulBlockedProfiles && window.openAzulBlockedProfiles()"><span><b>Profiles I’ve blocked</b><small>View and manage everyone you have blocked</small></span><i class="fa-regular fa-address-book"></i></button>
       <button class="azul-settings-row" onclick="openAzulSettingAction('contacts')"><span><b>Block my phone contacts</b><small>Block people from your contact list on your phone, so they can’t see you on Azul</small></span><i class="fa-regular fa-address-book"></i></button>
     </section>
     <section class="azul-settings-group azul-account-group">
@@ -9750,4 +9754,10 @@ select:-webkit-autofill{
 .azul-visibility-option.active{border-color:#7c3aed;background:#f8f4ff;box-shadow:0 4px 14px rgba(124,58,237,.10)}
 .azul-visibility-option.active .azul-visibility-check{border-color:#7c3aed;background:#7c3aed;color:#fff}
 .azul-visibility-option:active{transform:scale(.99)}
+</style>
+
+<style id="azul-blocked-profiles-open-fix">
+#azul-blocked-profiles{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:99999!important;background:#fff!important;overflow-y:auto!important}
+#azul-blocked-profiles.hidden{display:none!important}
+#azul-blocked-profiles:not(.hidden){display:block!important}
 </style>
