@@ -5715,11 +5715,11 @@
             });
         }
 
-        function switchJamaaTab(tab, btnEl) {
+        async function switchJamaaTab(tab, btnEl) {
             currentJamaaFilter=tab;
             document.querySelectorAll('.jamaa-tab').forEach(b=>{b.classList.remove('bg-AzulRoyal','text-white');b.classList.add('bg-white','text-neutral-700');});
             if(btnEl){btnEl.classList.remove('bg-white','text-neutral-700');btnEl.classList.add('bg-AzulRoyal','text-white');}
-            renderJamaaFeed();
+            await loadJamaaFeed(false);
         }
 
         function selectPostCategory(cat, btn) {
