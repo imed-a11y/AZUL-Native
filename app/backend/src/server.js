@@ -1491,13 +1491,20 @@ app.patch('/api/me/account-action', auth, asyncRoute(async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_ACTION' });
   const action = parsed.data.action;
   if (action === 'start_again') {
-    await pool.query('BEGIN');
+    const client = await pool.connect();
     try {
-      await pool.query('DELETE FROM likes WHERE from_user_id=$1', [req.user.id]);
-      await pool.query('DELETE FROM profile_actions WHERE actor_id=$1', [req.user.id]);
-      await pool.query("UPDATE profiles SET visibility='public',account_state='active',updated_at=now() WHERE user_id=$1", [req.user.id]);
-      await pool.query('COMMIT');
-    } catch (e) { await pool.query('ROLLBACK'); throw e; }
+      await client.query('BEGIN');
+      await client.query('DELETE FROM likes WHERE from_user_id=$1', [req.user.id]);
+      await client.query('DELETE FROM profile_actions WHERE actor_id=$1', [req.user.id]);
+      await client.query('DELETE FROM compliments WHERE sender_id=$1', [req.user.id]);
+      await client.query("UPDATE profiles SET visibility='public',account_state='active',updated_at=now() WHERE user_id=$1", [req.user.id]);
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
   } else if (action === 'hide_profile') {
     await pool.query("UPDATE profiles SET visibility='private',account_state='hidden',updated_at=now() WHERE user_id=$1", [req.user.id]);
   } else if (action === 'take_break') {
