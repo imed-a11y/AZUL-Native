@@ -3773,11 +3773,36 @@
         };
 
         function logoutUser() {
+            // End the authenticated session and close every settings layer before
+            // showing the authentication gate, otherwise a full-screen settings
+            // overlay can remain above the login screen.
             localStorage.removeItem(AZUL_TOKEN_KEY);
             document.documentElement.classList.remove('azul-session-check');
             appState.isAuthenticated = false;
+
+            const overlayIds = [
+                'azul-settings-screen',
+                'azul-settings-editor',
+                'azul-blocked-profiles'
+            ];
+            overlayIds.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.classList.add('hidden');
+                    element.style.removeProperty('display');
+                }
+            });
+
+            const accountActions = document.getElementById('azul-account-actions');
+            if (accountActions) accountActions.remove();
+            if (typeof azulCurrentSettingEditor !== 'undefined') azulCurrentSettingEditor = null;
+            if (typeof azulAccountChoice !== 'undefined') azulAccountChoice = '';
+
             enforceAuthGate();
-            openToast('تم تسجيل الخروج بنجاح');
+
+            const toastContainer = document.getElementById('toast-container');
+            if (toastContainer) toastContainer.style.zIndex = '100600';
+            openToast('تم تسجيل الخروج بنجاح', 3000);
         }
 
         function syncUserProfileUI() {
