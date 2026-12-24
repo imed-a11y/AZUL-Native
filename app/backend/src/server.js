@@ -1087,6 +1087,34 @@ app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
   res.status(201).json({chat:created.rows[0]});
 }));
 
+app.post('/api/users/:userId/block', auth, asyncRoute(async (req, res) => {
+  const parsed=z.string().uuid().safeParse(req.params.userId);
+  if(!parsed.success||parsed.data===req.user.id)return res.status(400).json({error:'INVALID_USER'});
+  const targetId=parsed.data;
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    const target=await client.query("SELECT id FROM users WHERE id=$1 AND status='active'",[targetId]);
+    if(!target.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'USER_NOT_FOUND'});}
+    await client.query(
+      'INSERT INTO user_blocks(blocker_id,blocked_id) VALUES($1,$2) ON CONFLICT(blocker_id,blocked_id) DO NOTHING',
+      [req.user.id,targetId]
+    );
+    const a=req.user.id<targetId?req.user.id:targetId;
+    const b=req.user.id<targetId?targetId:req.user.id;
+    await client.query('DELETE FROM chats WHERE user_a=$1 AND user_b=$2',[a,b]);
+    await client.query('DELETE FROM matches WHERE user_a=$1 AND user_b=$2',[a,b]);
+    await client.query('DELETE FROM likes WHERE (from_user_id=$1 AND to_user_id=$2) OR (from_user_id=$2 AND to_user_id=$1)',[req.user.id,targetId]);
+    await client.query('DELETE FROM compliments WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1)',[req.user.id,targetId]);
+    await client.query('DELETE FROM profile_actions WHERE (actor_id=$1 AND target_id=$2) OR (actor_id=$2 AND target_id=$1)',[req.user.id,targetId]);
+    await client.query('COMMIT');
+    res.json({success:true,blockedId:targetId});
+  }catch(error){
+    await client.query('ROLLBACK');
+    throw error;
+  }finally{client.release();}
+}));
+
 app.get('/api/me/blocks', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT u.id,u.full_name AS name,COALESCE(p.avatar_url,'') AS avatar,ub.created_at
