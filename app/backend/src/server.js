@@ -1088,7 +1088,7 @@ app.post('/api/community/posts', auth, asyncRoute(async (req, res) => {
   const options = parsed.data.pollOptions;
   if ((parsed.data.category === 'استطلاع رأي' || options.length) && options.length < 2)
     return res.status(400).json({ error: 'POLL_NEEDS_TWO_OPTIONS' });
-  const normalizedOptions = options.map(option => option.replace(/[\\s\\u200e\\u200f]+/g, ' ').trim().toLocaleLowerCase());
+  const normalizedOptions = options.map(option => option.replace(/[\s\u200e\u200f]+/g, ' ').trim().toLocaleLowerCase());
   if (new Set(normalizedOptions).size !== normalizedOptions.length)
     return res.status(400).json({ error: 'DUPLICATE_POLL_OPTIONS' });
   const client = await pool.connect();
