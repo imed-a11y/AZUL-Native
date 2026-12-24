@@ -6745,6 +6745,7 @@
           const input=document.getElementById('azul-phone-number');if(input)input.focus();
         }
         let azulPendingSettingsLanguage = null;
+        let azulPendingSettingsVisibility = null;
         function openAzulSettingEditor(key) {
           azulCurrentSettingEditor=key;
           const data=azulSettingsData();
@@ -6781,10 +6782,22 @@
                 azulPendingSettingsLanguage=lang;
               });
               azulPendingSettingsLanguage=active;
-            } else if(key==='gender'||key==='visibility') {
-              field=document.createElement('select'); field.className='azul-editor-input';
-              const opts=key==='gender'?['Male','Female']:['Everyone','People I’ve liked','Nobody'];
-              opts.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;field.appendChild(o)});field.value=current;
+            } else if(key==='visibility') {
+              const visibilityOptions=[
+                {value:'Everyone',title:'Everyone',description:'Your profile can be seen by all members.'},
+                {value:'People I’ve liked',title:'People I’ve liked',description:'Only members you have liked can see your profile.'}
+              ];
+              let selectedVisibility=visibilityOptions.some(item=>item.value===current)?current:'Everyone';
+              host.innerHTML='<div class="azul-visibility-options" role="radiogroup" aria-label="Who can see my profile">'+visibilityOptions.map(item=>'<button type="button" class="azul-visibility-option'+(item.value===selectedVisibility?' active':'')+'" data-visibility="'+item.value+'" role="radio" aria-checked="'+(item.value===selectedVisibility)+'"><span class="azul-visibility-copy"><strong>'+item.title+'</strong><small>'+item.description+'</small></span><span class="azul-visibility-check"><i class="fa-solid fa-check"></i></span></button>').join('')+'</div>';
+              host.querySelectorAll('[data-visibility]').forEach(btn=>btn.onclick=()=>{
+                selectedVisibility=btn.dataset.visibility;
+                host.querySelectorAll('[data-visibility]').forEach(item=>{const active=item.dataset.visibility===selectedVisibility;item.classList.toggle('active',active);item.setAttribute('aria-checked',String(active));});
+                azulPendingSettingsVisibility=selectedVisibility;
+              });
+              azulPendingSettingsVisibility=selectedVisibility;
+            } else if(key==='gender') {
+              field=document.createElement('select');field.className='azul-editor-input';
+              ['Male','Female'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;field.appendChild(o)});field.value=current;
               field.id='azul-editor-value';host.appendChild(field);
             } else {
               field=document.createElement('input');field.className='azul-editor-input';
@@ -6799,7 +6812,9 @@
         function saveAzulSettingEditor(){
           const key=azulCurrentSettingEditor;
           const data=azulSettingsData();
-          if(key==='language') {
+          if(key==='visibility') {
+            data.visibility=azulPendingSettingsVisibility||'Everyone';
+          } else if(key==='language') {
             const lang=azulPendingSettingsLanguage||localStorage.getItem('azul_app_language')||'ar';
             data.language=AZUL_LANGUAGES.find(item=>item[0]===lang)?.[1]||'العربية';
             try{localStorage.setItem('azul_app_language',lang);}catch(e){}
@@ -9657,4 +9672,25 @@ select:-webkit-autofill{
 .azul-language-choice.active{border-color:#7c3aed;background:#f8f4ff;box-shadow:0 4px 14px rgba(124,58,237,.10)}
 .azul-language-choice.active .azul-language-choice-check{border-color:#7c3aed;background:#7c3aed;color:#fff}
 .azul-language-choice:active{transform:scale(.99)}
+</style>
+
+<style id="azul-settings-visibility-premium-v1">
+#azul-settings-editor:not(.azul-phone-fullscreen) .azul-settings-dialog:has(.azul-visibility-options){
+ width:min(92vw,520px)!important;max-height:min(78dvh,700px)!important;
+ padding:28px 22px 22px!important;border-radius:26px!important;
+ background:linear-gradient(180deg,#fff 0%,#fcfaff 100%)!important;
+ box-shadow:0 22px 70px rgba(25,12,48,.24)!important;
+}
+#azul-settings-editor:not(.azul-phone-fullscreen) .azul-settings-dialog:has(.azul-visibility-options) #azul-editor-title{
+ margin:0 44px 12px 0!important;font-size:23px!important;font-weight:800!important;color:#17121f!important;
+}
+.azul-visibility-options{display:flex;flex-direction:column;gap:12px;padding:6px 2px 4px}
+.azul-visibility-option{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:82px;padding:16px 17px;border:1px solid #eee9f6;border-radius:18px;background:#fff;color:#17121f;text-align:start;transition:border-color .16s,background .16s,box-shadow .16s}
+.azul-visibility-copy{display:flex;flex-direction:column;gap:6px;min-width:0}
+.azul-visibility-copy strong{font-size:18px;font-weight:750;line-height:1.2}
+.azul-visibility-copy small{font-size:13px;line-height:1.45;color:#85808e;font-weight:500}
+.azul-visibility-check{display:flex;align-items:center;justify-content:center;width:25px;height:25px;flex:0 0 25px;border:2px solid #d5d0dc;border-radius:50%;color:transparent;font-size:11px}
+.azul-visibility-option.active{border-color:#7c3aed;background:#f8f4ff;box-shadow:0 4px 14px rgba(124,58,237,.10)}
+.azul-visibility-option.active .azul-visibility-check{border-color:#7c3aed;background:#7c3aed;color:#fff}
+.azul-visibility-option:active{transform:scale(.99)}
 </style>
