@@ -6974,6 +6974,8 @@
                   const settingsEditor=document.getElementById('azul-settings-editor');
                   if(settingsEditor)settingsEditor.classList.add('hidden');
                   enforceAuthGate();
+                  const toastContainer=document.getElementById('toast-container');
+                  if(toastContainer)toastContainer.style.zIndex='100600';
                   openToast('تم طلب حذف حسابك. يمكنك استعادة حسابك بمجرد تسجيل الدخول مجدداً خلال 14 يوماً.', 5000);
                   return;
                 }
