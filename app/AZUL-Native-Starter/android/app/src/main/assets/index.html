@@ -2426,11 +2426,11 @@
 #match-modal .azul-match-photo:last-child{transform:translateX(-10px)}
 #match-modal .azul-match-heart{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:58px;height:58px;display:flex;align-items:center;justify-content:center;color:#b56cff;font-size:42px;filter:drop-shadow(0 3px 12px rgba(0,0,0,.6));pointer-events:none}
 #match-modal .azul-match-heart i{-webkit-text-stroke:1px rgba(255,255,255,.9)}
-#match-modal .azul-match-heart-photos{position:absolute;inset:0;z-index:2;pointer-events:none}
-#match-modal .azul-match-heart-photo{position:absolute;top:31.5%;width:48%;height:34%;object-fit:cover;object-position:center 38%;opacity:0;animation:azulMatchPhotoReveal .8s ease 3.1s forwards;filter:drop-shadow(0 2px 7px rgba(0,0,0,.38));-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath fill='white' d='M100 170 C82 153 8 103 8 55 C8 5 67 -5 100 39 C133 -5 192 5 192 55 C192 103 118 153 100 170Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath fill='white' d='M100 170 C82 153 8 103 8 55 C8 5 67 -5 100 39 C133 -5 192 5 192 55 C192 103 118 153 100 170Z'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+#match-modal .azul-match-heart-photos{position:absolute;inset:0;z-index:3;pointer-events:none}
+#match-modal .azul-match-heart-photo{position:absolute;top:34%;width:46%;height:28%;object-fit:cover;object-position:center 38%;opacity:0;animation:azulMatchPhotoReveal .8s ease 3.1s forwards;filter:drop-shadow(0 2px 7px rgba(0,0,0,.38));-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath fill='white' d='M100 170 C82 153 8 103 8 55 C8 5 67 -5 100 39 C133 -5 192 5 192 55 C192 103 118 153 100 170Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath fill='white' d='M100 170 C82 153 8 103 8 55 C8 5 67 -5 100 39 C133 -5 192 5 192 55 C192 103 118 153 100 170Z'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 @keyframes azulMatchPhotoReveal{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-#match-modal .azul-match-heart-photo-left{left:2.5%}
-#match-modal .azul-match-heart-photo-right{right:2.5%}
+#match-modal .azul-match-heart-photo-left{left:3.5%}
+#match-modal .azul-match-heart-photo-right{right:3.5%}
 #match-modal .azul-match-content{z-index:2}
 </style>
 <div id="match-modal" class="hidden absolute inset-0 z-50 text-center text-white animate-fade-scale azul-match-v2">
@@ -4659,11 +4659,26 @@
             activeMatchPartner = profile;
             const myMatchPhoto = document.getElementById('azul-match-my-photo');
             const partnerMatchPhoto = document.getElementById('azul-match-partner-photo');
-            const currentAvatar = document.getElementById('nav-user-avatar')?.src || appState.userProfile?.avatar || '';
-            const partnerPhotoValue = Array.isArray(profile.photos) ? profile.photos[0] : (profile.img || profile.avatar || '');
-            const partnerPhoto = typeof partnerPhotoValue === 'string' ? partnerPhotoValue : (partnerPhotoValue?.url || partnerPhotoValue?.src || '');
-            if (myMatchPhoto) myMatchPhoto.src = currentAvatar && currentAvatar !== window.location.href ? currentAvatar : '';
-            if (partnerMatchPhoto) partnerMatchPhoto.src = partnerPhoto || '';
+            const photoUrl = value => {
+                if (typeof value === 'string') return value.trim();
+                if (value && typeof value === 'object') return String(value.url || value.src || value.photoUrl || value.photo_url || '').trim();
+                return '';
+            };
+            const myPhotoCandidates = [
+                document.getElementById('nav-user-avatar')?.getAttribute('src'),
+                appState.userProfile?.avatar, appState.userProfile?.avatar_url,
+                ...(Array.isArray(appState.userProfile?.photos) ? appState.userProfile.photos : [])
+            ];
+            const partnerPhotoCandidates = [
+                ...(Array.isArray(profile?.photos) ? profile.photos : []),
+                profile?.img, profile?.avatar, profile?.avatar_url, profile?.photo_url
+            ];
+            const currentAvatar = myPhotoCandidates.map(photoUrl).find(Boolean) || '';
+            const partnerPhoto = partnerPhotoCandidates.map(photoUrl).find(Boolean) || '';
+            if (myMatchPhoto) { myMatchPhoto.onerror = () => { myMatchPhoto.style.visibility = 'hidden'; }; myMatchPhoto.onload = () => { myMatchPhoto.style.visibility = 'visible'; }; myMatchPhoto.style.visibility = currentAvatar ? 'visible' : 'hidden'; myMatchPhoto.src = currentAvatar; }
+            if (partnerMatchPhoto) { partnerMatchPhoto.onerror = () => { partnerMatchPhoto.style.visibility = 'hidden'; }; partnerMatchPhoto.onload = () => { partnerMatchPhoto.style.visibility = 'visible'; }; partnerMatchPhoto.style.visibility = partnerPhoto ? 'visible' : 'hidden'; partnerMatchPhoto.src = partnerPhoto; }
+            if (!currentAvatar) console.warn('Match celebration: current user photo is missing.');
+            if (!partnerPhoto) console.warn('Match celebration: matched profile photo is missing.', profile?.id);
             document.getElementById('match-subtitle').innerText = `أنت و${azulName(profile.name)} أعجبتما ببعضكما البعض في Azul.`;
             document.getElementById('match-instant-msg').value = complimentText || '';
             const matchModal = document.getElementById('match-modal');
