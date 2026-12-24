@@ -291,6 +291,20 @@
       return { valid: true, width, height, message: '' };
     }
 
+    // A server-side face rejection marks the selected tile invalid, keeps its
+    // local preview, and returns the user directly to the photo manager.
+    window.azulMarkPhotoRejected = (photoItem, message) => {
+      if (!photoItem) return;
+      photoItem.valid = false;
+      photoItem.rejectionReason = 'human-face';
+      photoItem.rejectionMessage = message || 'يجب أن تحتوي الصورة على وجه إنسان حقيقي وواضح.';
+      renderGallery();
+      updateMainPreview();
+      manager.classList.add('is-open');
+      manager.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('azul-photo-manager-open');
+    };
+
     function openManager() {
       renderGallery();
       manager.classList.add('is-open');
@@ -408,7 +422,7 @@
 
       if (hint) {
         hint.textContent = rejectedCount
-          ? `هناك ${rejectedCount} صورة غير مطابقة. استبدل الصور الحمراء بصور بدقة 2K على الأقل.`
+          ? `هناك ${rejectedCount} صورة غير مطابقة. استبدل الصور الحمراء بصور لشخص حقيقي ووجه واضح وبدقة 2K على الأقل.`
           : validCount < 2
             ? `أضف ${2 - validCount} صورة أخرى على الأقل.`
             : `تم قبول ${validCount} صور. يمكنك إضافة المزيد حتى 5 صور.`;
@@ -501,7 +515,7 @@
       updateMainPreview();
       input.value = '';
 
-      if (rejected) showToast('تم رفض صورة غير مطابقة. تظهر باللون الأحمر؛ استبدلها بصورة بدقة 2K على الأقل.');
+      if (rejected) showToast('تم رفض صورة غير مطابقة. تظهر باللون الأحمر الضبابي مع علامة ×؛ استبدلها بصورة حقيقية بدقة 2K على الأقل.');
       else if (limitReached) showToast('يمكنك إضافة 5 صور كحد أقصى');
       else if (invalidType) showToast('تم تجاهل ملف غير مدعوم. الصيغ المدعومة JPG وPNG وWEBP');
       else if (oversized) showToast('تم تجاهل صورة يتجاوز حجمها 12 ميغابايت');
@@ -1272,14 +1286,34 @@
           });
           if (!putResult.ok) throw new Error(`فشل رفع الصورة ${index + 1}`);
 
-          const completed = await window.azulApi('/api/me/photos/complete', {
-            method: 'POST',
-            body: JSON.stringify({
-              key: upload.key,
-              contentType,
-              size: photoFile.size
-            })
-          });
+          let completed;
+          try {
+            completed = await window.azulApi('/api/me/photos/complete', {
+              method: 'POST',
+              body: JSON.stringify({
+                key: upload.key,
+                contentType,
+                size: photoFile.size
+              })
+            });
+          } catch (photoError) {
+            if (photoError.code === 'PHOTO_HUMAN_FACE_REQUIRED') {
+              const message = 'الصورة مرفوضة: يجب أن تظهر ملامح وجه إنسان حقيقي بوضوح. لا تُقبل صور الحيوانات أو الأنيمي أو الطبيعة.';
+              goToStep(1);
+              window.azulMarkPhotoRejected?.(photoItem, message);
+              throw new Error(message);
+            }
+            if (photoError.code === 'PHOTO_RESOLUTION_TOO_LOW') {
+              const message = 'الصورة مرفوضة: يجب أن تكون دقتها 2K على الأقل (2048 × 1080 بكسل).';
+              goToStep(1);
+              window.azulMarkPhotoRejected?.(photoItem, message);
+              throw new Error(message);
+            }
+            if (photoError.code === 'PHOTO_FACE_CHECK_UNAVAILABLE') {
+              throw new Error('تعذر التحقق من الوجه الآن. لم تُضف الصورة إلى ملفك؛ حاول مرة أخرى لاحقاً.');
+            }
+            throw photoError;
+          }
 
           const photoUrl = completed.photo?.url || upload.publicUrl || '';
           if (!photoUrl) throw new Error(`لم يرجع الخادم رابط الصورة ${index + 1}`);
