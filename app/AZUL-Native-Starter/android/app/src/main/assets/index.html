@@ -7398,15 +7398,23 @@ window.addEventListener('message', async function(event) {
 </button>
 </div><div class="azul-ob-grid-2">
 <div class="azul-ob-field">
-<label for="ob-city-country">البلد</label>
+<label for="ob-city-country">الدولة</label>
 <div class="azul-ob-select-wrap azul-ob-icon-select">
   <img class="azul-ob-select-icon" src="./02-location-pin.png" alt="" aria-hidden="true">
-  <select id="ob-city-country">
+  <select id="ob-city-country" required>
     <option value="الجزائر" selected>الجزائر</option>
   </select>
   <span class="azul-ob-chev">⌄</span>
 </div>
 </div>
+<div class="azul-ob-field">
+<label for="ob-city-input">المدينة</label>
+<div class="azul-ob-input-wrap">
+  <input id="ob-city-input" type="text" maxlength="80" autocomplete="address-level2" placeholder="اكتب اسم مدينتك" required>
+</div>
+</div>
+</div>
+<div class="azul-ob-grid-2">
 <div class="azul-ob-field">
 <label for="ob-age">العمر</label>
 <div class="azul-ob-select-wrap azul-ob-icon-select">
