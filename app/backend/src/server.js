@@ -1060,8 +1060,16 @@ app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({partnerId:z.string().uuid()}).strict().safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId===req.user.id) return res.status(400).json({error:'INVALID_INPUT'});
   // Publisher friend-chat creation is temporarily free; VIP gating is disabled for this service.
-  const target = await pool.query("SELECT 1 FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'",[parsed.data.partnerId]);
+  const target = await pool.query(
+    `SELECT COALESCE((us.settings->>'blockJamaaMessages')::boolean,false) AS blocks_jamaa_messages
+       FROM users u JOIN profiles p ON p.user_id=u.id
+       LEFT JOIN user_settings us ON us.user_id=u.id
+      WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'`,
+    [parsed.data.partnerId]
+  );
   if (!target.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
+  if (target.rows[0].blocks_jamaa_messages)
+    return res.status(403).json({error:'JAMAA_MESSAGES_BLOCKED'});
   const ids=[req.user.id,parsed.data.partnerId].sort();
   const created=await pool.query(
     "INSERT INTO chats(user_a,user_b,chat_kind) VALUES($1,$2,'friends') ON CONFLICT(user_a,user_b,chat_kind) DO UPDATE SET user_a=EXCLUDED.user_a RETURNING id,user_a,user_b,chat_kind,created_at",
