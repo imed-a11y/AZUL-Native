@@ -4840,7 +4840,11 @@
                 friendsTab.classList.remove('text-AzulRoyal', 'border-AzulViolet');
                 friendsTab.classList.add('text-neutral-400', 'border-transparent');
                 marriageView.classList.remove('hidden');
+                // Keep community friends threads out of the marriage tab, including when
+                // the friends pane previously switched itself to flex.
+                friendsView.classList.remove('flex');
                 friendsView.classList.add('hidden');
+                friendsView.style.setProperty('display', 'none', 'important');
             } else {
                 friendsTab.classList.add('text-AzulRoyal', 'border-AzulViolet');
                 friendsTab.classList.remove('text-neutral-400', 'border-transparent');
@@ -4848,6 +4852,7 @@
                 marriageTab.classList.add('text-neutral-400', 'border-transparent');
                 friendsView.classList.remove('hidden');
                 friendsView.classList.add('flex');
+                friendsView.style.removeProperty('display');
                 marriageView.classList.add('hidden');
             }
         }
