@@ -159,6 +159,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
             @JavascriptInterface
+            fun shareText(text: String) {
+                runOnUiThread {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(sendIntent, "مشاركة دعوة AZUL"))
+                }
+            }
+            @JavascriptInterface
             fun startCallAudio(speaker: Boolean) { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(speaker) } }
             @JavascriptInterface
             fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
