@@ -9425,3 +9425,19 @@ select:-webkit-autofill{
   border-radius:inherit!important;
 }
 </style>
+
+<style id="azul-friends-chat-top-position">
+/* Move only the friends conversation strip to the top of its own tab. */
+#view-chat #chat-friends-content:not(.hidden){
+  justify-content:flex-start!important;
+  align-items:stretch!important;
+  text-align:right!important;
+  padding-top:14px!important;
+  padding-bottom:40px!important;
+  gap:10px!important;
+}
+#view-chat #chat-friends-content:not(.hidden)>button{
+  flex:0 0 auto;
+  width:100%;
+}
+</style>
