@@ -408,23 +408,12 @@
 
       if (hint) {
         hint.textContent = rejectedCount
-          ? `هناك ${rejectedCount} صورة غير مطابقة. استبدل الصور الحمراء بصور لشخص حقيقي ووجه واضح وبدقة 2K.`
+          ? `هناك ${rejectedCount} صورة غير مطابقة. استبدل الصور الحمراء بصور بدقة 2K على الأقل.`
           : validCount < 2
             ? `أضف ${2 - validCount} صورة أخرى على الأقل.`
             : `تم قبول ${validCount} صور. يمكنك إضافة المزيد حتى 5 صور.`;
       }
     }
-
-    // The server face-landmarker is the authority: rejected photos remain visible
-    // with the same red overlay and never count toward the required photo total.
-    window.azulMarkPhotoRejected = (photoItem, message) => {
-      if (!photoItem) return;
-      photoItem.valid = false;
-      photoItem.rejectionReason = 'human-face';
-      photoItem.rejectionMessage = message || 'يجب أن تظهر في الصورة ملامح وجه إنسان حقيقي بوضوح.';
-      renderGallery();
-      updateMainPreview();
-    };
 
     function chooseAt(index) {
       if (index >= MAX_PHOTOS) return;
@@ -1283,27 +1272,14 @@
           });
           if (!putResult.ok) throw new Error(`فشل رفع الصورة ${index + 1}`);
 
-          let completed;
-          try {
-            completed = await window.azulApi('/api/me/photos/complete', {
-              method: 'POST',
-              body: JSON.stringify({
-                key: upload.key,
-                contentType,
-                size: photoFile.size
-              })
-            });
-          } catch (photoError) {
-            if (photoError.code === 'PHOTO_HUMAN_FACE_REQUIRED') {
-              window.azulMarkPhotoRejected?.(photoItem, 'الصورة لا تحتوي على وجه إنسان واضح. الحيوانات والرسوم المتحركة وصور الطبيعة غير مقبولة.');
-              throw new Error('تم رفض الصورة: يجب أن تظهر ملامح وجه إنسان حقيقي بوضوح، ولا تُقبل صور الحيوانات أو الأنيمي أو الطبيعة.');
-            }
-            if (photoError.code === 'PHOTO_FACE_CHECK_UNAVAILABLE') {
-              window.azulMarkPhotoRejected?.(photoItem, 'تعذر التحقق من وجود وجه بشري الآن. أعد المحاولة بصورة أخرى أو لاحقاً.');
-              throw new Error('تعذر التحقق من الوجه البشري الآن؛ لم يتم قبول الصورة أو إضافتها إلى الملف الشخصي.');
-            }
-            throw photoError;
-          }
+          const completed = await window.azulApi('/api/me/photos/complete', {
+            method: 'POST',
+            body: JSON.stringify({
+              key: upload.key,
+              contentType,
+              size: photoFile.size
+            })
+          });
 
           const photoUrl = completed.photo?.url || upload.publicUrl || '';
           if (!photoUrl) throw new Error(`لم يرجع الخادم رابط الصورة ${index + 1}`);
