@@ -2219,7 +2219,7 @@
                     <div class="azul-menu-tabs" dir="ltr">
                         <button class="active" onclick="openGoldModal('عضوية Azul VIP', 'استمتع بكافة المزايا الحصرية للزواج الجاد بلا قيود.')"><i class="fa-solid fa-sparkles"></i> العضوية</button>
                         <button onclick="openToast('خدمة صانع المطابقات قريباً في Azul 💙')"><i class="fa-regular fa-heart"></i> صانع المطابقات</button>
-                        <button onclick="shareProfile()"><i class="fa-solid fa-user-plus"></i> دعوة</button>
+                        <button onclick="inviteFriends()"><i class="fa-solid fa-user-plus"></i> دعوة</button>
                     </div>
 
                     <section class="azul-basic-membership" dir="ltr" aria-label="Membership plan">
@@ -6671,6 +6671,52 @@
             document.execCommand('copy');
             document.body.removeChild(dummy);
             openToast('تم نسخ رابط ملفك في Azul لمشاركته 🔗');
+        }
+
+        async function inviteFriends() {
+            const inviteUrl = 'https://veltrix-go.com/';
+            const inviteText = 'انضم إلى AZUL 💜 — منصة للتعارف الجاد وبناء علاقات محترمة. حمّل التطبيق وابدأ رحلتك:';
+            const payload = inviteText + '\n' + inviteUrl;
+
+            if (window.AzulNative && typeof window.AzulNative.shareText === 'function') {
+                try {
+                    window.AzulNative.shareText(payload);
+                    return;
+                } catch (error) {
+                    console.warn('AZUL native sharing unavailable:', error);
+                }
+            }
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: 'دعوة للانضمام إلى AZUL', text: inviteText, url: inviteUrl });
+                    return;
+                } catch (error) {
+                    if (error && error.name === 'AbortError') return;
+                    console.warn('AZUL Web Share failed:', error);
+                }
+            }
+
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(payload);
+                } else {
+                    const field = document.createElement('textarea');
+                    field.value = payload;
+                    field.setAttribute('readonly', '');
+                    field.style.position = 'fixed';
+                    field.style.opacity = '0';
+                    document.body.appendChild(field);
+                    field.select();
+                    const copied = document.execCommand('copy');
+                    field.remove();
+                    if (!copied) throw new Error('Clipboard copy was rejected');
+                }
+                openToast('تم نسخ رابط دعوة AZUL. أرسله إلى أصدقائك 💜');
+            } catch (error) {
+                console.error('AZUL invite sharing failed:', error);
+                openToast('تعذرت المشاركة تلقائياً. حاول مرة أخرى.');
+            }
         }
 
         function openFilterModal() {
