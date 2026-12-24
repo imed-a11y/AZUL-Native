@@ -1105,6 +1105,15 @@
     // Step 1: profile photos are mandatory (minimum 2, maximum 5).
     document.getElementById('ob-next-1')?.addEventListener('click', () => {
       collectFormValues();
+      if (!state.country || state.country.trim().length < 2) {
+        showToast('يرجى اختيار الدولة');
+        return;
+      }
+      if (!state.city || state.city.trim().length < 2) {
+        showToast('يرجى إدخال المدينة');
+        document.getElementById('ob-city-input')?.focus();
+        return;
+      }
       if (state.photoFiles.length < 2 || state.photoFiles.length > 5) {
         showToast('يرجى إضافة صورتين على الأقل وبحد أقصى 5 صور');
         return;
@@ -1116,16 +1125,6 @@
     document.getElementById('ob-prev-2')?.addEventListener('click', () => goToStep(1));
     document.getElementById('ob-next-2')?.addEventListener('click', () => {
       collectFormValues();
-      if (!state.country || state.country.trim().length < 2) {
-        showToast('يرجى اختيار الدولة');
-        goToStep(1);
-        return;
-      }
-      if (!state.city || state.city.trim().length < 2) {
-        showToast('يرجى إدخال المدينة');
-        document.getElementById('ob-city-input')?.focus();
-        return;
-      }
       if (!state.profession) {
         showToast('يرجى إدخال العمل أو المهنة');
         document.getElementById('ob-profession')?.focus();
