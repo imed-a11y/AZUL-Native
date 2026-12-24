@@ -838,7 +838,7 @@
 
   function collectFormValues() {
     state.country = document.getElementById('ob-city-country')?.value || state.country;
-    state.city = document.getElementById('ob-city-input')?.value.trim() || '';
+    state.city = document.getElementById('ob-city-input')?.value.trim() || state.city || '';
     state.age = Number(document.getElementById('ob-age')?.value || state.age);
     state.profession = document.getElementById('ob-profession')?.value.trim() || '';
     state.maritalStatus = document.getElementById('ob-marital')?.value || state.maritalStatus;
@@ -968,6 +968,37 @@
     }
 
     function choose(value) {
+      if (activeSelect?.id === 'ob-city-country' && activeType === 'country') {
+        let option = Array.from(activeSelect.options).find((item) => item.value === value);
+        if (!option) {
+          option = new Option(value, value, true, true);
+          activeSelect.add(option);
+        }
+        activeSelect.value = value;
+        activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        state.country = value;
+        const cityInput = document.getElementById('ob-city-input');
+        if (cityInput) cityInput.value = '';
+        activeType = 'city';
+        title.textContent = 'اختر مدينتك';
+        searchWrap.hidden = false;
+        search.placeholder = 'ابحث عن مدينتك';
+        search.value = '';
+        renderOptions('');
+        search.focus({ preventScroll: true });
+        return;
+      }
+      if (activeType === 'city' && activeSelect?.id === 'ob-city-country') {
+        const cityInput = document.getElementById('ob-city-input');
+        if (cityInput) cityInput.value = value;
+        state.city = value;
+        const trigger = triggers.get('ob-city-country');
+        const current = trigger?.querySelector('.azul-ob-picker-current');
+        if (current) current.textContent = value + '، ' + (state.country || activeSelect.value);
+        if (trigger) trigger.setAttribute('aria-label', value + '، ' + (state.country || activeSelect.value));
+        closePicker();
+        return;
+      }
       if (activeType === 'profession') {
         professionInput.value = value;
         professionInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -985,7 +1016,68 @@
       closePicker();
     }
 
+    async function renderCityOptions(query = '') {
+      list.replaceChildren();
+      const q = query.trim();
+      if (q.length < 2) {
+        const hint = document.createElement('div');
+        hint.className = 'azul-ob-picker-empty';
+        hint.textContent = 'اكتب اسم المدينة للبحث داخل الدولة المختارة';
+        list.appendChild(hint);
+        return;
+      }
+      const loading = document.createElement('div');
+      loading.className = 'azul-ob-picker-empty';
+      loading.textContent = 'جارٍ البحث عن المدن…';
+      list.appendChild(loading);
+      try {
+        const url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(q + ', ' + (state.country || activeSelect?.value || '')) + '&limit=15&lang=ar';
+        const response = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('city_search_failed');
+        const data = await response.json();
+        if (activeType !== 'city' || search.value.trim() !== q) return;
+        list.replaceChildren();
+        const seen = new Set();
+        const countryName = (state.country || activeSelect?.value || '').toLocaleLowerCase();
+        const cities = (data.features || []).map(feature => {
+          const p = feature.properties || {};
+          const country = p.country || '';
+          const city = p.city || p.town || p.village || p.municipality || p.locality || p.name || '';
+          return { city, country };
+        }).filter(item => item.city && (!item.country || item.country.toLocaleLowerCase() === countryName) &&
+          !seen.has(item.city) && seen.add(item.city));
+        cities.forEach(item => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'azul-ob-picker-option';
+          button.setAttribute('role', 'option');
+          const label = document.createElement('span');
+          label.textContent = item.city;
+          button.appendChild(label);
+          button.addEventListener('click', () => choose(item.city));
+          list.appendChild(button);
+        });
+        if (!cities.length) {
+          const empty = document.createElement('div');
+          empty.className = 'azul-ob-picker-empty';
+          empty.textContent = 'لم نعثر على مدينة مطابقة داخل هذه الدولة. جرّب كتابة الاسم بطريقة أخرى.';
+          list.appendChild(empty);
+        }
+      } catch (error) {
+        if (activeType !== 'city') return;
+        list.replaceChildren();
+        const empty = document.createElement('div');
+        empty.className = 'azul-ob-picker-empty';
+        empty.textContent = 'تعذر تحميل المدن الآن. تحقق من الاتصال وحاول مجدداً.';
+        list.appendChild(empty);
+      }
+    }
+
     function renderOptions(query = '') {
+      if (activeType === 'city') {
+        renderCityOptions(query);
+        return;
+      }
       const q = query.trim().toLocaleLowerCase();
       list.replaceChildren();
       let entries = [];
@@ -1110,8 +1202,8 @@
         return;
       }
       if (!state.city || state.city.trim().length < 2) {
-        showToast('يرجى إدخال المدينة');
-        document.getElementById('ob-city-input')?.focus();
+        showToast('يرجى اختيار المدينة من قائمة الموقع');
+        triggers.get('ob-city-country')?.click();
         return;
       }
       if (state.photoFiles.length < 2 || state.photoFiles.length > 5) {
