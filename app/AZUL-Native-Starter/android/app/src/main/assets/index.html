@@ -7272,16 +7272,22 @@ window.addEventListener('message', async function(event) {
   const password = String(data.password || '');
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    openToast('يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.');
-    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'تحقق من البريد الإلكتروني.'); return;
+    azulAuthRequestInFlight = false;
+    azulAuthFrameResult(false, 'يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.');
+    return;
   }
 
   if (data.mode === 'register' && String(data.fullName || '').trim().length < 2) {
-    openToast('يرجى إدخال الاسم الكامل.');
-    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال الاسم الكامل.'); return;
+    azulAuthRequestInFlight = false;
+    azulAuthFrameResult(false, 'يرجى إدخال الاسم الكامل.');
+    return;
   }
 
-  if (data.mode === 'register' && password.length < 10) { openToast('يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.'); azulAuthRequestInFlight=false; azulAuthFrameResult(false,'كلمة المرور يجب أن تكون 10 أحرف على الأقل.'); return; }
+  if (data.mode === 'register' && password.length < 10) {
+    azulAuthRequestInFlight = false;
+    azulAuthFrameResult(false, 'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.');
+    return;
+  }
 
   try {
     const registering = data.mode === 'register';
@@ -7335,7 +7341,10 @@ window.addEventListener('message', async function(event) {
     if (!registering) openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
     azulAuthFrameResult(true); if (!profileRestored) openToast('تم التحقق من الحساب. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
   } catch (error) {
-    console.error('AZUL authentication flow failed:', error); const message=azulAuthErrorMessage(error); openToast(message); azulAuthFrameResult(false,message);
+    console.error('AZUL authentication flow failed:', error);
+    const message = azulAuthErrorMessage(error);
+    // Auth feedback is rendered inside the auth form, never over either button.
+    azulAuthFrameResult(false, message);
   } finally { azulAuthRequestInFlight=false; }
 });
 </script>
