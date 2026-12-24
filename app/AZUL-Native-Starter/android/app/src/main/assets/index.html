@@ -2201,9 +2201,9 @@
                             <span class="azul-avatar-check"><i class="fa-solid fa-check"></i></span>
                         </div>
                         <div class="azul-profile-info" dir="rtl">
-                            <div class="azul-profile-name-row" dir="rtl">
+                            <div class="azul-profile-name-row" dir="ltr">
                                 <h3 id="profile-display-name" data-no-translate="1">عماد (Gio)، 27</h3>
-                                <span id="profile-verified-badge" class="hidden azul-profile-verified-badge" role="img" aria-label="حساب موثّق" title="حساب موثّق"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span>
+                                <span id="profile-verified-badge" class="hidden azul-profile-verified-badge" role="img" aria-label="حساب موثّق" title="حساب موثّق"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 17V11a3 3 0 0 1 3-3h6M31 8h6a3 3 0 0 1 3 3v6M40 31v6a3 3 0 0 1-3 3h-6M17 40h-6a3 3 0 0 1-3-3v-6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="19" r="6" fill="currentColor" opacity=".72"/><path d="M14 32c1.6-5 5.1-7.5 10-7.5 2.4 0 4.5.7 6.1 2" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="m29 34 4 4 8-9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                                 <span id="gold-profile-badge" class="hidden azul-profile-vip-badge" aria-label="عضوية مميزة"><svg class="explore-crown-mark" viewBox="0 0 64 52" aria-hidden="true"><path d="M4 12l13 11L31 3l14 20 15-11-6 34H10L4 12zm7 38h42v2H11z"/></svg></span>
                             </div>
                             <p id="profile-display-bio">مهندس برمجيات أول • الجزائر العاصمة 🇩🇿</p>
@@ -9446,7 +9446,8 @@ select:-webkit-autofill{
 
 <style id="azul-profile-name-verification-layout">
 #profile-display-name{text-transform:capitalize}
-.azul-profile-name-row{display:flex;align-items:center;justify-content:flex-start;gap:9px;flex-wrap:nowrap;min-width:0}
-.azul-profile-name-row #profile-display-name{min-width:0;overflow-wrap:anywhere}
-.azul-profile-verified-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;color:#78BFCF;background:#EAF8FB;border:1px solid #B8E2E9;font-size:15px;box-shadow:0 2px 6px rgba(84,173,190,.14)}
+.azul-profile-name-row{display:flex;flex-direction:row;direction:ltr;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:nowrap;min-width:0}
+.azul-profile-name-row #profile-display-name{min-width:0;overflow-wrap:anywhere;text-align:left}
+.azul-profile-verified-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;color:#A8D8E1;background:transparent;border:0;border-radius:0;font-size:15px;box-shadow:none}
+.azul-profile-verified-badge svg{display:block;width:100%;height:100%;overflow:visible}
 </style>
