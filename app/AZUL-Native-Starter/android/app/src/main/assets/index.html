@@ -7626,6 +7626,17 @@ window.addEventListener('message', async function(event) {
     <style id="azul-hourglass-animation">
       @keyframes azulCameraSpin{to{transform:rotate(360deg)}}
       @keyframes azulCameraPulse{0%,100%{opacity:.72;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+      #ob-selfie-capture-visual{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(139,92,246,.16),rgba(246,239,250,.94) 68%)}
+      #ob-selfie-capture-visual[hidden]{display:none}
+      .azul-selfie-visual-orbit{position:absolute;width:116px;height:116px;border:2px solid rgba(124,58,237,.48);border-radius:50%;box-shadow:0 0 24px rgba(124,58,237,.12),inset 0 0 18px rgba(124,58,237,.08)}
+      .azul-orbit-one{animation:azulSelfieOrbit 2.8s ease-in-out infinite}
+      .azul-orbit-two{width:164px;height:164px;border-color:rgba(168,85,247,.28);animation:azulSelfieOrbit 3.6s ease-in-out infinite reverse}
+      .azul-selfie-visual-core{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d8b4fe 0%,#a855f7 38%,#6d28d9 100%);box-shadow:0 0 22px rgba(124,58,237,.55),0 0 55px rgba(168,85,247,.25);animation:azulSelfiePulse 1.8s ease-in-out infinite}
+      .azul-selfie-visual-glow{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(168,85,247,.13),transparent 68%);animation:azulSelfieGlow 2.4s ease-in-out infinite}
+      @keyframes azulSelfieOrbit{0%,100%{transform:scale(.88) rotate(0deg);opacity:.55}50%{transform:scale(1.12) rotate(90deg);opacity:1}}
+      @keyframes azulSelfiePulse{0%,100%{transform:scale(.86);filter:brightness(.95)}50%{transform:scale(1.16);filter:brightness(1.2)}}
+      @keyframes azulSelfieGlow{0%,100%{transform:scale(.8);opacity:.45}50%{transform:scale(1.12);opacity:1}}
+      @media(prefers-reduced-motion:reduce){.azul-selfie-visual-orbit,.azul-selfie-visual-core,.azul-selfie-visual-glow{animation:none}}
       #ob-selfie-hourglass{flex-direction:column;gap:13px;color:#6d28d9;font-family:inherit}
       #ob-selfie-hourglass .azul-camera-loader{width:76px;height:76px;filter:drop-shadow(0 5px 12px rgba(109,40,217,.16))}
       #ob-selfie-hourglass .azul-camera-loader-arc{transform-origin:38px 38px;animation:azulCameraSpin .95s linear infinite}
@@ -7646,6 +7657,12 @@ window.addEventListener('message', async function(event) {
           </g>
         </svg>
         <span class="azul-camera-loader-label">جارٍ تجهيز الكاميرا</span>
+      </div>
+      <div id="ob-selfie-capture-visual" aria-hidden="true" hidden>
+        <div class="azul-selfie-visual-orbit azul-orbit-one"></div>
+        <div class="azul-selfie-visual-orbit azul-orbit-two"></div>
+        <div class="azul-selfie-visual-core"></div>
+        <div class="azul-selfie-visual-glow"></div>
       </div>
       <video id="ob-selfie-video" autoplay muted playsinline></video>
       <img id="ob-selfie-preview" alt="معاينة صورة السيلفي" hidden />
