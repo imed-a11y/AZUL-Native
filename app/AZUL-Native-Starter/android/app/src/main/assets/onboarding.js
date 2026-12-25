@@ -1032,7 +1032,7 @@
       loading.textContent = 'جارٍ البحث عن المدن…';
       list.appendChild(loading);
       try {
-        const url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(q + ', ' + (state.country || activeSelect?.value || '')) + '&limit=15&lang=ar';
+        const url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(q + ', ' + (state.country || activeSelect?.value || '')) + '&limit=100&lang=ar';
         const response = await fetch(url, { headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error('city_search_failed');
         const data = await response.json();
