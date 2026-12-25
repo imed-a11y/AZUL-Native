@@ -299,30 +299,92 @@
     }
 
     /* الزر البنفسجي الرئيسي */
-    .auth-feedback {
-      display: none;
-      margin: 12px 0 0;
-      padding: 10px 13px;
-      border: 1px solid rgba(211, 72, 99, .24);
-      border-right: 4px solid #cf4664;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #fffafa 0%, #fff1f3 100%);
-      color: #982d48;
-      font-size: 13px;
-      font-weight: 800;
-      line-height: 1.6;
-      text-align: right;
-      box-shadow: 0 5px 14px rgba(117, 35, 67, .08), inset 0 1px 0 rgba(255,255,255,.9);
-      overflow-wrap: anywhere;
-      animation: authFeedbackIn .18s ease-out;
-    }
-    .auth-feedback.is-visible { display: block; }
-    @keyframes authFeedbackIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+    .auth-feedback { display: none !important; }
     .input-pill.auth-invalid {
-      border-color: #cf4664 !important;
-      box-shadow: 0 0 0 2px rgba(207,70,100,.10) !important;
+      border-color: #7c3aed !important;
+      box-shadow: 0 0 0 2px rgba(124,58,237,.12) !important;
     }
-    @media (prefers-reduced-motion: reduce) { .auth-feedback { animation: none; } }
+
+    /* نافذة تنبيه موحدة بألوان AZUL البنفسجية */
+    .azul-alert-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(24, 8, 42, .58);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .18s ease, visibility .18s ease;
+    }
+    .azul-alert-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .azul-alert-dialog {
+      width: min(100%, 340px);
+      border: 1px solid rgba(255,255,255,.82);
+      border-radius: 22px;
+      padding: 22px 20px 18px;
+      background: linear-gradient(155deg, #fff 0%, #f4efff 100%);
+      color: #2d1748;
+      text-align: center;
+      box-shadow: 0 20px 55px rgba(15,4,30,.32), 0 0 0 1px rgba(124,58,237,.12);
+      transform: translateY(10px) scale(.97);
+      transition: transform .18s ease;
+    }
+    .azul-alert-overlay.is-open .azul-alert-dialog {
+      transform: translateY(0) scale(1);
+    }
+    .azul-alert-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: #fff;
+      background: linear-gradient(135deg, #9147f5, #5b21b6);
+      box-shadow: 0 6px 16px rgba(107,33,232,.28);
+    }
+    .azul-alert-title {
+      margin-bottom: 7px;
+      color: #57219b;
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .azul-alert-message {
+      color: #49385e;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.75;
+      overflow-wrap: anywhere;
+    }
+    .azul-alert-button {
+      width: 100%;
+      height: 42px;
+      margin-top: 17px;
+      border: 0;
+      border-radius: 999px;
+      color: #fff;
+      background: linear-gradient(90deg, #7c3aed, #5b21b6);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 6px 15px rgba(107,33,232,.25);
+      cursor: pointer;
+    }
+    .azul-alert-button:active { transform: scale(.985); }
+    @media (prefers-reduced-motion: reduce) {
+      .azul-alert-overlay, .azul-alert-dialog { transition: none; }
+    }
 
     .primary-btn {
       width: 100%;
@@ -602,6 +664,20 @@ body.auth-register-mode .hero-title {
       </div>
     </div>
 
+    <!-- نافذة التنبيه البنفسجية -->
+    <div class="azul-alert-overlay" id="azulAlertOverlay" aria-hidden="true">
+      <section class="azul-alert-dialog" role="alertdialog" aria-modal="true" aria-labelledby="azulAlertTitle" aria-describedby="azulAlertMessage">
+        <div class="azul-alert-icon" aria-hidden="true">
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"></circle><path d="M12 8v4m0 4h.01"></path>
+          </svg>
+        </div>
+        <h2 class="azul-alert-title" id="azulAlertTitle">تنبيه</h2>
+        <p class="azul-alert-message" id="azulAlertMessage"></p>
+        <button type="button" class="azul-alert-button" id="azulAlertClose">حسناً</button>
+      </section>
+    </div>
+
     <!-- الشريط السفلي -->
     <div class="bottom-badges">
       <div class="badge-item">
@@ -692,19 +768,45 @@ body.auth-register-mode .hero-title {
       pwd.type = pwd.type === 'password' ? 'text' : 'password';
     }
 
+    let azulAlertLastFocus = null;
+    function closeAzulAlert() {
+      const overlay = document.getElementById('azulAlertOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('is-open');
+      overlay.setAttribute('aria-hidden', 'true');
+      if (azulAlertLastFocus?.isConnected) azulAlertLastFocus.focus({ preventScroll: true });
+    }
     function showAuthFeedback(message, fieldId) {
-      const box = document.getElementById('authFeedback');
-      if (!box) return;
-      box.textContent = String(message || '');
-      box.classList.toggle('is-visible', !!message);
+      const overlay = document.getElementById('azulAlertOverlay');
+      const box = document.getElementById('azulAlertMessage');
+      if (!overlay || !box) return;
       document.querySelectorAll('.input-pill.auth-invalid').forEach(el => el.classList.remove('auth-invalid'));
-      if (message && fieldId) {
+      if (!message) {
+        closeAzulAlert();
+        return;
+      }
+      if (fieldId) {
         const field = document.getElementById(fieldId);
         const pill = field?.closest('.input-pill');
         if (pill) pill.classList.add('auth-invalid');
-        field?.focus({ preventScroll: true });
+        azulAlertLastFocus = field;
+      } else {
+        azulAlertLastFocus = document.activeElement;
       }
+      box.textContent = String(message);
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.getElementById('azulAlertClose')?.focus({ preventScroll: true });
     }
+    document.getElementById('azulAlertClose')?.addEventListener('click', closeAzulAlert);
+    document.getElementById('azulAlertOverlay')?.addEventListener('click', event => {
+      if (event.target.id === 'azulAlertOverlay') closeAzulAlert();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && document.getElementById('azulAlertOverlay')?.classList.contains('is-open')) {
+        closeAzulAlert();
+      }
+    });
 
     function submitAuthForm(event) {
       event.preventDefault();
