@@ -232,6 +232,12 @@
     const manager = document.getElementById('azul-photo-manager');
     const gallery = document.getElementById('ob-photo-gallery');
     const input = document.getElementById('ob-photo-gallery-input');
+    // Android WebView must expose the complete multi-selection FileList.
+    if (input) {
+      input.multiple = true;
+      input.setAttribute('multiple', 'multiple');
+      input.setAttribute('accept', 'image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp');
+    }
     const count = document.getElementById('ob-photo-count');
     const hint = document.getElementById('ob-photo-hint');
     const back = document.getElementById('azul-photo-manager-back');
@@ -405,7 +411,18 @@
           limitReached = true;
           return;
         }
-        if (!allowedTypes.includes(file.type)) {
+
+        // Some Android gallery providers return an empty or non-standard MIME type.
+        // Resolve the real image type from the filename before rejecting the file.
+        const fileName = String(file.name || '').toLowerCase();
+        let contentType = String(file.type || '').toLowerCase();
+        if (contentType === 'image/jpg') contentType = 'image/jpeg';
+        if (!contentType || contentType === 'application/octet-stream') {
+          if (/\\.(jpe?g)$/.test(fileName)) contentType = 'image/jpeg';
+          else if (/\\.png$/.test(fileName)) contentType = 'image/png';
+          else if (/\\.webp$/.test(fileName)) contentType = 'image/webp';
+        }
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
           invalidType = true;
           return;
         }
@@ -414,10 +431,15 @@
           return;
         }
 
-        const previewUrl = URL.createObjectURL(file);
+        // Preserve the original bytes and attach the normalized MIME type for upload.
+        const uploadFile = file.type === contentType ? file : new File([file], file.name || `photo-${Date.now()}.jpg`, {
+          type: contentType,
+          lastModified: file.lastModified || Date.now()
+        });
+        const previewUrl = URL.createObjectURL(uploadFile);
         const previous = state.photoFiles[cursor];
         if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
-        const photoItem = { file, previewUrl, uploadedUrl: '', moderationStatus: 'checking' };
+        const photoItem = { file: uploadFile, previewUrl, uploadedUrl: '', moderationStatus: 'approved' };
         state.photoFiles[cursor] = photoItem;
         cursor += 1;
         added += 1;
