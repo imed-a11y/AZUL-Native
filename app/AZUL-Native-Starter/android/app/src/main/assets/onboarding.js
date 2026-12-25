@@ -1278,9 +1278,36 @@
     document.getElementById('ob-prev-2')?.addEventListener('click', () => goToStep(1));
     document.getElementById('ob-next-2')?.addEventListener('click', () => {
       collectFormValues();
-      if (!state.profession) {
+
+      const profession = document.getElementById('ob-profession');
+      const marital = document.getElementById('ob-marital');
+      const bio = document.getElementById('ob-bio');
+      const height = document.getElementById('ob-height');
+      const weight = document.getElementById('ob-weight');
+
+      if (!profession?.value.trim()) {
         showToast('يرجى إدخال العمل أو المهنة');
-        document.getElementById('ob-profession')?.focus();
+        profession?.focus();
+        return;
+      }
+      if (!marital?.value) {
+        showToast('يرجى اختيار الحالة الاجتماعية');
+        marital?.focus();
+        return;
+      }
+      if (!bio?.value.trim()) {
+        showToast('يرجى كتابة نبذة تعريفية عنك');
+        bio?.focus();
+        return;
+      }
+      if (!height?.value || Number(height.value) < 100 || Number(height.value) > 250) {
+        showToast('يرجى إدخال الطول بشكل صحيح (100 إلى 250 سم)');
+        height?.focus();
+        return;
+      }
+      if (!weight?.value || Number(weight.value) < 30 || Number(weight.value) > 300) {
+        showToast('يرجى إدخال الوزن بشكل صحيح (30 إلى 300 كغ)');
+        weight?.focus();
         return;
       }
       if (state.interests.length < 3) {
@@ -1294,6 +1321,35 @@
     document.getElementById('ob-prev-3')?.addEventListener('click', () => goToStep(2));
     document.getElementById('ob-next-3')?.addEventListener('click', () => {
       collectFormValues();
+
+      const ageMin = document.getElementById('ob-age-min');
+      const ageMax = document.getElementById('ob-age-max');
+      const location = document.getElementById('ob-pref-location');
+      const education = document.getElementById('ob-pref-edu');
+      const marital = document.getElementById('ob-pref-marital');
+
+      if (!ageMin?.value || !ageMax?.value ||
+          Number(ageMin.value) < 18 || Number(ageMax.value) > 70 ||
+          Number(ageMin.value) >= Number(ageMax.value)) {
+        showToast('يرجى تحديد نطاق عمر صحيح للشريك');
+        ageMin?.focus();
+        return;
+      }
+      if (!location?.value) {
+        showToast('يرجى اختيار مكان الإقامة المفضل');
+        location?.focus();
+        return;
+      }
+      if (!education?.value) {
+        showToast('يرجى اختيار المستوى التعليمي المفضل');
+        education?.focus();
+        return;
+      }
+      if (!marital?.value) {
+        showToast('يرجى اختيار الحالة الاجتماعية المفضلة');
+        marital?.focus();
+        return;
+      }
       goToStep(4);
     });
 
