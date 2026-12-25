@@ -300,11 +300,11 @@
             rejected.textContent = '×';
             rejected.setAttribute('aria-label', 'صورة غير مسموح بها');
             tile.appendChild(rejected);
-          } else if (photo.moderationStatus === 'checking') {
-            const checking = document.createElement('span');
-            checking.className = 'azul-photo-checking-mark';
-            checking.textContent = 'جارٍ الفحص';
-            tile.appendChild(checking);
+          } else if (photo.moderationStatus === 'error') {
+            const errorMark = document.createElement('span');
+            errorMark.className = 'azul-photo-checking-mark';
+            errorMark.textContent = 'تعذر الفحص';
+            tile.appendChild(errorMark);
           }
 
           if (index === 0) {
@@ -417,13 +417,22 @@
         photo.moderationStatus = response.ok && result.ok === true ? 'approved' : 'rejected';
         photo.moderationReason = result.code || '';
         renderGallery();
-        if (photo.moderationStatus === 'rejected') showToast('هذه الصورة عارية أو شبه عارية وغير مسموح بها. احذفها واختر صورة أخرى.');
+        if (photo.moderationStatus === 'rejected') {
+          showToast('هذه الصورة غير مسموح بها وسيتم حذفها.');
+          window.setTimeout(() => {
+            const rejectedIndex = state.photoFiles.indexOf(photo);
+            if (rejectedIndex < 0 || photo.moderationStatus !== 'rejected') return;
+            if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
+            state.photoFiles = state.photoFiles.filter(item => item !== photo);
+            renderGallery();
+          }, 3000);
+        }
       } catch (error) {
         if (!state.photoFiles.includes(photo)) return;
-        photo.moderationStatus = 'rejected';
+        photo.moderationStatus = 'error';
         photo.moderationReason = 'MODERATION_UNAVAILABLE';
         renderGallery();
-        showToast('تعذر فحص الصورة. لن تُقبل حتى ينجح الفحص.');
+        showToast('تعذر فحص الصورة. تحقق من الاتصال وحاول مجدداً.');
       }
     }
 
