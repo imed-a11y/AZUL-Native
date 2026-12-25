@@ -418,9 +418,9 @@
         let contentType = String(file.type || '').toLowerCase();
         if (contentType === 'image/jpg') contentType = 'image/jpeg';
         if (!contentType || contentType === 'application/octet-stream') {
-          if (/\\.(jpe?g)$/.test(fileName)) contentType = 'image/jpeg';
-          else if (/\\.png$/.test(fileName)) contentType = 'image/png';
-          else if (/\\.webp$/.test(fileName)) contentType = 'image/webp';
+          if (fileName.endsWith('.jpg') || fileName.endsWith('.jpeg')) contentType = 'image/jpeg';
+          else if (fileName.endsWith('.png')) contentType = 'image/png';
+          else if (fileName.endsWith('.webp')) contentType = 'image/webp';
         }
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
           invalidType = true;
