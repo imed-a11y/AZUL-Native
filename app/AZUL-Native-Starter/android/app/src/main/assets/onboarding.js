@@ -1037,7 +1037,7 @@
       try {
         const params = new URLSearchParams({ country: requestCountry });
         if (q.length >= 2) params.set('q', q);
-        const response = await fetch('https://veltrix-go.com/api/public/cities?' + params.toString(), {
+        const response = await fetch('https://api.veltrix-go.com/api/public/cities?' + params.toString(), {
           headers: { Accept: 'application/json' }
         });
         if (!response.ok) throw new Error('city_directory_failed');
