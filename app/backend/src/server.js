@@ -1888,6 +1888,9 @@ async function moderateProfilePhotoObject(objectKey) {
   return await moderateProfilePhotoBytes(Buffer.from(await object.Body.transformToByteArray()));
 }
 
+// Warm the single model instance during API startup so the first user photo is not delayed by model loading.
+setTimeout(() => { startPhotoModerationWorker().catch(error => console.error('AZUL photo moderation warmup failed:', error.message)); }, 1200).unref();
+
 // Immediate pre-preview content check for onboarding profile photos.
 app.post('/api/public/photo-moderation', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '12mb' }), asyncRoute(async (req, res) => {
   if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'INVALID_IMAGE', ok: false });
