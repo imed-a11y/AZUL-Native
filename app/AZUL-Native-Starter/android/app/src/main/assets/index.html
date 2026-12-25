@@ -7707,7 +7707,9 @@ window.addEventListener('message', async function(event) {
   }
 
   function isExplorePhotoFrame(img) {
-    return !!(img && img.closest && img.closest('#view-explore'));
+    // Keep shelf/history thumbnails on their fixed crop, but never exclude the
+    // active discovery hero: it is the image that must receive head-safe layout.
+    return !!(img && img.id !== 'active-card-photo' && img.closest && img.closest('#view-explore'));
   }
 
   function applyCenteredPosition(img, face) {
@@ -7733,7 +7735,13 @@ window.addEventListener('message', async function(event) {
     // above the photo exactly like the approved reference: header/icons stay
     // on black, while the photo starts lower so hair/head cannot sit beneath them.
     // This changes only the display frame, never the uploaded image bytes.
-    const needsTopSafeBand = isExploreHero && Number(face.y) < 0.38;
+    const faceCenterY = Number(face.y);
+    const faceHeight = Math.max(0, Number(face.height) || 0);
+    // MediaPipe's face oval does not include hair/head covering. Reserve an
+    // additional 0.75 face-height above its center as a conservative head-top
+    // estimate, then activate the safe band whenever that estimate enters it.
+    const estimatedHeadTop = faceCenterY - faceHeight * 0.75;
+    const needsTopSafeBand = isExploreHero && Number.isFinite(estimatedHeadTop) && estimatedHeadTop < 0.18;
     img.classList.toggle('azul-face-safe-band', needsTopSafeBand);
     img.style.top = needsTopSafeBand ? '18%' : '0';
     img.style.height = needsTopSafeBand ? '82%' : '100%';
