@@ -494,6 +494,8 @@ try {
     }
   }
 } catch (error) { console.error('AZUL city directory country metadata unavailable:', error.message); }
+// Common current/short country labels used by the AZUL country picker.
+for (const [alias, code] of [['palestine', 'PS'], ['türkiye', 'TR'], ['turkiye', 'TR'], ['congo', 'CG'], ['dr congo', 'CD'], ['democratic republic of congo', 'CD']]) azulCountryCodes.set(alias, code);
 const azulCitiesByCountry = new Map();
 try {
   const cityRows = readFileSync(path.join(AZUL_GEO_DATA_DIR, 'cities500.txt'), 'utf8');
