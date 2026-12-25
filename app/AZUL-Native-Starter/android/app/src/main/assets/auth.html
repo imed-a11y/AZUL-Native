@@ -303,16 +303,26 @@
       display: none;
       margin: 12px 0 0;
       padding: 10px 13px;
-      border: 1px solid rgba(239, 68, 68, .22);
+      border: 1px solid rgba(211, 72, 99, .24);
+      border-right: 4px solid #cf4664;
       border-radius: 13px;
-      background: rgba(254, 242, 242, .92);
-      color: #b91c1c;
+      background: linear-gradient(135deg, #fffafa 0%, #fff1f3 100%);
+      color: #982d48;
       font-size: 13px;
       font-weight: 800;
       line-height: 1.6;
       text-align: right;
+      box-shadow: 0 5px 14px rgba(117, 35, 67, .08), inset 0 1px 0 rgba(255,255,255,.9);
+      overflow-wrap: anywhere;
+      animation: authFeedbackIn .18s ease-out;
     }
     .auth-feedback.is-visible { display: block; }
+    @keyframes authFeedbackIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+    .input-pill.auth-invalid {
+      border-color: #cf4664 !important;
+      box-shadow: 0 0 0 2px rgba(207,70,100,.10) !important;
+    }
+    @media (prefers-reduced-motion: reduce) { .auth-feedback { animation: none; } }
 
     .primary-btn {
       width: 100%;
@@ -481,7 +491,7 @@ body.auth-register-mode .hero-title {
       </div>
 
       <!-- النموذج -->
-      <form id="authForm" onsubmit="submitAuthForm(event)">
+      <form id="authForm" novalidate onsubmit="submitAuthForm(event)">
         <!-- الاسم الكامل (يظهر فقط في صفحة إنشاء حساب) -->
         <div class="field-block hidden" id="nameFieldBlock">
           <div class="field-header">
@@ -682,31 +692,58 @@ body.auth-register-mode .hero-title {
       pwd.type = pwd.type === 'password' ? 'text' : 'password';
     }
 
-    function showAuthFeedback(message) {
+    function showAuthFeedback(message, fieldId) {
       const box = document.getElementById('authFeedback');
       if (!box) return;
       box.textContent = String(message || '');
       box.classList.toggle('is-visible', !!message);
+      document.querySelectorAll('.input-pill.auth-invalid').forEach(el => el.classList.remove('auth-invalid'));
+      if (message && fieldId) {
+        const field = document.getElementById(fieldId);
+        const pill = field?.closest('.input-pill');
+        if (pill) pill.classList.add('auth-invalid');
+        field?.focus({ preventScroll: true });
+      }
     }
 
     function submitAuthForm(event) {
       event.preventDefault();
       if (authSubmitting) return;
       showAuthFeedback('');
+      const fullName = document.getElementById('fullNameInput').value.trim();
+      const identifier = document.getElementById('identifierInput').value.trim();
       const password = document.getElementById('passwordInput').value;
-      if (authMode === 'register' && password.length < 10) {
-        document.getElementById('passwordInput').setCustomValidity('يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.');
-        document.getElementById('passwordInput').reportValidity();
+      if (authMode === 'register' && fullName.length < 2) {
+        showAuthFeedback('يرجى إدخال الاسم الكامل.', 'fullNameInput');
         return;
       }
-      document.getElementById('passwordInput').setCustomValidity('');
+      if (!identifier) {
+        showAuthFeedback('يرجى إدخال البريد الإلكتروني.', 'identifierInput');
+        return;
+      }
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier)) {
+        showAuthFeedback('يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.', 'identifierInput');
+        return;
+      }
+      if (!password) {
+        showAuthFeedback('يرجى إدخال كلمة المرور.', 'passwordInput');
+        return;
+      }
+      if (authMode === 'register' && password.length < 10) {
+        showAuthFeedback('يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.', 'passwordInput');
+        return;
+      }
+      if (authMode === 'register' && !document.getElementById('termsCheckbox').checked) {
+        showAuthFeedback('يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.');
+        return;
+      }
       setAuthSubmitting(true);
       parent.postMessage({
         type: 'azul-auth-submit',
         payload: {
           mode: authMode,
-          fullName: document.getElementById('fullNameInput').value.trim(),
-          identifier: document.getElementById('identifierInput').value.trim(),
+          fullName,
+          identifier,
           password
         }
       }, '*');
