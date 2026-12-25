@@ -721,7 +721,7 @@ body.auth-register-mode .hero-title {
         showAuthFeedback('يرجى إدخال البريد الإلكتروني.', 'identifierInput');
         return;
       }
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier)) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
         showAuthFeedback('يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.', 'identifierInput');
         return;
       }
