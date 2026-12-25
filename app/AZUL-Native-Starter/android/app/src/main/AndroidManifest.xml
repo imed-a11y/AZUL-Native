@@ -36,6 +36,7 @@
         </service>
         <activity
             android:name="com.azul.app.IncomingCallActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
@@ -45,6 +46,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity
             android:name="com.azul.app.MainActivity"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden"
