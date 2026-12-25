@@ -1422,70 +1422,76 @@
           if (label) label.textContent = value;
         };
 
-        const galleryPhotoUrls = [];
-        for (let index = 0; index < state.photoFiles.length; index++) {
+        // Upload gallery photos concurrently (maximum 3 at once) so the
+        // app does not wait for each photo's three network requests in sequence.
+        const galleryPhotoUrls = new Array(state.photoFiles.length);
+        let nextPhotoIndex = 0;
+        let completedPhotoCount = 0;
+        const uploadOnePhoto = async (index) => {
           const photoItem = state.photoFiles[index];
           if (photoItem.uploadedUrl) {
-            galleryPhotoUrls.push(photoItem.uploadedUrl);
-            continue;
+            galleryPhotoUrls[index] = photoItem.uploadedUrl;
+            completedPhotoCount += 1;
+            setProgressText(`جارٍ رفع الصور… ${completedPhotoCount} من ${state.photoFiles.length}`);
+            return;
           }
-
           const photoFile = photoItem.file;
           const contentType = photoFile.type || 'image/jpeg';
-
           const upload = await window.azulApi('/api/me/photos/upload-url', {
             method: 'POST',
             body: JSON.stringify({ contentType, size: photoFile.size })
           });
-
           const putResult = await fetch(upload.uploadUrl, {
             method: 'PUT',
             headers: { 'Content-Type': contentType },
             body: photoFile
           });
           if (!putResult.ok) throw new Error(`فشل رفع الصورة ${index + 1}`);
-
           const completed = await window.azulApi('/api/me/photos/complete', {
             method: 'POST',
-            body: JSON.stringify({
-              key: upload.key,
-              contentType,
-              size: photoFile.size
-            })
+            body: JSON.stringify({ key: upload.key, contentType, size: photoFile.size })
           });
-
           const photoUrl = completed.photo?.url || upload.publicUrl || '';
           if (!photoUrl) throw new Error(`لم يرجع الخادم رابط الصورة ${index + 1}`);
           photoItem.uploadedUrl = photoUrl;
-          galleryPhotoUrls.push(photoUrl);
-          setProgressText(`جارٍ رفع الصور… ${index + 1} من ${state.photoFiles.length}`);
-        }
+          galleryPhotoUrls[index] = photoUrl;
+          completedPhotoCount += 1;
+          setProgressText(`جارٍ رفع الصور… ${completedPhotoCount} من ${state.photoFiles.length}`);
+        };
+        const galleryWorker = async () => {
+          while (true) {
+            const index = nextPhotoIndex++;
+            if (index >= state.photoFiles.length) return;
+            await uploadOnePhoto(index);
+          }
+        };
+
+        // Upload the selfie while the gallery photos are being transferred.
+        const selfieUploadTask = (async () => {
+          const selfieType = selfieFile.type || 'image/jpeg';
+          const selfieUpload = await window.azulApi('/api/me/verification/selfie-upload-url', {
+            method: 'POST',
+            body: JSON.stringify({ contentType: selfieType, size: selfieFile.size })
+          });
+          const selfiePut = await fetch(selfieUpload.uploadUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': selfieType },
+            body: selfieFile
+          });
+          if (!selfiePut.ok) throw new Error('فشل رفع صورة السيلفي');
+          await window.azulApi('/api/me/verification/selfie-complete', {
+            method: 'POST',
+            body: JSON.stringify({ key: selfieUpload.key, contentType: selfieType, size: selfieFile.size })
+          });
+        })();
+
+        await Promise.all([
+          ...Array.from({ length: Math.min(3, state.photoFiles.length) }, () => galleryWorker()),
+          selfieUploadTask
+        ]);
 
         const avatarUrl = galleryPhotoUrls[0] || '';
         state.galleryPhotoUrls = galleryPhotoUrls;
-
-        setProgressText('جارٍ رفع صورة التحقق…');
-        const selfieType = selfieFile.type || 'image/jpeg';
-        const selfieUpload = await window.azulApi('/api/me/verification/selfie-upload-url', {
-          method: 'POST',
-          body: JSON.stringify({ contentType: selfieType, size: selfieFile.size })
-        });
-
-        const selfiePut = await fetch(selfieUpload.uploadUrl, {
-          method: 'PUT',
-          headers: { 'Content-Type': selfieType },
-          body: selfieFile
-        });
-        if (!selfiePut.ok) throw new Error('فشل رفع صورة السيلفي');
-
-        await window.azulApi('/api/me/verification/selfie-complete', {
-          method: 'POST',
-          body: JSON.stringify({
-            key: selfieUpload.key,
-            contentType: selfieType,
-            size: selfieFile.size
-          })
-        });
 
         setProgressText('جارٍ حفظ معلومات ملفك الشخصي…');
         const profilePayload = {
@@ -1495,13 +1501,14 @@
         };
         if (avatarUrl) profilePayload.avatarUrl = avatarUrl;
 
-        await window.azulApi('/api/me/profile', {
-          method: 'PATCH',
-          body: JSON.stringify(profilePayload)
-        });
-
         setProgressText('جارٍ إنهاء إعداد حسابك…');
-        const existing = await window.azulApi('/api/me/settings');
+        const [profileResult, existing] = await Promise.all([
+          window.azulApi('/api/me/profile', {
+            method: 'PATCH',
+            body: JSON.stringify(profilePayload)
+          }),
+          window.azulApi('/api/me/settings')
+        ]);
         const savedState = { ...state };
         delete savedState.photoDataUrl;
         delete savedState.photoFiles;
