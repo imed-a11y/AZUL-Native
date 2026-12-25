@@ -756,35 +756,31 @@
             // Lightweight live preview for mid-range Android phones.
             // Keep the selfie sharp enough for identity matching while
             // reducing camera decode, rendering, and battery load.
-            width: { ideal: 640, max: 720 },
-            height: { ideal: 640, max: 720 },
-            frameRate: { ideal: 15, max: 20 }
+            width: { ideal: 480, max: 640 },
+            height: { ideal: 640, max: 640 },
+            frameRate: { ideal: 15, max: 15 }
           }
         });
 
-        const firstFrame = video.readyState >= 2 ? Promise.resolve() : new Promise((resolve, reject) => {
-          let settled = false;
-          const finish = (fn) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            video.removeEventListener('loadeddata', onReady);
-            video.removeEventListener('error', onError);
-            fn();
-          };
-          const onReady = () => finish(resolve);
-          const onError = () => finish(() => reject(new Error('تعذر بدء معاينة الكاميرا. أعد المحاولة.')));
-          const timer = setTimeout(() => finish(() => reject(new Error('تعذر بدء معاينة الكاميرا. أعد المحاولة.'))), 5000);
-          video.addEventListener('loadeddata', onReady, { once: true });
-          video.addEventListener('error', onError, { once: true });
-        });
+        // Reveal the preview as soon as the camera stream is acquired.
+        // Do not block the modal on a loadeddata/first-frame timeout: some
+        // Android WebViews dispatch that event late even while the stream is live.
         video.srcObject = cameraStream;
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
-        await firstFrame;
         video.hidden = false;
         stage.classList.add('camera-live');
-        message.textContent = 'ضع وجهك داخل الإطار';
+        message.textContent = 'جارٍ تجهيز معاينة الكاميرا…';
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            message.textContent = 'اضغط مرة أخرى للسماح بتشغيل معاينة الكاميرا';
+          });
+        }
+        const onPreviewReady = () => {
+          message.textContent = 'ضع وجهك داخل الإطار';
+          video.removeEventListener('playing', onPreviewReady);
+        };
+        video.addEventListener('playing', onPreviewReady, { once: true });
+        if (video.readyState >= 2) onPreviewReady();
       } catch (err) {
         stopCamera();
         video.hidden = true;
