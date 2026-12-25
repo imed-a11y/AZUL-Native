@@ -486,12 +486,17 @@
         showToast('يرجى إضافة صورتين على الأقل');
         return;
       }
+      if (state.photoFiles.some(photo => photo.moderationStatus === 'checking')) {
+        showToast('يرجى الانتظار حتى يكتمل فحص الصور.');
+        return;
+      }
       if (state.photoFiles.some(photo => photo.moderationStatus !== 'approved')) {
-        showToast('احذف الصور التي عليها علامة × وانتظر انتهاء فحص الصور الأخرى.');
+        showToast('احذف الصور المرفوضة أو أعد فحص الصور التي تعذر فحصها.');
         return;
       }
       closeManager();
-      showToast('تم حفظ اختيار الصور');
+      // The gallery save action must continue onboarding, not merely dismiss the gallery.
+      document.getElementById('ob-next-1')?.click();
     });
 
     manager.addEventListener('click', (event) => {
