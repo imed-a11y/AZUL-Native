@@ -1824,6 +1824,24 @@ async function moderateProfilePhotoObject(objectKey) {
   });
 }
 
+async function moderateProfilePhotoBytes(bytes) {
+  if (!Buffer.isBuffer(bytes) || !bytes.length || bytes.length > PHOTO_MAX_BYTES) return { ok: false, unavailable: true };
+  return await new Promise((resolve) => {
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    const finish = value => { if (settled) return; settled = true; clearTimeout(timer); resolve(value); };
+    const child = spawn(PHOTO_MODERATION_PYTHON, [PHOTO_MODERATION_SCRIPT], { env: { ...process.env, OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' }, stdio: ['pipe', 'pipe', 'pipe'] });
+    child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => { stdout += chunk; if (stdout.length > 8000) finish({ ok: false, unavailable: true }); });
+    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
+    child.on('error', error => { console.error('AZUL photo moderation could not start:', error.message); finish({ ok: false, unavailable: true }); });
+    child.on('close', code => { try { const result = JSON.parse(stdout.trim()); if (code === 0 && typeof result.ok === 'boolean') finish(result); else finish({ ok: false, unavailable: true }); } catch { if (stderr) console.error('AZUL photo moderation failed:', stderr.slice(-800)); finish({ ok: false, unavailable: true }); } });
+    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} finish({ ok: false, unavailable: true }); }, 30000);
+    child.stdin.on('error', () => {}); child.stdin.end(bytes);
+  });
+}
+
 // Public profile photo upload: browser uploads directly to Spaces, then /complete
 // verifies the object before it is added to the user's album.
 app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
