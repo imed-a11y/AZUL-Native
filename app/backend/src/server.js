@@ -1770,76 +1770,122 @@ app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
   res.json({ photos: result.rows });
 }));
 
-const PHOTO_MODERATION_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/moderate_profile_photo.py');
+const PHOTO_MODERATION_WORKER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/photo_moderation_worker.py');
 const PHOTO_MODERATION_PYTHON = process.env.AZUL_NSFW_PYTHON || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.venv-nsfw/bin/python');
+let photoModerationChild = null;
+let photoModerationReady = false;
+let photoModerationStarting = null;
+let photoModerationQueue = [];
+let photoModerationActive = null;
+let photoModerationStdout = '';
 
-async function moderateProfilePhotoObject(objectKey) {
-  const object = await spaces.send(new GetObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey }));
-  if (!object.Body || typeof object.Body.transformToByteArray !== 'function')
-    return { ok: false, unavailable: true };
-  const bytes = Buffer.from(await object.Body.transformToByteArray());
-  if (!bytes.length || bytes.length > PHOTO_MAX_BYTES)
-    return { ok: false, unavailable: true };
-  return await new Promise((resolve) => {
-    let stdout = '';
-    let stderr = '';
-    let settled = false;
-    const finish = value => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(value);
-    };
-    const child = spawn(PHOTO_MODERATION_PYTHON, [PHOTO_MODERATION_SCRIPT], {
+function startPhotoModerationWorker() {
+  if (photoModerationChild && photoModerationReady) return Promise.resolve();
+  if (photoModerationStarting) return photoModerationStarting;
+  photoModerationStarting = new Promise((resolve, reject) => {
+    const child = spawn(PHOTO_MODERATION_PYTHON, [PHOTO_MODERATION_WORKER], {
       env: { ...process.env, OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' },
       stdio: ['pipe', 'pipe', 'pipe']
     });
-    child.stdout.setEncoding('utf8');
+    photoModerationChild = child;
+    photoModerationReady = false;
+    photoModerationStdout = '';
+    let settled = false;
+    const startupTimer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { child.kill('SIGKILL'); } catch {}
+      reject(new Error('PHOTO_WORKER_START_TIMEOUT'));
+    }, 60000);
     child.stderr.setEncoding('utf8');
+    child.stderr.on('data', chunk => console.warn('AZUL photo worker:', chunk.slice(-1000)));
+    child.stdout.setEncoding('utf8');
     child.stdout.on('data', chunk => {
-      stdout += chunk;
-      if (stdout.length > 8000) finish({ ok: false, unavailable: true });
-    });
-    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
-    child.on('error', error => {
-      console.error('AZUL photo moderation could not start:', error.message);
-      finish({ ok: false, unavailable: true });
-    });
-    child.on('close', code => {
-      try {
-        const result = JSON.parse(stdout.trim());
-        if (code === 0 && typeof result.ok === 'boolean') finish(result);
-        else finish({ ok: false, unavailable: true });
-      } catch {
-        if (stderr) console.error('AZUL photo moderation failed:', stderr.slice(-800));
-        finish({ ok: false, unavailable: true });
+      photoModerationStdout += chunk;
+      let newline;
+      while ((newline = photoModerationStdout.indexOf('\n')) >= 0) {
+        const line = photoModerationStdout.slice(0, newline).trim();
+        photoModerationStdout = photoModerationStdout.slice(newline + 1);
+        if (!line) continue;
+        let message;
+        try { message = JSON.parse(line); } catch { continue; }
+        if (!photoModerationReady) {
+          if (message.ready === true) {
+            photoModerationReady = true;
+            if (!settled) { settled = true; clearTimeout(startupTimer); resolve(); }
+            processPhotoModerationQueue();
+          } else if (message.ready === false && !settled) {
+            settled = true; clearTimeout(startupTimer);
+            reject(new Error(message.error || 'PHOTO_WORKER_START_FAILED'));
+          }
+          continue;
+        }
+        const active = photoModerationActive;
+        if (active) {
+          clearTimeout(active.timer);
+          photoModerationActive = null;
+          active.resolve(message);
+          processPhotoModerationQueue();
+        }
       }
     });
-    const timer = setTimeout(() => {
-      try { child.kill('SIGKILL'); } catch {}
-      finish({ ok: false, unavailable: true });
-    }, 30000);
-    child.stdin.on('error', () => {});
-    child.stdin.end(bytes);
+    child.on('error', error => {
+      if (!settled) { settled = true; clearTimeout(startupTimer); reject(error); }
+    });
+    child.on('exit', (code, signal) => {
+      if (!settled) { settled = true; clearTimeout(startupTimer); reject(new Error('PHOTO_WORKER_EXIT_' + code + '_' + signal)); }
+      photoModerationChild = null;
+      photoModerationReady = false;
+      photoModerationStarting = null;
+      if (photoModerationActive) {
+        clearTimeout(photoModerationActive.timer);
+        photoModerationActive.resolve({ ok: false, unavailable: true });
+        photoModerationActive = null;
+      }
+      for (const item of photoModerationQueue.splice(0)) item.resolve({ ok: false, unavailable: true });
+    });
+  }).finally(() => { photoModerationStarting = null; });
+  return photoModerationStarting;
+}
+
+function processPhotoModerationQueue() {
+  if (!photoModerationReady || !photoModerationChild || photoModerationActive || !photoModerationQueue.length) return;
+  const item = photoModerationQueue.shift();
+  photoModerationActive = item;
+  item.timer = setTimeout(() => {
+    if (photoModerationActive !== item) return;
+    photoModerationActive = null;
+    item.resolve({ ok: false, unavailable: true });
+    try { photoModerationChild?.kill('SIGKILL'); } catch {}
+  }, 30000);
+  photoModerationChild.stdin.write(JSON.stringify({ image: item.bytes.toString('base64') }) + '\n', error => {
+    if (error && photoModerationActive === item) {
+      clearTimeout(item.timer);
+      photoModerationActive = null;
+      item.resolve({ ok: false, unavailable: true });
+      try { photoModerationChild?.kill('SIGKILL'); } catch {}
+    }
   });
 }
 
 async function moderateProfilePhotoBytes(bytes) {
   if (!Buffer.isBuffer(bytes) || !bytes.length || bytes.length > PHOTO_MAX_BYTES) return { ok: false, unavailable: true };
-  return await new Promise((resolve) => {
-    let stdout = '';
-    let stderr = '';
-    let settled = false;
-    const finish = value => { if (settled) return; settled = true; clearTimeout(timer); resolve(value); };
-    const child = spawn(PHOTO_MODERATION_PYTHON, [PHOTO_MODERATION_SCRIPT], { env: { ...process.env, OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' }, stdio: ['pipe', 'pipe', 'pipe'] });
-    child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
-    child.stdout.on('data', chunk => { stdout += chunk; if (stdout.length > 8000) finish({ ok: false, unavailable: true }); });
-    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
-    child.on('error', error => { console.error('AZUL photo moderation could not start:', error.message); finish({ ok: false, unavailable: true }); });
-    child.on('close', code => { try { const result = JSON.parse(stdout.trim()); if (code === 0 && typeof result.ok === 'boolean') finish(result); else finish({ ok: false, unavailable: true }); } catch { if (stderr) console.error('AZUL photo moderation failed:', stderr.slice(-800)); finish({ ok: false, unavailable: true }); } });
-    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} finish({ ok: false, unavailable: true }); }, 30000);
-    child.stdin.on('error', () => {}); child.stdin.end(bytes);
-  });
+  try {
+    await startPhotoModerationWorker();
+    return await new Promise(resolve => {
+      photoModerationQueue.push({ bytes, resolve, timer: null });
+      processPhotoModerationQueue();
+    });
+  } catch (error) {
+    console.error('AZUL photo moderation worker unavailable:', error.message);
+    return { ok: false, unavailable: true };
+  }
+}
+
+async function moderateProfilePhotoObject(objectKey) {
+  const object = await spaces.send(new GetObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey }));
+  if (!object.Body || typeof object.Body.transformToByteArray !== 'function') return { ok: false, unavailable: true };
+  return await moderateProfilePhotoBytes(Buffer.from(await object.Body.transformToByteArray()));
 }
 
 // Immediate pre-preview content check for onboarding profile photos.
