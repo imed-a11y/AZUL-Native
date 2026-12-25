@@ -1875,8 +1875,8 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
     try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key })); }
     catch (cleanupError) { console.error('AZUL rejected photo cleanup failed:', cleanupError.message); }
     if (moderation.unavailable)
-      return res.status(503).json({ error: 'PHOTO_MODERATION_UNAVAILABLE', message: 'تعذر فحص الصورة حالياً. حاول مرة أخرى بعد قليل.' });
-    return res.status(422).json({ error: 'PHOTO_CONTENT_NOT_ALLOWED', message: 'هذه الصورة غير مسموح بها. يمنع رفع الصور الإباحية أو شبه العارية أو صور الملابس الداخلية.' });
+      return res.status(503).json({ error: 'تعذر فحص الصورة حالياً. حاول مرة أخرى بعد قليل.', code: 'PHOTO_MODERATION_UNAVAILABLE' });
+    return res.status(422).json({ error: 'هذه الصورة غير مسموح بها. يمنع رفع الصور الإباحية أو شبه العارية أو صور الملابس الداخلية.', code: 'PHOTO_CONTENT_NOT_ALLOWED' });
   }
 
   // Keep the uploaded original immutable. Apply conservative, non-generative sharpening
