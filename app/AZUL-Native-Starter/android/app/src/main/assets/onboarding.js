@@ -487,21 +487,10 @@
         showToast('يرجى إضافة صورتين على الأقل وبحد أقصى 5 صور');
         return;
       }
-      if (!state.country || state.country.trim().length < 2) {
-        showToast('يرجى اختيار الدولة أولاً.');
-        closeManager();
-        return;
-      }
-      if (!state.city || state.city.trim().length < 2) {
-        showToast('يرجى اختيار المدينة أولاً ثم حفظ الصور.');
-        closeManager();
-        document.querySelector('#ob-city-country')?.closest('.azul-ob-select-wrap')?.querySelector('.azul-ob-picker-trigger')?.click();
-        return;
-      }
-
-      // Photo content moderation is disabled; continue immediately after basic validation.
+      // Save the selected photos and return to step 1 without opening the location picker.
+      // The user advances to step 2 by pressing the step-1 Save button again.
       closeManager();
-      goToStep(2);
+      goToStep(1);
     });
 
     manager.addEventListener('click', (event) => {
@@ -1257,9 +1246,22 @@
       if (currentStep > 1) goToStep(currentStep - 1);
     });
 
-    // Step 1: save basic details, then open the dedicated photo upload page.
+    // Step 1: first open photo manager when fewer than two photos are selected.
+    // After photo save returns here, the same button advances to step 2.
     document.getElementById('ob-next-1')?.addEventListener('click', () => {
       collectFormValues();
+      if (state.photoFiles.length < 2) {
+        const manager = document.getElementById('azul-photo-manager');
+        if (!manager) {
+          showToast('تعذر فتح صفحة الصور. أعد المحاولة.');
+          return;
+        }
+        manager.classList.add('is-open');
+        manager.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('azul-photo-manager-open');
+        return;
+      }
+
       if (!state.country || state.country.trim().length < 2) {
         showToast('يرجى اختيار الدولة');
         return;
@@ -1269,14 +1271,7 @@
         document.querySelector('#ob-city-country')?.closest('.azul-ob-select-wrap')?.querySelector('.azul-ob-picker-trigger')?.click();
         return;
       }
-      const manager = document.getElementById('azul-photo-manager');
-      if (!manager) {
-        showToast('تعذر فتح صفحة الصور. أعد المحاولة.');
-        return;
-      }
-      manager.classList.add('is-open');
-      manager.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('azul-photo-manager-open');
+      goToStep(2);
     });
 
     // Step 2: personal information.
