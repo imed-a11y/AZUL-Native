@@ -489,7 +489,7 @@
             }, 'image/jpeg', 0.78);
           }).catch(() => {});
         }
-        checkPhotoContent(file);
+        photoItem.moderationPromise = checkPhotoContent(file);
       });
 
       state.photoFiles = state.photoFiles.filter(Boolean).slice(0, MAX_PHOTOS);
@@ -503,18 +503,11 @@
     });
 
     back?.addEventListener('click', closeManager);
-    save?.addEventListener('click', () => {
+    save?.addEventListener('click', async () => {
       collectFormValues();
+      if (save.disabled) return;
       if (state.photoFiles.length < 2 || state.photoFiles.length > MAX_PHOTOS) {
         showToast('يرجى إضافة صورتين على الأقل وبحد أقصى 5 صور');
-        return;
-      }
-      if (state.photoFiles.some(photo => photo.moderationStatus === 'checking')) {
-        showToast('انتظر لحظات حتى ينتهي فحص الصور.');
-        return;
-      }
-      if (state.photoFiles.some(photo => photo.moderationStatus !== 'approved')) {
-        showToast('احذف الصور المرفوضة أو أعد اختيار الصور التي تعذر فحصها.');
         return;
       }
       if (!state.country || state.country.trim().length < 2) {
@@ -528,9 +521,32 @@
         document.querySelector('#ob-city-country')?.closest('.azul-ob-select-wrap')?.querySelector('.azul-ob-picker-trigger')?.click();
         return;
       }
-      closeManager();
-      // Photo selection is the second part of Step 1; continue to personal details.
-      goToStep(2);
+
+      // Do not make the user tap again while the safety checks are still running.
+      const originalLabel = save.textContent;
+      save.disabled = true;
+      save.textContent = 'جارٍ فحص الصور…';
+      try {
+        const pendingChecks = state.photoFiles
+          .map(photo => photo.moderationPromise)
+          .filter(promise => promise && typeof promise.then === 'function');
+        if (pendingChecks.length) await Promise.all(pendingChecks);
+        if (state.photoFiles.some(photo => photo.moderationStatus === 'checking')) {
+          showToast('لا يزال فحص الصور جارياً. حاول بعد لحظات.');
+          return;
+        }
+        if (state.photoFiles.some(photo => photo.moderationStatus !== 'approved')) {
+          showToast('هناك صورة مرفوضة أو تعذر فحصها. احذفها أو أعد اختيارها.');
+          return;
+        }
+        closeManager();
+        goToStep(2);
+      } catch (error) {
+        showToast('تعذر إكمال فحص الصور. حاول مجدداً.');
+      } finally {
+        save.disabled = false;
+        save.textContent = originalLabel || 'حفظ الصور ومتابعة';
+      }
     });
 
     manager.addEventListener('click', (event) => {
