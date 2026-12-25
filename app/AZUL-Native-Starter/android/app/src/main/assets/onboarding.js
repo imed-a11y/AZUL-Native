@@ -405,7 +405,6 @@
       const photo = state.photoFiles.find(item => item.file === file);
       if (!photo) return;
       photo.moderationStatus = 'checking';
-      renderGallery();
       try {
         const response = await fetch('https://api.veltrix-go.com/api/public/photo-moderation', {
           method: 'POST',
@@ -467,6 +466,29 @@
         state.photoFiles[cursor] = photoItem;
         cursor += 1;
         added += 1;
+        // Generate a small UI-only thumbnail; keep the original File untouched for moderation and upload.
+        if (typeof createImageBitmap === 'function') {
+          createImageBitmap(file, { resizeWidth: 480 }).then(bitmap => {
+            if (!state.photoFiles.includes(photoItem)) { bitmap.close?.(); return; }
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 480 / bitmap.width);
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const context = canvas.getContext('2d');
+            if (!context) { bitmap.close?.(); return; }
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close?.();
+            canvas.toBlob(blob => {
+              if (!blob || !state.photoFiles.includes(photoItem)) return;
+              const thumbnailUrl = URL.createObjectURL(blob);
+              const oldPreview = photoItem.previewUrl;
+              photoItem.previewUrl = thumbnailUrl;
+              if (oldPreview) URL.revokeObjectURL(oldPreview);
+              renderGallery();
+              updateMainPreview();
+            }, 'image/jpeg', 0.78);
+          }).catch(() => {});
+        }
         checkPhotoContent(file);
       });
 
@@ -507,7 +529,7 @@
         return;
       }
       closeManager();
-      // Advance directly after all Step 1 requirements have passed.
+      // Photo selection is the second part of Step 1; continue to personal details.
       goToStep(2);
     });
 
@@ -1264,7 +1286,7 @@
       if (currentStep > 1) goToStep(currentStep - 1);
     });
 
-    // Step 1: profile photos are mandatory (minimum 2, maximum 5).
+    // Step 1: save basic details, then open the dedicated photo upload page.
     document.getElementById('ob-next-1')?.addEventListener('click', () => {
       collectFormValues();
       if (!state.country || state.country.trim().length < 2) {
@@ -1272,15 +1294,18 @@
         return;
       }
       if (!state.city || state.city.trim().length < 2) {
-        showToast('يرجى اختيار المدينة من قائمة الموقع');
+        showToast('يرجى اختيار المدينة من القائمة');
         document.querySelector('#ob-city-country')?.closest('.azul-ob-select-wrap')?.querySelector('.azul-ob-picker-trigger')?.click();
         return;
       }
-      if (state.photoFiles.length < 2 || state.photoFiles.length > 5) {
-        showToast('يرجى إضافة صورتين على الأقل وبحد أقصى 5 صور');
+      const manager = document.getElementById('azul-photo-manager');
+      if (!manager) {
+        showToast('تعذر فتح صفحة الصور. أعد المحاولة.');
         return;
       }
-      goToStep(2);
+      manager.classList.add('is-open');
+      manager.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('azul-photo-manager-open');
     });
 
     // Step 2: personal information.
