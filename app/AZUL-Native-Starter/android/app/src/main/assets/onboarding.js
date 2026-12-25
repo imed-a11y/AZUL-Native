@@ -687,6 +687,7 @@
     const video = document.getElementById('ob-selfie-video');
     const preview = document.getElementById('ob-selfie-preview');
     const stage = document.getElementById('ob-selfie-camera-stage');
+    const hourglass = document.getElementById('ob-selfie-hourglass');
     const message = document.getElementById('ob-selfie-camera-message');
     const error = document.getElementById('ob-selfie-camera-error');
     const capture = document.getElementById('ob-selfie-capture');
@@ -732,6 +733,7 @@
       error.textContent = '';
       fallback.hidden = true;
       modal.hidden = false;
+      if (hourglass) hourglass.hidden = false;
       document.body.classList.add('azul-selfie-open');
       message.textContent = 'جارٍ تشغيل الكاميرا الأمامية…';
       try {
@@ -776,12 +778,14 @@
           });
         }
         const onPreviewReady = () => {
+          if (hourglass) hourglass.hidden = true;
           message.textContent = 'ضع وجهك داخل الإطار';
           video.removeEventListener('playing', onPreviewReady);
         };
         video.addEventListener('playing', onPreviewReady, { once: true });
         if (video.readyState >= 2) onPreviewReady();
       } catch (err) {
+        if (hourglass) hourglass.hidden = true;
         stopCamera();
         video.hidden = true;
         stage.classList.remove('camera-live');
