@@ -1770,6 +1770,60 @@ app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
   res.json({ photos: result.rows });
 }));
 
+const PHOTO_MODERATION_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/moderate_profile_photo.py');
+const PHOTO_MODERATION_PYTHON = process.env.AZUL_NSFW_PYTHON || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.venv-nsfw/bin/python');
+
+async function moderateProfilePhotoObject(objectKey) {
+  const object = await spaces.send(new GetObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey }));
+  if (!object.Body || typeof object.Body.transformToByteArray !== 'function')
+    return { ok: false, unavailable: true };
+  const bytes = Buffer.from(await object.Body.transformToByteArray());
+  if (!bytes.length || bytes.length > PHOTO_MAX_BYTES)
+    return { ok: false, unavailable: true };
+  return await new Promise((resolve) => {
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const child = spawn(PHOTO_MODERATION_PYTHON, [PHOTO_MODERATION_SCRIPT], {
+      env: { ...process.env, OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' },
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => {
+      stdout += chunk;
+      if (stdout.length > 8000) finish({ ok: false, unavailable: true });
+    });
+    child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
+    child.on('error', error => {
+      console.error('AZUL photo moderation could not start:', error.message);
+      finish({ ok: false, unavailable: true });
+    });
+    child.on('close', code => {
+      try {
+        const result = JSON.parse(stdout.trim());
+        if (code === 0 && typeof result.ok === 'boolean') finish(result);
+        else finish({ ok: false, unavailable: true });
+      } catch {
+        if (stderr) console.error('AZUL photo moderation failed:', stderr.slice(-800));
+        finish({ ok: false, unavailable: true });
+      }
+    });
+    const timer = setTimeout(() => {
+      try { child.kill('SIGKILL'); } catch {}
+      finish({ ok: false, unavailable: true });
+    }, 30000);
+    child.stdin.on('error', () => {});
+    child.stdin.end(bytes);
+  });
+}
+
 // Public profile photo upload: browser uploads directly to Spaces, then /complete
 // verifies the object before it is added to the user's album.
 app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
@@ -1814,6 +1868,16 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
   if (!head.ContentLength || head.ContentLength !== parsed.data.size ||
       head.ContentLength > PHOTO_MAX_BYTES || head.ContentType !== parsed.data.contentType)
     return res.status(400).json({ error: 'PHOTO_METADATA_MISMATCH' });
+
+  // Reject explicit and near-nude profile photos before any public processing or database insert.
+  const moderation = await moderateProfilePhotoObject(parsed.data.key);
+  if (!moderation.ok) {
+    try { await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: parsed.data.key })); }
+    catch (cleanupError) { console.error('AZUL rejected photo cleanup failed:', cleanupError.message); }
+    if (moderation.unavailable)
+      return res.status(503).json({ error: 'PHOTO_MODERATION_UNAVAILABLE', message: 'تعذر فحص الصورة حالياً. حاول مرة أخرى بعد قليل.' });
+    return res.status(422).json({ error: 'PHOTO_CONTENT_NOT_ALLOWED', message: 'هذه الصورة غير مسموح بها. يمنع رفع الصور الإباحية أو شبه العارية أو صور الملابس الداخلية.' });
+  }
 
   // Keep the uploaded original immutable. Apply conservative, non-generative sharpening
   // to every profile photo; only enlarge images whose long edge is below 2K.
