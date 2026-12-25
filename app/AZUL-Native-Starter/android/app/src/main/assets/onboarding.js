@@ -1020,58 +1020,55 @@
     async function renderCityOptions(query = '') {
       list.replaceChildren();
       const q = query.trim();
-      if (q.length < 2) {
-        const hint = document.createElement('div');
-        hint.className = 'azul-ob-picker-empty';
-        hint.textContent = 'اكتب اسم المدينة للبحث داخل الدولة المختارة';
-        list.appendChild(hint);
+      const selectedCountry = countryOptions.find(item => item.ar === (state.country || activeSelect?.value || ''));
+      const countryName = selectedCountry?.en || state.country || activeSelect?.value || '';
+      if (!countryName) {
+        const empty = document.createElement('div');
+        empty.className = 'azul-ob-picker-empty';
+        empty.textContent = 'يرجى اختيار الدولة أولاً';
+        list.appendChild(empty);
         return;
       }
       const loading = document.createElement('div');
       loading.className = 'azul-ob-picker-empty';
-      loading.textContent = 'جارٍ البحث عن المدن…';
+      loading.textContent = q.length >= 2 ? 'جارٍ البحث عن المدن…' : 'جارٍ تحميل مدن الدولة…';
       list.appendChild(loading);
+      const requestCountry = countryName;
       try {
-        const url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(q + ', ' + (state.country || activeSelect?.value || '')) + '&limit=100&lang=ar';
-        const response = await fetch(url, { headers: { Accept: 'application/json' } });
-        if (!response.ok) throw new Error('city_search_failed');
+        const params = new URLSearchParams({ country: requestCountry });
+        if (q.length >= 2) params.set('q', q);
+        const response = await fetch('https://veltrix-go.com/api/public/cities?' + params.toString(), {
+          headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) throw new Error('city_directory_failed');
         const data = await response.json();
-        if (activeType !== 'city' || search.value.trim() !== q) return;
+        if (activeType !== 'city' || search.value.trim() !== q ||
+            (countryOptions.find(item => item.ar === (state.country || activeSelect?.value || ''))?.en || state.country) !== requestCountry) return;
         list.replaceChildren();
-        const seen = new Set();
-        const selectedCountry = countryOptions.find(item => item.ar === (state.country || activeSelect?.value || ''));
-        const countryAliases = [state.country, selectedCountry?.en].filter(Boolean).map(value => value.toLocaleLowerCase());
-        const cities = (data.features || []).map(feature => {
-          const p = feature.properties || {};
-          const country = p.country || '';
-          const city = p.city || p.town || p.village || p.municipality || p.locality || p.name || '';
-          return { city, country };
-        }).filter(item => item.city &&
-          (!item.country || !countryAliases.length || countryAliases.includes(item.country.toLocaleLowerCase())) &&
-          !seen.has(item.city) && seen.add(item.city));
-        cities.forEach(item => {
+        const cities = Array.isArray(data.cities) ? data.cities : [];
+        cities.forEach(city => {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'azul-ob-picker-option';
           button.setAttribute('role', 'option');
           const label = document.createElement('span');
-          label.textContent = item.city;
+          label.textContent = city;
           button.appendChild(label);
-          button.addEventListener('click', () => choose(item.city));
+          button.addEventListener('click', () => choose(city));
           list.appendChild(button);
         });
         if (!cities.length) {
           const empty = document.createElement('div');
           empty.className = 'azul-ob-picker-empty';
-          empty.textContent = 'لم نعثر على مدينة مطابقة داخل هذه الدولة. جرّب كتابة الاسم بطريقة أخرى.';
+          empty.textContent = q.length >= 2 ? 'لم نعثر على مدينة مطابقة داخل هذه الدولة.' : 'لا توجد مدن مسجلة لهذه الدولة حالياً.';
           list.appendChild(empty);
         }
       } catch (error) {
-        if (activeType !== 'city') return;
+        if (activeType !== 'city' || search.value.trim() !== q) return;
         list.replaceChildren();
         const empty = document.createElement('div');
         empty.className = 'azul-ob-picker-empty';
-        empty.textContent = 'تعذر تحميل المدن الآن. تحقق من الاتصال وحاول مجدداً.';
+        empty.textContent = 'تعذر تحميل قائمة المدن. تحقق من الاتصال وحاول مجدداً.';
         list.appendChild(empty);
       }
     }
