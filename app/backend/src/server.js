@@ -1842,6 +1842,16 @@ async function moderateProfilePhotoBytes(bytes) {
   });
 }
 
+// Immediate pre-preview content check for onboarding profile photos.
+app.post('/api/public/photo-moderation', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '12mb' }), asyncRoute(async (req, res) => {
+  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'INVALID_IMAGE', ok: false });
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(req.headers['content-type']?.split(';')[0]))
+    return res.status(415).json({ error: 'UNSUPPORTED_IMAGE_TYPE', ok: false });
+  const result = await moderateProfilePhotoBytes(req.body);
+  if (result.unavailable) return res.status(503).json({ ok: false, code: 'PHOTO_MODERATION_UNAVAILABLE' });
+  return res.json({ ok: result.ok, code: result.ok ? 'PHOTO_ALLOWED' : 'PHOTO_CONTENT_NOT_ALLOWED' });
+}));
+
 // Public profile photo upload: browser uploads directly to Spaces, then /complete
 // verifies the object before it is added to the user's album.
 app.post('/api/me/photos/upload-url', auth, asyncRoute(async (req, res) => {
