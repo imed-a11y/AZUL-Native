@@ -287,13 +287,25 @@
         if (state.photoFiles[index]) {
           const photo = state.photoFiles[index];
           const tile = document.createElement('div');
-          tile.className = 'azul-photo-slot is-filled';
+          tile.className = 'azul-photo-slot is-filled' + (photo.moderationStatus === 'rejected' ? ' is-photo-rejected' : photo.moderationStatus === 'checking' ? ' is-photo-checking' : '');
 
           const image = document.createElement('img');
           image.className = 'azul-photo-preview-image';
           image.src = photo.previewUrl;
           image.alt = index === 0 ? 'الصورة الرئيسية' : `الصورة ${index + 1}`;
           tile.appendChild(image);
+          if (photo.moderationStatus === 'rejected') {
+            const rejected = document.createElement('span');
+            rejected.className = 'azul-photo-rejected-mark';
+            rejected.textContent = '×';
+            rejected.setAttribute('aria-label', 'صورة غير مسموح بها');
+            tile.appendChild(rejected);
+          } else if (photo.moderationStatus === 'checking') {
+            const checking = document.createElement('span');
+            checking.className = 'azul-photo-checking-mark';
+            checking.textContent = 'جارٍ الفحص';
+            tile.appendChild(checking);
+          }
 
           if (index === 0) {
             const mainTag = document.createElement('span');
@@ -389,6 +401,32 @@
       if (add) chooseAt(Number(add.dataset.photoAdd));
     });
 
+    async function checkPhotoContent(file) {
+      const photo = state.photoFiles.find(item => item.file === file);
+      if (!photo) return;
+      photo.moderationStatus = 'checking';
+      renderGallery();
+      try {
+        const response = await fetch('https://api.veltrix-go.com/api/public/photo-moderation', {
+          method: 'POST',
+          headers: { 'Content-Type': file.type || 'image/jpeg' },
+          body: file
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!state.photoFiles.includes(photo)) return;
+        photo.moderationStatus = response.ok && result.ok === true ? 'approved' : 'rejected';
+        photo.moderationReason = result.code || '';
+        renderGallery();
+        if (photo.moderationStatus === 'rejected') showToast('هذه الصورة عارية أو شبه عارية وغير مسموح بها. احذفها واختر صورة أخرى.');
+      } catch (error) {
+        if (!state.photoFiles.includes(photo)) return;
+        photo.moderationStatus = 'rejected';
+        photo.moderationReason = 'MODERATION_UNAVAILABLE';
+        renderGallery();
+        showToast('تعذر فحص الصورة. لن تُقبل حتى ينجح الفحص.');
+      }
+    }
+
     input.addEventListener('change', (event) => {
       const selectedFiles = Array.from(event.target.files || []);
       if (!selectedFiles.length) return;
@@ -416,9 +454,11 @@
         const previewUrl = URL.createObjectURL(file);
         const previous = state.photoFiles[cursor];
         if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
-        state.photoFiles[cursor] = { file, previewUrl, uploadedUrl: '' };
+        const photoItem = { file, previewUrl, uploadedUrl: '', moderationStatus: 'checking' };
+        state.photoFiles[cursor] = photoItem;
         cursor += 1;
         added += 1;
+        checkPhotoContent(file);
       });
 
       state.photoFiles = state.photoFiles.filter(Boolean).slice(0, MAX_PHOTOS);
@@ -435,6 +475,10 @@
     save?.addEventListener('click', () => {
       if (state.photoFiles.length < 2) {
         showToast('يرجى إضافة صورتين على الأقل');
+        return;
+      }
+      if (state.photoFiles.some(photo => photo.moderationStatus !== 'approved')) {
+        showToast('احذف الصور التي عليها علامة × وانتظر انتهاء فحص الصور الأخرى.');
         return;
       }
       closeManager();
@@ -1273,6 +1317,9 @@
           throw new Error('يرجى اختيار صورة السيلفي لإتمام التحقق');
         }
 
+        if (state.photoFiles.some(photo => photo.moderationStatus !== 'approved')) {
+          throw new Error('يرجى حذف الصور المرفوضة وانتظار اكتمال فحص جميع الصور.');
+        }
         const galleryPhotoUrls = [];
         for (let index = 0; index < state.photoFiles.length; index++) {
           const photoItem = state.photoFiles[index];
