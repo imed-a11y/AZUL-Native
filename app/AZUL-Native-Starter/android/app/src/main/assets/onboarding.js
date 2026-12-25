@@ -14,7 +14,7 @@
     photoFiles: [],
     galleryPhotoUrls: [],
     gender: 'male',
-    country: 'الجزائر',
+    country: '',
     city: '',
     age: 26,
     profession: '',
