@@ -688,6 +688,7 @@
     const preview = document.getElementById('ob-selfie-preview');
     const stage = document.getElementById('ob-selfie-camera-stage');
     const hourglass = document.getElementById('ob-selfie-hourglass');
+    const captureVisual = document.getElementById('ob-selfie-capture-visual');
     const message = document.getElementById('ob-selfie-camera-message');
     const error = document.getElementById('ob-selfie-camera-error');
     const capture = document.getElementById('ob-selfie-capture');
@@ -708,6 +709,7 @@
     };
     const resetCaptureView = () => {
       capturedBlob = null;
+      if (captureVisual) captureVisual.hidden = true;
       if (capturedUrl) URL.revokeObjectURL(capturedUrl);
       capturedUrl = '';
       preview.removeAttribute('src');
@@ -820,6 +822,7 @@
       stage.classList.remove('camera-live');
       message.hidden = false;
       message.textContent = 'تم التقاط الصورة، جارٍ تجهيزها…';
+      if (captureVisual) captureVisual.hidden = false;
       retake.hidden = true;
       confirm.hidden = true;
       error.hidden = true;
@@ -846,6 +849,7 @@
 
       canvas.toBlob((blob) => {
         stopCamera();
+        if (captureVisual) captureVisual.hidden = true;
         if (!blob) {
           error.textContent = 'تعذر تجهيز الصورة. حاول مرة أخرى.';
           error.hidden = false;
@@ -854,6 +858,7 @@
           return;
         }
         capturedBlob = blob;
+        if (captureVisual) captureVisual.hidden = true;
         if (capturedUrl) URL.revokeObjectURL(capturedUrl);
         capturedUrl = URL.createObjectURL(blob);
         preview.src = capturedUrl;
