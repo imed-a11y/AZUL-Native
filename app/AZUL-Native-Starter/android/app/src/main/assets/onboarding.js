@@ -18,6 +18,7 @@
     city: '',
     age: 26,
     profession: '',
+    religion: '',
     maritalStatus: 'أعزب / لم يسبق لي الزواج',
     bio: '',
     height: '',
@@ -893,6 +894,7 @@
     state.city = document.getElementById('ob-city-input')?.value.trim() || state.city || '';
     state.age = Number(document.getElementById('ob-age')?.value || state.age);
     state.profession = document.getElementById('ob-profession')?.value.trim() || '';
+    state.religion = document.getElementById('ob-religion')?.value || '';
     state.maritalStatus = document.getElementById('ob-marital')?.value || state.maritalStatus;
     state.bio = document.getElementById('ob-bio')?.value.trim() || '';
     state.height = document.getElementById('ob-height')?.value || '';
@@ -925,7 +927,7 @@
     const professionOptions = Array.from(document.querySelectorAll('#ob-profession-options option'))
       .map((option) => option.value).filter(Boolean);
     const professionWrap = professionInput.closest('.azul-ob-input-wrap');
-    const selectIds = ['ob-marital', 'ob-age', 'ob-city-country', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital', 'ob-pref-work', 'ob-pref-smoking'];
+    const selectIds = ['ob-marital', 'ob-religion', 'ob-age', 'ob-city-country', 'ob-pref-location', 'ob-pref-edu', 'ob-pref-marital', 'ob-pref-work', 'ob-pref-smoking'];
     const selects = selectIds.map((id) => document.getElementById(id)).filter(Boolean);
     if (!professionWrap || !selects.length) return;
 
@@ -1195,7 +1197,8 @@
         select?.id === 'ob-pref-edu' ? 'اختر المستوى التعليمي' :
         select?.id === 'ob-pref-marital' ? 'اختر الحالة الاجتماعية المفضلة' :
         select?.id === 'ob-pref-work' ? 'اختر عمل الشريك' :
-        select?.id === 'ob-pref-smoking' ? 'اختر تفضيل التدخين' : 'اختر الحالة الاجتماعية';
+        select?.id === 'ob-pref-smoking' ? 'اختر تفضيل التدخين' :
+        select?.id === 'ob-religion' ? 'اختر ديانتك' : 'اختر الحالة الاجتماعية';
       searchWrap.hidden = type !== 'profession' && type !== 'country';
       search.placeholder = type === 'country' ? 'ابحث عن الدولة بالعربية أو الإنجليزية' : 'ابحث عن مهنتك أو اكتبها';
       customWrap.hidden = type !== 'profession';
@@ -1281,6 +1284,7 @@
 
       const profession = document.getElementById('ob-profession');
       const marital = document.getElementById('ob-marital');
+      const religion = document.getElementById('ob-religion');
       const bio = document.getElementById('ob-bio');
       const height = document.getElementById('ob-height');
       const weight = document.getElementById('ob-weight');
@@ -1293,6 +1297,11 @@
       if (!marital?.value) {
         showToast('يرجى اختيار الحالة الاجتماعية');
         marital?.focus();
+        return;
+      }
+      if (!religion?.value) {
+        showToast('يرجى اختيار الدين');
+        triggers.get('ob-religion')?.focus();
         return;
       }
       if (!bio?.value.trim()) {
