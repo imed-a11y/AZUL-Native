@@ -332,8 +332,26 @@ body.azul-ob-step-one-lock {
 /* Form Fields */
 .azul-ob-grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* Keep long country/city labels from expanding their grid column. */
+.azul-ob-grid-2 > .azul-ob-field {
+  min-width: 0;
+  width: 100%;
+}
+.azul-ob-grid-2 .azul-ob-select-wrap,
+.azul-ob-grid-2 .azul-ob-input-wrap {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.azul-ob-grid-2 .azul-ob-select-wrap select,
+.azul-ob-grid-2 .azul-ob-input-wrap input {
+  min-width: 0;
+  flex: 1 1 0%;
 }
 
 .azul-ob-field {
