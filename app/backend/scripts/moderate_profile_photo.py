@@ -16,9 +16,9 @@ BLOCK_THRESHOLDS = {
     "ANUS_EXPOSED": 0.30,
     "BUTTOCKS_EXPOSED": 0.35,
     # Covered intimate areas are included to reject underwear / near-nude images.
-    "FEMALE_BREAST_COVERED": 0.18,
-    "FEMALE_GENITALIA_COVERED": 0.18,
-    "BUTTOCKS_COVERED": 0.18,
+    "FEMALE_BREAST_COVERED": 0.05,
+    "FEMALE_GENITALIA_COVERED": 0.05,
+    "BUTTOCKS_COVERED": 0.05,
 }
 
 def main():
