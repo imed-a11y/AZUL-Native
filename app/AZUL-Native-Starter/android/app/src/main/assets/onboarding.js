@@ -1401,6 +1401,27 @@
         if (state.photoFiles.some(photo => photo.moderationStatus !== 'approved')) {
           throw new Error('يرجى حذف الصور المرفوضة وانتظار اكتمال فحص جميع الصور.');
         }
+
+        // Full-screen progress indicator: keep users informed during the complete
+        // upload/save workflow instead of showing transient photo-upload toasts.
+        const progressOverlay = document.createElement('div');
+        progressOverlay.id = 'azul-onboarding-save-progress';
+        progressOverlay.setAttribute('role', 'status');
+        progressOverlay.setAttribute('aria-live', 'polite');
+        progressOverlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(19,7,35,.78);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);';
+        progressOverlay.innerHTML = '<div style="width:min(100%,340px);padding:30px 22px;border-radius:24px;background:#fff;text-align:center;box-shadow:0 18px 55px rgba(0,0,0,.28)"><div style="width:58px;height:58px;margin:0 auto 20px;border:5px solid #eadcff;border-top-color:#8425df;border-radius:50%;animation:azulOnboardingSpin .8s linear infinite"></div><div id="azul-onboarding-progress-text" style="color:#28133e;font-size:18px;font-weight:700;line-height:1.6">جارٍ رفع الصور وحفظ معلومات حسابك…</div><div style="margin-top:10px;color:#806b91;font-size:13px">يرجى عدم إغلاق التطبيق</div></div>';
+        if (!document.getElementById('azul-onboarding-progress-style')) {
+          const progressStyle = document.createElement('style');
+          progressStyle.id = 'azul-onboarding-progress-style';
+          progressStyle.textContent = '@keyframes azulOnboardingSpin{to{transform:rotate(360deg)}}';
+          document.head.appendChild(progressStyle);
+        }
+        document.body.appendChild(progressOverlay);
+        const setProgressText = (value) => {
+          const label = document.getElementById('azul-onboarding-progress-text');
+          if (label) label.textContent = value;
+        };
+
         const galleryPhotoUrls = [];
         for (let index = 0; index < state.photoFiles.length; index++) {
           const photoItem = state.photoFiles[index];
@@ -1437,12 +1458,13 @@
           if (!photoUrl) throw new Error(`لم يرجع الخادم رابط الصورة ${index + 1}`);
           photoItem.uploadedUrl = photoUrl;
           galleryPhotoUrls.push(photoUrl);
-          showToast(`تم رفع الصورة ${index + 1} من ${state.photoFiles.length}`);
+          setProgressText(`جارٍ رفع الصور… ${index + 1} من ${state.photoFiles.length}`);
         }
 
         const avatarUrl = galleryPhotoUrls[0] || '';
         state.galleryPhotoUrls = galleryPhotoUrls;
 
+        setProgressText('جارٍ رفع صورة التحقق…');
         const selfieType = selfieFile.type || 'image/jpeg';
         const selfieUpload = await window.azulApi('/api/me/verification/selfie-upload-url', {
           method: 'POST',
@@ -1465,6 +1487,7 @@
           })
         });
 
+        setProgressText('جارٍ حفظ معلومات ملفك الشخصي…');
         const profilePayload = {
           bio: state.bio || '',
           country: state.country || '',
@@ -1477,6 +1500,7 @@
           body: JSON.stringify(profilePayload)
         });
 
+        setProgressText('جارٍ إنهاء إعداد حسابك…');
         const existing = await window.azulApi('/api/me/settings');
         const savedState = { ...state };
         delete savedState.photoDataUrl;
@@ -1514,6 +1538,7 @@
         console.error('AZUL onboarding save failed:', error);
         showToast(error.message || 'تعذر حفظ البيانات. حاول مرة أخرى');
       } finally {
+        document.getElementById('azul-onboarding-save-progress')?.remove();
         if (finishButton) finishButton.disabled = false;
       }
     });
