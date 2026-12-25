@@ -478,6 +478,50 @@ app.get('/health', asyncRoute(async (_req, res) => {
   res.json({ status: 'ok', service: 'azul-api', database: 'connected' });
 }));
 
+// Public country-scoped city directory used during onboarding (no account exists yet).
+const AZUL_GEO_DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
+const azulCountryCodes = new Map();
+try {
+  const countryInfo = readFileSync(path.join(AZUL_GEO_DATA_DIR, 'countryInfo.txt'), 'utf8');
+  for (const line of countryInfo.split(/\r?\n/)) {
+    if (!line || line.startsWith('#')) continue;
+    const cols = line.split('\t');
+    const code = (cols[0] || '').trim();
+    if (!code) continue;
+    for (const alias of [cols[4], cols[5], ...(cols[6] || '').split(',')]) {
+      const key = String(alias || '').trim().toLocaleLowerCase();
+      if (key) azulCountryCodes.set(key, code);
+    }
+  }
+} catch (error) { console.error('AZUL city directory country metadata unavailable:', error.message); }
+const azulCitiesByCountry = new Map();
+try {
+  const cityRows = readFileSync(path.join(AZUL_GEO_DATA_DIR, 'cities500.txt'), 'utf8');
+  for (const line of cityRows.split(/\r?\n/)) {
+    if (!line) continue;
+    const cols = line.split('\t');
+    const code = (cols[8] || '').trim();
+    const name = (cols[1] || '').trim();
+    const ascii = (cols[2] || '').trim();
+    if (!code || !name || cols[6] !== 'P') continue;
+    if (!azulCitiesByCountry.has(code)) azulCitiesByCountry.set(code, new Map());
+    const names = azulCitiesByCountry.get(code);
+    names.set(name.toLocaleLowerCase(), name);
+    if (ascii) names.set(ascii.toLocaleLowerCase(), ascii);
+  }
+} catch (error) { console.error('AZUL city directory data unavailable:', error.message); }
+app.get('/api/public/cities', (req, res) => {
+  const country = String(req.query.country || '').trim().toLocaleLowerCase();
+  const query = String(req.query.q || '').trim().toLocaleLowerCase();
+  if (!country || country.length > 100 || query.length > 100) return res.status(400).json({ error: 'COUNTRY_REQUIRED' });
+  const code = azulCountryCodes.get(country);
+  const names = code ? azulCitiesByCountry.get(code) : null;
+  if (!names) return res.json({ cities: [], total: 0 });
+  const cities = [...names.values()].filter(name => !query || name.toLocaleLowerCase().includes(query)).sort((a, b) => a.localeCompare(b));
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.json({ cities: cities.slice(0, 500), total: cities.length });
+});
+
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254).transform(v => v.toLowerCase()),
