@@ -287,25 +287,13 @@
         if (state.photoFiles[index]) {
           const photo = state.photoFiles[index];
           const tile = document.createElement('div');
-          tile.className = 'azul-photo-slot is-filled' + (photo.moderationStatus === 'rejected' ? ' is-photo-rejected' : photo.moderationStatus === 'checking' ? ' is-photo-checking' : '');
+          tile.className = 'azul-photo-slot is-filled';
 
           const image = document.createElement('img');
           image.className = 'azul-photo-preview-image';
           image.src = photo.previewUrl;
           image.alt = index === 0 ? 'الصورة الرئيسية' : `الصورة ${index + 1}`;
           tile.appendChild(image);
-          if (photo.moderationStatus === 'rejected') {
-            const rejected = document.createElement('span');
-            rejected.className = 'azul-photo-rejected-mark';
-            rejected.textContent = '×';
-            rejected.setAttribute('aria-label', 'صورة غير مسموح بها');
-            tile.appendChild(rejected);
-          } else if (photo.moderationStatus === 'error') {
-            const errorMark = document.createElement('span');
-            errorMark.className = 'azul-photo-checking-mark';
-            errorMark.textContent = 'تعذر الفحص';
-            tile.appendChild(errorMark);
-          }
 
           if (index === 0) {
             const mainTag = document.createElement('span');
@@ -401,39 +389,6 @@
       if (add) chooseAt(Number(add.dataset.photoAdd));
     });
 
-    async function checkPhotoContent(file) {
-      const photo = state.photoFiles.find(item => item.file === file);
-      if (!photo) return;
-      photo.moderationStatus = 'checking';
-      try {
-        const response = await fetch('https://api.veltrix-go.com/api/public/photo-moderation', {
-          method: 'POST',
-          headers: { 'Content-Type': file.type || 'image/jpeg' },
-          body: file
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!state.photoFiles.includes(photo)) return;
-        photo.moderationStatus = response.ok && result.ok === true ? 'approved' : 'rejected';
-        photo.moderationReason = result.code || '';
-        renderGallery();
-        if (photo.moderationStatus === 'rejected') {
-          showToast('هذه الصورة غير مسموح بها وسيتم حذفها.');
-          window.setTimeout(() => {
-            const rejectedIndex = state.photoFiles.indexOf(photo);
-            if (rejectedIndex < 0 || photo.moderationStatus !== 'rejected') return;
-            if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
-            state.photoFiles = state.photoFiles.filter(item => item !== photo);
-            renderGallery();
-          }, 3000);
-        }
-      } catch (error) {
-        if (!state.photoFiles.includes(photo)) return;
-        photo.moderationStatus = 'error';
-        photo.moderationReason = 'MODERATION_UNAVAILABLE';
-        renderGallery();
-        showToast('تعذر فحص الصورة. تحقق من الاتصال وحاول مجدداً.');
-      }
-    }
 
     input.addEventListener('change', (event) => {
       const selectedFiles = Array.from(event.target.files || []);
@@ -489,7 +444,7 @@
             }, 'image/jpeg', 0.78);
           }).catch(() => {});
         }
-        photoItem.moderationPromise = checkPhotoContent(file);
+        photoItem.moderationStatus = 'approved';
       });
 
       state.photoFiles = state.photoFiles.filter(Boolean).slice(0, MAX_PHOTOS);
@@ -522,31 +477,9 @@
         return;
       }
 
-      // Do not make the user tap again while the safety checks are still running.
-      const originalLabel = save.textContent;
-      save.disabled = true;
-      save.textContent = 'جارٍ فحص الصور…';
-      try {
-        const pendingChecks = state.photoFiles
-          .map(photo => photo.moderationPromise)
-          .filter(promise => promise && typeof promise.then === 'function');
-        if (pendingChecks.length) await Promise.all(pendingChecks);
-        if (state.photoFiles.some(photo => photo.moderationStatus === 'checking')) {
-          showToast('لا يزال فحص الصور جارياً. حاول بعد لحظات.');
-          return;
-        }
-        if (state.photoFiles.some(photo => photo.moderationStatus !== 'approved')) {
-          showToast('هناك صورة مرفوضة أو تعذر فحصها. احذفها أو أعد اختيارها.');
-          return;
-        }
-        closeManager();
-        goToStep(2);
-      } catch (error) {
-        showToast('تعذر إكمال فحص الصور. حاول مجدداً.');
-      } finally {
-        save.disabled = false;
-        save.textContent = originalLabel || 'حفظ الصور ومتابعة';
-      }
+      // Photo content moderation is disabled; continue immediately after basic validation.
+      closeManager();
+      goToStep(2);
     });
 
     manager.addEventListener('click', (event) => {
