@@ -26,7 +26,7 @@
     interests: ['السفر', 'القراءة', 'العائلة'],
     partnerAgeMin: 22,
     partnerAgeMax: 32,
-    prefLocation: 'الجزائر',
+    prefLocation: '',
     prefEducation: 'لا يشترط مستوى محدد',
     prefMarital: 'لا مانع',
     prefReligion: 'محافظ / معتدل',
