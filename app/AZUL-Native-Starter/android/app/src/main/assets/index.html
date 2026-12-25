@@ -7623,7 +7623,11 @@ window.addEventListener('message', async function(event) {
       <h2 id="ob-selfie-modal-title">التحقق بصورة سيلفي</h2>
       <p>ضع وجهك داخل الإطار والتقط صورة واضحة للتحقق من هويتك.</p>
     </div>
+    <style id="azul-hourglass-animation">@keyframes azulHourglassFlip{0%,42%{transform:rotate(0deg)}50%,92%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}</style>
     <div class="azul-selfie-camera-stage" id="ob-selfie-camera-stage">
+      <div id="ob-selfie-hourglass" aria-label="جارٍ تجهيز الكاميرا" role="status" hidden style="position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(246,239,250,.94);pointer-events:none">
+        <span aria-hidden="true" style="display:inline-block;font-size:68px;line-height:1;filter:drop-shadow(0 5px 9px rgba(103,35,173,.2));animation:azulHourglassFlip 1.15s ease-in-out infinite">⏳</span>
+      </div>
       <video id="ob-selfie-video" autoplay muted playsinline></video>
       <img id="ob-selfie-preview" alt="معاينة صورة السيلفي" hidden />
       <div class="azul-selfie-face-guide" aria-hidden="true"><span></span></div>
