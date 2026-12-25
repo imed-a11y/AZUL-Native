@@ -753,9 +753,12 @@
           audio: false,
           video: {
             facingMode: { ideal: 'user' },
-            width: { ideal: 960 },
-            height: { ideal: 960 },
-            frameRate: { ideal: 24, max: 30 }
+            // Lightweight live preview for mid-range Android phones.
+            // Keep the selfie sharp enough for identity matching while
+            // reducing camera decode, rendering, and battery load.
+            width: { ideal: 640, max: 720 },
+            height: { ideal: 640, max: 720 },
+            frameRate: { ideal: 15, max: 20 }
           }
         });
 
