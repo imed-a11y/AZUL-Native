@@ -482,21 +482,33 @@
 
     back?.addEventListener('click', closeManager);
     save?.addEventListener('click', () => {
-      if (state.photoFiles.length < 2) {
-        showToast('يرجى إضافة صورتين على الأقل');
+      collectFormValues();
+      if (state.photoFiles.length < 2 || state.photoFiles.length > MAX_PHOTOS) {
+        showToast('يرجى إضافة صورتين على الأقل وبحد أقصى 5 صور');
         return;
       }
       if (state.photoFiles.some(photo => photo.moderationStatus === 'checking')) {
-        showToast('يرجى الانتظار حتى يكتمل فحص الصور.');
+        showToast('انتظر لحظات حتى ينتهي فحص الصور.');
         return;
       }
       if (state.photoFiles.some(photo => photo.moderationStatus !== 'approved')) {
-        showToast('احذف الصور المرفوضة أو أعد فحص الصور التي تعذر فحصها.');
+        showToast('احذف الصور المرفوضة أو أعد اختيار الصور التي تعذر فحصها.');
+        return;
+      }
+      if (!state.country || state.country.trim().length < 2) {
+        showToast('يرجى اختيار الدولة أولاً.');
+        closeManager();
+        return;
+      }
+      if (!state.city || state.city.trim().length < 2) {
+        showToast('يرجى اختيار المدينة أولاً ثم حفظ الصور.');
+        closeManager();
+        document.querySelector('#ob-city-country')?.closest('.azul-ob-select-wrap')?.querySelector('.azul-ob-picker-trigger')?.click();
         return;
       }
       closeManager();
-      // The gallery save action must continue onboarding, not merely dismiss the gallery.
-      document.getElementById('ob-next-1')?.click();
+      // Advance directly after all Step 1 requirements have passed.
+      goToStep(2);
     });
 
     manager.addEventListener('click', (event) => {
