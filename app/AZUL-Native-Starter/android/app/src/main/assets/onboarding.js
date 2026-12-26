@@ -1506,7 +1506,9 @@
         const profilePayload = {
           bio: state.bio || '',
           country: state.country || '',
-          city: state.city || ''
+          city: state.city || '',
+          age: Number(state.age),
+          gender: state.gender
         };
         if (avatarUrl) profilePayload.avatarUrl = avatarUrl;
 
@@ -1537,6 +1539,9 @@
           method: 'PUT',
           body: JSON.stringify({ settings })
         });
+        const finalized = await window.azulApi('/api/auth/complete-registration', { method: 'POST', body: JSON.stringify({}) });
+        if (!finalized?.registrationCompleted || !finalized?.token) throw new Error('REGISTRATION_FINALIZATION_FAILED');
+        try { sessionStorage.setItem('azul_session_token', finalized.token); } catch (_) {}
 
         const selfieStatusElement = document.getElementById('ob-verify-status');
         if (selfieStatusElement) selfieStatusElement.hidden = false;
