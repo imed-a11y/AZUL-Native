@@ -1942,7 +1942,7 @@ async function flagAzulMessage(message){const found=azulDetectMessage(message.bo
   if (!member.rowCount) return res.status(404).json({ error: 'CHAT_NOT_FOUND' });
   // Sending messages in publisher friend chats is temporarily free.
   const result = await pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING id,chat_id,sender_id,body,created_at', [req.params.chatId, req.user.id, parsed.data.body]);
-  await flagAzulMessage(result.rows[0]);
+  await flagAzulMessage(result.rows[0]).catch(error=>console.error('AZUL_CHAT_MODERATION_SCAN_FAILED',error.message));
   res.status(201).json({ message: result.rows[0] });
 }));
 
