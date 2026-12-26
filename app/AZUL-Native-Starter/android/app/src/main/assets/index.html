@@ -3688,7 +3688,9 @@
             btn.innerHTML = isPassword ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
         }
 
-        function quickSocialAuth(provider) {
+        let azulGoogleAuthMode = 'login';
+
+        function quickSocialAuth(provider, mode = 'login') {
             if (String(provider).toLowerCase() !== 'google') {
                 openToast('تسجيل الدخول عبر Apple غير مفعّل حالياً.');
                 return;
@@ -3698,6 +3700,7 @@
                 openToast('تسجيل Google متاح حالياً في تطبيق AZUL فقط.');
                 return;
             }
+            azulGoogleAuthMode = mode === 'register' ? 'register' : 'login';
             azulAuthRequestInFlight = true;
             window.AzulNative.startGoogleSignIn();
         }
@@ -3714,7 +3717,7 @@
                 if (!idToken || typeof idToken !== 'string') throw new Error('INVALID_GOOGLE_CREDENTIAL');
                 const result = await azulApi('/api/auth/google', {
                     method: 'POST',
-                    body: JSON.stringify({ idToken })
+                    body: JSON.stringify({ idToken, mode: azulGoogleAuthMode })
                 });
                 if (!result?.token || !result?.user?.id) throw new Error('INVALID_SERVER_RESPONSE');
                 localStorage.setItem(AZUL_TOKEN_KEY, result.token);
@@ -3758,7 +3761,7 @@
                     !appState.userProfile.city ||
                     !appState.userProfile.avatar;
                 const requiresOnboarding =
-                    !onboardingCompleted && (serverMarksNewGoogleUser || basicProfileIncomplete);
+                    azulGoogleAuthMode === 'register' && !onboardingCompleted && serverMarksNewGoogleUser;
 
                 if (requiresOnboarding && typeof window.openAzulOnboarding === 'function') {
                     // Open the full-screen onboarding overlay before revealing the app shell,
@@ -3772,7 +3775,7 @@
 
                 enforceAuthGate();
                 azulAuthFrameResult(true);
-                if (profileRestored && !onboardingCompleted && (serverMarksNewGoogleUser || basicProfileIncomplete)) {
+                if (azulGoogleAuthMode === 'register' && profileRestored && !onboardingCompleted && serverMarksNewGoogleUser) {
                     // Keep the onboarding overlay in front of the authenticated shell.
                 } else {
                     openToast(profileRestored
@@ -7352,7 +7355,7 @@ window.addEventListener('message', async function(event) {
   }
 
   if (msg.type === 'azul-auth-social') {
-    quickSocialAuth(msg.provider);
+    quickSocialAuth(msg.provider, msg.mode);
     return;
   }
 
