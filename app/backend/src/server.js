@@ -1930,12 +1930,19 @@ app.get('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/chats/:chatId/messages', auth, asyncRoute(async (req, res) => {
+let azulModerationSchemaPromise=null;
+async function ensureAzulModerationSchema(){if(!azulModerationSchemaPromise)azulModerationSchemaPromise=pool.query("CREATE TABLE IF NOT EXISTS chat_moderation_flags(id BIGSERIAL PRIMARY KEY,chat_id UUID NOT NULL REFERENCES chats(id) ON DELETE CASCADE,message_id UUID NOT NULL REFERENCES messages(id) ON DELETE CASCADE,sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,reason VARCHAR(40) NOT NULL,matched_terms JSONB NOT NULL DEFAULT '[]'::jsonb,status VARCHAR(20) NOT NULL DEFAULT 'pending',created_at TIMESTAMPTZ NOT NULL DEFAULT now(),reviewed_at TIMESTAMPTZ,reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,UNIQUE(message_id,reason))");return azulModerationSchemaPromise;}
+const AZUL_MODERATION_TERMS=['sex','sexy','sexual','nude','naked','porn','porno','xxx','erotic','explicit','blowjob','orgasm','masturbat','fuck','dick','penis','vagina','pussy','boobs','breasts','sexe','nudite','baise','bite','chatte','seins','cul','جنس','جنسية','جنسي','اباحي','إباحية','عاري','عارية','تعري','استمناء','قضيب','مهبل','مؤخرة','طيز','زب','كس','نيك','seks','lucah','bogel','telanjang','pornografi','zakar','faraj','payudara','sexo','desnudo','desnuda','pornografía','pene','tetas','culo','çıplak','cinsel','سکس','سکسی','برهنہ','فحش'];
+function azulDetectMessage(body){const text=String(body||'').normalize('NFKC').toLowerCase().replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[\u064b-\u065f\u0670ـ]/g,'');const hits=AZUL_MODERATION_TERMS.filter(t=>text.includes(t));const chunks=text.match(/[0-9+(). -]{8,26}/g)||[],phones=chunks.filter(x=>{const n=x.replace(/[^0-9]/g,'').length;return n>=8&&n<=15});return {sexual:[...new Set(hits)].slice(0,12),phones:[...new Set(phones)].slice(0,5)}}
+async function flagAzulMessage(message){const found=azulDetectMessage(message.body);if(!found.sexual.length&&!found.phones.length)return;await ensureAzulModerationSchema();const entries=[];if(found.sexual.length)entries.push(['sexual_content',found.sexual]);if(found.phones.length)entries.push(['phone_number',found.phones]);for(const [reason,terms] of entries)await pool.query('INSERT INTO chat_moderation_flags(chat_id,message_id,sender_id,reason,matched_terms) VALUES($1,$2,$3,$4,$5::jsonb) ON CONFLICT(message_id,reason) DO NOTHING',[message.chat_id,message.id,message.sender_id,reason,JSON.stringify(terms)])}
+
   const parsed = z.object({ body: z.string().trim().min(1).max(4000) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
   const member = await pool.query('SELECT chat_kind FROM chats WHERE id=$1 AND (user_a=$2 OR user_b=$2)', [req.params.chatId, req.user.id]);
   if (!member.rowCount) return res.status(404).json({ error: 'CHAT_NOT_FOUND' });
   // Sending messages in publisher friend chats is temporarily free.
-  const result = await pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING id,sender_id,body,created_at', [req.params.chatId, req.user.id, parsed.data.body]);
+  const result = await pool.query('INSERT INTO messages(chat_id,sender_id,body) VALUES($1,$2,$3) RETURNING id,chat_id,sender_id,body,created_at', [req.params.chatId, req.user.id, parsed.data.body]);
+  await flagAzulMessage(result.rows[0]);
   res.status(201).json({ message: result.rows[0] });
 }));
 
