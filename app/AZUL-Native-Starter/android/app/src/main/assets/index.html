@@ -7335,7 +7335,7 @@ window.addEventListener('message', async function(event) {
   const data = msg.payload || {};
   const email = String(data.identifier || '').trim();
   const password = String(data.password || '');
-  if (!/^[^\\s@]+@[^^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال بريد إلكتروني صحيح.'); return;
   }
   if (data.mode === 'register' && String(data.fullName || '').trim().length < 2) {
