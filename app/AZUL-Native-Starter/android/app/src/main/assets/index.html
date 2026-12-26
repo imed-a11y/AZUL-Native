@@ -4233,6 +4233,30 @@
 
         function refreshExploreIfVisible() { if (appState.activeTab === 'explore') renderExploreGrid(); }
 
+        function azulReligionBadgeLabel(profile) {
+            const raw = String(profile?.religion || profile?.onboardingProfile?.religion || profile?.onboarding_profile?.religion || '').trim();
+            if (!raw) return '';
+            const gender = String(profile?.gender || profile?.onboardingProfile?.gender || profile?.onboarding_profile?.gender || '').toLowerCase();
+            const female = ['female','f','أنثى','انثى','woman'].includes(gender);
+            const key = raw.toLowerCase();
+            const labels = {
+                'الإسلام': female ? 'مسلمة' : 'مسلم',
+                'الاسلام': female ? 'مسلمة' : 'مسلم',
+                'islam': female ? 'مسلمة' : 'مسلم',
+                'المسيحية': female ? 'مسيحية' : 'مسيحي',
+                'christianity': female ? 'مسيحية' : 'مسيحي',
+                'اليهودية': female ? 'يهودية' : 'يهودي',
+                'judaism': female ? 'يهودية' : 'يهودي',
+                'الهندوسية': female ? 'هندوسية' : 'هندوسي',
+                'hinduism': female ? 'هندوسية' : 'هندوسي',
+                'البوذية': female ? 'بوذية' : 'بوذي',
+                'buddhism': female ? 'بوذية' : 'بوذي',
+                'السيخية': female ? 'سيخية' : 'سيخي',
+                'sikhism': female ? 'سيخية' : 'سيخي'
+            };
+            return labels[key] || raw;
+        }
+
         function renderDiscoveryCards() {
             const wrapper = document.getElementById('cards-wrapper');
             if (!wrapper) {
@@ -4334,8 +4358,9 @@
                             </button>
                         </div>
 
-                        <div class="flex flex-wrap gap-1.5 mt-2">
+                        <div class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || '')}</span>
+                            ${azulReligionBadgeLabel(profile) ? `<span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(azulReligionBadgeLabel(profile))}</span>` : ''}
                             <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.education)}</span>
                         </div>
 
@@ -8302,6 +8327,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               country, countryCode, city,
               job:registration.profession || registration.job || registration.occupation || '',
               maritalStatus:registration.maritalStatus || registration.marital_status || '',
+              religion:registration.religion || registration.religionName || registration.religion_name || '',
               education:registration.education || registration.educationLevel || '',
               height:registration.height || '', weight:registration.weight || '',
               interests:Array.isArray(registration.interests) ? registration.interests : [],
