@@ -4336,7 +4336,7 @@
 
                         <div class="flex flex-wrap items-center gap-1.5 mt-2">
                             <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || '')}</span>
-                            ${(() => { const religion = profile.religion || profile.onboardingProfile?.religion || profile.onboarding_profile?.religion || ''; return religion ? `<span title="الديانة: ${azulT(religion)}" aria-label="الديانة: ${azulT(religion)}" class="glass-dark-4k text-white text-[8px] leading-tight font-extrabold w-12 h-12 rounded-full border border-white/25 flex items-center justify-center text-center px-1.5 break-words">${azulT(religion)}</span>` : ''; })()}
+                            ${(() => { const religion = profile.religion || profile.onboardingProfile?.religion || profile.onboarding_profile?.religion || ''; return religion ? `<span title="الديانة: ${azulT(religion)}" aria-label="الديانة: ${azulT(religion)}" class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15 whitespace-nowrap">${azulT(religion)}</span>` : ''; })()}
                             <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.education)}</span>
                         </div>
 
