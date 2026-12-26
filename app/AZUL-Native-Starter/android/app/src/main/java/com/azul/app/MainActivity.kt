@@ -125,6 +125,8 @@ class MainActivity : ComponentActivity() {
         }
         webView.addJavascriptInterface(object {
             @JavascriptInterface
+            fun startGoogleSignIn() { runOnUiThread { launchGoogleSignIn() } }
+            @JavascriptInterface
             fun setLightStatusBar(light: Boolean) {
                 runOnUiThread {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
@@ -398,6 +400,47 @@ class MainActivity : ComponentActivity() {
             webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
         } else {
             webView.restoreState(savedInstanceState)
+        }
+    }
+
+
+    private fun launchGoogleSignIn() {
+        lifecycleScope.launch {
+            try {
+                val googleOption = GetGoogleIdOption.Builder()
+                    .setServerClientId("234125472754-t2dciqpudc7o2caj9ou1v79d6m6ka7a0.apps.googleusercontent.com")
+                    .setFilterByAuthorizedAccounts(false)
+                    .setAutoSelectEnabled(false)
+                    .build()
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(googleOption)
+                    .build()
+                val response = CredentialManager.create(this@MainActivity)
+                    .getCredential(this@MainActivity, request)
+                val credential = response.credential
+                if (credential is CustomCredential &&
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) {
+                    val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    val safeToken = org.json.JSONObject.quote(idToken)
+                    if (::webView.isInitialized) webView.evaluateJavascript(
+                        "window.azulHandleGoogleCredential && window.azulHandleGoogleCredential($safeToken)", null
+                    )
+                } else {
+                    webView.evaluateJavascript("window.azulHandleGoogleCredentialError && window.azulHandleGoogleCredentialError('تعذر الحصول على بيانات حساب Google.')", null)
+                }
+            } catch (error: androidx.credentials.exceptions.GetCredentialException) {
+                android.util.Log.w("AZUL_AUTH", "Google credential request failed", error)
+                val message = org.json.JSONObject.quote(error.message ?: "تم إلغاء تسجيل الدخول عبر Google.")
+                if (::webView.isInitialized) webView.evaluateJavascript(
+                    "window.azulHandleGoogleCredentialError && window.azulHandleGoogleCredentialError($message)", null
+                )
+            } catch (error: Exception) {
+                android.util.Log.e("AZUL_AUTH", "Google sign-in failed", error)
+                if (::webView.isInitialized) webView.evaluateJavascript(
+                    "window.azulHandleGoogleCredentialError && window.azulHandleGoogleCredentialError('حدث خطأ أثناء تسجيل الدخول عبر Google.')", null
+                )
+            }
         }
     }
 
