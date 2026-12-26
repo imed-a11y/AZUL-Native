@@ -3765,13 +3765,16 @@
                 const result = await azulApi('/api/auth/register', {method:'POST', body:JSON.stringify({fullName:name,email,password,age,gender,country:city,city})});
                 sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
-                appState.isAuthenticated = true;
-                appState.userProfile.name = result.user.full_name;
+                // Registration is pending until the five onboarding stages are finalized.
+                // Do not call /api/me or enter the authenticated shell at this point.
+                window.__azulRegistrationPending = true;
+                appState.isAuthenticated = false;
+                appState.userProfile.name = result.user.full_name || name;
                 appState.userProfile.bio = city;
-                await loadCloudMe();
-                enforceAuthGate(); syncUserProfileUI();
-                openToast(`أهلاً بك يا ${name} في تطبيق Azul 💜`);
+                if (typeof window.openAzulOnboarding !== 'function') throw new Error('ONBOARDING_NOT_AVAILABLE');
                 window.openAzulOnboarding();
+                enforceAuthGate();
+                openToast(`أهلاً بك يا ${name} في تطبيق Azul 💜 أكمل المراحل الخمس لتفعيل حسابك.`);
             } catch (error) { openToast(error.message || 'تعذر إنشاء الحساب'); }
         }
 
@@ -3958,14 +3961,26 @@
         }
         window.switchMainTab = switchMainTab;
 
-        // Called after onboarding data and photos have been saved successfully.
+        // Finalize the authenticated app transition only after the server has
+        // confirmed registration_completed and issued the final session token.
         window.onAzulOnboardingComplete = async function () {
-            const overlay = document.getElementById('azul-onboarding-overlay');
-            if (overlay) overlay.classList.add('is-hidden');
-
-            enforceAuthGate();
-            syncUserProfileUI();
-            switchMainTab('marriage');
+            try {
+                await loadCloudMe();
+                window.__azulRegistrationPending = false;
+                appState.isAuthenticated = true;
+                enforceAuthGate();
+                syncUserProfileUI();
+                switchMainTab('marriage');
+                const overlay = document.getElementById('azul-onboarding-overlay');
+                if (overlay) overlay.classList.add('is-hidden');
+                openToast('تم إكمال التسجيل وتفعيل حسابك بنجاح 🎉');
+            } catch (error) {
+                console.error('Onboarding refresh failed:', error);
+                appState.isAuthenticated = false;
+                enforceAuthGate();
+                openToast('تم حفظ التسجيل، لكن تعذر فتح التطبيق. أعد المحاولة.');
+                throw error;
+            }
         };
 
         // --- LOCATION & DISTANCE SEARCH ---
