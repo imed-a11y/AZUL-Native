@@ -979,8 +979,9 @@ app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
      WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'
+       AND NOT (LOWER(COALESCE(u.email,'')) = ANY($2::text[]))
        AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')`,
-    [req.params.profileId]
+    [req.params.profileId, Array.from(azulAdminEmails)]
   );
   if (!r.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
   res.json({profile:r.rows[0]});
@@ -1020,6 +1021,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
      WHERE u.status='active' AND u.registration_completed=TRUE AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
+       AND NOT (LOWER(COALESCE(u.email,'')) = ANY($7::text[]))
        AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
@@ -1029,7 +1031,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) <= $5::float8))
      ORDER BY (p.boost_until IS NOT NULL AND p.boost_until > now()) DESC, distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
-    [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0, radiusKm, limit]);
+    [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0, radiusKm, limit, Array.from(azulAdminEmails)]);
   res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm });
 }));
 
