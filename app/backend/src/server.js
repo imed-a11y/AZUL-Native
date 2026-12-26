@@ -344,16 +344,10 @@ async function ensureOnboardingTables() {
     CREATE INDEX IF NOT EXISTS idx_community_poll_votes_option ON community_poll_votes(post_id,option_id);
   `);
 
-  await pool.query(`
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ;
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS registration_completed BOOLEAN NOT NULL DEFAULT TRUE;
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS registration_started_at TIMESTAMPTZ;
-    ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
-    ALTER TABLE users ALTER COLUMN age DROP NOT NULL;
-    ALTER TABLE users ALTER COLUMN gender DROP NOT NULL;
-    CREATE INDEX IF NOT EXISTS idx_users_pending_deletion
-      ON users(deletion_requested_at) WHERE status='deleted' AND deletion_requested_at IS NOT NULL;
-  `);
+  // The application DB role is not the owner of the legacy users table.
+  // Required registration columns already exist; age/gender are already nullable.
+  // Avoid owner-only ALTER TABLE users statements during application startup.
+
 }
 
 async function purgeExpiredAzulAccounts(){
