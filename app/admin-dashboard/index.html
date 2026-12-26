@@ -635,7 +635,12 @@
             if(!wrap){wrap=document.createElement('div');wrap.id='toastWrap';wrap.className='fixed bottom-5 left-4 right-4 z-[100] space-y-2';document.body.appendChild(wrap)}
             const el=document.createElement('div');el.className='rounded-2xl px-4 py-3 text-center text-sm font-bold text-white shadow-xl '+(type==='success'?'bg-emerald-600':type==='error'?'bg-rose-600':'bg-slate-900');el.textContent=message;wrap.appendChild(el);setTimeout(()=>el.remove(),2800);
         }
-        function switchTab(tab) {
+        function switchTab(tab, fromHistory=false) {
+            if(!fromHistory && tab!==activeTab){
+                window.__azulAdminTabStack=window.__azulAdminTabStack||['home'];
+                window.__azulAdminTabStack.push(tab);
+                try{history.pushState({azulAdmin:true,kind:'tab',tab},'', '#'+tab)}catch(_){}
+            }
             activeTab=tab;
             document.querySelectorAll('.view-panel').forEach(v=>v.classList.add('hidden'));
             const target=document.getElementById('view-'+tab);if(target)target.classList.remove('hidden');
@@ -730,8 +735,20 @@
         async function deleteKycPhoto(id){if(!confirm('حذف صورة التحقق نهائياً؟ سيتم إلغاء الطلب ليتمكن المستخدم من إعادة إرسال صورة.'))return;try{await adminApi('/api/admin/verification/'+encodeURIComponent(id)+'/photo',{method:'DELETE'});liveKyc=liveKyc.filter(x=>x.userId!==id);renderKyc();showToast('تم حذف الصورة من التخزين','success')}catch(e){showToast('تعذر حذف الصورة: '+e.message,'error')}}
         function toggleSearch(){document.getElementById('globalSearchWrap')?.classList.toggle('hidden')}
         function handleGlobalSearch(value){const field=document.getElementById('usersSearchInput');if(field){field.value=value;loadUsers()}}
-        function openModal(id){document.getElementById(id)?.classList.remove('hidden')}
-        function closeModal(id){document.getElementById(id)?.classList.add('hidden')}
+        function openModal(id){
+            const modal=document.getElementById(id);if(!modal)return;
+            modal.classList.remove('hidden');
+            window.__azulAdminModalStack=window.__azulAdminModalStack||[];
+            if(!window.__azulAdminModalStack.includes(id))window.__azulAdminModalStack.push(id);
+            try{history.pushState({azulAdmin:true,kind:'modal',id},'', '#modal-'+id)}catch(_){}
+        }
+        function closeModal(id,fromHistory=false){
+            document.getElementById(id)?.classList.add('hidden');
+            window.__azulAdminModalStack=window.__azulAdminModalStack||[];
+            const i=window.__azulAdminModalStack.lastIndexOf(id);
+            if(i>=0)window.__azulAdminModalStack.splice(i,1);
+            if(!fromHistory && history.state?.azulAdmin && history.state.kind==='modal' && history.state.id===id){history.back()}
+        }
         function setUserFilter(){loadUsers()}
         let liveModeration=[];
 async function loadChats(){const wrap=document.getElementById('chatsListContainer');if(!wrap)return;wrap.innerHTML='<div class="bg-white rounded-2xl p-6 text-center text-sm text-muted">جارٍ فحص المحادثات وتحميل الحالات…</div>';try{const data=await adminApi('/api/admin/moderation/chats');liveModeration=data.items||[];renderChats();const n=liveModeration.length;['chats-count-label','pill-chats','kpi-chats'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=n})}catch(e){wrap.innerHTML='<div class="bg-white rounded-2xl p-5 text-center text-sm text-rose-700">تعذر تحميل المحادثات الممنوعة: '+esc(e.message)+'</div>'}}
@@ -740,6 +757,59 @@ async function moderateChatUser(flagId,userId,action){const deleting=action==='d
 async function dismissModerationFlag(flagId){if(!confirm('إزالة هذا التنبيه من قائمة المراجعة دون اتخاذ إجراء على الحسابين؟'))return;try{await adminApi('/api/admin/moderation/flags/'+flagId,{method:'PATCH',body:JSON.stringify({action:'dismiss'})});showToast('تم إغلاق التنبيه','success');await loadChats()}catch(e){showToast('تعذر إغلاق التنبيه: '+e.message,'error')}}
 function renderPriorityQueue(){} function renderAccounts(){} function initCharts(){}
         function updateGrowthRange(){}
+
+        // Keep Android/WebView back gestures inside the admin dashboard.
+        (function initAdminBackNavigation(){
+            if(window.__azulAdminBackNavigationReady)return;
+            window.__azulAdminBackNavigationReady=true;
+            window.__azulAdminTabStack=['home'];
+            window.__azulAdminModalStack=[];
+            try{history.replaceState({azulAdmin:true,kind:'root',tab:'home'},'',location.pathname+location.search+'#home');history.pushState({azulAdmin:true,kind:'guard'},'','#admin')}
+            catch(_){}
+            function visibleModal(){
+                const stack=window.__azulAdminModalStack||[];
+                for(let i=stack.length-1;i>=0;i--){const el=document.getElementById(stack[i]);if(el&&!el.classList.contains('hidden'))return stack[i]}
+                const all=[...document.querySelectorAll('[id$="Modal"],.admin-photo-viewer')];
+                const el=all.reverse().find(x=>!x.classList.contains('hidden')&&getComputedStyle(x).display!=='none');
+                return el?.id||null;
+            }
+            window.addEventListener('popstate',()=>{
+                const modalId=visibleModal();
+                if(modalId){closeModal(modalId,true);return}
+                const stack=window.__azulAdminTabStack||['home'];
+                if(stack.length>1){
+                    stack.pop();
+                    const prev=stack[stack.length-1]||'home';
+                    switchTab(prev,true);
+                    return;
+                }
+                switchTab('home',true);
+                try{history.pushState({azulAdmin:true,kind:'guard'},'','#admin')}catch(_){}
+            });
+            let sx=0,sy=0,ex=0,ey=0,tracking=false;
+            document.addEventListener('touchstart',e=>{
+                if(e.touches.length!==1)return;
+                const t=e.touches[0],w=window.innerWidth;
+                const modal=visibleModal();
+                const inEdge=t.clientX<26||t.clientX>w-26;
+                if(!modal&&!inEdge)return;
+                sx=t.clientX;sy=t.clientY;ex=sx;ey=sy;tracking=true;
+            },{passive:true});
+            document.addEventListener('touchmove',e=>{
+                if(!tracking||!e.touches.length)return;
+                ex=e.touches[0].clientX;ey=e.touches[0].clientY;
+            },{passive:true});
+            document.addEventListener('touchend',()=>{
+                if(!tracking)return;tracking=false;
+                const dx=ex-sx,dy=ey-sy;
+                if(Math.abs(dx)<85||Math.abs(dx)<Math.abs(dy)*1.35)return;
+                const modal=visibleModal();
+                if(modal){closeModal(modal);return}
+                if(window.__azulAdminTabStack.length>1){history.back();return}
+                switchTab('home',true);
+            },{passive:true});
+        })();
+
         document.addEventListener('DOMContentLoaded',()=>{
             ensureDeleteView();
             if(window.lucide)lucide.createIcons();
