@@ -3974,7 +3974,9 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
-            if (tabName === 'explore') renderExploreGrid();
+            if (tabName === 'marriage') {
+                if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(true);
+            } else if (tabName === 'explore') renderExploreGrid();
             else if (tabName === 'chat') renderChatSection();
             else if (tabName === 'jamaa') { loadJamaaFeed(); }
         }
@@ -8258,7 +8260,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
         const azulApiJson = (path, body) => azulApi(path, {method:'POST',body:JSON.stringify(body||{})});
 
         async function azulLoadCloudProfiles(){
-          const r=await azulApi('/api/profiles?limit=20');
+          const r=await azulApi('/api/profiles?limit=20&_azul_refresh='+Date.now());
           const rows=(r.profiles||[]).filter(x=>azulRealUUID(x.id));
           // A signed-in production session must only use server profiles. Normalize
           // each account's photo list independently and never retain demo/stale rows.
@@ -8369,7 +8371,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           try {
             await azulLoadCloudProfiles();
             azulProfilesLastRefreshAt = Date.now();
-            if (typeof renderDiscoveryCards === 'function') renderDiscoveryCards();
+            if (appState.activeTab === 'marriage' && typeof renderDiscoveryCards === 'function') renderDiscoveryCards();
           } catch (error) {
             console.warn('AZUL server profile synchronization failed:', error?.message || error);
           } finally {
