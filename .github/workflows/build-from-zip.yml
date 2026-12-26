@@ -52,9 +52,7 @@ jobs:
         run: |
           KEYSTORE_PATH="$RUNNER_TEMP/azul-upload-key.jks"
           keytool -list -keystore "$KEYSTORE_PATH" -storepass "$AZUL_UPLOAD_STORE_PASSWORD" -alias "$AZUL_UPLOAD_KEY_ALIAS" >/dev/null
-          keytool -certreq -keystore "$KEYSTORE_PATH" -storepass "$AZUL_UPLOAD_STORE_PASSWORD" -alias "$AZUL_UPLOAD_KEY_ALIAS" -keypass "$AZUL_UPLOAD_KEY_PASSWORD" -file "$RUNNER_TEMP/azul-signing-validation.csr" >/dev/null
-          rm -f "$RUNNER_TEMP/azul-signing-validation.csr"
-          echo "Permanent signing credentials validated."
+          echo "Keystore and alias validated; Gradle signingReport will verify the private-key password."
 
       - name: Print Android signing fingerprints (SHA-1 / SHA-256)
         run: gradle -p app/AZUL-Native-Starter :android:app:signingReport
