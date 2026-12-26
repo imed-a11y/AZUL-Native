@@ -3118,7 +3118,7 @@
     <script>
         const AZUL_API_BASE = 'https://api.veltrix-go.com';
         const AZUL_TOKEN_KEY = 'azul_session_token';
-        function azulToken(){ return localStorage.getItem(AZUL_TOKEN_KEY) || ''; }
+        function azulToken(){ return sessionStorage.getItem(AZUL_TOKEN_KEY) || ''; }
         async function azulApi(path, options={}) {
             if (!AZUL_API_BASE || AZUL_API_BASE.includes('REPLACE_WITH')) throw new Error('لم يتم إعداد رابط خادم AZUL بعد.');
             const headers = {'Content-Type':'application/json', ...(options.headers||{})};
@@ -3591,7 +3591,8 @@
                 try { await loadCloudMe(); } catch (error) {
                     console.warn('AZUL session refresh failed:', error);
                     if (error && (error.status === 401 || error.status === 403)) {
-                        localStorage.removeItem(AZUL_TOKEN_KEY);
+                        window.__azulRegistrationPending = false;
+                        sessionStorage.removeItem(AZUL_TOKEN_KEY);
                         document.documentElement.classList.remove('azul-session-check');
                         appState.isAuthenticated = false;
                     } else {
@@ -3720,71 +3721,30 @@
                     body: JSON.stringify({ idToken, mode: azulGoogleAuthMode })
                 });
                 if (!result?.token || !result?.user?.id) throw new Error('INVALID_SERVER_RESPONSE');
-                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
-                // Run the admin guard in parallel with profile restoration so
-                // ordinary users do not wait for two sequential network round-trips.
-                const adminCheck = azulRedirectAdminIfAuthorized();
-                appState.isAuthenticated = true;
-                appState.userProfile.name = result.user.full_name || appState.userProfile.name;
-
-                // Restore profile data while the authentication screen remains visible.
-                // Do not reveal the main app until we know whether onboarding is required.
-                let profileRestored = true;
-                try {
-                    await loadCloudMe({ waitForSettings: false, waitForAlbum: false });
-                } catch (profileError) {
-                    profileRestored = false;
-                    console.error('AZUL Google profile refresh will be retried:', profileError);
+                const isPendingRegistration = result.registrationCompleted === false || result.isNewUser === true;
+                if (isPendingRegistration) {
+                    window.__azulRegistrationPending = true;
+                    appState.isAuthenticated = false;
                     appState.userProfile.name = result.user.full_name || appState.userProfile.name;
-                    appState.isAuthenticated = true;
-                }
-                if (await adminCheck) {
+                    if (typeof window.openAzulOnboarding !== 'function') throw new Error('ONBOARDING_NOT_AVAILABLE');
+                    window.openAzulOnboarding();
+                    enforceAuthGate();
+                    openToast('أهلاً بك في AZUL 💜 أكمل المراحل الخمس لتفعيل حسابك.');
                     azulAuthFrameResult(true);
                     return;
                 }
-                syncUserProfileUI();
-
-                // New Google accounts go straight to onboarding; existing complete
-                // accounts go straight to the authenticated app.
-                const googleUser = result.user || {};
-                const onboardingProfile = appState.userProfile.onboardingProfile || {};
-                const onboardingCompleted =
-                    onboardingProfile.onboardingCompleted === true ||
-                    onboardingProfile.onboardingCompleted === 'true';
-                const serverMarksNewGoogleUser =
-                    result.isNewUser === true ||
-                    result.is_new_user === true ||
-                    googleUser.isNewUser === true ||
-                    googleUser.is_new_user === true ||
-                    googleUser.isNew === true;
-                const basicProfileIncomplete =
-                    !appState.userProfile.gender ||
-                    !appState.userProfile.age ||
-                    !appState.userProfile.city ||
-                    !appState.userProfile.avatar;
-                const requiresOnboarding =
-                    azulGoogleAuthMode === 'register' && !onboardingCompleted && serverMarksNewGoogleUser;
-
-                if (requiresOnboarding && typeof window.openAzulOnboarding === 'function') {
-                    // Open the full-screen onboarding overlay before revealing the app shell,
-                    // preventing the main page from flashing briefly after Google sign-in.
-                    window.openAzulOnboarding();
-                    openToast('أهلاً بك في AZUL 💜 أكمل بيانات ملفك الشخصي للمتابعة.');
-                } else if (requiresOnboarding) {
-                    console.error('AZUL onboarding script is not loaded after Google sign-in');
-                    openToast('تم تسجيل Google، لكن تعذر فتح استكمال الملف الشخصي. أعد المحاولة.');
-                }
-
+                window.__azulRegistrationPending = false;
+                const adminCheck = azulRedirectAdminIfAuthorized();
+                appState.isAuthenticated = true;
+                appState.userProfile.name = result.user.full_name || appState.userProfile.name;
+                await loadCloudMe({ waitForSettings: false, waitForAlbum: false });
+                if (await adminCheck) { azulAuthFrameResult(true); return; }
                 enforceAuthGate();
+                syncUserProfileUI();
                 azulAuthFrameResult(true);
-                if (azulGoogleAuthMode === 'register' && profileRestored && !onboardingCompleted && serverMarksNewGoogleUser) {
-                    // Keep the onboarding overlay in front of the authenticated shell.
-                } else {
-                    openToast(profileRestored
-                        ? 'تم تسجيل الدخول بنجاح عبر Google إلى حسابك في Azul.'
-                        : 'تم التحقق من Google. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
-                }
+                openToast('تم تسجيل الدخول بنجاح عبر Google إلى حسابك في AZUL.');
             } catch (error) {
                 console.error('AZUL Google authentication failed:', error);
                 azulAuthFrameResult(false, azulAuthErrorMessage(error));
@@ -3803,7 +3763,7 @@
             const password = document.getElementById('reg-password').value;
             try {
                 const result = await azulApi('/api/auth/register', {method:'POST', body:JSON.stringify({fullName:name,email,password,age,gender,country:city,city})});
-                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
                 appState.isAuthenticated = true;
                 appState.userProfile.name = result.user.full_name;
@@ -3821,7 +3781,7 @@
             const password = document.getElementById('login-password').value;
             try {
                 const result = await azulApi('/api/auth/login', {method:'POST', body:JSON.stringify({email,password})});
-                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
                 if (await azulRedirectAdminIfAuthorized()) return;
                 appState.isAuthenticated = true;
@@ -3872,16 +3832,20 @@
 
         window.onAzulOnboardingComplete = async function () {
             try {
+                window.__azulRegistrationPending = false;
                 await loadCloudMe();
+                appState.isAuthenticated = true;
                 enforceAuthGate();
                 syncUserProfileUI();
                 switchMainTab('marriage');
                 const overlay = document.getElementById('azul-onboarding-overlay');
                 if (overlay) overlay.classList.add('is-hidden');
-                openToast('تم حفظ بياناتك بنجاح 🎉');
+                openToast('تم إكمال التسجيل وتفعيل حسابك بنجاح 🎉');
             } catch (error) {
                 console.error('Onboarding refresh failed:', error);
-                openToast('تم التسجيل، لكن تعذر تحديث بيانات الحساب');
+                appState.isAuthenticated = false;
+                enforceAuthGate();
+                openToast('تعذر تفعيل الحساب بعد الحفظ. أعد المحاولة.');
             }
         };
 
@@ -3889,7 +3853,7 @@
             // End the authenticated session and close every settings layer before
             // showing the authentication gate, otherwise a full-screen settings
             // overlay can remain above the login screen.
-            localStorage.removeItem(AZUL_TOKEN_KEY);
+            sessionStorage.removeItem(AZUL_TOKEN_KEY);
             document.documentElement.classList.remove('azul-session-check');
             appState.isAuthenticated = false;
 
@@ -7149,7 +7113,7 @@
                 const result=await azulApi('/api/me/account-action',{method:'PATCH',body:JSON.stringify({action:selected.api})});
                 if(!result||result.success!==true)throw new Error('The server did not confirm this account change.');
                 if(azulAccountChoice==='delete'){
-                  localStorage.removeItem(AZUL_TOKEN_KEY);
+                  sessionStorage.removeItem(AZUL_TOKEN_KEY);
                   document.documentElement.classList.remove('azul-session-check');
                   appState.isAuthenticated=false;
                   closeAzulAccountActions();
@@ -7362,108 +7326,76 @@ function azulAuthErrorMessage(error) {
 window.addEventListener('message', async function(event) {
   const frame = document.getElementById('azul-auth-frame');
   if (!frame || event.source !== frame.contentWindow) return;
-
   const msg = event.data || {};
-
-  if (msg.type === 'azul-auth-language') {
-    azulToggleLanguagePanel();
-    return;
-  }
-
-  if (msg.type === 'azul-auth-social') {
-    quickSocialAuth(msg.provider, msg.mode);
-    return;
-  }
-
-  if (msg.type === 'azul-auth-forgot') {
-    openToast('استعادة كلمة المرور غير متاحة حالياً.');
-    return;
-  }
-
-  if (msg.type !== 'azul-auth-submit') return;
-  if (azulAuthRequestInFlight) return;
+  if (msg.type === 'azul-auth-language') { azulToggleLanguagePanel(); return; }
+  if (msg.type === 'azul-auth-social') { quickSocialAuth(msg.provider, msg.mode); return; }
+  if (msg.type === 'azul-auth-forgot') { openToast('استعادة كلمة المرور غير متاحة حالياً.'); return; }
+  if (msg.type !== 'azul-auth-submit' || azulAuthRequestInFlight) return;
   azulAuthRequestInFlight = true;
-
   const data = msg.payload || {};
   const email = String(data.identifier || '').trim();
   const password = String(data.password || '');
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    azulAuthRequestInFlight = false;
-    azulAuthFrameResult(false, 'يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.');
-    return;
+  if (!/^[^\\s@]+@[^^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال بريد إلكتروني صحيح.'); return;
   }
-
   if (data.mode === 'register' && String(data.fullName || '').trim().length < 2) {
-    azulAuthRequestInFlight = false;
-    azulAuthFrameResult(false, 'يرجى إدخال الاسم الكامل.');
-    return;
+    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال الاسم الكامل.'); return;
   }
-
   if (data.mode === 'register' && password.length < 10) {
-    azulAuthRequestInFlight = false;
-    azulAuthFrameResult(false, 'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.');
-    return;
+    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.'); return;
   }
-
   try {
     const registering = data.mode === 'register';
-    const result = await azulApi(
-      registering ? '/api/auth/register' : '/api/auth/login',
-      {
-        method: 'POST',
-        body: JSON.stringify(registering
-          ? {fullName: data.fullName.trim(), email, password, age: null, gender: null}
-          : {email, password})
-      }
-    );
-
-    if (!result?.token || !result?.user?.id) throw Object.assign(new Error('INVALID_SERVER_RESPONSE'), { code: 'INVALID_SERVER_RESPONSE' });
-    localStorage.setItem(AZUL_TOKEN_KEY, result.token);
-    try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
-
-    // Admin accounts must leave the customer app before the profile UI is shown.
-    if (!registering && await azulRedirectAdminIfAuthorized()) { azulAuthFrameResult(true); return; }
-
-    appState.isAuthenticated = true;
-
-    if (registering && result.user) {
-      appState.userProfile.name = result.user.full_name || data.fullName;
-    }
-
-    // Keep the authentication screen in place while restoring profile data.
-    // New registrations must see onboarding before the authenticated app is revealed.
-    let profileRestored = true;
-    try {
-      await loadCloudMe();
-    } catch (profileError) {
-      profileRestored = false; console.error('AZUL profile refresh will be retried after authentication:', profileError);
-      appState.userProfile.name = result.user.full_name || data.fullName || appState.userProfile.name;
-      appState.isAuthenticated = true;
-    }
-
-    syncUserProfileUI();
-
+    const result = await azulApi(registering ? '/api/auth/register' : '/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(registering
+        ? {fullName: data.fullName.trim(), email, password, age: null, gender: null}
+        : {email, password})
+    });
+    if (!result?.token || !result?.user?.id) throw Object.assign(new Error('INVALID_SERVER_RESPONSE'), {code:'INVALID_SERVER_RESPONSE'});
+    sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
     if (registering) {
-      if (typeof window.openAzulOnboarding === 'function') {
-        window.openAzulOnboarding();
-        openToast('أهلاً بك في تطبيق Azul 💜');
-      } else {
-        console.error('AZUL onboarding script is not loaded');
-        openToast('تعذر فتح استكمال الملف الشخصي. أعد المحاولة.');
-      }
+      window.__azulRegistrationPending = true;
+      appState.isAuthenticated = false;
+      appState.userProfile.name = result.user.full_name || data.fullName;
+      if (typeof window.openAzulOnboarding !== 'function') throw new Error('ONBOARDING_NOT_AVAILABLE');
+      window.openAzulOnboarding();
+      enforceAuthGate();
+      openToast('أهلاً بك في AZUL 💜 أكمل المراحل الخمس لتفعيل حسابك.');
+      azulAuthFrameResult(true);
+      return;
     }
-
+    window.__azulRegistrationPending = false;
+    try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
+    if (await azulRedirectAdminIfAuthorized()) { azulAuthFrameResult(true); return; }
+    appState.isAuthenticated = true;
+    await loadCloudMe();
     enforceAuthGate();
-    if (!registering) openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
-    azulAuthFrameResult(true); if (!profileRestored) openToast('تم التحقق من الحساب. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
+    syncUserProfileUI();
+    openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
+    azulAuthFrameResult(true);
   } catch (error) {
     console.error('AZUL authentication flow failed:', error);
-    const message = azulAuthErrorMessage(error);
-    // Auth feedback is rendered inside the auth form, never over either button.
-    azulAuthFrameResult(false, message);
-  } finally { azulAuthRequestInFlight=false; }
+    azulAuthFrameResult(false, azulAuthErrorMessage(error));
+  } finally { azulAuthRequestInFlight = false; }
 });
+window.azulAbandonPendingRegistration = function() {
+  if (!window.__azulRegistrationPending) return;
+  const token = sessionStorage.getItem(AZUL_TOKEN_KEY);
+  window.__azulRegistrationPending = false;
+  sessionStorage.removeItem(AZUL_TOKEN_KEY);
+  const frame = document.getElementById('azul-auth-frame');
+  try { frame?.contentWindow?.postMessage({type:'azul-reset-auth-form'}, '*'); } catch (_) {}
+  if (token) {
+    fetch(AZUL_API_BASE + '/api/auth/abandon-registration', {
+      method: 'POST', keepalive: true,
+      headers: {'Content-Type':'application/json', Authorization:'Bearer ' + token},
+      body: '{}'
+    }).catch(() => {});
+  }
+};
+window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
+
 </script>
 <div aria-label="استكمال الملف الشخصي" aria-modal="true" class="azul-ob-root is-hidden" dir="rtl" id="azul-onboarding-overlay" role="dialog">
 <div class="azul-ob-bg-glow"></div>
