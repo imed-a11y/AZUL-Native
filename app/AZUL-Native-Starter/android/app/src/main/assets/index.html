@@ -3706,6 +3706,8 @@
             azulAuthRequestInFlight = false;
             azulAuthFrameResult(false, String(message || 'تعذر تسجيل الدخول عبر Google.'));
         };
+        // Match the callback name invoked by the Android Credential Manager bridge.
+        window.azulHandleGoogleCredentialError = window.azulHandleGoogleError;
 
         window.azulHandleGoogleCredential = async function(idToken) {
             try {
