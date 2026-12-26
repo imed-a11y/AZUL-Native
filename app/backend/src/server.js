@@ -994,6 +994,10 @@ app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
+  // Profile discovery must always reflect administrative removals; never reuse cached lists.
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
   const me = await pool.query('SELECT latitude,longitude FROM profiles WHERE user_id=$1', [req.user.id]);
