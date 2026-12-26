@@ -612,6 +612,61 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   res.json({ token: tokenFor(user), user });
 }));
 
+// Verify the native Android Google ID token with Google's tokeninfo endpoint.
+const googleWebClientId = process.env.GOOGLE_WEB_CLIENT_ID || '234125472754-t2dciqpudc7o2caj9ou1v79d6m6ka7a0.apps.googleusercontent.com';
+app.post('/api/auth/google', asyncRoute(async (req, res) => {
+  const parsed = z.object({ idToken: z.string().min(100).max(10000) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_GOOGLE_CREDENTIAL' });
+
+  let google;
+  try {
+    const verifyUrl = new URL('https://oauth2.googleapis.com/tokeninfo');
+    verifyUrl.searchParams.set('id_token', parsed.data.idToken);
+    const response = await fetch(verifyUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return res.status(401).json({ error: 'INVALID_GOOGLE_CREDENTIAL' });
+    google = await response.json();
+  } catch (error) {
+    console.warn('AZUL Google token verification unavailable:', error.name || 'verification_error');
+    return res.status(503).json({ error: 'GOOGLE_VERIFICATION_UNAVAILABLE' });
+  }
+
+  const expiresAt = Number(google?.exp || 0);
+  const email = String(google?.email || '').trim().toLowerCase();
+  if (google?.aud !== googleWebClientId || !google?.sub ||
+      !['accounts.google.com', 'https://accounts.google.com'].includes(String(google?.iss || '')) ||
+      !expiresAt || expiresAt <= Math.floor(Date.now() / 1000)) {
+    return res.status(401).json({ error: 'INVALID_GOOGLE_CREDENTIAL' });
+  }
+  if (!email || !['true', true].includes(google?.email_verified)) {
+    return res.status(401).json({ error: 'GOOGLE_EMAIL_NOT_VERIFIED' });
+  }
+
+  const result = await pool.query(
+    "SELECT id,full_name,email,age,gender,country,created_at,status FROM users WHERE email=$1",
+    [email]
+  );
+  const user = result.rows[0];
+  if (!user) return res.status(404).json({ error: 'GOOGLE_ACCOUNT_NOT_FOUND' });
+  if (user.status !== 'active') return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('INSERT INTO profiles(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING', [user.id]);
+    const profileCheck = await client.query('SELECT user_id FROM profiles WHERE user_id=$1', [user.id]);
+    if (!profileCheck.rowCount) throw new Error('PROFILE_RESTORE_FAILED');
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  delete user.status;
+  res.json({ token: tokenFor(user), user });
+}));
+
 app.get('/api/me/vip-access', auth, asyncRoute(async (req, res) => {
   const r = await pool.query("SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1", [req.user.id]);
   res.json({ vipActive: !!r.rows[0]?.active, source: 'server_access_flag' });
