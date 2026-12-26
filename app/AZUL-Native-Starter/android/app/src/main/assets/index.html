@@ -3732,7 +3732,7 @@
                 // Do not reveal the main app until we know whether onboarding is required.
                 let profileRestored = true;
                 try {
-                    await loadCloudMe({ waitForSettings: azulGoogleAuthMode === 'register', waitForAlbum: false });
+                    await loadCloudMe({ waitForSettings: false, waitForAlbum: false });
                 } catch (profileError) {
                     profileRestored = false;
                     console.error('AZUL Google profile refresh will be retried:', profileError);
