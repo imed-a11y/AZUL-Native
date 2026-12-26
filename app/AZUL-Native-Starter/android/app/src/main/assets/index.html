@@ -4257,6 +4257,22 @@
             return labels[key] || raw;
         }
 
+        function azulDisplayCountryName(profile) {
+            const raw = String(profile?.country || profile?.countryName || profile?.country_name || '').trim();
+            const code = String(profile?.countryCode || profile?.country_code || (/^[A-Za-z]{2}$/.test(raw) ? raw : '')).toUpperCase();
+            const names = {
+                DZ:'الجزائر', MY:'ماليزيا', BH:'البحرين', SA:'السعودية', AE:'الإمارات',
+                EG:'مصر', TN:'تونس', MA:'المغرب', LY:'ليبيا', JO:'الأردن',
+                KW:'الكويت', QA:'قطر', OM:'عُمان', IQ:'العراق', LB:'لبنان',
+                SY:'سوريا', PS:'فلسطين', TR:'تركيا', FR:'فرنسا', GB:'المملكة المتحدة',
+                US:'الولايات المتحدة', CA:'كندا', DE:'ألمانيا', IT:'إيطاليا', ES:'إسبانيا',
+                IN:'الهند', PK:'باكستان', ID:'إندونيسيا', SG:'سنغافورة', AU:'أستراليا'
+            };
+            if (code && names[code]) return names[code];
+            if (/^[A-Za-z]{2}$/.test(raw)) return raw.toUpperCase();
+            return raw;
+        }
+
         function renderDiscoveryCards() {
             const wrapper = document.getElementById('cards-wrapper');
             if (!wrapper) {
@@ -4349,7 +4365,7 @@
                                 </div>
                                 <p class="text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
                                     <span><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1"></i>${azulT(profile.job)}</span>
-                                    <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${azulT([profile.city, profile.country].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
+                                    <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${azulT([profile.city, azulDisplayCountryName(profile)].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
                                 </p>
                             </div>
 
@@ -8315,10 +8331,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             window.azulFaceMetadataByUrl=window.azulFaceMetadataByUrl||new Map();
             photoMetadata.forEach(row=>{if(row.face)window.azulFaceMetadataByUrl.set(row.url.trim(),{detected:true,status:'detected',face:row.face});});
             const registration = x.onboarding_profile && typeof x.onboarding_profile === 'object' ? x.onboarding_profile : {};
-            const country = String(x.country || registration.country || registration.nationality || '').trim();
+            const country = String(x.country_name || x.countryName || x.country || registration.countryName || registration.country_name || registration.country || registration.nationality || '').trim();
             const city = String(x.city || registration.city || registration.cityName || registration.location || '').trim();
             const countryAliases = {'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','Malaysia':'MY','ماليزيا':'MY','Tunisia':'TN','تونس':'TN','Morocco':'MA','المغرب':'MA','France':'FR','فرنسا':'FR','Egypt':'EG','مصر':'EG','Libya':'LY','ليبيا':'LY','Saudi Arabia':'SA','السعودية':'SA','United Arab Emirates':'AE','الإمارات':'AE'};
-            const countryCode = String(registration.countryCode || registration.country_code || countryAliases[country] || '').trim().toUpperCase();
+            const countryCode = String(x.country_code || x.countryCode || registration.countryCode || registration.country_code || countryAliases[country] || (/^[A-Za-z]{2}$/.test(country) ? country : '')).trim().toUpperCase();
             return {
               id:x.id,
               name:x.full_name || registration.fullName || registration.name || 'AZUL member',
