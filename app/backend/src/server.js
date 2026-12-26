@@ -539,7 +539,9 @@ app.get('/api/admin/me', auth, (req, res) => {
 });
 
 
- // AZUL_CHAT_MODERATION_API_V1
+  // AZUL_ADMIN_MANAGEMENT_API_V1
+ const requireAzulAdmin=(req,res,next)=>{const email=String(req.user?.email||'').trim().toLowerCase();if(!email||!azulAdminEmails.has(email))return res.status(403).json({error:'ADMIN_ACCESS_DENIED'});res.set('Cache-Control','no-store');next()};
+// AZUL_CHAT_MODERATION_API_V1
  app.get('/api/admin/moderation/chats',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
   await ensureAzulModerationSchema();
   const backfill=await pool.query("SELECT m.id,m.chat_id,m.sender_id,m.body FROM messages m WHERE m.body NOT LIKE 'AZUL_CALL:%' AND m.body NOT LIKE 'AZUL_VOICE:%' AND NOT EXISTS(SELECT 1 FROM chat_moderation_flags f WHERE f.message_id=m.id) ORDER BY m.created_at DESC LIMIT 20000");
@@ -554,8 +556,6 @@ app.get('/api/admin/me', auth, (req, res) => {
   await pool.query('CREATE TABLE IF NOT EXISTS admin_audit_logs(id BIGSERIAL PRIMARY KEY,admin_user_id UUID NOT NULL,target_user_id UUID NOT NULL,action VARCHAR(60) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())');
   const target=await pool.query('SELECT sender_id FROM chat_moderation_flags WHERE id=$1',[id]);if(target.rowCount)await pool.query('INSERT INTO admin_audit_logs(admin_user_id,target_user_id,action) VALUES($1,$2,$3)',[req.user.id,target.rows[0].sender_id,'moderation_'+p.data.action]);res.json({success:true});
  }));
- // AZUL_ADMIN_MANAGEMENT_API_V1
- const requireAzulAdmin=(req,res,next)=>{const email=String(req.user?.email||'').trim().toLowerCase();if(!email||!azulAdminEmails.has(email))return res.status(403).json({error:'ADMIN_ACCESS_DENIED'});res.set('Cache-Control','no-store');next()};
  // AZUL_ADMIN_USER_DETAILS_V1
 app.get('/api/admin/users/:userId/photos/:photoId/download',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const userId=String(req.params.userId||''),photoId=String(req.params.photoId||'');const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;if(!uuid.test(userId)||!uuid.test(photoId))return res.status(400).json({error:'INVALID_PHOTO_REFERENCE'});if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'OBJECT_STORAGE_UNAVAILABLE'});const photo=await pool.query('SELECT object_key FROM profile_photos WHERE id=$1 AND user_id=$2',[photoId,userId]);if(!photo.rowCount)return res.status(404).json({error:'PHOTO_NOT_FOUND'});const object=await spaces.send(new GetObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:photo.rows[0].object_key}));res.setHeader('Content-Type',object.ContentType||'application/octet-stream');res.setHeader('Content-Disposition','attachment; filename="AZUL-member-photo.jpg"');res.setHeader('Cache-Control','private, no-store');if(object.ContentLength!=null)res.setHeader('Content-Length',String(object.ContentLength));object.Body.on('error',e=>{console.error('AZUL admin photo download stream',e.name);if(!res.headersSent)res.status(502);res.end()});object.Body.pipe(res)}));
 app.get('/api/admin/users/:userId/details',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
