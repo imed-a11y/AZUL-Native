@@ -26,6 +26,13 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.CustomCredential
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
 import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -142,6 +149,45 @@ class MainActivity : ComponentActivity() {
                         manager.isSpeakerphoneOn = previousSpeakerphone ?: false
                         manager.mode = previousAudioMode ?: AudioManager.MODE_NORMAL
                         previousSpeakerphone = null; previousAudioMode = null
+                    }
+                }
+            }
+            @JavascriptInterface
+            fun startGoogleSignIn() {
+                runOnUiThread {
+                    lifecycleScope.launch {
+                        try {
+                            val googleOption = GetGoogleIdOption.Builder()
+                                .setServerClientId("234125472754-t2dciqpudc7o2caj9ou1v79d6m6ka7a0.apps.googleusercontent.com")
+                                .setFilterByAuthorizedAccounts(false)
+                                .setAutoSelectEnabled(false)
+                                .build()
+                            val request = GetCredentialRequest.Builder()
+                                .addCredentialOption(googleOption)
+                                .build()
+                            val result = CredentialManager.create(this@MainActivity)
+                                .getCredential(this@MainActivity, request)
+                            val credential = result.credential
+                            if (credential !is CustomCredential ||
+                                credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                                throw IllegalStateException("لم يتم استلام بيانات اعتماد Google صالحة.")
+                            }
+                            val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                            val safeToken = org.json.JSONObject.quote(googleCredential.idToken)
+                            if (::webView.isInitialized) webView.evaluateJavascript(
+                                "window.azulHandleGoogleCredential && window.azulHandleGoogleCredential($safeToken)", null
+                            )
+                        } catch (error: Exception) {
+                            android.util.Log.w("AZUL_GOOGLE_AUTH", "Google sign-in failed", error)
+                            val message = when (error) {
+                                is androidx.credentials.exceptions.GetCredentialCancellationException -> "تم إلغاء تسجيل الدخول عبر Google."
+                                else -> "تعذر تسجيل الدخول عبر Google. تحقق من اتصال الإنترنت ثم حاول مجدداً."
+                            }
+                            val safeMessage = org.json.JSONObject.quote(message)
+                            if (::webView.isInitialized) webView.evaluateJavascript(
+                                "window.azulHandleGoogleError && window.azulHandleGoogleError($safeMessage)", null
+                            )
+                        }
                     }
                 }
             }
