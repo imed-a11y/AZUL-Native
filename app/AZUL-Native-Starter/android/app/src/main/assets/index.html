@@ -3689,8 +3689,63 @@
         }
 
         function quickSocialAuth(provider) {
-            openToast(`تسجيل الدخول عبر ${provider} غير متاح حتى ربط مزود المصادقة الرسمي.`);
+            if (String(provider).toLowerCase() !== 'google') {
+                openToast('تسجيل الدخول عبر Apple غير مفعّل حالياً.');
+                return;
+            }
+            if (azulAuthRequestInFlight) return;
+            if (!window.AzulNative || typeof window.AzulNative.startGoogleSignIn !== 'function') {
+                openToast('تسجيل Google متاح حالياً في تطبيق AZUL فقط.');
+                return;
+            }
+            azulAuthRequestInFlight = true;
+            window.AzulNative.startGoogleSignIn();
         }
+
+        window.azulHandleGoogleError = function(message) {
+            azulAuthRequestInFlight = false;
+            azulAuthFrameResult(false, String(message || 'تعذر تسجيل الدخول عبر Google.'));
+        };
+
+        window.azulHandleGoogleCredential = async function(idToken) {
+            try {
+                if (!idToken || typeof idToken !== 'string') throw new Error('INVALID_GOOGLE_CREDENTIAL');
+                const result = await azulApi('/api/auth/google', {
+                    method: 'POST',
+                    body: JSON.stringify({ idToken })
+                });
+                if (!result?.token || !result?.user?.id) throw new Error('INVALID_SERVER_RESPONSE');
+                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
+                if (await azulRedirectAdminIfAuthorized()) {
+                    azulAuthFrameResult(true);
+                    return;
+                }
+                appState.isAuthenticated = true;
+                appState.userProfile.name = result.user.full_name || appState.userProfile.name;
+                enforceAuthGate();
+                let profileRestored = true;
+                try {
+                    await loadCloudMe();
+                } catch (profileError) {
+                    profileRestored = false;
+                    console.error('AZUL Google profile refresh will be retried:', profileError);
+                    appState.userProfile.name = result.user.full_name || appState.userProfile.name;
+                    appState.isAuthenticated = true;
+                    enforceAuthGate();
+                }
+                syncUserProfileUI();
+                azulAuthFrameResult(true);
+                openToast(profileRestored
+                    ? 'تم تسجيل الدخول بنجاح عبر Google إلى حسابك في Azul.'
+                    : 'تم التحقق من Google. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
+            } catch (error) {
+                console.error('AZUL Google authentication failed:', error);
+                azulAuthFrameResult(false, azulAuthErrorMessage(error));
+            } finally {
+                azulAuthRequestInFlight = false;
+            }
+        };
 
         async function submitRegistration(event) {
             event.preventDefault();
