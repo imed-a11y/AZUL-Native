@@ -348,6 +348,7 @@ async function ensureOnboardingTables() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS registration_completed BOOLEAN NOT NULL DEFAULT TRUE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS registration_started_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
     ALTER TABLE users ALTER COLUMN age DROP NOT NULL;
     ALTER TABLE users ALTER COLUMN gender DROP NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_users_pending_deletion
@@ -540,7 +541,21 @@ app.get('/api/admin/me', auth, (req, res) => {
 
  // AZUL_ADMIN_MANAGEMENT_API_V1
  const requireAzulAdmin=(req,res,next)=>{const email=String(req.user?.email||'').trim().toLowerCase();if(!email||!azulAdminEmails.has(email))return res.status(403).json({error:'ADMIN_ACCESS_DENIED'});res.set('Cache-Control','no-store');next()};
- app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const q=String(req.query.q||'').trim().slice(0,120);const r=await pool.query(`SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,u.created_at,u.status,COALESCE(p.city,'') AS city,COALESCE(p.verified,FALSE) AS verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.registration_completed=TRUE AND ($1='' OR u.full_name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%') ORDER BY u.created_at DESC LIMIT 500`,[q]);res.json({users:r.rows})}));
+ // AZUL_ADMIN_USER_DETAILS_V1
+app.get('/api/admin/users/:userId/details',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
+ const userId=String(req.params.userId||'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))return res.status(400).json({error:'INVALID_USER_ID'});
+ const [user,photos,matches,chats,compliments]=await Promise.all([
+ pool.query(`SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,u.created_at,u.last_login_at,u.status,p.city,p.bio,p.verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.registration_completed=TRUE`,[userId]),
+ pool.query('SELECT id,public_url,position,is_primary,created_at FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at',[userId]),
+ pool.query(`SELECT m.id,m.created_at,other.id AS user_id,other.full_name,other.age,other.country,p.city,COALESCE(p.verified,FALSE) AS verified FROM matches m JOIN users other ON other.id=CASE WHEN m.user_a=$1 THEN m.user_b ELSE m.user_a END LEFT JOIN profiles p ON p.user_id=other.id WHERE m.user_a=$1 OR m.user_b=$1 ORDER BY m.created_at DESC LIMIT 500`,[userId]),
+ pool.query(`SELECT c.id,c.chat_kind,c.created_at,other.id AS partner_id,other.full_name AS partner_name,other.age AS partner_age,other.country AS partner_country,p.city AS partner_city,(SELECT MAX(mm.created_at) FROM messages mm WHERE mm.chat_id=c.id) AS last_message_at,COALESCE((SELECT json_agg(json_build_object('id',recent.id,'senderId',recent.sender_id,'senderName',CASE WHEN recent.sender_id=$1 THEN 'الحساب' ELSE other.full_name END,'body',recent.body,'createdAt',recent.created_at) ORDER BY recent.created_at ASC,recent.id ASC) FROM (SELECT id,sender_id,body,created_at FROM messages WHERE chat_id=c.id ORDER BY created_at DESC,id DESC LIMIT 500) recent),'[]'::json) AS messages FROM chats c JOIN users other ON other.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END LEFT JOIN profiles p ON p.user_id=other.id WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY COALESCE((SELECT MAX(mm.created_at) FROM messages mm WHERE mm.chat_id=c.id),c.created_at) DESC LIMIT 200`,[userId]),
+ pool.query(`SELECT cp.id,cp.body,cp.status,cp.created_at,cp.opened_at,cp.replied_at,sender.id AS sender_id,sender.full_name AS sender_name,sender.age AS sender_age,sender.country AS sender_country,sp.city AS sender_city FROM compliments cp JOIN users sender ON sender.id=cp.sender_id LEFT JOIN profiles sp ON sp.user_id=sender.id WHERE cp.receiver_id=$1 ORDER BY cp.created_at DESC LIMIT 500`,[userId])]);
+ if(!user.rowCount)return res.status(404).json({error:'USER_NOT_FOUND'});
+ await pool.query('CREATE TABLE IF NOT EXISTS admin_audit_logs(id BIGSERIAL PRIMARY KEY,admin_user_id UUID NOT NULL,target_user_id UUID NOT NULL,action VARCHAR(60) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+ await pool.query('INSERT INTO admin_audit_logs(admin_user_id,target_user_id,action) VALUES($1,$2,$3)',[req.user.id,userId,'view_user_details']);
+ res.json({user:user.rows[0],photos:photos.rows,matches:matches.rows,chats:chats.rows,receivedCompliments:compliments.rows});
+}));
+app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const q=String(req.query.q||'').trim().slice(0,120);const r=await pool.query(`SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,u.created_at,u.status,COALESCE(p.city,'') AS city,COALESCE(p.verified,FALSE) AS verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.registration_completed=TRUE AND ($1='' OR u.full_name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%') ORDER BY u.created_at DESC LIMIT 500`,[q]);res.json({users:r.rows})}));
  app.delete('/api/admin/users/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const id=String(req.params.userId||'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:'INVALID_USER_ID'});const u=await pool.query('SELECT id,email FROM users WHERE id=$1 AND registration_completed=TRUE',[id]);if(!u.rowCount)return res.status(404).json({error:'USER_NOT_FOUND'});if(String(u.rows[0].email||'').toLowerCase()===String(req.user.email||'').toLowerCase()||azulAdminEmails.has(String(u.rows[0].email||'').toLowerCase()))return res.status(403).json({error:'CANNOT_DELETE_ADMIN_ACCOUNT'});const [p,v]=await Promise.all([pool.query('SELECT object_key FROM profile_photos WHERE user_id=$1',[id]),pool.query('SELECT selfie_object_key AS object_key FROM verification_submissions WHERE user_id=$1',[id])]);if((p.rowCount||v.rowCount)&&(!spaces||!process.env.SPACES_BUCKET))return res.status(503).json({error:'OBJECT_STORAGE_UNAVAILABLE'});await pool.query('DELETE FROM users WHERE id=$1',[id]);if(spaces&&process.env.SPACES_BUCKET)for(const x of [...p.rows,...v.rows]){await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.object_key})).catch(e=>console.error('AZUL admin object cleanup',e.name));if(String(x.object_key).startsWith('users/'))await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.object_key+'.natural2k.jpg'})).catch(e=>{if(e?.name!=='NoSuchKey'&&e?.$metadata?.httpStatusCode!==404)console.error('AZUL admin derived cleanup',e.name)})}res.json({success:true,deletedUserId:id})}));
  app.get('/api/admin/verification',auth,requireAzulAdmin,asyncRoute(async(_req,res)=>{if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'VERIFICATION_STORAGE_NOT_CONFIGURED'});const r=await pool.query(`SELECT v.user_id,v.selfie_object_key,v.status,v.submitted_at,u.full_name,u.email,u.age,u.gender,u.country,p.city,p.bio FROM verification_submissions v JOIN users u ON u.id=v.user_id LEFT JOIN profiles p ON p.user_id=u.id WHERE v.status='pending' ORDER BY v.submitted_at ASC LIMIT 200`);const items=await Promise.all(r.rows.map(async x=>({userId:x.user_id,name:x.full_name,email:x.email,age:x.age,gender:x.gender,country:x.country,city:x.city,bio:x.bio,status:x.status,submittedAt:x.submitted_at,imageUrl:await getSignedUrl(spaces,new GetObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.selfie_object_key}),{expiresIn:600})})));res.json({items})}));
  app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const p=z.object({action:z.enum(['approve','reject']),fullName:z.string().trim().min(2).max(100).optional(),age:z.number().int().min(18).max(100).optional(),gender:z.enum(['male','female']).optional(),country:z.string().trim().min(2).max(80).optional(),city:z.string().trim().min(1).max(80).optional()}).strict().safeParse(req.body);if(!p.success)return res.status(400).json({error:'INVALID_ADMIN_REVIEW'});const c=await pool.connect();try{await c.query('BEGIN');const v=await c.query(`UPDATE verification_submissions SET status=$2,reviewed_at=now(),updated_at=now() WHERE user_id=$1 AND status='pending' RETURNING user_id`,[req.params.userId,p.data.action==='approve'?'approved':'rejected']);if(!v.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'PENDING_VERIFICATION_NOT_FOUND'})}const d=p.data;await c.query('UPDATE users SET full_name=COALESCE($2,full_name),age=COALESCE($3,age),gender=COALESCE($4,gender),country=COALESCE($5,country) WHERE id=$1',[req.params.userId,d.fullName??null,d.age??null,d.gender??null,d.country??null]);await c.query('INSERT INTO profiles(user_id,city,verified) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET city=COALESCE($2,profiles.city),verified=$3,updated_at=now()',[req.params.userId,d.city??null,d.action==='approve']);await c.query('COMMIT');res.json({success:true,status:d.action==='approve'?'approved':'rejected'})}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}}));
@@ -696,6 +711,7 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   } finally {
     client.release();
   }
+  await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
   delete user.password_hash;
   delete user.status;
   delete user.deletion_requested_at;
@@ -802,6 +818,7 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
     client.release();
   }
 
+  if(user.registration_completed) await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
   delete user.status;
   res.json({ token: tokenFor(user), user, isNewUser, registrationCompleted: !!user.registration_completed });
 }));
@@ -835,6 +852,7 @@ app.post('/api/auth/complete-registration', auth, asyncRoute(async (req, res) =>
     [req.user.id]
   );
   if (!updated.rowCount) return res.status(409).json({ error: 'REGISTRATION_FINALIZATION_FAILED' });
+  await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[req.user.id]);
   res.json({ success: true, registrationCompleted: true, token: tokenFor(updated.rows[0]), user: updated.rows[0] });
 }));
 
