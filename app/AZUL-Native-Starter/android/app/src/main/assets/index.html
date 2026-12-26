@@ -8303,6 +8303,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               country, countryCode, city,
               job:registration.profession || registration.job || registration.occupation || '',
               maritalStatus:registration.maritalStatus || registration.marital_status || '',
+              // Religion is stored in the registration onboarding payload; expose it
+              // on the normalized card profile so the circular religion badge can render.
+              religion:registration.religion || registration.religionName || registration.religion_name || '',
               education:registration.education || registration.educationLevel || '',
               height:registration.height || '', weight:registration.weight || '',
               interests:Array.isArray(registration.interests) ? registration.interests : [],
