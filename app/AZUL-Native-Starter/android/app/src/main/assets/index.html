@@ -4349,7 +4349,7 @@
                                 </div>
                                 <p class="text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
                                     <span><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1"></i>${azulT(profile.job)}</span>
-                                    <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${azulT(profile.city)}</span>
+                                    <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${azulT([profile.city, profile.country].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
                                 </p>
                             </div>
 
