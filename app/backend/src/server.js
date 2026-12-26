@@ -1608,7 +1608,7 @@ app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
         'id',c.id,'author',cu.full_name,'body',c.body,'created_at',c.created_at
       ) ORDER BY c.created_at ASC),'[]'::jsonb)
        FROM (SELECT * FROM post_comments WHERE post_id=p.id ORDER BY created_at DESC LIMIT 30) c
-       JOIN users cu ON cu.id=c.user_id) AS comments,
+       JOIN users cu ON cu.id=c.user_id WHERE cu.status='active' AND cu.registration_completed=TRUE) AS comments,
       (SELECT v.option_id FROM community_poll_votes v
        WHERE v.post_id=p.id AND v.user_id=$1) AS my_vote,
       CASE WHEN cp.post_id IS NULL THEN NULL ELSE jsonb_build_object(
@@ -2024,6 +2024,8 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const target = await client.query(`SELECT u.id FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'`,[targetId]);
+    if (!target.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({error:'PROFILE_NOT_AVAILABLE'}); }
     const ids = [req.user.id, targetId].sort();
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', ids);
     if (parsed.data.action === 'pass') {
