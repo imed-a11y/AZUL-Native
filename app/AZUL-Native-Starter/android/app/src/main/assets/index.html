@@ -8400,6 +8400,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               education:registration.education || registration.educationLevel || '',
               height:registration.height || '', weight:registration.weight || '',
               interests:Array.isArray(registration.interests) ? registration.interests : [],
+              // Keep the complete five-step registration payload attached to every
+              // cloud profile so the full-profile sheet can display the exact answers.
+              onboardingProfile:registration,
+              onboarding_profile:registration,
               intent:registration.intent || registration.relationshipIntent || '',
               azulVipActive: x.azul_vip_active === true || x.azul_vip_active === 'true' || x.azulVipActive === true || x.azulVipActive === 'true',
               bio:x.bio || registration.bio || registration.about || '',
