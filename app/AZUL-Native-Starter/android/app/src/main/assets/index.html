@@ -4709,17 +4709,17 @@
                 </div>
                 <div class="p-5 space-y-6 bg-white pb-24">
                     ${section('نبذة عني', `<p class="text-sm text-obsidian leading-relaxed font-medium">${esc(profile.bio || ob.bio || ob.about)}</p>`)}
-                    \${section('معلوماتي الشخصية', \`<div class="grid grid-cols-2 gap-2.5">
-                        \${card('الدولة', profile.country || ob.country || profile.city || ob.city)}
-                        \${card('المدينة', profile.city || ob.city)}
-                        \${card('العمر', profile.age || ob.age)}
-                        \${card('الجنس', profile.gender || ob.gender)}
-                        \${card('الحالة الاجتماعية', profile.maritalStatus || ob.maritalStatus)}
-                        \${card('الدين', profile.religion || ob.religion)}
-                        \${card('العمل / المهنة', profile.job || ob.profession)}
-                        \${card('الطول', ob.height ? \`\${ob.height} سم\` : profile.height)}
-                        \${card('الوزن', ob.weight ? \`\${ob.weight} كغ\` : profile.weight)}
-                    </div>\`)}
+                    ${section('معلوماتي الشخصية', `<div class="grid grid-cols-2 gap-2.5">
+                        ${card('الدولة', profile.country || ob.country || profile.city || ob.city)}
+                        ${card('المدينة', profile.city || ob.city)}
+                        ${card('العمر', profile.age || ob.age)}
+                        ${card('الجنس', profile.gender || ob.gender)}
+                        ${card('الحالة الاجتماعية', profile.maritalStatus || ob.maritalStatus)}
+                        ${card('الدين', profile.religion || ob.religion)}
+                        ${card('العمل / المهنة', profile.job || ob.profession)}
+                        ${card('الطول', ob.height ? `${ob.height} سم` : profile.height)}
+                        ${card('الوزن', ob.weight ? `${ob.weight} كغ` : profile.weight)}
+                    </div>`)}
                     ${section('الاهتمامات والهوايات', chips(interests))}
                     ${section('مواصفات شريك الحياة الذي أبحث عنه', `<div class="grid grid-cols-2 gap-2.5">
                         ${card('العمر المفضل', ageRange)}${card('مكان الإقامة المفضل', ob.prefLocation)}
