@@ -629,7 +629,6 @@
             return data;
         };
         let liveUsers = [], liveKyc = [], activeTab = 'home';
-        const selectedDeleteUserIds = new Set();
         const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         function showToast(message, type='info') {
             let wrap=document.getElementById('toastWrap');
@@ -654,7 +653,7 @@
             if(document.getElementById('view-delete'))return;
             const main=document.querySelector('main');if(!main)return;
             const section=document.createElement('section');section.id='view-delete';section.className='view-panel hidden space-y-3.5';
-            section.innerHTML=`<div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card"><h2 class="text-base font-bold">حذف الحسابات</h2><p class="text-xs text-muted mt-1">جميع الحسابات المسجلة فعلياً. الحذف نهائي ويزيل بيانات الحساب وصوره من التخزين.</p><input id="deleteSearch" oninput="renderDeleteUsers()" placeholder="ابحث بالاسم أو البريد الإلكتروني" class="mt-3 w-full rounded-xl border border-borderSoft bg-alabaster p-3 text-sm"><div id="bulkDeleteToolbar" style="display:none" class="mt-3 sticky top-2 z-30 rounded-2xl border border-rose-100 bg-white/95 backdrop-blur shadow-lg p-3 flex items-center justify-between gap-2"><label class="flex items-center gap-2 text-xs font-bold text-royalDark"><input id="deleteSelectAll" type="checkbox" onchange="toggleSelectAllDeleteUsers(this.checked)" style="width:20px;height:20px;accent-color:#7c3aed"> تحديد الكل</label><span id="bulkDeleteCount" class="text-xs font-bold text-muted">0 محدد</span><button id="bulkDeleteButton" type="button" onclick="deleteSelectedUsers()" class="rounded-xl bg-rose-600 text-white px-4 py-2.5 text-xs font-extrabold">حذف المحدد</button></div></div><div id="deleteUsersContainer" class="space-y-3"></div>`;
+            section.innerHTML=`<div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card"><h2 class="text-base font-bold">حذف الحسابات</h2><p class="text-xs text-muted mt-1">جميع الحسابات المسجلة فعلياً. الحذف نهائي ويزيل بيانات الحساب وصوره من التخزين.</p><input id="deleteSearch" oninput="renderDeleteUsers()" placeholder="ابحث بالاسم أو البريد الإلكتروني" class="mt-3 w-full rounded-xl border border-borderSoft bg-alabaster p-3 text-sm"><div class="mt-3 flex items-center justify-between gap-2"><label class="flex items-center gap-2 text-xs font-bold text-ink"><input id="deleteSelectAll" type="checkbox" onchange="toggleSelectAllDeleteUsers(this.checked)" class="w-4 h-4 accent-purple-600"> تحديد الكل في النتائج</label><span id="deleteSelectionCount" class="text-xs text-muted">لم يتم تحديد أي حساب</span></div><button id="bulkDeleteUsersButton" type="button" onclick="bulkDeleteUsers()" disabled class="mt-3 w-full rounded-xl bg-rose-600 py-3 text-xs font-extrabold text-white disabled:opacity-40">حذف الحسابات المحددة نهائياً</button></div><div id="deleteUsersContainer" class="space-y-3"></div>`;
             main.appendChild(section);
         }
         async function loadUsers(){
@@ -664,7 +663,7 @@
         function userCard(u, deletable=false){
             const name=esc(u.full_name||'بدون اسم'),meta=esc([u.age?u.age+' سنة':'العمر غير محدد',u.city||u.country||'البلد غير محدد',u.email||''].filter(Boolean).join(' • '));
             const avatar=u.avatar_url?'<img src="'+esc(u.avatar_url)+'" class="w-12 h-12 rounded-2xl object-cover border border-borderSoft" alt="صورة الحساب">':'<div class="w-12 h-12 rounded-2xl bg-purple-50 text-royal flex items-center justify-center font-bold">AZ</div>';
-            return `<article class="relative bg-white rounded-[18px] p-3.5 border border-borderSoft shadow-card">${deletable?`<button type="button" onclick="toggleDeleteUserSelection('${u.id}',!${selectedDeleteUserIds.has(u.id)})" aria-label="تحديد الحساب للحذف" aria-pressed="${selectedDeleteUserIds.has(u.id)}" style="position:absolute;top:22px;left:22px;z-index:20;width:34px;height:34px;border-radius:50%;border:2px solid ${selectedDeleteUserIds.has(u.id)?'#7c3aed':'#cfc3df'};background:${selectedDeleteUserIds.has(u.id)?'#7c3aed':'#ffffff'};color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;box-shadow:0 2px 8px rgba(40,20,70,.16);cursor:pointer">${selectedDeleteUserIds.has(u.id)?'✓':''}</button>`:''}<button onclick="openUserDetails('${u.id}')" class="w-full text-right"><div class="flex items-center gap-3">${avatar}<div class="min-w-0 flex-1"><p class="font-bold text-sm">${name}</p><p class="text-[10px] text-muted mt-1 break-all">${meta}</p><p class="text-[10px] text-muted mt-1">آخر دخول: ${u.last_login_at?esc(new Date(u.last_login_at).toLocaleString('ar')):'غير متوفر'}</p></div><span class="text-[10px] rounded-full px-2 py-1 ${u.verified?'bg-emeraldSoft text-emeraldInk':'bg-purple-50 text-royalDark'}">${u.verified?'موثق':'عضو'}</span></div><span class="block mt-3 rounded-xl bg-purple-50 text-royalDark py-2.5 text-xs font-bold">عرض الملف الكامل والمحادثات والرسائل</span></button>${deletable?`<div class="grid grid-cols-2 gap-2 mt-2"><button onclick="toggleUserAccess('${u.id}','${name.replace(/'/g,'')}',${u.status==='blocked'?'false':'true'})" class="rounded-xl ${u.status==='blocked'?'bg-emerald-600':'bg-amber-400'} text-[#2b1b3f] py-2.5 text-xs font-extrabold">${u.status==='blocked'?'السماح بالدخول':'منع استعمال الحساب'}</button><button onclick="deleteRealUser('${u.id}','${name.replace(/'/g,'')}')" class="rounded-xl bg-rose-600 text-white py-2.5 text-xs font-bold">حذف نهائياً</button></div>`:''}</article>`;
+            return `<article class="bg-white rounded-[18px] p-3.5 border border-borderSoft shadow-card">${deletable?`<label class="mb-2 flex items-center gap-2 text-xs font-bold text-muted"><input type="checkbox" class="delete-user-checkbox h-4 w-4 accent-purple-600" data-user-id="${esc(u.id)}" ${window.azulDeleteSelection?.has(String(u.id))?'checked':''} onchange="toggleDeleteUserSelection('${esc(u.id)}',this.checked)"> تحديد هذا الحساب للحذف</label>`:''}<button onclick="openUserDetails('${u.id}')" class="w-full text-right"><div class="flex items-center gap-3">${avatar}<div class="min-w-0 flex-1"><p class="font-bold text-sm">${name}</p><p class="text-[10px] text-muted mt-1 break-all">${meta}</p><p class="text-[10px] text-muted mt-1">آخر دخول: ${u.last_login_at?esc(new Date(u.last_login_at).toLocaleString('ar')):'غير متوفر'}</p></div><span class="text-[10px] rounded-full px-2 py-1 ${u.verified?'bg-emeraldSoft text-emeraldInk':'bg-purple-50 text-royalDark'}">${u.verified?'موثق':'عضو'}</span></div><span class="block mt-3 rounded-xl bg-purple-50 text-royalDark py-2.5 text-xs font-bold">عرض الملف الكامل والمحادثات والرسائل</span></button>${deletable?`<div class="grid grid-cols-2 gap-2 mt-2"><button onclick="toggleUserAccess('${u.id}','${name.replace(/'/g,'')}',${u.status==='blocked'?'false':'true'})" class="rounded-xl ${u.status==='blocked'?'bg-emerald-600':'bg-amber-400'} text-[#2b1b3f] py-2.5 text-xs font-extrabold">${u.status==='blocked'?'السماح بالدخول':'منع استعمال الحساب'}</button><button onclick="deleteRealUser('${u.id}','${name.replace(/'/g,'')}')" class="rounded-xl bg-rose-600 text-white py-2.5 text-xs font-bold">حذف نهائياً</button></div>`:''}</article>`;
         }
         async function openUserDetails(id){
             let modal=document.getElementById('adminUserDetailsModal');
@@ -685,165 +684,4 @@
                 };
                 body.innerHTML='<section class="admin-profile-hero admin-profile-compact"><div class="admin-profile-avatar">'+(d.photos&&d.photos[0]?'<img src="'+esc(d.photos[0].public_url)+'" alt="صورة العضو">':'<span>AZ</span>')+'</div><div class="min-w-0 flex-1"><h3 class="text-base font-extrabold text-white">'+esc(u.full_name||'عضو AZUL')+'</h3><p class="text-[11px] text-white/75 mt-1">'+esc([u.city,u.country].filter(Boolean).join('، ')||'الموقع غير محدد')+'</p><span class="admin-status-pill">'+(u.verified?'✓ حساب موثق':'● عضو')+'</span></div></section><div class="admin-bottom-menu"><button type="button" data-admin-pane="data"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><defs><linearGradient id="azUser" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8b4fe"/><stop offset=".5" stop-color="#9333ea"/><stop offset="1" stop-color="#4c1d95"/></linearGradient></defs><circle cx="32" cy="20" r="12" fill="url(#azUser)"/><path d="M10 56c1-13 9-20 22-20s21 7 22 20" fill="url(#azUser)"/></svg></span><b>بيانات الحساب</b><small>'+esc(u.age?u.age+' سنة':'العمر غير محدد')+'</small><i>‹</i></button><button type="button" data-admin-pane="photos"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><rect x="9" y="16" width="43" height="36" rx="8" fill="#7c3aed"/><rect x="14" y="21" width="33" height="26" rx="5" fill="#ede9fe"/><circle cx="24" cy="30" r="4" fill="#fbbf24"/><path d="M16 44l11-12 7 7 5-5 8 10z" fill="#6d28d9"/><rect x="38" y="9" width="17" height="13" rx="4" fill="#c4b5fd"/></svg></span><b>صور الحساب</b><small>'+(d.photos||[]).length+' صور</small><i>‹</i></button><button type="button" data-admin-pane="matches"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><path d="M32 54S8 39 8 23C8 9 26 6 32 20 38 6 56 9 56 23 56 39 32 54 32 54Z" fill="#7c3aed"/><path d="M20 20c2-5 8-6 11-2" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg></span><b>التطابقات</b><small>'+(d.matches||[]).length+' تطابق</small><i>‹</i></button><button type="button" data-admin-pane="compliments"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><rect x="7" y="15" width="50" height="36" rx="7" fill="#7c3aed"/><path d="M10 20l22 17 22-17" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 47l16-14m28 14L38 33" stroke="#c4b5fd" stroke-width="3"/></svg></span><b>المجاملات المستلمة</b><small>'+(d.receivedCompliments||[]).length+' مجاملة</small><i>‹</i></button><button type="button" data-admin-pane="chats"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><path d="M8 12h48v34H29L15 56v-10H8z" fill="#7c3aed"/><circle cx="22" cy="29" r="3.5" fill="#fff"/><circle cx="32" cy="29" r="3.5" fill="#fff"/><circle cx="42" cy="29" r="3.5" fill="#fff"/></svg></span><b>المحادثات والرسائل</b><small>'+(d.chats||[]).length+' محادثة</small><i>‹</i></button></div><div id="adminUserPane" class="hidden"></div>';
                 const sheetTitle=document.getElementById('adminUserSheetTitle');
-                const paneTitles={data:'بيانات الحساب',photos:'صور الحساب',matches:'التطابقات',compliments:'المجاملات المستلمة',chats:'المحادثات والرسائل'};
-                body.querySelectorAll('[data-admin-pane]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.adminPane;const pane=body.querySelector('#adminUserPane');pane.innerHTML='<button type="button" class="admin-pane-back" id="adminPaneBack">→ رجوع إلى ملف العضو</button>'+panes[key];body.querySelector('.admin-bottom-menu').classList.add('hidden');pane.classList.remove('hidden');sheetTitle.textContent=paneTitles[key];body.querySelector('#adminPaneBack').onclick=()=>{pane.classList.add('hidden');body.querySelector('.admin-bottom-menu').classList.remove('hidden');pane.innerHTML='';sheetTitle.textContent='ملف العضو الكامل'};}));
-            }catch(e){body.innerHTML='<p class="rounded-xl bg-rose-50 text-rose-700 p-4 text-sm">تعذر تحميل التفاصيل: '+esc(e.message)+'</p>'}
-        }
-        function closeUserDetails(){document.getElementById('adminUserDetailsModal')?.classList.add('hidden')}
-        function renderUsers(){const wrap=document.getElementById('usersContainer');if(!wrap)return;const q=(document.getElementById('usersSearchInput')?.value||'').toLowerCase();const list=liveUsers.filter(u=>!q||String(u.full_name+' '+u.email+' '+u.city).toLowerCase().includes(q));wrap.innerHTML=list.length?list.map(u=>userCard(u,false)).join(''):'<div class="bg-white rounded-2xl p-6 text-center text-sm text-muted">لا توجد حسابات مطابقة</div>';}
-        function getFilteredDeleteUsers(){const q=(document.getElementById('deleteSearch')?.value||'').toLowerCase();return liveUsers.filter(u=>!q||String(u.full_name+' '+u.email+' '+u.city).toLowerCase().includes(q));}
-        function updateBulkDeleteControls(){const list=getFilteredDeleteUsers(),all=list.length>0&&list.every(u=>selectedDeleteUserIds.has(u.id)),some=list.some(u=>selectedDeleteUserIds.has(u.id)),count=selectedDeleteUserIds.size;const toolbar=document.getElementById('bulkDeleteToolbar');if(toolbar)toolbar.style.display=count?'flex':'none';const allBox=document.getElementById('deleteSelectAll');if(allBox){allBox.checked=all;allBox.indeterminate=!all&&some;}const countLabel=document.getElementById('bulkDeleteCount');if(countLabel)countLabel.textContent=count+' محدد';const btn=document.getElementById('bulkDeleteButton');if(btn){btn.disabled=count===0;btn.textContent='حذف المحدد ('+count+')';}}
-        function toggleDeleteUserSelection(id,checked){if(checked)selectedDeleteUserIds.add(id);else selectedDeleteUserIds.delete(id);renderDeleteUsers();}
-        function toggleSelectAllDeleteUsers(checked){getFilteredDeleteUsers().forEach(u=>checked?selectedDeleteUserIds.add(u.id):selectedDeleteUserIds.delete(u.id));renderDeleteUsers();}
-        function renderDeleteUsers(){const wrap=document.getElementById('deleteUsersContainer');if(!wrap)return;const list=getFilteredDeleteUsers();wrap.innerHTML=list.length?list.map(u=>userCard(u,true)).join(''):'<div class="bg-white rounded-2xl p-6 text-center text-sm text-muted">لا توجد حسابات مطابقة</div>';updateBulkDeleteControls();}
-        async function openAdminPhoto(url,photoId,userId,index){let v=document.getElementById('adminPhotoViewer');if(!v){v=document.createElement('div');v.id='adminPhotoViewer';v.className='admin-photo-viewer';v.innerHTML='<div class="admin-photo-viewer-head"><b id="adminPhotoViewerTitle">صورة الحساب</b><button type="button" id="adminPhotoViewerClose" aria-label="إغلاق">×</button></div><div class="admin-photo-viewer-stage"><img id="adminPhotoViewerImage" alt="صورة الحساب مكبرة"></div><button type="button" id="adminPhotoDownload" class="admin-photo-download">↓ تحميل الصورة على الهاتف</button><p id="adminPhotoDownloadStatus" class="text-xs text-white/80 text-center"></p>';document.body.appendChild(v);v.addEventListener('click',e=>{if(e.target===v)v.classList.remove('open')});v.querySelector('#adminPhotoViewerClose').onclick=()=>v.classList.remove('open');v.querySelector('#adminPhotoDownload').onclick=async()=>{const button=v.querySelector('#adminPhotoDownload'),status=v.querySelector('#adminPhotoDownloadStatus');button.disabled=true;button.textContent='جارٍ تنزيل الصورة…';status.textContent='';let objectUrl='';try{const response=await fetch('/api/admin/users/'+encodeURIComponent(userId)+'/photos/'+encodeURIComponent(photoId)+'/download',{headers:{Authorization:'Bearer '+adminToken()},cache:'no-store'});if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error||'تعذر تنزيل الصورة')}const blob=await response.blob();if(!blob.size)throw new Error('ملف الصورة فارغ');objectUrl=URL.createObjectURL(blob);const a=document.createElement('a');a.href=objectUrl;a.download='AZUL-member-photo-'+index+'.jpg';a.style.display='none';document.body.appendChild(a);a.click();a.remove();status.textContent='تم تجهيز الصورة للحفظ على الهاتف';setTimeout(()=>URL.revokeObjectURL(objectUrl),60000)}catch(e){status.textContent='فشل التنزيل: '+e.message;showToast('تعذر تحميل الصورة: '+e.message,'error')}finally{button.disabled=false;button.textContent='↓ تحميل الصورة على الهاتف'}}}const img=v.querySelector('#adminPhotoViewerImage');img.src=url;v.querySelector('#adminPhotoViewerTitle').textContent='صورة الحساب · '+index;v.querySelector('#adminPhotoDownloadStatus').textContent='';v.classList.add('open')}
-        function toggleUserAccess(id,name,block){let modal=document.getElementById('adminAccessConfirm');if(!modal){modal=document.createElement('div');modal.id='adminAccessConfirm';modal.className='admin-overlay fixed inset-0 z-[110] flex items-center justify-center p-5';modal.innerHTML='<div class="admin-confirm-card w-full max-w-[390px] rounded-[26px] bg-white p-5 shadow-2xl"><div class="admin-danger-icon" style="background:#fff7df;color:#b77908">Ⅱ</div><h3 id="adminAccessTitle" class="text-lg font-extrabold text-[#24163D] text-center mt-3"></h3><p id="adminAccessCopy" class="text-sm text-slate-500 text-center leading-7 mt-2"></p><div class="grid grid-cols-2 gap-2 mt-5"><button id="adminAccessCancel" class="admin-secondary-btn">إلغاء</button><button id="adminAccessProceed" class="admin-access-btn">تأكيد</button></div></div>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')})}document.getElementById('adminAccessTitle').textContent=block?'منع استعمال الحساب':'إعادة السماح بالدخول';document.getElementById('adminAccessCopy').textContent=block?'سيبقى حساب '+name+' وبياناته وصوره ومحادثاته محفوظة، لكن لن يستطيع صاحبه تسجيل الدخول أو استعمال التطبيق حتى تعيد السماح له.':'سيتمكن '+name+' من تسجيل الدخول واستعمال حسابه مجدداً.';modal.classList.remove('hidden');const cancel=document.getElementById('adminAccessCancel'),proceed=document.getElementById('adminAccessProceed');proceed.textContent=block?'منع الدخول':'السماح بالدخول';cancel.onclick=()=>modal.classList.add('hidden');proceed.onclick=async()=>{proceed.disabled=true;proceed.textContent='جارٍ التنفيذ…';try{await adminApi('/api/admin/users/'+encodeURIComponent(id)+'/access',{method:'PATCH',body:JSON.stringify({action:block?'block':'unblock'})});const user=liveUsers.find(x=>x.id===id);if(user)user.status=block?'blocked':'active';renderDeleteUsers();renderUsers();modal.classList.add('hidden');showToast(block?'تم منع الحساب من الدخول مع الاحتفاظ ببياناته':'تمت إعادة السماح للحساب بالدخول','success')}catch(e){showToast('تعذر تحديث حالة الحساب: '+e.message,'error')}finally{proceed.disabled=false;proceed.textContent=block?'منع الدخول':'السماح بالدخول'}}}
-        async function deleteSelectedUsers(){
-            const ids=[...selectedDeleteUserIds].filter(id=>liveUsers.some(u=>u.id===id));
-            if(!ids.length){showToast('حدد حساباً واحداً على الأقل','error');return;}
-            const names=ids.slice(0,3).map(id=>liveUsers.find(u=>u.id===id)?.full_name||'عضو').join('، ');
-            const copy=ids.length>3?names+'، وغيرها':' '+names;
-            if(!window.confirm('هل أنت متأكد من حذف '+ids.length+' حساباً نهائياً؟ '+copy+'\nسيتم حذف بيانات الحسابات وصورها، ولا يمكن التراجع.'))return;
-            const button=document.getElementById('bulkDeleteButton');if(button){button.disabled=true;button.textContent='جارٍ حذف الحسابات…';}
-            let deleted=0,failed=0;
-            for(const id of ids){
-                try{await adminApi('/api/admin/users/'+encodeURIComponent(id),{method:'DELETE'});liveUsers=liveUsers.filter(u=>u.id!==id);selectedDeleteUserIds.delete(id);deleted++;}
-                catch(error){failed++;console.error('AZUL bulk account deletion failed',id,error);}
-            }
-            renderDeleteUsers();renderUsers();
-            if(failed)showToast('تم حذف '+deleted+' حساباً، وتعذر حذف '+failed+' حسابات. بقيت غير المحذوفة محددة.','error');
-            else showToast('تم حذف '+deleted+' حساباً نهائياً','success');
-        }
-        function deleteRealUser(id,name){let modal=document.getElementById('adminDeleteConfirm');if(!modal){modal=document.createElement('div');modal.id='adminDeleteConfirm';modal.className='admin-overlay fixed inset-0 z-[110] flex items-center justify-center p-5';modal.innerHTML='<div class="admin-confirm-card w-full max-w-[390px] rounded-[26px] bg-white p-5 shadow-2xl"><div class="admin-danger-icon">!</div><h3 class="text-lg font-extrabold text-[#24163D] text-center mt-3">تأكيد حذف الحساب</h3><p id="adminDeleteCopy" class="text-sm text-slate-500 text-center leading-7 mt-2"></p><div class="rounded-xl bg-rose-50 border border-rose-100 p-3 mt-4 text-xs leading-6 text-rose-700">تنبيه: سيتم حذف الحساب وصوره نهائياً. لا يمكن التراجع عن هذه العملية.</div><div class="grid grid-cols-2 gap-2 mt-5"><button id="adminDeleteCancel" class="admin-secondary-btn">إلغاء</button><button id="adminDeleteProceed" class="admin-danger-btn">حذف نهائياً</button></div></div>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.add('hidden')})}document.getElementById('adminDeleteCopy').textContent='هل أنت متأكد من حذف حساب '+name+'؟';modal.classList.remove('hidden');const cancel=document.getElementById('adminDeleteCancel'),proceed=document.getElementById('adminDeleteProceed');cancel.onclick=()=>modal.classList.add('hidden');proceed.onclick=async()=>{proceed.disabled=true;proceed.textContent='جارٍ الحذف…';try{await adminApi('/api/admin/users/'+encodeURIComponent(id),{method:'DELETE'});liveUsers=liveUsers.filter(u=>u.id!==id);renderDeleteUsers();renderUsers();modal.classList.add('hidden');showToast('تم حذف الحساب نهائياً من قاعدة البيانات والتخزين','success')}catch(e){showToast('فشل الحذف: '+e.message,'error')}finally{proceed.disabled=false;proceed.textContent='حذف نهائياً'}}}
-        function updateKycCounts(){
-            const count=Array.isArray(liveKyc)?liveKyc.length:0;
-            ['kyc-count-label','pill-kyc','kpi-kyc'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=String(count)});
-        }
-        async function loadKyc(){
-            const wrap=document.getElementById('kycListContainer');if(wrap)wrap.innerHTML='<div class="p-6 text-center text-sm text-muted">جارٍ تحميل طلبات تأكيد الحساب…</div>';
-            try{const data=await adminApi('/api/admin/verification');liveKyc=Array.isArray(data.items)?data.items:[];updateKycCounts();renderKyc()}catch(e){if(wrap)wrap.innerHTML='<div class="p-5 text-center text-sm text-rose-600">تعذر تحميل الطلبات: '+esc(e.message)+'</div>';}
-        }
-        function renderKyc(){
-            updateKycCounts();
-            const wrap=document.getElementById('kycListContainer');if(!wrap)return;
-            if(!liveKyc.length){wrap.innerHTML='<div class="bg-white rounded-[20px] p-8 text-center text-sm font-bold text-emeraldInk border border-borderSoft">لا توجد طلبات تأكيد حساب معلقة حالياً</div>';return}
-            wrap.innerHTML=liveKyc.map(k=>`<details class="group bg-white rounded-[22px] border border-borderSoft shadow-card overflow-hidden">
-              <summary class="list-none cursor-pointer p-3.5 flex items-center gap-3 active:bg-purple-50/50">
-                <img src="${esc((k.photos||[])[0]?.url||k.imageUrl||'')}" alt="" class="w-14 h-14 shrink-0 rounded-2xl object-cover bg-alabaster border border-borderSoft" onerror="this.style.display='none'">
-                <div class="min-w-0 flex-1 text-right"><p class="text-sm font-extrabold text-ink truncate">${esc(k.name||'بدون اسم')}</p><p class="text-[11px] text-muted mt-1">${esc(k.country||'الدولة غير محددة')} · ${esc(k.age??'العمر غير محدد')} سنة</p></div>
-                <span class="rounded-full bg-amber-50 text-amber-700 px-2.5 py-1 text-[10px] font-bold shrink-0">بانتظار المراجعة</span>
-                <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0 transition-transform group-open:rotate-180"></i>
-              </summary>
-              <div class="px-4 pb-4 pt-2 border-t border-borderSoft space-y-3">
-              <div class="flex items-center justify-between gap-3"><div><p class="text-base font-extrabold">${esc(k.name)}</p><p class="text-[11px] text-muted break-all">${esc(k.email)}</p><p class="text-[10px] text-muted mt-1">تاريخ الطلب: ${new Date(k.submittedAt).toLocaleString('ar')}</p></div><span class="rounded-full bg-amber-50 text-amber-700 px-3 py-1 text-[10px] font-bold">بانتظار المراجعة</span></div>
-              <div class="rounded-2xl bg-alabaster p-3"><p class="text-xs font-extrabold mb-2">صورة التحقق</p><img src="${esc(k.imageUrl)}" alt="صورة التحقق" class="w-full max-h-[340px] object-contain rounded-xl bg-slate-100 border border-borderSoft" onerror="this.alt='تعذر تحميل صورة التحقق'"></div>
-              <div class="rounded-2xl border border-borderSoft p-3"><div class="flex justify-between items-center mb-2"><b class="text-xs">صور الملف الشخصي (${(k.photos||[]).length})</b><span class="text-[10px] text-muted">اضغط على الصورة لمعاينتها</span></div>
-                <div class="grid grid-cols-3 gap-2">${(k.photos||[]).map((p,i)=>`<div class="relative"><button type="button" onclick="openAdminPhoto('${esc(p.url)}','${p.id}','${k.userId}',${i+1})" class="w-full"><img src="${esc(p.url)}" class="w-full h-28 object-cover rounded-xl bg-slate-100" alt="صورة العضو ${i+1}" onerror="this.style.opacity='.15'"></button><button type="button" onclick="deleteKycProfilePhoto('${k.userId}','${p.id}')" class="w-full mt-1 rounded-lg bg-rose-50 text-rose-700 py-1.5 text-[10px] font-bold">حذف الصورة</button></div>`).join('')||'<p class="col-span-3 text-xs text-muted">لا توجد صور ملف شخصي مرفوعة</p>'}</div>
-              </div>
-              <div class="grid grid-cols-2 gap-2"><label class="text-[11px]">الاسم الكامل<input id="kyc-name-${k.userId}" value="${esc(k.name)}" class="mt-1 w-full border rounded-lg p-2"></label><label class="text-[11px]">العمر<input id="kyc-age-${k.userId}" type="number" min="18" max="100" value="${esc(k.age)}" class="mt-1 w-full border rounded-lg p-2"></label><label class="text-[11px]">الجنس<select id="kyc-gender-${k.userId}" class="mt-1 w-full border rounded-lg p-2"><option value="male" ${k.gender==="male"?"selected":""}>ذكر</option><option value="female" ${k.gender==="female"?"selected":""}>أنثى</option></select></label><label class="text-[11px]">الدولة<input id="kyc-country-${k.userId}" value="${esc(k.country)}" class="mt-1 w-full border rounded-lg p-2"></label><label class="text-[11px]">المدينة<input id="kyc-city-${k.userId}" value="${esc(k.city)}" class="mt-1 w-full border rounded-lg p-2"></label></div>
-              <label class="block text-[11px]">نبذة الحساب<textarea id="kyc-bio-${k.userId}" rows="3" class="mt-1 w-full border rounded-lg p-2">${esc(k.bio||'')}</textarea></label>
-              <details class="rounded-xl bg-alabaster p-3"><summary class="text-xs font-bold cursor-pointer">بقية معلومات التسجيل</summary><pre class="mt-2 text-[10px] whitespace-pre-wrap break-words text-muted" dir="auto">${esc(JSON.stringify(k.onboardingProfile||{},null,2))}</pre></details>
-              <div class="grid grid-cols-2 gap-2"><button onclick="reviewKyc('${k.userId}','approve')" class="rounded-xl bg-emerald-600 text-white py-3 text-xs font-bold">قبول ونشر الحساب</button><button onclick="reviewKyc('${k.userId}','reject')" class="rounded-xl bg-rose-100 text-rose-700 py-3 text-xs font-bold">رفض الحساب</button></div>
-              <button onclick="deleteKycPhoto('${k.userId}')" class="w-full rounded-xl border border-rose-200 text-rose-700 py-2.5 text-xs font-bold">حذف صورة التحقق وإلغاء الطلب</button>
-              </div>
-            </details>`).join('');
-        }
-        async function deleteKycProfilePhoto(userId,photoId){
-            if(!confirm('حذف هذه الصورة نهائياً من تخزين AZUL؟ لا يمكن التراجع عن الحذف.'))return;
-            try{await adminApi('/api/admin/verification/'+encodeURIComponent(userId)+'/photos/'+encodeURIComponent(photoId),{method:'DELETE'});const k=liveKyc.find(x=>x.userId===userId);if(k)k.photos=(k.photos||[]).filter(p=>p.id!==photoId);renderKyc();showToast('تم حذف الصورة نهائياً من التخزين','success')}catch(e){showToast('تعذر حذف الصورة: '+e.message,'error')}
-        }
-        async function reviewKyc(id,action){
-            const body={action,fullName:document.getElementById('kyc-name-'+id)?.value.trim(),age:Number(document.getElementById('kyc-age-'+id)?.value),country:document.getElementById('kyc-country-'+id)?.value.trim(),city:document.getElementById('kyc-city-'+id)?.value.trim(),gender:document.getElementById('kyc-gender-'+id)?.value,bio:document.getElementById('kyc-bio-'+id)?.value||''};
-            if(!body.fullName||!Number.isInteger(body.age)||body.age<18||body.age>100||!body.country||!body.city){showToast('تحقق من الاسم والعمر والدولة والمدينة','error');return}
-            if(!confirm(action==='approve'?'تأكيد قبول الحساب وتوثيقه؟':'تأكيد رفض طلب تأكيد الحساب؟'))return;
-            try{await adminApi('/api/admin/verification/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(body)});liveKyc=liveKyc.filter(x=>x.userId!==id);renderKyc();showToast(action==='approve'?'تم تأكيد الحساب بنجاح':'تم رفض طلب التأكيد','success')}catch(e){showToast('تعذر تنفيذ المراجعة: '+e.message,'error')}
-        }
-        async function deleteKycPhoto(id){if(!confirm('حذف صورة التحقق نهائياً؟ سيتم إلغاء الطلب ليتمكن المستخدم من إعادة إرسال صورة.'))return;try{await adminApi('/api/admin/verification/'+encodeURIComponent(id)+'/photo',{method:'DELETE'});liveKyc=liveKyc.filter(x=>x.userId!==id);renderKyc();showToast('تم حذف الصورة من التخزين','success')}catch(e){showToast('تعذر حذف الصورة: '+e.message,'error')}}
-        function toggleSearch(){document.getElementById('globalSearchWrap')?.classList.toggle('hidden')}
-        function handleGlobalSearch(value){const field=document.getElementById('usersSearchInput');if(field){field.value=value;loadUsers()}}
-        function openModal(id){
-            const modal=document.getElementById(id);if(!modal)return;
-            modal.classList.remove('hidden');
-            window.__azulAdminModalStack=window.__azulAdminModalStack||[];
-            if(!window.__azulAdminModalStack.includes(id))window.__azulAdminModalStack.push(id);
-            try{history.pushState({azulAdmin:true,kind:'modal',id},'', '#modal-'+id)}catch(_){}
-        }
-        function closeModal(id,fromHistory=false){
-            document.getElementById(id)?.classList.add('hidden');
-            window.__azulAdminModalStack=window.__azulAdminModalStack||[];
-            const i=window.__azulAdminModalStack.lastIndexOf(id);
-            if(i>=0)window.__azulAdminModalStack.splice(i,1);
-            if(!fromHistory && history.state?.azulAdmin && history.state.kind==='modal' && history.state.id===id){window.__azulAdminIgnoreNextPop=true;history.back()}
-        }
-        function setUserFilter(){loadUsers()}
-        let liveModeration=[];
-async function loadChats(){const wrap=document.getElementById('chatsListContainer');if(!wrap)return;wrap.innerHTML='<div class="bg-white rounded-2xl p-6 text-center text-sm text-muted">جارٍ فحص المحادثات وتحميل الحالات…</div>';try{const data=await adminApi('/api/admin/moderation/chats');liveModeration=data.items||[];renderChats();const n=liveModeration.length;['chats-count-label','pill-chats','kpi-chats'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=n})}catch(e){wrap.innerHTML='<div class="bg-white rounded-2xl p-5 text-center text-sm text-rose-700">تعذر تحميل المحادثات الممنوعة: '+esc(e.message)+'</div>'}}
-function renderChats(){const wrap=document.getElementById('chatsListContainer');if(!wrap)return;if(!liveModeration.length){wrap.innerHTML='<div class="bg-white rounded-2xl p-8 text-center text-sm font-bold text-emerald-700">لا توجد محادثات تحتوي على مؤشرات مخالفة حالياً</div>';return}wrap.innerHTML=liveModeration.map(f=>{const messages=(f.messages||[]).map(m=>'<div class="rounded-xl p-3 '+(m.senderId===f.sender_id?'bg-rose-50':'bg-slate-50')+'"><div class="flex justify-between gap-2 text-[10px] text-muted mb-1"><b>'+esc(m.senderName||'عضو')+'</b><span>'+new Date(m.createdAt).toLocaleString('ar')+'</span></div><p class="text-xs leading-6 whitespace-pre-wrap break-words">'+esc(m.body)+'</p></div>').join('');const userCard=(id,name,email,age,country,avatar)=>'<div class="rounded-xl border border-borderSoft p-3 flex gap-2 items-center"><img src="'+esc(avatar||'')+'" class="w-11 h-11 rounded-xl object-cover bg-alabaster" onerror="this.style.display=\'none\'" alt=""><div class="min-w-0 flex-1"><b class="text-xs">'+esc(name||'عضو')+'</b><p class="text-[10px] text-muted break-all">'+esc([age?age+' سنة':'العمر غير محدد',country||'الدولة غير محددة',email||''].join(' • '))+'</p><div class="flex gap-1.5 mt-2"><button onclick="moderateChatUser('+f.flag_id+',\''+id+'\',\'block\')" class="rounded-lg bg-amber-50 text-amber-800 px-2 py-1.5 text-[10px] font-bold">إيقاف الحساب</button><button onclick="moderateChatUser('+f.flag_id+',\''+id+'\',\'delete\')" class="rounded-lg bg-rose-600 text-white px-2 py-1.5 text-[10px] font-bold">حذف الحساب</button></div></div></div>';return '<article class="bg-white rounded-[20px] border border-borderSoft shadow-card p-3.5 space-y-3"><div class="flex justify-between items-center gap-2"><span class="rounded-full bg-rose-50 text-rose-700 px-3 py-1 text-[10px] font-bold">'+esc(f.reasonLabel)+'</span><span class="text-[10px] text-muted">'+new Date(f.flagged_at).toLocaleString('ar')+'</span></div><div class="rounded-xl bg-rose-50 p-3"><p class="text-[10px] text-rose-700 font-bold mb-1">الرسالة التي أثارت التنبيه</p><p class="text-sm font-bold whitespace-pre-wrap break-words">'+esc(f.flagged_body)+'</p><p class="text-[10px] text-rose-700 mt-2">المؤشرات: '+esc(Array.isArray(f.matched_terms)?f.matched_terms.join('، '):'')+'</p></div><div class="grid grid-cols-1 gap-2">'+userCard(f.sender_id,f.sender_name,f.sender_email,f.sender_age,f.sender_country,f.sender_avatar)+userCard(f.partner_id,f.partner_name,f.partner_email,f.partner_age,f.partner_country,f.partner_avatar)+'</div><details class="rounded-xl border border-borderSoft p-3"><summary class="text-xs font-bold cursor-pointer">عرض سجل المحادثة ('+(f.messages||[]).length+' رسالة)</summary><div class="space-y-2 mt-3">'+messages+'</div></details><button onclick="dismissModerationFlag('+f.flag_id+')" class="w-full rounded-xl bg-slate-100 text-slate-700 py-2.5 text-xs font-bold">اعتبار التنبيه غير مخالف</button></article>'}).join('')}
-async function moderateChatUser(flagId,userId,action){const deleting=action==='delete';if(!confirm(deleting?'تأكيد حذف هذا الحساب نهائياً مع بياناته؟':'تأكيد إيقاف هذا الحساب ومنع صاحبه من تسجيل الدخول؟'))return;try{if(deleting)await adminApi('/api/admin/users/'+encodeURIComponent(userId),{method:'DELETE'});else await adminApi('/api/admin/users/'+encodeURIComponent(userId)+'/access',{method:'PATCH',body:JSON.stringify({action:'block'})});if(!deleting)await adminApi('/api/admin/moderation/flags/'+flagId,{method:'PATCH',body:JSON.stringify({action:'reviewed'})});showToast(deleting?'تم حذف الحساب نهائياً':'تم إيقاف الحساب','success');await loadChats()}catch(e){showToast('تعذر تنفيذ الإجراء: '+e.message,'error')}}
-async function dismissModerationFlag(flagId){if(!confirm('إزالة هذا التنبيه من قائمة المراجعة دون اتخاذ إجراء على الحسابين؟'))return;try{await adminApi('/api/admin/moderation/flags/'+flagId,{method:'PATCH',body:JSON.stringify({action:'dismiss'})});showToast('تم إغلاق التنبيه','success');await loadChats()}catch(e){showToast('تعذر إغلاق التنبيه: '+e.message,'error')}}
-function renderPriorityQueue(){} function renderAccounts(){} function initCharts(){}
-        function updateGrowthRange(){}
-
-        // Keep Android/WebView back gestures inside the admin dashboard.
-        (function initAdminBackNavigation(){
-            if(window.__azulAdminBackNavigationReady)return;
-            window.__azulAdminBackNavigationReady=true;
-            window.__azulAdminTabStack=['home'];
-            window.__azulAdminModalStack=[];
-            try{history.replaceState({azulAdmin:true,kind:'root',tab:'home'},'',location.pathname+location.search+'#home');history.pushState({azulAdmin:true,kind:'guard'},'','#admin')}
-            catch(_){}
-            function visibleModal(){
-                const stack=window.__azulAdminModalStack||[];
-                for(let i=stack.length-1;i>=0;i--){const el=document.getElementById(stack[i]);if(el&&!el.classList.contains('hidden'))return stack[i]}
-                const all=[...document.querySelectorAll('[id$="Modal"],.admin-photo-viewer')];
-                const el=all.reverse().find(x=>!x.classList.contains('hidden')&&getComputedStyle(x).display!=='none');
-                return el?.id||null;
-            }
-            window.addEventListener('popstate',()=>{
-                if(window.__azulAdminIgnoreNextPop){window.__azulAdminIgnoreNextPop=false;return}
-                const modalId=visibleModal();
-                if(modalId){closeModal(modalId,true);return}
-                const stack=window.__azulAdminTabStack||['home'];
-                if(stack.length>1){
-                    stack.pop();
-                    const prev=stack[stack.length-1]||'home';
-                    switchTab(prev,true);
-                    return;
-                }
-                switchTab('home',true);
-                try{history.pushState({azulAdmin:true,kind:'guard'},'','#admin')}catch(_){}
-            });
-            let sx=0,sy=0,ex=0,ey=0,tracking=false;
-            document.addEventListener('touchstart',e=>{
-                if(e.touches.length!==1)return;
-                const t=e.touches[0],w=window.innerWidth;
-                const modal=visibleModal();
-                const inEdge=t.clientX<26||t.clientX>w-26;
-                if(!modal&&!inEdge)return;
-                sx=t.clientX;sy=t.clientY;ex=sx;ey=sy;tracking=true;
-            },{passive:true});
-            document.addEventListener('touchmove',e=>{
-                if(!tracking||!e.touches.length)return;
-                ex=e.touches[0].clientX;ey=e.touches[0].clientY;
-            },{passive:true});
-            document.addEventListener('touchend',()=>{
-                if(!tracking)return;tracking=false;
-                const dx=ex-sx,dy=ey-sy;
-                if(Math.abs(dx)<85||Math.abs(dx)<Math.abs(dy)*1.35)return;
-                const modal=visibleModal();
-                if(modal){closeModal(modal);return}
-                if(window.__azulAdminTabStack.length>1){history.back();return}
-                switchTab('home',true);
-            },{passive:true});
-        })();
-
-        document.addEventListener('DOMContentLoaded',()=>{
-            ensureDeleteView();
-            if(window.lucide)lucide.createIcons();
-            document.querySelectorAll('[data-pill="kyc"] span:first-child').forEach(x=>x.textContent='تأكيد الحساب');
-            loadUsers();
-            loadKyc();
-        });
-    </script>
-</body>
-</html>
+                const paneTitles={data:'بيانات 
