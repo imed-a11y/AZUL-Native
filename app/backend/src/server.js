@@ -1326,6 +1326,14 @@ app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
   const targetId = req.params.userId;
   if (!z.string().uuid().safeParse(targetId).success || targetId === req.user.id)
     return res.status(400).json({ error: 'INVALID_LIKE_TARGET' });
+  const available = await pool.query(
+    `SELECT 1 FROM users u JOIN profiles p ON p.user_id=u.id
+     WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE
+       AND p.visibility='public' AND p.account_state='active'
+       AND NOT EXISTS(SELECT 1 FROM verification_submissions v WHERE v.user_id=u.id AND v.status='pending')`,
+    [targetId]
+  );
+  if (!available.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_AVAILABLE' });
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -2014,6 +2022,14 @@ app.post('/api/me/profile-actions/:targetId', auth, asyncRoute(async (req, res) 
   const parsed = z.object({ action: z.enum(['pass','compliment']) }).safeParse(req.body);
   if (!parsed.success || !z.string().uuid().safeParse(targetId).success || targetId === req.user.id)
     return res.status(400).json({ error: 'INVALID_ACTION' });
+  const available = await pool.query(
+    `SELECT 1 FROM users u JOIN profiles p ON p.user_id=u.id
+     WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE
+       AND p.visibility='public' AND p.account_state='active'
+       AND NOT EXISTS(SELECT 1 FROM verification_submissions v WHERE v.user_id=u.id AND v.status='pending')`,
+    [targetId]
+  );
+  if (!available.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_AVAILABLE' });
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

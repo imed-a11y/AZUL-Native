@@ -4558,9 +4558,16 @@
                     appState.swipedIds = appState.swipedIds.filter(id => String(id) !== profileKey);
                 }
                 console.error('AZUL instant profile switch failed:', error);
-                openToast(direction === 'right'
-                    ? 'تعذر حفظ الإعجاب. لم يتم تسجيله، حاول مجدداً.'
-                    : 'تعذر حفظ التخطي. لم يتم تسجيله، حاول مجدداً.');
+                const unavailable = error?.message === 'PROFILE_NOT_AVAILABLE';
+                if (unavailable) {
+                    await azulLoadCloudProfiles().catch(refreshError => console.warn('Explore refresh after unavailable profile failed:', refreshError.message));
+                    appState.swipedIds = appState.swipedIds.filter(id => String(id) !== profileKey);
+                }
+                openToast(unavailable
+                    ? 'هذا الملف لم يعد متاحاً. تم تحديث قائمة الملفات.'
+                    : (direction === 'right'
+                        ? 'تعذر حفظ الإعجاب: ' + (error?.message || 'خطأ في الاتصال') 
+                        : 'تعذر حفظ التخطي: ' + (error?.message || 'خطأ في الاتصال')));
                 renderDiscoveryCards();
             } finally {
                 pending.delete(profileKey);
@@ -8555,7 +8562,13 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             azulPersistExploreHistory().catch(historyError=>console.warn('Compliment history persistence failed:',historyError));
             azulLoadExploreHistory().catch(historyError=>console.warn('Compliment history refresh failed:',historyError));
           }catch(e){
-            openToast(e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'':('تعذر إرسال المجاملة: '+e.message));
+            if(e?.message==='PROFILE_NOT_AVAILABLE'){
+              await azulLoadCloudProfiles().catch(refreshError=>console.warn('Explore refresh after unavailable compliment target failed:',refreshError.message));
+              renderDiscoveryCards();
+              openToast('هذا الملف لم يعد متاحاً لإرسال المجاملة. تم تحديث قائمة الملفات.');
+            }else{
+              openToast(e.message==='REAL_REPLY_OR_MATCH_REQUIRED'?'':('تعذر إرسال المجاملة: '+(e.message||'خطأ في الاتصال')));
+            }
           }finally{
             window.azulComplimentSendInFlight=false;
             if(sendButton){sendButton.disabled=false;sendButton.style.opacity='';}
