@@ -188,7 +188,7 @@
     <style id="azul-admin-auth-style">html.azul-auth-pending body{visibility:hidden}</style>
     <script id="azul-admin-auth-gate">
     /* AZUL_ADMIN_AUTH_GATE_V1 */
-    (function(){document.documentElement.classList.add('azul-auth-pending');try{const f=new URLSearchParams(location.hash.slice(1));const t=f.get('azul_admin_token');if(t){sessionStorage.setItem('azul_admin_token',t);history.replaceState(null,'',location.pathname+location.search)}}catch(_){}window.addEventListener('DOMContentLoaded',async function(){const t=sessionStorage.getItem('azul_admin_token')||'';if(!t){location.replace('/');return}try{const r=await fetch('/api/admin/me',{headers:{Authorization:'Bearer '+t},cache:'no-store'});if(!r.ok)throw Error();document.documentElement.classList.remove('azul-auth-pending')}catch(_){sessionStorage.removeItem('azul_admin_token');location.replace('/')}})})();
+    (function(){document.documentElement.classList.add('azul-auth-pending');try{const f=new URLSearchParams(location.hash.slice(1));const t=f.get('azul_admin_token');if(t){localStorage.setItem('azul_admin_token',t);history.replaceState(null,'',location.pathname+location.search)}}catch(_){}window.addEventListener('DOMContentLoaded',async function(){const t=localStorage.getItem('azul_admin_token')||'';if(!t){location.replace('/');return}try{const r=await fetch('/api/admin/me',{headers:{Authorization:'Bearer '+t},cache:'no-store'});if(!r.ok)throw Error();document.documentElement.classList.remove('azul-auth-pending')}catch(_){localStorage.removeItem('azul_admin_token');location.replace('/')}})})();
     </script>
 </head>
 <body class="min-h-screen flex justify-center sm:py-6">
@@ -617,11 +617,11 @@
                 </div>
     <script>
         function adminLogout(){
-            sessionStorage.removeItem('azul_admin_token');
-            sessionStorage.removeItem('azul_admin_user');
+            localStorage.removeItem('azul_admin_token');
+            localStorage.removeItem('azul_admin_user');
             location.replace('/');
         }
-        const adminToken = () => sessionStorage.getItem('azul_admin_token') || '';
+        const adminToken = () => localStorage.getItem('azul_admin_token') || '';
         const adminApi = async (url, options={}) => {
             const response = await fetch(url, { ...options, headers: { 'Content-Type':'application/json', Authorization:'Bearer '+adminToken(), ...(options.headers||{}) }, cache:'no-store' });
             const data = await response.json().catch(()=>({}));
