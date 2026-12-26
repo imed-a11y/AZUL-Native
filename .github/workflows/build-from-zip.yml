@@ -22,12 +22,25 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Ensure Android debug signing key exists
+      - name: Install permanent AZUL signing key
+        env:
+          AZUL_UPLOAD_KEYSTORE_BASE64: ${{ secrets.AZUL_UPLOAD_KEYSTORE_BASE64 }}
+          AZUL_UPLOAD_STORE_PASSWORD: ${{ secrets.AZUL_UPLOAD_STORE_PASSWORD }}
+          AZUL_UPLOAD_KEY_ALIAS: ${{ secrets.AZUL_UPLOAD_KEY_ALIAS }}
+          AZUL_UPLOAD_KEY_PASSWORD: ${{ secrets.AZUL_UPLOAD_KEY_PASSWORD }}
         run: |
-          mkdir -p "$HOME/.config/.android"
-          if [ ! -f "$HOME/.config/.android/debug.keystore" ]; then
-            keytool -genkeypair -v -keystore "$HOME/.config/.android/debug.keystore" -storepass android -alias AndroidDebugKey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          fi
+          test -n "$AZUL_UPLOAD_KEYSTORE_BASE64"
+          test -n "$AZUL_UPLOAD_STORE_PASSWORD"
+          test -n "$AZUL_UPLOAD_KEY_ALIAS"
+          test -n "$AZUL_UPLOAD_KEY_PASSWORD"
+          KEYSTORE_PATH="$RUNNER_TEMP/azul-upload-key.jks"
+          printf '%s' "$AZUL_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "AZUL_UPLOAD_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "AZUL_UPLOAD_STORE_PASSWORD=$AZUL_UPLOAD_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "AZUL_UPLOAD_KEY_ALIAS=$AZUL_UPLOAD_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "AZUL_UPLOAD_KEY_PASSWORD=$AZUL_UPLOAD_KEY_PASSWORD" >> "$GITHUB_ENV"
+
       - name: Print Android signing fingerprints (SHA-1 / SHA-256)
         run: gradle -p app/AZUL-Native-Starter :android:app:signingReport
 
