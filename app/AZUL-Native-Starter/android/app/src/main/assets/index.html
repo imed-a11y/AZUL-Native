@@ -3834,22 +3834,38 @@
         }
 
         window.onAzulOnboardingComplete = async function () {
+            // The server has already finalized registration and the onboarding
+            // flow has stored the final token. Verify identity only; optional
+            // profile/settings rendering must never send a completed user back
+            // to the registration screen.
             try {
-                window.__azulRegistrationPending = false;
-                await loadCloudMe();
-                appState.isAuthenticated = true;
-                enforceAuthGate();
-                syncUserProfileUI();
-                switchMainTab('marriage');
-                const overlay = document.getElementById('azul-onboarding-overlay');
-                if (overlay) overlay.classList.add('is-hidden');
-                openToast('تم إكمال التسجيل وتفعيل حسابك بنجاح 🎉');
+                const result = await azulApi('/api/me');
+                const u = result?.user || {};
+                if (!u.id) throw new Error('COMPLETED_ACCOUNT_NOT_CONFIRMED');
+                appState.userProfile.name = u.full_name || appState.userProfile.name || '';
+                appState.userProfile.bio = u.bio || '';
+                appState.userProfile.about = u.bio || '';
+                appState.userProfile.city = u.city || u.country || '';
+                appState.userProfile.age = u.age || '';
+                appState.userProfile.gender = u.gender || '';
+                if (u.avatar_url) appState.userProfile.avatar = u.avatar_url;
             } catch (error) {
-                console.error('Onboarding refresh failed:', error);
-                appState.isAuthenticated = false;
-                enforceAuthGate();
-                openToast('تعذر تفعيل الحساب بعد الحفظ. أعد المحاولة.');
+                console.error('Completed AZUL account verification failed:', error);
+                openToast('تم حفظ التسجيل، لكن تعذر تأكيد الجلسة. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+                throw error;
             }
+
+            // Authentication transition is deliberately independent of
+            // non-critical UI refreshes such as photo album/settings rendering.
+            window.__azulRegistrationPending = false;
+            appState.isAuthenticated = true;
+            const overlay = document.getElementById('azul-onboarding-overlay');
+            if (overlay) overlay.classList.add('is-hidden');
+            enforceAuthGate();
+            try { syncUserProfileUI(); } catch (uiError) { console.warn('AZUL post-onboarding profile UI refresh failed:', uiError); }
+            try { switchMainTab('marriage'); } catch (uiError) { console.warn('AZUL post-onboarding tab refresh failed:', uiError); }
+            try { loadCloudMe().catch(error => console.warn('AZUL background profile refresh failed:', error)); } catch (error) { console.warn('AZUL background profile refresh unavailable:', error); }
+            openToast('تم إكمال التسجيل وتفعيل حسابك بنجاح 🎉');
         };
 
         function logoutUser() {
@@ -3964,23 +3980,38 @@
         // Finalize the authenticated app transition only after the server has
         // confirmed registration_completed and issued the final session token.
         window.onAzulOnboardingComplete = async function () {
+            // The server has already finalized registration and the onboarding
+            // flow has stored the final token. Verify identity only; optional
+            // profile/settings rendering must never send a completed user back
+            // to the registration screen.
             try {
-                await loadCloudMe();
-                window.__azulRegistrationPending = false;
-                appState.isAuthenticated = true;
-                enforceAuthGate();
-                syncUserProfileUI();
-                switchMainTab('marriage');
-                const overlay = document.getElementById('azul-onboarding-overlay');
-                if (overlay) overlay.classList.add('is-hidden');
-                openToast('تم إكمال التسجيل وتفعيل حسابك بنجاح 🎉');
+                const result = await azulApi('/api/me');
+                const u = result?.user || {};
+                if (!u.id) throw new Error('COMPLETED_ACCOUNT_NOT_CONFIRMED');
+                appState.userProfile.name = u.full_name || appState.userProfile.name || '';
+                appState.userProfile.bio = u.bio || '';
+                appState.userProfile.about = u.bio || '';
+                appState.userProfile.city = u.city || u.country || '';
+                appState.userProfile.age = u.age || '';
+                appState.userProfile.gender = u.gender || '';
+                if (u.avatar_url) appState.userProfile.avatar = u.avatar_url;
             } catch (error) {
-                console.error('Onboarding refresh failed:', error);
-                appState.isAuthenticated = false;
-                enforceAuthGate();
-                openToast('تم حفظ التسجيل، لكن تعذر فتح التطبيق. أعد المحاولة.');
+                console.error('Completed AZUL account verification failed:', error);
+                openToast('تم حفظ التسجيل، لكن تعذر تأكيد الجلسة. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
                 throw error;
             }
+
+            // Authentication transition is deliberately independent of
+            // non-critical UI refreshes such as photo album/settings rendering.
+            window.__azulRegistrationPending = false;
+            appState.isAuthenticated = true;
+            const overlay = document.getElementById('azul-onboarding-overlay');
+            if (overlay) overlay.classList.add('is-hidden');
+            enforceAuthGate();
+            try { syncUserProfileUI(); } catch (uiError) { console.warn('AZUL post-onboarding profile UI refresh failed:', uiError); }
+            try { switchMainTab('marriage'); } catch (uiError) { console.warn('AZUL post-onboarding tab refresh failed:', uiError); }
+            try { loadCloudMe().catch(error => console.warn('AZUL background profile refresh failed:', error)); } catch (error) { console.warn('AZUL background profile refresh unavailable:', error); }
+            openToast('تم إكمال التسجيل وتفعيل حسابك بنجاح 🎉');
         };
 
         // --- LOCATION & DISTANCE SEARCH ---
