@@ -96,6 +96,11 @@
             transform: translateX(-18px);
         }
     </style>
+    <style id="azul-admin-chat-card-first">
+    /* Move chats into the first card position and move account data to the former chats position. */
+    .admin-bottom-menu button[data-admin-pane="chats"]{order:1}
+    .admin-bottom-menu button[data-admin-pane="data"]{order:5}
+    </style>
     <style id="azul-admin-photo-viewer-style">
     .admin-photo-grid .admin-photo-thumb{position:relative;display:block;padding:0;border:0;background:#f3eff8;border-radius:16px;overflow:hidden;cursor:zoom-in}
     .admin-photo-thumb img{display:block;width:104px;height:132px;object-fit:cover;border-radius:16px}
