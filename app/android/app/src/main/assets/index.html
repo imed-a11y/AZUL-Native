@@ -2460,7 +2460,14 @@
             if (!AZUL_API_BASE || AZUL_API_BASE.includes('REPLACE_WITH')) throw new Error('لم يتم إعداد رابط خادم AZUL بعد.');
             const headers = {'Content-Type':'application/json', ...(options.headers||{})};
             if (azulToken()) headers.Authorization = 'Bearer ' + azulToken();
-            const response = await fetch(AZUL_API_BASE + path, {...options, headers});
+            const {timeoutMs, ...fetchOptions} = options;
+            const authRequest = /^\/api\/auth\/(login|register|google)$/.test(path);
+            const controller = (timeoutMs || (authRequest ? 20000 : 0)) ? new AbortController() : null;
+            const timer = controller ? setTimeout(()=>controller.abort(), timeoutMs || 20000) : null;
+            let response;
+            try { response = await fetch(AZUL_API_BASE + path, {...fetchOptions, headers, ...(controller ? {signal:controller.signal} : {})}); }
+            catch(error) { if(error?.name==='AbortError') throw new Error('انتهت مهلة الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.'); throw error; }
+            finally { if(timer) clearTimeout(timer); }
             const data = await response.json().catch(()=>({}));
             if (!response.ok) throw new Error((data.error || "تعذر الاتصال بالخادم") + (data.details ? " | " + JSON.stringify(data.details) : ""));
             return data;
