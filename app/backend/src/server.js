@@ -516,6 +516,27 @@ const auth = asyncRoute(async (req, res, next) => {
   } catch { return res.status(401).json({ error: 'INVALID_SESSION' }); }
 });
 
+
+const azulAdminEmails = new Set(
+  String(process.env.AZUL_ADMIN_EMAILS || 'datingbayra@gmail.com')
+    .split(',').map(value => value.trim().toLowerCase()).filter(Boolean)
+);
+app.get('/api/admin/me', auth, (req, res) => {
+  const email = String(req.user?.email || '').trim().toLowerCase();
+  if (!email || !azulAdminEmails.has(email)) {
+    return res.status(403).json({ error: 'ADMIN_ACCESS_DENIED' });
+  }
+  res.set('Cache-Control', 'no-store');
+  return res.json({
+    ok: true,
+    user: {
+      id: req.user.id,
+      full_name: req.user.full_name,
+      email: req.user.email
+    }
+  });
+});
+
 app.get('/health', asyncRoute(async (_req, res) => {
   await pool.query('SELECT 1');
   res.json({ status: 'ok', service: 'azul-api', database: 'connected' });
