@@ -845,7 +845,7 @@ app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
        SELECT jsonb_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
-     WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'`,
+     WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'`,
     [req.params.profileId]
   );
   if (!r.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
@@ -883,7 +883,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        ) ORDER BY pp.position,pp.created_at) AS photos
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
-     WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
+     WHERE u.status='active' AND u.registration_completed=TRUE AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
          6371 * 2 * ASIN(SQRT(
@@ -1235,7 +1235,7 @@ app.post('/api/compliments', auth, asyncRoute(async (req, res) => {
   if (receiverId === req.user.id) return res.status(400).json({ error: 'CANNOT_COMPLIMENT_SELF' });
   const receiver = await pool.query(
     `SELECT u.id FROM users u JOIN profiles p ON p.user_id=u.id
-     WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'`,
+     WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'`,
     [receiverId]
   );
   if (!receiver.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_AVAILABLE' });
@@ -1385,7 +1385,7 @@ app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
     `SELECT COALESCE((us.settings->>'blockJamaaMessages')::boolean,false) AS blocks_jamaa_messages
        FROM users u JOIN profiles p ON p.user_id=u.id
        LEFT JOIN user_settings us ON us.user_id=u.id
-      WHERE u.id=$1 AND u.status='active' AND p.visibility='public' AND p.account_state='active'`,
+      WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'`,
     [parsed.data.partnerId]
   );
   if (!target.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
