@@ -22,6 +22,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Ensure Android debug signing key exists
+        run: |
+          mkdir -p "$HOME/.config/.android"
+          if [ ! -f "$HOME/.config/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \\
+              -keystore "$HOME/.config/.android/debug.keystore" \\
+              -storepass android \\
+              -alias AndroidDebugKey \\
+              -keypass android \\
+              -dname "CN=Android Debug,O=Android,C=US" \\
+              -keyalg RSA -keysize 2048 -validity 10000
+          fi
+
       - name: Print Android signing fingerprints (SHA-1 / SHA-256)
         run: gradle -p app/AZUL-Native-Starter :android:app:signingReport
 
