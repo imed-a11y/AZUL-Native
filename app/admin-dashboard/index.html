@@ -228,17 +228,11 @@
                     </div>
                 </div>
 
-                <!-- Actions (Left) -->
-                <div class="flex items-center gap-1.5">
-                    <button onclick="toggleSearch()" aria-label="بحث" class="w-8.5 h-8.5 rounded-xl bg-alabaster hover:bg-purple-50 text-ink border border-borderSoft flex items-center justify-center active:scale-95 transition">
-                        <i data-lucide="search" class="w-4 h-4"></i>
-                    </button>
-                    <button onclick="openModal('notificationsModal')" aria-label="الإشعارات" class="relative w-8.5 h-8.5 rounded-xl bg-alabaster hover:bg-purple-50 text-ink border border-borderSoft flex items-center justify-center active:scale-95 transition">
-                        <i data-lucide="bell" class="w-4 h-4"></i>
-                        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-roseInk ring-2 ring-white"></span>
-                    </button>
-                    <button onclick="openModal('profileModal')" class="w-8.5 h-8.5 rounded-xl bg-gradient-to-br from-royalDark to-indigo-700 text-white font-bold text-xs flex items-center justify-center shadow-sm active:scale-95 transition">
-                        م
+                <!-- Single secure sign-out action -->
+                <div class="flex items-center">
+                    <button onclick="adminLogout()" aria-label="تسجيل الخروج" class="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2.5 text-xs font-bold shadow-sm active:scale-95 transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>تسجيل الخروج</span>
                     </button>
                 </div>
             </div>
@@ -622,6 +616,11 @@
                     </div>
                 </div>
     <script>
+        function adminLogout(){
+            sessionStorage.removeItem('azul_admin_token');
+            sessionStorage.removeItem('azul_admin_user');
+            location.replace('/');
+        }
         const adminToken = () => sessionStorage.getItem('azul_admin_token') || '';
         const adminApi = async (url, options={}) => {
             const response = await fetch(url, { ...options, headers: { 'Content-Type':'application/json', Authorization:'Bearer '+adminToken(), ...(options.headers||{}) }, cache:'no-store' });
