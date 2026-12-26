@@ -54,6 +54,8 @@
             -webkit-tap-highlight-color: transparent;
             overflow-x: hidden;
         }
+        /* Keep the sticky header below Android/iOS status-bar icons. */
+        body { padding-top: max(24px, env(safe-area-inset-top)); }
         .tabular { font-variant-numeric: tabular-nums; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -94,36 +96,11 @@
             transform: translateX(-18px);
         }
     </style>
-\n    <style id="azul-admin-auth-style">html.azul-auth-pending body{visibility:hidden}</style>
+    <style id="azul-admin-auth-style">html.azul-auth-pending body{visibility:hidden}</style>
     <script id="azul-admin-auth-gate">
-    /* AZUL_ADMIN_AUTH_GATE_V1: preserve server-side admin authorization. */
-    (function(){
-      document.documentElement.classList.add('azul-auth-pending');
-      try {
-        const fragment = new URLSearchParams(location.hash.slice(1));
-        const handedToken = fragment.get('azul_admin_token');
-        if (handedToken) {
-          sessionStorage.setItem('azul_admin_token', handedToken);
-          history.replaceState(null, '', location.pathname + location.search);
-        }
-      } catch (_) {}
-      window.addEventListener('DOMContentLoaded', async function(){
-        const token = sessionStorage.getItem('azul_admin_token') || '';
-        if (!token) { location.replace('/'); return; }
-        try {
-          const response = await fetch('/api/admin/me', {
-            headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
-          });
-          if (!response.ok) throw new Error('ADMIN_ACCESS_DENIED');
-          document.documentElement.classList.remove('azul-auth-pending');
-        } catch (_) {
-          sessionStorage.removeItem('azul_admin_token');
-          location.replace('/');
-        }
-      });
-    })();
+    /* AZUL_ADMIN_AUTH_GATE_V1 */
+    (function(){document.documentElement.classList.add('azul-auth-pending');try{const f=new URLSearchParams(location.hash.slice(1));const t=f.get('azul_admin_token');if(t){sessionStorage.setItem('azul_admin_token',t);history.replaceState(null,'',location.pathname+location.search)}}catch(_){}window.addEventListener('DOMContentLoaded',async function(){const t=sessionStorage.getItem('azul_admin_token')||'';if(!t){location.replace('/');return}try{const r=await fetch('/api/admin/me',{headers:{Authorization:'Bearer '+t},cache:'no-store'});if(!r.ok)throw Error();document.documentElement.classList.remove('azul-auth-pending')}catch(_){sessionStorage.removeItem('azul_admin_token');location.replace('/')}})})();
     </script>
-
 </head>
 <body class="min-h-screen flex justify-center sm:py-6">
 
@@ -199,7 +176,7 @@
                         <span class="tabular text-[10px] font-bold bg-purple-100 text-royalDark px-1.5 rounded-full">109</span>
                     </button>
                     <button onclick="switchTab('kyc')" data-pill="kyc" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft flex items-center gap-1.5 transition active:scale-95">
-                        <span>التوثيق KYC</span>
+                        <span>تأكيد الحساب</span>
                         <span id="pill-kyc" class="tabular text-[10px] font-bold bg-amberSoft text-amberInk px-1.5 rounded-full">37</span>
                     </button>
                     <button onclick="switchTab('chats')" data-pill="chats" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft flex items-center gap-1.5 transition active:scale-95">
@@ -246,9 +223,9 @@
                     </div>
 
                     <div class="relative grid grid-cols-2 gap-2 mt-4">
-                        <button onclick="switchTab('kyc')" class="py-2.5 px-3 rounded-xl bg-gradient-to-l from-royalDark to-royal text-white text-xs font-semibold shadow-purple flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <button onclick="switchTab('delete')" class="py-2.5 px-3 rounded-xl bg-gradient-to-l from-royalDark to-royal text-white text-xs font-semibold shadow-purple flex items-center justify-center gap-1.5 active:scale-95 transition">
                             <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                            مراجعة KYC
+                            حذف حساب
                         </button>
                         <button onclick="showToast('تم تجهيز وتحميل التقرير بصيغة CSV', 'success')" class="py-2.5 px-3 rounded-xl bg-alabaster hover:bg-purple-50 text-ink border border-borderSoft text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
                             <i data-lucide="download" class="w-3.5 h-3.5 text-royal"></i>
@@ -266,7 +243,7 @@
                             </div>
                             <span class="text-[9px] font-bold bg-amberSoft text-amberInk px-1.5 py-0.5 rounded-md">معلق</span>
                         </div>
-                        <p class="text-[11px] font-medium text-muted">التوثيق KYC</p>
+                        <p class="text-[11px] font-medium text-muted">تأكيد الحساب</p>
                         <p id="kpi-kyc" class="tabular text-2xl font-bold text-ink mt-0.5">37</p>
                         <p class="text-[10px] text-amberInk font-medium mt-0.5">قيد المراجعة</p>
                     </div>
@@ -555,362 +532,77 @@
                         </button>
                     </div>
                 </div>
-        document.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            generateAzulLogoPNG();
-            renderPriorityQueue();
-            renderUsers();
-            renderKyc();
-            renderChats();
-            renderAccounts();
-            initCharts();
+    <script>
+        const adminToken = () => sessionStorage.getItem('azul_admin_token') || '';
+        const adminApi = async (url, options={}) => {
+            const response = await fetch(url, { ...options, headers: { 'Content-Type':'application/json', Authorization:'Bearer '+adminToken(), ...(options.headers||{}) }, cache:'no-store' });
+            const data = await response.json().catch(()=>({}));
+            if (!response.ok) throw new Error(data.error || 'تعذر تنفيذ الطلب');
+            return data;
+        };
+        let liveUsers = [], liveKyc = [], activeTab = 'home';
+        const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        function showToast(message, type='info') {
+            let wrap=document.getElementById('toastWrap');
+            if(!wrap){wrap=document.createElement('div');wrap.id='toastWrap';wrap.className='fixed bottom-5 left-4 right-4 z-[100] space-y-2';document.body.appendChild(wrap)}
+            const el=document.createElement('div');el.className='rounded-2xl px-4 py-3 text-center text-sm font-bold text-white shadow-xl '+(type==='success'?'bg-emerald-600':type==='error'?'bg-rose-600':'bg-slate-900');el.textContent=message;wrap.appendChild(el);setTimeout(()=>el.remove(),2800);
+        }
+        function switchTab(tab) {
+            activeTab=tab;
+            document.querySelectorAll('.view-panel').forEach(v=>v.classList.add('hidden'));
+            const target=document.getElementById('view-'+tab);if(target)target.classList.remove('hidden');
+            document.querySelectorAll('.pill-item').forEach(b=>{const active=b.dataset.pill===tab;b.className='pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold '+(active?'bg-ink text-white':'bg-alabaster text-muted border border-borderSoft')+' transition active:scale-95'});
+            if(tab==='users'||tab==='delete') loadUsers();
+            if(tab==='kyc') loadKyc();
+        }
+        function ensureDeleteView(){
+            if(document.getElementById('view-delete'))return;
+            const main=document.querySelector('main');if(!main)return;
+            const section=document.createElement('section');section.id='view-delete';section.className='view-panel hidden space-y-3.5';
+            section.innerHTML=`<div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card"><h2 class="text-base font-bold">حذف الحسابات</h2><p class="text-xs text-muted mt-1">جميع الحسابات المسجلة فعلياً. الحذف نهائي ويزيل بيانات الحساب وصوره من التخزين.</p><input id="deleteSearch" oninput="renderDeleteUsers()" placeholder="ابحث بالاسم أو البريد الإلكتروني" class="mt-3 w-full rounded-xl border border-borderSoft bg-alabaster p-3 text-sm"></div><div id="deleteUsersContainer" class="space-y-3"></div>`;
+            main.appendChild(section);
+        }
+        async function loadUsers(){
+            try{const q=document.getElementById(activeTab==='delete'?'deleteSearch':'usersSearchInput')?.value||'';const data=await adminApi('/api/admin/users?q='+encodeURIComponent(q));liveUsers=data.users||[];renderUsers();renderDeleteUsers();}
+            catch(e){showToast('تعذر تحميل الحسابات: '+e.message,'error')}
+        }
+        function userCard(u, deletable=false){
+            const name=esc(u.full_name||'بدون اسم'),meta=esc([u.age?u.age+' سنة':'',u.city||u.country||'',u.email||''].filter(Boolean).join(' • '));
+            return `<article class="bg-white rounded-[18px] p-3.5 border border-borderSoft shadow-card"><div class="flex items-center justify-between gap-3"><div class="min-w-0"><p class="font-bold text-sm">${name}</p><p class="text-[10px] text-muted mt-1 break-all">${meta}</p></div><span class="text-[10px] rounded-full px-2 py-1 ${u.verified?'bg-emeraldSoft text-emeraldInk':'bg-purple-50 text-royalDark'}">${u.verified?'موثق':'عضو'}</span></div>${deletable?`<button onclick="deleteRealUser('${u.id}','${name.replace(/'/g,'')}')" class="mt-3 w-full rounded-xl bg-rose-600 text-white py-2.5 text-xs font-bold">حذف الحساب نهائياً</button>`:''}</article>`;
+        }
+        function renderUsers(){const wrap=document.getElementById('usersContainer');if(!wrap)return;const q=(document.getElementById('usersSearchInput')?.value||'').toLowerCase();const list=liveUsers.filter(u=>!q||String(u.full_name+' '+u.email+' '+u.city).toLowerCase().includes(q));wrap.innerHTML=list.length?list.map(u=>userCard(u,false)).join(''):'<div class="bg-white rounded-2xl p-6 text-center text-sm text-muted">لا توجد حسابات مطابقة</div>';}
+        function renderDeleteUsers(){const wrap=document.getElementById('deleteUsersContainer');if(!wrap)return;const q=(document.getElementById('deleteSearch')?.value||'').toLowerCase();const list=liveUsers.filter(u=>!q||String(u.full_name+' '+u.email+' '+u.city).toLowerCase().includes(q));wrap.innerHTML=list.length?list.map(u=>userCard(u,true)).join(''):'<div class="bg-white rounded-2xl p-6 text-center text-sm text-muted">لا توجد حسابات مطابقة</div>';}
+        async function deleteRealUser(id,name){if(!confirm('تأكيد الحذف النهائي لحساب '+name+'؟ سيتم حذف الحساب وصوره ولا يمكن التراجع.'))return;try{await adminApi('/api/admin/users/'+encodeURIComponent(id),{method:'DELETE'});liveUsers=liveUsers.filter(u=>u.id!==id);renderDeleteUsers();renderUsers();showToast('تم حذف الحساب نهائياً من قاعدة البيانات والتخزين','success')}catch(e){showToast('فشل الحذف: '+e.message,'error')}}
+        async function loadKyc(){
+            const wrap=document.getElementById('kycListContainer');if(!wrap)return;wrap.innerHTML='<div class="p-6 text-center text-sm text-muted">جارٍ تحميل طلبات تأكيد الحساب…</div>';
+            try{const data=await adminApi('/api/admin/verification');liveKyc=data.items||[];renderKyc()}catch(e){wrap.innerHTML='<div class="p-5 text-center text-sm text-rose-600">تعذر تحميل الطلبات: '+esc(e.message)+'</div>';}
+        }
+        function renderKyc(){
+            const wrap=document.getElementById('kycListContainer');if(!wrap)return;
+            if(!liveKyc.length){wrap.innerHTML='<div class="bg-white rounded-[20px] p-8 text-center text-sm font-bold text-emeraldInk border border-borderSoft">لا توجد طلبات تأكيد حساب معلقة حالياً</div>';return}
+            wrap.innerHTML=liveKyc.map(k=>`<article class="bg-white rounded-[20px] p-4 border border-borderSoft shadow-card space-y-3"><div><p class="text-sm font-bold">${esc(k.name)}</p><p class="text-[11px] text-muted break-all">${esc(k.email)} • ${esc(k.age||'')} • ${esc(k.city||k.country||'')}</p><p class="text-[10px] text-muted mt-1">تاريخ الطلب: ${new Date(k.submittedAt).toLocaleString('ar')}</p></div><img src="${esc(k.imageUrl)}" alt="صورة طلب تأكيد الحساب" class="w-full max-h-[420px] object-contain rounded-xl bg-slate-100 border border-borderSoft"><div class="grid grid-cols-2 gap-2"><label class="text-[11px]">الاسم<input id="kyc-name-${k.userId}" value="${esc(k.name)}" class="mt-1 w-full border rounded-lg p-2"></label><label class="text-[11px]">العمر<input id="kyc-age-${k.userId}" type="number" min="18" max="100" value="${esc(k.age)}" class="mt-1 w-full border rounded-lg p-2"></label><label class="text-[11px]">الدولة<input id="kyc-country-${k.userId}" value="${esc(k.country)}" class="mt-1 w-full border rounded-lg p-2"></label><label class="text-[11px]">المدينة<input id="kyc-city-${k.userId}" value="${esc(k.city)}" class="mt-1 w-full border rounded-lg p-2"></label></div><div class="flex gap-2"><button onclick="reviewKyc('${k.userId}','approve')" class="flex-1 rounded-xl bg-emerald-600 text-white py-2.5 text-xs font-bold">قبول الحساب</button><button onclick="reviewKyc('${k.userId}','reject')" class="flex-1 rounded-xl bg-rose-100 text-rose-700 py-2.5 text-xs font-bold">رفض</button></div><button onclick="deleteKycPhoto('${k.userId}')" class="w-full rounded-xl border border-rose-200 text-rose-700 py-2.5 text-xs font-bold">حذف الصورة غير المناسبة</button></article>`).join('');
+        }
+        async function reviewKyc(id,action){
+            const body={action,fullName:document.getElementById('kyc-name-'+id)?.value.trim(),age:Number(document.getElementById('kyc-age-'+id)?.value),country:document.getElementById('kyc-country-'+id)?.value.trim(),city:document.getElementById('kyc-city-'+id)?.value.trim()};
+            if(!body.fullName||!Number.isInteger(body.age)||body.age<18||body.age>100||!body.country||!body.city){showToast('تحقق من الاسم والعمر والدولة والمدينة','error');return}
+            if(!confirm(action==='approve'?'تأكيد قبول الحساب وتوثيقه؟':'تأكيد رفض طلب تأكيد الحساب؟'))return;
+            try{await adminApi('/api/admin/verification/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(body)});liveKyc=liveKyc.filter(x=>x.userId!==id);renderKyc();showToast(action==='approve'?'تم تأكيد الحساب بنجاح':'تم رفض طلب التأكيد','success')}catch(e){showToast('تعذر تنفيذ المراجعة: '+e.message,'error')}
+        }
+        async function deleteKycPhoto(id){if(!confirm('حذف صورة التحقق نهائياً؟ سيتم إلغاء الطلب ليتمكن المستخدم من إعادة إرسال صورة.'))return;try{await adminApi('/api/admin/verification/'+encodeURIComponent(id)+'/photo',{method:'DELETE'});liveKyc=liveKyc.filter(x=>x.userId!==id);renderKyc();showToast('تم حذف الصورة من التخزين','success')}catch(e){showToast('تعذر حذف الصورة: '+e.message,'error')}}
+        function toggleSearch(){document.getElementById('globalSearchWrap')?.classList.toggle('hidden')}
+        function handleGlobalSearch(value){const field=document.getElementById('usersSearchInput');if(field){field.value=value;loadUsers()}}
+        function openModal(id){document.getElementById(id)?.classList.remove('hidden')}
+        function closeModal(id){document.getElementById(id)?.classList.add('hidden')}
+        function setUserFilter(){loadUsers()}
+        function renderPriorityQueue(){} function renderChats(){} function renderAccounts(){} function initCharts(){}
+        function updateGrowthRange(){}
+        document.addEventListener('DOMContentLoaded',()=>{
+            ensureDeleteView();
+            if(window.lucide)lucide.createIcons();
+            document.querySelectorAll('[data-pill="kyc"] span:first-child').forEach(x=>x.textContent='تأكيد الحساب');
+            loadUsers();
+            loadKyc();
         });
-                // Bold, slanted geometric uppercase wordmark: AZUL in deep indigo for light background
-                ctx.save();
-                ctx.transform(1, 0, -0.26, 1, 48, 0);
-                ctx.fillStyle = '#1e1b4b';
-                ctx.font = '900 132px "Arial Black", "Segoe UI", system-ui, sans-serif';
-                ctx.textBaseline = 'alphabetic';
-                ctx.textAlign = 'center';
-                ctx.fillText('AZUL', w / 2 - 2, 142);
-                ctx.restore();
-
-                // Flowing vibrant purple wave/swoosh curve (#6d28d9 -> #9333ea -> #c084fc)
-                const grad = ctx.createLinearGradient(70, 120, 490, 150);
-                grad.addColorStop(0.0, '#6d28d9');
-                grad.addColorStop(0.5, '#9333ea');
-                grad.addColorStop(1.0, '#c084fc');
-
-                ctx.save();
-                ctx.transform(1, 0, -0.26, 1, 48, 0);
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = '900 132px "Arial Black", "Segoe UI", system-ui, sans-serif';
-                ctx.textBaseline = 'alphabetic';
-                ctx.textAlign = 'center';
-                ctx.fillText('AZUL', w / 2 - 2, 142);
-                ctx.restore();
-
-                // Flowing royal-purple wave/swoosh curve (matching attached logo)
-                const grad = ctx.createLinearGradient(70, 120, 490, 150);
-                grad.addColorStop(0.0, '#6d28d9');
-                grad.addColorStop(0.35, '#9333ea');
-                grad.addColorStop(0.65, '#a855f7');
-                grad.addColorStop(1.0, '#7c3aed');
-
-                ctx.save();
-                ctx.beginPath();
-                // Start near bottom-left of A, arc over crossbar, dip beneath Z, taper under U
-                ctx.moveTo(68, 148);
-                ctx.bezierCurveTo(132, 96, 205, 96, 272, 126);
-                ctx.bezierCurveTo(338, 156, 405, 162, 476, 128);
-                // Return edge for graceful thickness & sharp tapered tip
-                ctx.bezierCurveTo(408, 178, 332, 174, 260, 140);
-                ctx.bezierCurveTo(195, 110, 132, 110, 68, 148);
-                ctx.closePath();
-                ctx.fillStyle = grad;
-                ctx.fill();
-
-                // Subtle top specular highlight along the wave crest
-                ctx.beginPath();
-                ctx.moveTo(95, 133);
-                ctx.bezierCurveTo(148, 102, 206, 102, 265, 128);
-                ctx.strokeStyle = 'rgba(233, 213, 255, 0.55)';
-                ctx.lineWidth = 2.5;
-                ctx.stroke();
-                ctx.restore();
-
-                azulLogoDataUrl = canvas.toDataURL('image/png');
-
-                const headerImg = document.getElementById('azul-logo-png');
-                const fallbackSvg = document.getElementById('azul-logo-fallback');
-                const settingsPreview = document.getElementById('azul-logo-settings-preview');
-
-                if (headerImg) {
-                    headerImg.src = azulLogoDataUrl;
-                    headerImg.style.display = 'block';
-                }
-                if (fallbackSvg) {
-                    fallbackSvg.style.display = 'none';
-                }
-                if (settingsPreview) {
-                    settingsPreview.src = azulLogoDataUrl;
-                }
-            } catch (err) {
-                console.warn('Could not generate AZUL PNG logo:', err);
-            }
-        }
-
-        function downloadAzulLogoPNG() {
-            if (!azulLogoDataUrl) generateAzulLogoPNG();
-            if (!azulLogoDataUrl) {
-                showToast('تعذر تجهيز ملف الشعار PNG', 'error');
-                return;
-            }
-            const a = document.createElement('a');
-            a.href = azulLogoDataUrl;
-            a.download = 'azul-logo.png';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            showToast('تم تحميل شعار azul-logo.png بخلفية شفافة', 'success');
-        }
-
-        function handlePriority(id, type, ok) {
-            priorityItems = priorityItems.filter(p => p.id !== id);
-            if (type === 'kyc' && state.kyc > 0) { state.kyc--; syncCounters('kyc'); }
-            if (type === 'acc' && state.accounts > 0) { state.accounts--; syncCounters('accounts'); }
-            renderPriorityQueue();
-            showToast(ok ? 'تم القبول وتحديث العدادات مباشرة' : 'تم الرفض وتحديث العدادات', ok ? 'success' : 'error');
-        }
-
-        // ================= RENDER: USERS =================
-        function setUserFilter(f, btn) {
-            state.userFilter = f;
-            document.querySelectorAll('.ufilter').forEach(b => {
-                b.className = 'ufilter px-3 py-1 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft';
-            });
-            btn.className = 'ufilter px-3 py-1 rounded-full text-[11px] font-semibold bg-ink text-white';
-            renderUsers();
-        }
-
-        function renderUsers() {
-            const q = (document.getElementById('usersSearchInput')?.value || '').trim();
-            const list = usersList.filter(u => (state.userFilter === 'الكل' || u.status === state.userFilter) && (!q || u.name.includes(q) || u.city.includes(q)));
-            const wrap = document.getElementById('usersContainer');
-            wrap.innerHTML = list.map(u => `
-                <div onclick="openUserModal(${u.id})" class="cursor-pointer bg-white rounded-[18px] p-3 border border-borderSoft shadow-card flex items-center justify-between active:scale-[0.98] transition">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${u.grad} text-white font-bold flex items-center justify-center">${u.name[0]}</div>
-                        <div>
-                            <p class="text-[13px] font-bold text-ink">${u.name}</p>
-                            <p class="text-[10px] text-muted">${u.city} • انضم ${u.joined}</p>
-                        </div>
-                    </div>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.status === 'VIP' ? 'bg-purple-100 text-royalDark' : u.status === 'محظور' ? 'bg-roseSoft text-roseInk' : 'bg-emeraldSoft text-emeraldInk'}">${u.status}</span>
-                </div>
-            `).join('');
-        }
-
-        function openUserModal(id) {
-            const u = usersList.find(x => x.id === id);
-            if (!u) return;
-            document.getElementById('userModalAvatar').textContent = u.name[0];
-            document.getElementById('userModalName').textContent = u.name;
-            document.getElementById('userModalMeta').textContent = `${u.city} • الحالة: ${u.status}`;
-            openModal('userModal');
-        }
-
-        // ================= RENDER: KYC =================
-        function renderKyc() {
-            const wrap = document.getElementById('kycListContainer');
-            if (!kycList.length) {
-                wrap.innerHTML = `<div class="bg-white rounded-[20px] p-8 text-center text-xs font-bold text-emeraldInk border border-borderSoft">تمت مراجعة جميع الطلبات الحالية</div>`;
-                return;
-            }
-            wrap.innerHTML = kycList.map(k => `
-                <div class="bg-white rounded-[20px] p-4 border border-borderSoft shadow-card space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-[13px] font-bold text-ink">${k.name}</p>
-                            <p class="text-[10px] text-muted">${k.time}</p>
-                        </div>
-                        <span class="text-[10px] font-bold bg-amberSoft text-amberInk px-2.5 py-0.5 rounded-full">${k.doc}</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div class="h-20 rounded-xl bg-alabaster border border-dashed border-purple-200 flex items-center justify-center text-[10px] font-semibold text-muted">الوجه الأمامي</div>
-                        <div class="h-20 rounded-xl bg-alabaster border border-dashed border-purple-200 flex items-center justify-center text-[10px] font-semibold text-muted">الوجه الخلفي</div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="actKyc(${k.id}, true)" class="flex-1 py-2.5 rounded-xl bg-emeraldInk text-white text-xs font-bold active:scale-95 transition">قبول التوثيق</button>
-                        <button onclick="actKyc(${k.id}, false)" class="flex-1 py-2.5 rounded-xl bg-roseSoft text-roseInk text-xs font-bold active:scale-95 transition">رفض</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function actKyc(id, ok) {
-            kycList = kycList.filter(k => k.id !== id);
-            if (state.kyc > 0) state.kyc--;
-            syncCounters('kyc');
-            renderKyc();
-            showToast(ok ? 'تم قبول التوثيق وتحديث العداد' : 'تم رفض طلب التوثيق', ok ? 'success' : 'error');
-        }
-
-        // ================= RENDER: CHATS =================
-        function renderChats() {
-            const wrap = document.getElementById('chatsListContainer');
-            if (!chatsList.length) {
-                wrap.innerHTML = `<div class="bg-white rounded-[20px] p-8 text-center text-xs text-muted border border-borderSoft">لا توجد محادثات قيد المراجعة</div>`;
-                return;
-            }
-            wrap.innerHTML = chatsList.map(c => `
-                <div onclick="openChat(${c.id})" class="cursor-pointer bg-white rounded-[18px] p-3.5 border border-borderSoft shadow-card space-y-1.5 active:scale-[0.98] transition">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[12px] font-bold text-ink">${c.pair}</span>
-                        <span class="text-[10px] text-muted">${c.time}</span>
-                    </div>
-                    <span class="inline-block text-[9px] font-bold bg-roseSoft text-roseInk px-2 py-0.5 rounded-full">${c.tag}</span>
-                    <p class="text-[11px] text-muted truncate">${c.preview}</p>
-                </div>
-            `).join('');
-        }
-
-        function openChat(id) {
-            const c = chatsList.find(x => x.id === id);
-            if (!c) return;
-            state.activeChatId = id;
-            document.getElementById('chatModalTitle').textContent = c.pair;
-            document.getElementById('chatModalMessages').innerHTML = c.messages.map(m => `
-                <div class="p-2.5 rounded-xl bg-alabaster text-[11px]">
-                    <span class="font-bold text-royalDark">${m.who}:</span> ${m.text}
-                </div>
-            `).join('');
-            openModal('chatModal');
-        }
-
-        function resolveChat(action) {
-            chatsList = chatsList.filter(c => c.id !== state.activeChatId);
-            if (state.chats > 0) state.chats--;
-            syncCounters('chats');
-            renderChats();
-            closeModal('chatModal');
-            showToast(`تم تنفيذ إجراء (${action}) وإغلاق البلاغ`, 'success');
-        }
-
-        // ================= RENDER: ACCOUNTS =================
-        function renderAccounts() {
-            const wrap = document.getElementById('accountsListContainer');
-            if (!accountsList.length) {
-                wrap.innerHTML = `<div class="bg-white rounded-[20px] p-8 text-center text-xs font-bold text-emeraldInk border border-borderSoft">تمت معالجة جميع الحسابات المبلغ عنها</div>`;
-                return;
-            }
-            const sevClass = { 'عالية': 'bg-roseSoft text-roseInk', 'متوسطة': 'bg-amberSoft text-amberInk', 'منخفضة': 'bg-slate-100 text-slate-600' };
-            wrap.innerHTML = accountsList.map(a => `
-                <div class="bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[13px] font-bold text-ink">${a.name}</span>
-                        <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${sevClass[a.severity]}">خطورة ${a.severity}</span>
-                    </div>
-                    <p class="text-[11px] text-muted">${a.reason} • المُبلغ: ${a.reporter}</p>
-                    <div class="flex gap-1.5">
-                        <button onclick="actAccount(${a.id}, 'إلغاء البلاغ')" class="flex-1 py-2 rounded-xl bg-emeraldSoft text-emeraldInk text-[10px] font-bold">إلغاء البلاغ</button>
-                        <button onclick="actAccount(${a.id}, 'تجميد مؤقت')" class="flex-1 py-2 rounded-xl bg-amberSoft text-amberInk text-[10px] font-bold">تجميد مؤقت</button>
-                        <button onclick="actAccount(${a.id}, 'حظر نهائي')" class="flex-1 py-2 rounded-xl bg-roseSoft text-roseInk text-[10px] font-bold">حظر نهائي</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function actAccount(id, label) {
-            accountsList = accountsList.filter(a => a.id !== id);
-            if (state.accounts > 0) state.accounts--;
-            syncCounters('accounts');
-            renderAccounts();
-            showToast(`تم تنفيذ (${label}) وتحديث العدادات`, 'info');
-        }
-
-        // ================= TOAST =================
-        function showToast(msg, type = 'info') {
-            const wrap = document.getElementById('toastWrap');
-            const bg = type === 'success' ? 'bg-emeraldInk' : type === 'error' ? 'bg-roseInk' : 'bg-ink';
-            const el = document.createElement('div');
-            el.className = `${bg} text-white px-4 py-2.5 rounded-2xl shadow-xl text-[11px] font-semibold text-center transition-all duration-300 opacity-0 -translate-y-2`;
-            el.textContent = msg;
-            wrap.appendChild(el);
-            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
-            setTimeout(() => {
-                el.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => el.remove(), 260);
-            }, 2500);
-        }
-
-        // ================= CHARTS =================
-        function initCharts() {
-            Chart.defaults.font.family = '"IBM Plex Sans Arabic", sans-serif';
-            Chart.defaults.color = '#6B5B8A';
-
-            // 1. Hero Sparkline
-            new Chart(document.getElementById('heroSparkline'), {
-                type: 'line',
-                data: {
-                    labels: [1, 2, 3, 4, 5, 6, 7],
-                    datasets: [{
-                        data: [62, 70, 68, 84, 89, 98, 109],
-                        borderColor: '#7C3AED',
-                        borderWidth: 2,
-                        tension: 0.45,
-                        pointRadius: 0
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } }
-            });
-
-            // 2. Main Growth Area Chart
-            const gCtx = document.getElementById('growthAreaChart').getContext('2d');
-            const grad = gCtx.createLinearGradient(0, 0, 0, 180);
-            grad.addColorStop(0, 'rgba(124, 58, 237, 0.25)');
-            grad.addColorStop(1, 'rgba(124, 58, 237, 0.0)');
-
-            growthChartInstance = new Chart(gCtx, {
-                type: 'line',
-                data: {
-                    labels: ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'],
-                    datasets: [{
-                        label: 'المستخدمون',
-                        data: [82, 88, 91, 96, 100, 104, 109],
-                        borderColor: '#7C3AED',
-                        backgroundColor: grad,
-                        borderWidth: 2.5,
-                        fill: true,
-                        tension: 0.4,
-                        pointBackgroundColor: '#fff',
-                        pointBorderColor: '#7C3AED',
-                        pointRadius: 3
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { grid: { color: '#F3EEFF' }, ticks: { font: { size: 10 } } } }
-                }
-            });
-
-            // 3. Reports Doughnut
-            new Chart(document.getElementById('plansDoughnutChart'), {
-                type: 'doughnut',
-                data: {
-                    labels: ['المجانية', 'المميزة', 'VIP الملكي'],
-                    datasets: [{ data: [34, 54, 21], backgroundColor: ['#E2E8F0', '#7C3AED', '#059669'], borderWidth: 0 }]
-                },
-                options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
-            });
-
-            // 4. Reports Bar
-            new Chart(document.getElementById('dailyBarChart'), {
-                type: 'bar',
-                data: {
-                    labels: ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'],
-                    datasets: [{ data: [42, 58, 51, 69, 77, 84, 92], backgroundColor: '#7C3AED', borderRadius: 8 }]
-                },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#F3EEFF' } } } }
-            });
-        }
-
-        function updateGrowthRange(range, btn) {
-            document.querySelectorAll('.range-btn').forEach(b => {
-                b.className = 'range-btn px-2 py-1 rounded-md text-muted transition';
-            });
-            btn.className = 'range-btn px-2 py-1 rounded-md bg-white text-ink shadow-sm transition';
-            const datasets = {
-                '7d': { l: ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'], d: [82, 88, 91, 96, 100, 104, 109] },
-                '30d': { l: ['أسبوع 1', 'أسبوع 2', 'أسبوع 3', 'أسبوع 4'], d: [54, 72, 89, 109] },
-                '1y': { l: ['يناير', 'أبريل', 'يوليو', 'أكتوبر', 'ديسمبر'], d: [21, 44, 68, 91, 109] },
-            };
-            growthChartInstance.data.labels = datasets[range].l;
-            growthChartInstance.data.datasets[0].data = datasets[range].d;
-            growthChartInstance.update();
-        }
     </script>
 </body>
 </html>
