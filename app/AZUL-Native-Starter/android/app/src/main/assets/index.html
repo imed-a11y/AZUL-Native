@@ -4560,16 +4560,29 @@
                     appState.swipedIds = appState.swipedIds.filter(id => String(id) !== profileKey);
                 }
                 console.error('AZUL instant profile switch failed:', error);
-                const unavailable = error?.message === 'PROFILE_NOT_AVAILABLE';
+                const unavailable = error?.message === 'PROFILE_NOT_AVAILABLE' || error?.message === 'PROFILE_NOT_FOUND';
                 if (unavailable) {
-                    await azulLoadCloudProfiles().catch(refreshError => console.warn('Explore refresh after unavailable profile failed:', refreshError.message));
-                    appState.swipedIds = appState.swipedIds.filter(id => String(id) !== profileKey);
+                    const staleId = String(currentProfile.id);
+                    // Remove the unavailable account from every in-memory source so
+                    // it cannot reappear through a stale discovery/history snapshot.
+                    appState.profiles = (appState.profiles || []).filter(p => String(p?.id) !== staleId);
+                    appState.receivedLikes = (appState.receivedLikes || []).filter(p => String(p?.id) !== staleId);
+                    appState.pendingReceivedLikes = (appState.pendingReceivedLikes || []).filter(p => String(p?.id) !== staleId);
+                    appState.matches = (appState.matches || []).filter(p => String(p?.id) !== staleId);
+                    appState.friendChats = (appState.friendChats || []).filter(p => String(p?.id) !== staleId);
+                    appState.complimentedProfiles = (appState.complimentedProfiles || []).filter(p => String(p?.id) !== staleId);
+                    appState.likedProfileSnapshots = (appState.likedProfileSnapshots || []).filter(p => String(p?.id) !== staleId);
+                    appState.passedProfileSnapshots = (appState.passedProfileSnapshots || []).filter(p => String(p?.id) !== staleId);
+                    appState.complimentedProfileSnapshots = (appState.complimentedProfileSnapshots || []).filter(p => String(p?.id) !== staleId);
+                    appState.swipedIds = (appState.swipedIds || []).filter(id => String(id) !== profileKey);
+                    if (typeof azulLoadCloudProfiles === 'function') {
+                        await azulLoadCloudProfiles().catch(refreshError => console.warn('Explore refresh after unavailable profile failed:', refreshError.message));
+                    }
+                } else {
+                    openToast(direction === 'right'
+                        ? 'تعذر حفظ الإعجاب: ' + (error?.message || 'خطأ في الاتصال')
+                        : 'تعذر حفظ التخطي: ' + (error?.message || 'خطأ في الاتصال'));
                 }
-                openToast(unavailable
-                    ? 'هذا الملف لم يعد متاحاً. تم تحديث قائمة الملفات.'
-                    : (direction === 'right'
-                        ? 'تعذر حفظ الإعجاب: ' + (error?.message || 'خطأ في الاتصال') 
-                        : 'تعذر حفظ التخطي: ' + (error?.message || 'خطأ في الاتصال')));
                 renderDiscoveryCards();
             } finally {
                 pending.delete(profileKey);
