@@ -615,7 +615,7 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
 // Verify the native Android Google ID token with Google's tokeninfo endpoint.
 const googleWebClientId = process.env.GOOGLE_WEB_CLIENT_ID || '234125472754-t2dciqpudc7o2caj9ou1v79d6m6ka7a0.apps.googleusercontent.com';
 app.post('/api/auth/google', asyncRoute(async (req, res) => {
-  const parsed = z.object({ idToken: z.string().min(100).max(10000) }).safeParse(req.body);
+  const parsed = z.object({ idToken: z.string().min(100).max(10000), mode: z.enum(['login', 'register']).default('login') }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_GOOGLE_CREDENTIAL' });
 
   let google;
@@ -652,6 +652,15 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
       [email]
     );
     user = result.rows[0];
+
+    if (user && parsed.data.mode === 'register') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'GOOGLE_ACCOUNT_ALREADY_EXISTS' });
+    }
+    if (!user && parsed.data.mode === 'login') {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'GOOGLE_ACCOUNT_NOT_FOUND' });
+    }
 
     if (!user) {
       const googleName = String(google?.name || [google?.given_name, google?.family_name].filter(Boolean).join(' ') || email.split('@')[0]).trim().slice(0, 80);
