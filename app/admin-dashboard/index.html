@@ -696,7 +696,14 @@
         function renderKyc(){
             const wrap=document.getElementById('kycListContainer');if(!wrap)return;
             if(!liveKyc.length){wrap.innerHTML='<div class="bg-white rounded-[20px] p-8 text-center text-sm font-bold text-emeraldInk border border-borderSoft">لا توجد طلبات تأكيد حساب معلقة حالياً</div>';return}
-            wrap.innerHTML=liveKyc.map(k=>`<article class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card space-y-3">
+            wrap.innerHTML=liveKyc.map(k=>`<details class="group bg-white rounded-[22px] border border-borderSoft shadow-card overflow-hidden">
+              <summary class="list-none cursor-pointer p-3.5 flex items-center gap-3 active:bg-purple-50/50">
+                <img src="${esc((k.photos||[])[0]?.url||k.imageUrl||'')}" alt="" class="w-14 h-14 shrink-0 rounded-2xl object-cover bg-alabaster border border-borderSoft" onerror="this.style.display='none'">
+                <div class="min-w-0 flex-1 text-right"><p class="text-sm font-extrabold text-ink truncate">${esc(k.name||'بدون اسم')}</p><p class="text-[11px] text-muted mt-1">${esc(k.country||'الدولة غير محددة')} · ${esc(k.age??'العمر غير محدد')} سنة</p></div>
+                <span class="rounded-full bg-amber-50 text-amber-700 px-2.5 py-1 text-[10px] font-bold shrink-0">بانتظار المراجعة</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0 transition-transform group-open:rotate-180"></i>
+              </summary>
+              <div class="px-4 pb-4 pt-2 border-t border-borderSoft space-y-3">
               <div class="flex items-center justify-between gap-3"><div><p class="text-base font-extrabold">${esc(k.name)}</p><p class="text-[11px] text-muted break-all">${esc(k.email)}</p><p class="text-[10px] text-muted mt-1">تاريخ الطلب: ${new Date(k.submittedAt).toLocaleString('ar')}</p></div><span class="rounded-full bg-amber-50 text-amber-700 px-3 py-1 text-[10px] font-bold">بانتظار المراجعة</span></div>
               <div class="rounded-2xl bg-alabaster p-3"><p class="text-xs font-extrabold mb-2">صورة التحقق</p><img src="${esc(k.imageUrl)}" alt="صورة التحقق" class="w-full max-h-[340px] object-contain rounded-xl bg-slate-100 border border-borderSoft" onerror="this.alt='تعذر تحميل صورة التحقق'"></div>
               <div class="rounded-2xl border border-borderSoft p-3"><div class="flex justify-between items-center mb-2"><b class="text-xs">صور الملف الشخصي (${(k.photos||[]).length})</b><span class="text-[10px] text-muted">اضغط على الصورة لمعاينتها</span></div>
@@ -707,7 +714,8 @@
               <details class="rounded-xl bg-alabaster p-3"><summary class="text-xs font-bold cursor-pointer">بقية معلومات التسجيل</summary><pre class="mt-2 text-[10px] whitespace-pre-wrap break-words text-muted" dir="auto">${esc(JSON.stringify(k.onboardingProfile||{},null,2))}</pre></details>
               <div class="grid grid-cols-2 gap-2"><button onclick="reviewKyc('${k.userId}','approve')" class="rounded-xl bg-emerald-600 text-white py-3 text-xs font-bold">قبول ونشر الحساب</button><button onclick="reviewKyc('${k.userId}','reject')" class="rounded-xl bg-rose-100 text-rose-700 py-3 text-xs font-bold">رفض الحساب</button></div>
               <button onclick="deleteKycPhoto('${k.userId}')" class="w-full rounded-xl border border-rose-200 text-rose-700 py-2.5 text-xs font-bold">حذف صورة التحقق وإلغاء الطلب</button>
-            </article>`).join('');
+              </div>
+            </details>`).join('');
         }
         async function deleteKycProfilePhoto(userId,photoId){
             if(!confirm('حذف هذه الصورة نهائياً من تخزين AZUL؟ لا يمكن التراجع عن الحذف.'))return;
