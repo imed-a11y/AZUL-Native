@@ -584,6 +584,22 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const existing = await client.query(
+      'SELECT id,registration_completed FROM users WHERE email=$1 FOR UPDATE',
+      [email]
+    );
+    if (existing.rowCount) {
+      if (existing.rows[0].registration_completed) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ error: 'EMAIL_ALREADY_REGISTERED' });
+      }
+      // A pending registration is not an account. Discard it and start clean
+      // so an abandoned email is never treated as already registered.
+      await client.query(
+        'DELETE FROM users WHERE id=$1 AND registration_completed=FALSE',
+        [existing.rows[0].id]
+      );
+    }
     const result = await client.query(
       `INSERT INTO users(full_name,email,password_hash,age,gender,country,registration_completed,registration_started_at)
        VALUES($1,$2,$3,$4,$5,$6,FALSE,now())
@@ -698,13 +714,22 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
     );
     user = result.rows[0];
 
-    if (user && parsed.data.mode === 'register') {
+    if (user && user.registration_completed && parsed.data.mode === 'register') {
       await client.query('ROLLBACK');
       return res.status(409).json({ error: 'GOOGLE_ACCOUNT_ALREADY_EXISTS' });
     }
     if (user && !user.registration_completed) {
-      await client.query('ROLLBACK');
-      return res.status(403).json({ error: 'REGISTRATION_INCOMPLETE' });
+      if (parsed.data.mode === 'login') {
+        // An abandoned/incomplete registration is not a login-able AZUL account.
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'GOOGLE_ACCOUNT_NOT_FOUND' });
+      }
+      // Re-registering with the same Google email starts a fresh pending flow.
+      await client.query(
+        'DELETE FROM users WHERE id=$1 AND registration_completed=FALSE',
+        [user.id]
+      );
+      user = null;
     }
     if (!user && parsed.data.mode === 'login') {
       await client.query('ROLLBACK');
