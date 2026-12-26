@@ -346,6 +346,10 @@ async function ensureOnboardingTables() {
 
   await pool.query(`
     ALTER TABLE users ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS registration_completed BOOLEAN NOT NULL DEFAULT TRUE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS registration_started_at TIMESTAMPTZ;
+    ALTER TABLE users ALTER COLUMN age DROP NOT NULL;
+    ALTER TABLE users ALTER COLUMN gender DROP NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_users_pending_deletion
       ON users(deletion_requested_at) WHERE status='deleted' AND deletion_requested_at IS NOT NULL;
   `);
@@ -391,6 +395,35 @@ async function purgeExpiredAzulAccounts(){
   }
   if(removed)console.log('AZUL expired accounts permanently deleted:',removed);
   return removed;
+}
+
+async function purgeExpiredIncompleteRegistrations() {
+  const pending = await pool.query(
+    `SELECT id FROM users WHERE registration_completed=FALSE
+     AND registration_started_at < now()-interval '30 minutes' ORDER BY registration_started_at LIMIT 100`
+  );
+  for (const row of pending.rows) {
+    try {
+      const [photos, selfies] = await Promise.all([
+        pool.query('SELECT object_key FROM profile_photos WHERE user_id=$1', [row.id]),
+        pool.query('SELECT selfie_object_key AS object_key FROM verification_submissions WHERE user_id=$1', [row.id])
+      ]);
+      if (spaces && process.env.SPACES_BUCKET) {
+        for (const item of [...photos.rows, ...selfies.rows]) {
+          await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: item.object_key }))
+            .catch(error => console.warn('AZUL expired draft object cleanup failed:', error.name));
+          if (String(item.object_key).startsWith('users/')) {
+            await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: item.object_key + '.natural2k.jpg' }))
+              .catch(error => { if (error?.name !== 'NoSuchKey' && error?.$metadata?.httpStatusCode !== 404) console.warn('AZUL expired derived image cleanup failed:', error.name); });
+          }
+        }
+      }
+      await pool.query('DELETE FROM users WHERE id=$1 AND registration_completed=FALSE', [row.id]);
+    } catch (error) {
+      console.error('AZUL expired incomplete registration cleanup failed:', row.id, error.message);
+    }
+  }
+  if (pending.rowCount) console.log('AZUL abandoned registrations cleaned:', pending.rowCount);
 }
 
 app.disable('x-powered-by');
@@ -467,9 +500,19 @@ const auth = asyncRoute(async (req, res, next) => {
   if (!value.startsWith('Bearer ')) return res.status(401).json({ error: 'AUTH_REQUIRED' });
   try {
     const payload = jwt.verify(value.slice(7), jwtSecret, { issuer: 'azul-api', audience: 'azul-android' });
-    const result = await pool.query('SELECT id, full_name, email, created_at FROM users WHERE id=$1 AND status=$2', [payload.sub, 'active']);
+    const result = await pool.query('SELECT id, full_name, email, created_at, registration_completed FROM users WHERE id=$1 AND status=$2', [payload.sub, 'active']);
     if (!result.rowCount) return res.status(401).json({ error: 'INVALID_SESSION' });
-    req.user = result.rows[0]; next();
+    const user = result.rows[0];
+    if (!user.registration_completed) {
+      const allowed = new Set([
+        'POST /api/auth/complete-registration', 'POST /api/auth/abandon-registration',
+        'PATCH /api/me/profile', 'GET /api/me/settings', 'PUT /api/me/settings',
+        'POST /api/me/photos/upload-url', 'POST /api/me/photos/complete',
+        'POST /api/me/verification/selfie-upload-url', 'POST /api/me/verification/selfie-complete'
+      ]);
+      if (!allowed.has(`${req.method} ${req.path}`)) return res.status(403).json({ error: 'REGISTRATION_INCOMPLETE' });
+    }
+    req.user = user; next();
   } catch { return res.status(401).json({ error: 'INVALID_SESSION' }); }
 });
 
@@ -542,14 +585,15 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
   try {
     await client.query('BEGIN');
     const result = await client.query(
-      `INSERT INTO users(full_name,email,password_hash,age,gender,country) VALUES($1,$2,$3,$4,$5,$6)
-       RETURNING id,full_name,email,age,gender,country,created_at`,
+      `INSERT INTO users(full_name,email,password_hash,age,gender,country,registration_completed,registration_started_at)
+       VALUES($1,$2,$3,$4,$5,$6,FALSE,now())
+       RETURNING id,full_name,email,age,gender,country,created_at,registration_completed`,
       [fullName, email, hash, age, gender, country || null]
     );
     const user = result.rows[0];
     await client.query('INSERT INTO profiles(user_id,city) VALUES($1,$2)', [user.id, city || null]);
     await client.query('COMMIT');
-    res.status(201).json({ token: tokenFor(user), user });
+    res.status(201).json({ token: tokenFor(user), user, isNewUser: true, registrationCompleted: false });
   } catch (e) {
     try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('AZUL registration rollback failed:', rollbackError.message); }
     if (e.code === '23505') return res.status(409).json({ error: 'EMAIL_ALREADY_REGISTERED' });
@@ -563,9 +607,10 @@ const loginSchema = z.object({ email: z.string().trim().email().transform(v => v
 app.post('/api/auth/login', asyncRoute(async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const result = await pool.query("SELECT id,full_name,email,password_hash,age,gender,country,created_at,status,deletion_requested_at,(status='deleted' AND deletion_requested_at > now()-interval '14 days') AS deletion_reversible FROM users WHERE email=$1", [parsed.data.email]);
+  const result = await pool.query("SELECT id,full_name,email,password_hash,age,gender,country,created_at,status,deletion_requested_at,registration_completed,(status='deleted' AND deletion_requested_at > now()-interval '14 days') AS deletion_reversible FROM users WHERE email=$1", [parsed.data.email]);
   const user = result.rows[0];
   if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
+  if (!user.registration_completed) return res.status(403).json({ error: 'REGISTRATION_INCOMPLETE' });
   if (user.status === 'deleted') {
     if (!user.deletion_reversible) {
       return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
@@ -648,7 +693,7 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
   try {
     await client.query('BEGIN');
     let result = await client.query(
-      "SELECT id,full_name,email,age,gender,country,created_at,status FROM users WHERE email=$1 FOR UPDATE",
+      "SELECT id,full_name,email,age,gender,country,created_at,status,registration_completed FROM users WHERE email=$1 FOR UPDATE",
       [email]
     );
     user = result.rows[0];
@@ -656,6 +701,10 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
     if (user && parsed.data.mode === 'register') {
       await client.query('ROLLBACK');
       return res.status(409).json({ error: 'GOOGLE_ACCOUNT_ALREADY_EXISTS' });
+    }
+    if (user && !user.registration_completed) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'REGISTRATION_INCOMPLETE' });
     }
     if (!user && parsed.data.mode === 'login') {
       await client.query('ROLLBACK');
@@ -666,10 +715,10 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
       const googleName = String(google?.name || [google?.given_name, google?.family_name].filter(Boolean).join(' ') || email.split('@')[0]).trim().slice(0, 80);
       const generatedPassword = await bcrypt.hash(crypto.randomBytes(48).toString('hex'), 12);
       result = await client.query(
-        `INSERT INTO users(full_name,email,password_hash,age,gender,country)
-         VALUES($1,$2,$3,NULL,NULL,NULL)
+        `INSERT INTO users(full_name,email,password_hash,age,gender,country,registration_completed,registration_started_at)
+         VALUES($1,$2,$3,NULL,NULL,NULL,FALSE,now())
          ON CONFLICT(email) DO NOTHING
-         RETURNING id,full_name,email,age,gender,country,created_at,status`,
+         RETURNING id,full_name,email,age,gender,country,created_at,status,registration_completed`,
         [googleName.length >= 2 ? googleName : 'AZUL User', email, generatedPassword]
       );
       user = result.rows[0];
@@ -700,7 +749,59 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
   }
 
   delete user.status;
-  res.json({ token: tokenFor(user), user, isNewUser });
+  res.json({ token: tokenFor(user), user, isNewUser, registrationCompleted: !!user.registration_completed });
+}));
+
+app.post('/api/auth/complete-registration', auth, asyncRoute(async (req, res) => {
+  const check = await pool.query(
+    `SELECT u.age,u.gender,p.city,us.settings->'onboardingProfile' AS onboarding,
+       EXISTS(SELECT 1 FROM verification_submissions v WHERE v.user_id=u.id AND v.status IN ('pending','approved')) AS selfie_uploaded
+     FROM users u
+     LEFT JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN user_settings us ON us.user_id=u.id
+     WHERE u.id=$1`,
+    [req.user.id]
+  );
+  const row = check.rows[0];
+  const ob = row?.onboarding || {};
+  const complete = !!row &&
+    Number.isInteger(Number(row.age)) && Number(row.age) >= 18 && Number(row.age) <= 100 &&
+    ['male','female'].includes(row.gender) &&
+    typeof row.city === 'string' && row.city.trim().length >= 2 &&
+    typeof ob.profession === 'string' && ob.profession.trim().length >= 1 &&
+    Array.isArray(ob.interests) && ob.interests.length >= 3 &&
+    Array.isArray(ob.partnerQualities) && ob.partnerQualities.length >= 3 &&
+    ob.pledgeAccepted === true && ob.onboardingCompleted === true &&
+    row.selfie_uploaded === true;
+  if (!complete) return res.status(400).json({ error: 'ONBOARDING_REQUIREMENTS_NOT_MET' });
+  const updated = await pool.query(
+    `UPDATE users SET registration_completed=TRUE,registration_started_at=NULL
+     WHERE id=$1 AND status='active'
+     RETURNING id,full_name,email,age,gender,country,created_at`,
+    [req.user.id]
+  );
+  if (!updated.rowCount) return res.status(409).json({ error: 'REGISTRATION_FINALIZATION_FAILED' });
+  res.json({ success: true, registrationCompleted: true, token: tokenFor(updated.rows[0]), user: updated.rows[0] });
+}));
+
+app.post('/api/auth/abandon-registration', auth, asyncRoute(async (req, res) => {
+  if (req.user.registration_completed) return res.json({ success: true, alreadyCompleted: true });
+  const [photos, selfies] = await Promise.all([
+    pool.query('SELECT object_key FROM profile_photos WHERE user_id=$1', [req.user.id]),
+    pool.query('SELECT selfie_object_key AS object_key FROM verification_submissions WHERE user_id=$1', [req.user.id])
+  ]);
+  if (spaces && process.env.SPACES_BUCKET) {
+    for (const item of [...photos.rows, ...selfies.rows]) {
+      await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: item.object_key }))
+        .catch(error => console.warn('AZUL abandoned registration object cleanup failed:', error.name));
+      if (String(item.object_key).startsWith('users/')) {
+        await spaces.send(new DeleteObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: item.object_key + '.natural2k.jpg' }))
+          .catch(error => { if (error?.name !== 'NoSuchKey' && error?.$metadata?.httpStatusCode !== 404) console.warn('AZUL derived image cleanup failed:', error.name); });
+      }
+    }
+  }
+  await pool.query('DELETE FROM users WHERE id=$1 AND registration_completed=FALSE', [req.user.id]);
+  res.json({ success: true, registrationDiscarded: true });
 }));
 
 app.get('/api/me/vip-access', auth, asyncRoute(async (req, res) => {
@@ -2135,6 +2236,11 @@ async function repairExistingProfilePhotoPermissions() {
 ensureOnboardingTables()
   .then(async () => {
     await purgeExpiredAzulAccounts();
+    await purgeExpiredIncompleteRegistrations();
+    const incompleteSweep=setInterval(()=>purgeExpiredIncompleteRegistrations().catch(error=>
+      console.error('AZUL incomplete registration sweep failed:',error.message)
+    ),5*60*1000);
+    incompleteSweep.unref?.();
     const deletionSweep=setInterval(()=>purgeExpiredAzulAccounts().catch(error=>
       console.error('AZUL account deletion sweep failed:',error.message)
     ),60*60*1000);
