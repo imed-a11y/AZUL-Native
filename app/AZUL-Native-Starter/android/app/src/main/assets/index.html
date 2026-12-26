@@ -3722,10 +3722,9 @@
                 if (!result?.token || !result?.user?.id) throw new Error('INVALID_SERVER_RESPONSE');
                 localStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
-                if (await azulRedirectAdminIfAuthorized()) {
-                    azulAuthFrameResult(true);
-                    return;
-                }
+                // Run the admin guard in parallel with profile restoration so
+                // ordinary users do not wait for two sequential network round-trips.
+                const adminCheck = azulRedirectAdminIfAuthorized();
                 appState.isAuthenticated = true;
                 appState.userProfile.name = result.user.full_name || appState.userProfile.name;
 
@@ -3739,6 +3738,10 @@
                     console.error('AZUL Google profile refresh will be retried:', profileError);
                     appState.userProfile.name = result.user.full_name || appState.userProfile.name;
                     appState.isAuthenticated = true;
+                }
+                if (await adminCheck) {
+                    azulAuthFrameResult(true);
+                    return;
                 }
                 syncUserProfileUI();
 
@@ -3839,20 +3842,26 @@
             appState.userProfile.gender = u.gender || '';
             if (u.avatar_url) appState.userProfile.avatar = u.avatar_url;
             appState.isAuthenticated = true;
-            // Load the cloud onboarding record on every session, not only when the
-            // edit modal is opened, so profile text survives logout/login.
-            try {
-                const settingsResult = await azulApi('/api/me/settings');
-                const cloudSettings = settingsResult?.settings || settingsResult?.data?.settings || {};
-                // Server subscription state is authoritative for paid messaging.
-                appState.isGold = cloudSettings.azulVipActive === true || cloudSettings.azulVipActive === 'true';
-                if (typeof updateGoldUI === 'function') updateGoldUI();
-                const onboarding = cloudSettings.onboardingProfile || cloudSettings.profile?.onboardingProfile || {};
-                appState.userProfile.about = onboarding.bio || onboarding.about || u.bio || '';
-                appState.userProfile.bio = u.bio || onboarding.bio || onboarding.about || '';
-                appState.userProfile.onboardingProfile = onboarding;
-            } catch (e) { console.warn('Cloud profile details unavailable:', e.message); }
-            try { await loadPhotoAlbum(); } catch (e) { console.warn('Photo album unavailable:', e.message); }
+            // These two resources are independent after /api/me has restored
+            // the account identity. Fetch them together to reduce sign-in wait time.
+            const settingsTask = (async () => {
+                try {
+                    const settingsResult = await azulApi('/api/me/settings');
+                    const cloudSettings = settingsResult?.settings || settingsResult?.data?.settings || {};
+                    // Server subscription state is authoritative for paid messaging.
+                    appState.isGold = cloudSettings.azulVipActive === true || cloudSettings.azulVipActive === 'true';
+                    if (typeof updateGoldUI === 'function') updateGoldUI();
+                    const onboarding = cloudSettings.onboardingProfile || cloudSettings.profile?.onboardingProfile || {};
+                    appState.userProfile.about = onboarding.bio || onboarding.about || u.bio || '';
+                    appState.userProfile.bio = u.bio || onboarding.bio || onboarding.about || '';
+                    appState.userProfile.onboardingProfile = onboarding;
+                } catch (e) { console.warn('Cloud profile details unavailable:', e.message); }
+            })();
+            const albumTask = (async () => {
+                try { await loadPhotoAlbum(); }
+                catch (e) { console.warn('Photo album unavailable:', e.message); }
+            })();
+            await Promise.all([settingsTask, albumTask]);
         }
 
         window.onAzulOnboardingComplete = async function () {
