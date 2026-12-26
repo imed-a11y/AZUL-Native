@@ -5,6 +5,18 @@ plugins {
 }
 
 android {
+    signingConfigs {
+        create("azulPermanent") {
+            val signingStorePath = System.getenv("AZUL_UPLOAD_KEYSTORE_FILE")
+            if (!signingStorePath.isNullOrBlank()) {
+                storeFile = file(signingStorePath)
+                storePassword = System.getenv("AZUL_UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("AZUL_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("AZUL_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     namespace = "com.azul.app"
     compileSdk = 35
     defaultConfig {
@@ -19,6 +31,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("azulPermanent")
+        }
+    }
 }
 
 dependencies {
