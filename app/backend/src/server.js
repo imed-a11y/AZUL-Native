@@ -543,9 +543,7 @@ app.get('/api/admin/me', auth, (req, res) => {
  const requireAzulAdmin=(req,res,next)=>{const email=String(req.user?.email||'').trim().toLowerCase();if(!email||!azulAdminEmails.has(email))return res.status(403).json({error:'ADMIN_ACCESS_DENIED'});res.set('Cache-Control','no-store');next()};
 // AZUL_CHAT_MODERATION_API_V1
  app.get('/api/admin/moderation/chats',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
-  await ensureAzulModerationSchema();
-  const backfill=await pool.query("SELECT m.id,m.chat_id,m.sender_id,m.body FROM messages m WHERE m.body NOT LIKE 'AZUL_CALL:%' AND m.body NOT LIKE 'AZUL_VOICE:%' AND NOT EXISTS(SELECT 1 FROM chat_moderation_flags f WHERE f.message_id=m.id) ORDER BY m.created_at DESC LIMIT 20000");
-  for(const m of backfill.rows)await flagAzulMessage(m);
+  await pool.query("CREATE TABLE IF NOT EXISTS chat_moderation_flags(id BIGSERIAL PRIMARY KEY,chat_id UUID NOT NULL REFERENCES chats(id) ON DELETE CASCADE,message_id UUID NOT NULL REFERENCES messages(id) ON DELETE CASCADE,sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,reason VARCHAR(40) NOT NULL,matched_terms JSONB NOT NULL DEFAULT '[]'::jsonb,status VARCHAR(20) NOT NULL DEFAULT 'pending',created_at TIMESTAMPTZ NOT NULL DEFAULT now(),reviewed_at TIMESTAMPTZ,reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,UNIQUE(message_id,reason))");
   const sql="SELECT f.id AS flag_id,f.chat_id,f.message_id,f.sender_id,f.reason,f.matched_terms,f.created_at AS flagged_at,sender.full_name AS sender_name,sender.email AS sender_email,sender.age AS sender_age,sender.country AS sender_country,COALESCE(sp.avatar_url,sphoto.public_url,'') AS sender_avatar,partner.id AS partner_id,partner.full_name AS partner_name,partner.email AS partner_email,partner.age AS partner_age,partner.country AS partner_country,COALESCE(pp.avatar_url,pphoto.public_url,'') AS partner_avatar,msg.body AS flagged_body,msg.created_at AS message_at,COALESCE(ctx.messages,'[]'::jsonb) AS messages FROM chat_moderation_flags f JOIN chats c ON c.id=f.chat_id JOIN users sender ON sender.id=f.sender_id JOIN users partner ON partner.id=CASE WHEN c.user_a=f.sender_id THEN c.user_b ELSE c.user_a END LEFT JOIN profiles sp ON sp.user_id=sender.id LEFT JOIN profiles pp ON pp.user_id=partner.id LEFT JOIN LATERAL(SELECT public_url FROM profile_photos WHERE user_id=sender.id ORDER BY is_primary DESC,position,created_at LIMIT 1)sphoto ON TRUE LEFT JOIN LATERAL(SELECT public_url FROM profile_photos WHERE user_id=partner.id ORDER BY is_primary DESC,position,created_at LIMIT 1)pphoto ON TRUE JOIN messages msg ON msg.id=f.message_id LEFT JOIN LATERAL(SELECT jsonb_agg(jsonb_build_object('id',x.id,'senderId',x.sender_id,'senderName',xu.full_name,'body',x.body,'createdAt',x.created_at) ORDER BY x.created_at) AS messages FROM(SELECT m.id,m.sender_id,m.body,m.created_at FROM messages m WHERE m.chat_id=f.chat_id AND m.body NOT LIKE 'AZUL_CALL:%' AND m.body NOT LIKE 'AZUL_VOICE:%' ORDER BY m.created_at DESC LIMIT 40)x JOIN users xu ON xu.id=x.sender_id)ctx ON TRUE WHERE f.status='pending' ORDER BY f.created_at DESC LIMIT 300";
   const r=await pool.query(sql);const items=r.rows.map(x=>({...x,reasonLabel:x.reason==='phone_number'?'رقم هاتف':'محتوى جنسي'}));res.json({items,count:items.length});
  }));
@@ -990,9 +988,4 @@ app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
        AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')`,
     [req.params.profileId]
   );
-  if (!r.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
-  res.json({profile:r.rows[0]});
-}));
-
-app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
-  const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1),
+  if (!r.rowCount) return res.status(404).json({error:'PROFIL
