@@ -641,17 +641,42 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
     return res.status(401).json({ error: 'GOOGLE_EMAIL_NOT_VERIFIED' });
   }
 
-  const result = await pool.query(
-    "SELECT id,full_name,email,age,gender,country,created_at,status FROM users WHERE email=$1",
-    [email]
-  );
-  const user = result.rows[0];
-  if (!user) return res.status(404).json({ error: 'GOOGLE_ACCOUNT_NOT_FOUND' });
-  if (user.status !== 'active') return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
-
+  // Google quick registration: create a normal AZUL account on first verified Google sign-in.
   const client = await pool.connect();
+  let user;
   try {
     await client.query('BEGIN');
+    let result = await client.query(
+      "SELECT id,full_name,email,age,gender,country,created_at,status FROM users WHERE email=$1 FOR UPDATE",
+      [email]
+    );
+    user = result.rows[0];
+
+    if (!user) {
+      const googleName = String(google?.name || [google?.given_name, google?.family_name].filter(Boolean).join(' ') || email.split('@')[0]).trim().slice(0, 80);
+      const generatedPassword = await bcrypt.hash(crypto.randomBytes(48).toString('hex'), 12);
+      result = await client.query(
+        `INSERT INTO users(full_name,email,password_hash,age,gender,country)
+         VALUES($1,$2,$3,NULL,NULL,NULL)
+         ON CONFLICT(email) DO NOTHING
+         RETURNING id,full_name,email,age,gender,country,created_at,status`,
+        [googleName.length >= 2 ? googleName : 'AZUL User', email, generatedPassword]
+      );
+      user = result.rows[0];
+      // A concurrent Google sign-in may have created this email first.
+      if (!user) {
+        result = await client.query(
+          "SELECT id,full_name,email,age,gender,country,created_at,status FROM users WHERE email=$1 FOR UPDATE",
+          [email]
+        );
+        user = result.rows[0];
+      }
+    }
+
+    if (!user || user.status !== 'active') {
+      await client.query('ROLLBACK');
+      return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
+    }
     await client.query('INSERT INTO profiles(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING', [user.id]);
     const profileCheck = await client.query('SELECT user_id FROM profiles WHERE user_id=$1', [user.id]);
     if (!profileCheck.rowCount) throw new Error('PROFILE_RESTORE_FAILED');
