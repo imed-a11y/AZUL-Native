@@ -559,9 +559,57 @@ app.get('/api/admin/users/:userId/details',auth,requireAzulAdmin,asyncRoute(asyn
 app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const q=String(req.query.q||'').trim().slice(0,120);const r=await pool.query(`SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,u.created_at,u.status,COALESCE(p.city,'') AS city,COALESCE(p.verified,FALSE) AS verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.registration_completed=TRUE AND ($1='' OR u.full_name ILIKE '%'||$1||'%' OR u.email ILIKE '%'||$1||'%') ORDER BY u.created_at DESC LIMIT 500`,[q]);res.json({users:r.rows})}));
  app.patch('/api/admin/users/:userId/access',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const id=String(req.params.userId||'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:'INVALID_USER_ID'});const parsed=z.object({action:z.enum(['block','unblock'])}).strict().safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'INVALID_ACCESS_ACTION'});const target=await pool.query('SELECT id,email,status FROM users WHERE id=$1 AND registration_completed=TRUE',[id]);if(!target.rowCount)return res.status(404).json({error:'USER_NOT_FOUND'});const targetEmail=String(target.rows[0].email||'').trim().toLowerCase();if(target.rows[0].id===req.user.id||azulAdminEmails.has(targetEmail))return res.status(403).json({error:'CANNOT_CHANGE_ADMIN_ACCESS'});const status=parsed.data.action==='block'?'blocked':'active';const updated=await pool.query('UPDATE users SET status=$2 WHERE id=$1 RETURNING id,status',[id,status]);await pool.query('CREATE TABLE IF NOT EXISTS admin_audit_logs(id BIGSERIAL PRIMARY KEY,admin_user_id UUID NOT NULL,target_user_id UUID NOT NULL,action VARCHAR(60) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())');await pool.query('INSERT INTO admin_audit_logs(admin_user_id,target_user_id,action) VALUES($1,$2,$3)',[req.user.id,id,parsed.data.action==='block'?'block_user':'unblock_user']);res.json({success:true,userId:updated.rows[0].id,status:updated.rows[0].status})}));
  app.delete('/api/admin/users/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const id=String(req.params.userId||'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:'INVALID_USER_ID'});const u=await pool.query('SELECT id,email FROM users WHERE id=$1 AND registration_completed=TRUE',[id]);if(!u.rowCount)return res.status(404).json({error:'USER_NOT_FOUND'});if(String(u.rows[0].email||'').toLowerCase()===String(req.user.email||'').toLowerCase()||azulAdminEmails.has(String(u.rows[0].email||'').toLowerCase()))return res.status(403).json({error:'CANNOT_DELETE_ADMIN_ACCOUNT'});const [p,v]=await Promise.all([pool.query('SELECT object_key FROM profile_photos WHERE user_id=$1',[id]),pool.query('SELECT selfie_object_key AS object_key FROM verification_submissions WHERE user_id=$1',[id])]);if((p.rowCount||v.rowCount)&&(!spaces||!process.env.SPACES_BUCKET))return res.status(503).json({error:'OBJECT_STORAGE_UNAVAILABLE'});await pool.query('DELETE FROM users WHERE id=$1',[id]);if(spaces&&process.env.SPACES_BUCKET)for(const x of [...p.rows,...v.rows]){await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.object_key})).catch(e=>console.error('AZUL admin object cleanup',e.name));if(String(x.object_key).startsWith('users/'))await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.object_key+'.natural2k.jpg'})).catch(e=>{if(e?.name!=='NoSuchKey'&&e?.$metadata?.httpStatusCode!==404)console.error('AZUL admin derived cleanup',e.name)})}res.json({success:true,deletedUserId:id})}));
- app.get('/api/admin/verification',auth,requireAzulAdmin,asyncRoute(async(_req,res)=>{if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'VERIFICATION_STORAGE_NOT_CONFIGURED'});const r=await pool.query(`SELECT v.user_id,v.selfie_object_key,v.status,v.submitted_at,u.full_name,u.email,u.age,u.gender,u.country,p.city,p.bio FROM verification_submissions v JOIN users u ON u.id=v.user_id LEFT JOIN profiles p ON p.user_id=u.id WHERE v.status='pending' ORDER BY v.submitted_at ASC LIMIT 200`);const items=await Promise.all(r.rows.map(async x=>({userId:x.user_id,name:x.full_name,email:x.email,age:x.age,gender:x.gender,country:x.country,city:x.city,bio:x.bio,status:x.status,submittedAt:x.submitted_at,imageUrl:await getSignedUrl(spaces,new GetObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.selfie_object_key}),{expiresIn:600})})));res.json({items})}));
- app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const p=z.object({action:z.enum(['approve','reject']),fullName:z.string().trim().min(2).max(100).optional(),age:z.number().int().min(18).max(100).optional(),gender:z.enum(['male','female']).optional(),country:z.string().trim().min(2).max(80).optional(),city:z.string().trim().min(1).max(80).optional()}).strict().safeParse(req.body);if(!p.success)return res.status(400).json({error:'INVALID_ADMIN_REVIEW'});const c=await pool.connect();try{await c.query('BEGIN');const v=await c.query(`UPDATE verification_submissions SET status=$2,reviewed_at=now(),updated_at=now() WHERE user_id=$1 AND status='pending' RETURNING user_id`,[req.params.userId,p.data.action==='approve'?'approved':'rejected']);if(!v.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'PENDING_VERIFICATION_NOT_FOUND'})}const d=p.data;await c.query('UPDATE users SET full_name=COALESCE($2,full_name),age=COALESCE($3,age),gender=COALESCE($4,gender),country=COALESCE($5,country) WHERE id=$1',[req.params.userId,d.fullName??null,d.age??null,d.gender??null,d.country??null]);await c.query('INSERT INTO profiles(user_id,city,verified) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET city=COALESCE($2,profiles.city),verified=$3,updated_at=now()',[req.params.userId,d.city??null,d.action==='approve']);await c.query('COMMIT');res.json({success:true,status:d.action==='approve'?'approved':'rejected'})}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}}));
- app.delete('/api/admin/verification/:userId/photo',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const r=await pool.query('SELECT selfie_object_key FROM verification_submissions WHERE user_id=$1',[req.params.userId]);if(!r.rowCount)return res.status(404).json({error:'VERIFICATION_NOT_FOUND'});if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'VERIFICATION_STORAGE_NOT_CONFIGURED'});await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:r.rows[0].selfie_object_key}));await pool.query('DELETE FROM verification_submissions WHERE user_id=$1',[req.params.userId]);await pool.query('UPDATE profiles SET verified=FALSE,updated_at=now() WHERE user_id=$1',[req.params.userId]);res.json({success:true,deleted:true})}));
+ app.get('/api/admin/verification',auth,requireAzulAdmin,asyncRoute(async(_req,res)=>{
+ if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'VERIFICATION_STORAGE_NOT_CONFIGURED'});
+ const r=await pool.query(`SELECT v.user_id,v.selfie_object_key,v.status,v.submitted_at,u.full_name,u.email,u.age,u.gender,u.country,p.city,p.bio,
+ COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
+ COALESCE(us.settings,'{}'::jsonb) AS all_settings
+ FROM verification_submissions v JOIN users u ON u.id=v.user_id
+ LEFT JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
+ WHERE v.status='pending' AND u.registration_completed=TRUE
+ ORDER BY v.submitted_at ASC LIMIT 200`);
+ const items=await Promise.all(r.rows.map(async x=>{
+  const photos=await pool.query('SELECT id,object_key,position,is_primary,content_type,byte_size,created_at FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at',[x.user_id]);
+  const profilePhotos=await Promise.all(photos.rows.map(async p=>({id:p.id,url:await getSignedUrl(spaces,new GetObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:p.object_key}),{expiresIn:900}),position:p.position,isPrimary:p.is_primary,contentType:p.content_type,byteSize:p.byte_size,createdAt:p.created_at})));
+  return {userId:x.user_id,name:x.full_name,email:x.email,age:x.age,gender:x.gender,country:x.country,city:x.city,bio:x.bio||'',status:x.status,submittedAt:x.submitted_at,
+   imageUrl:await getSignedUrl(spaces,new GetObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.selfie_object_key}),{expiresIn:900}),
+   photos:profilePhotos,onboardingProfile:x.onboarding_profile||{},settings:x.all_settings||{}};
+ }));
+ res.set('Cache-Control','no-store');res.json({items});
+}));
+app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
+ const p=z.object({action:z.enum(['approve','reject']),fullName:z.string().trim().min(2).max(100),age:z.number().int().min(18).max(100),gender:z.enum(['male','female']).optional(),country:z.string().trim().min(2).max(80),city:z.string().trim().min(1).max(80),bio:z.string().max(2000).optional()}).strict().safeParse(req.body);
+ if(!p.success)return res.status(400).json({error:'INVALID_ADMIN_REVIEW'});
+ const d=p.data,c=await pool.connect();
+ try{
+  await c.query('BEGIN');
+  const v=await c.query("UPDATE verification_submissions SET status=$2,reviewed_at=now(),updated_at=now() WHERE user_id=$1 AND status='pending' RETURNING user_id",[req.params.userId,d.action==='approve'?'approved':'rejected']);
+  if(!v.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'PENDING_VERIFICATION_NOT_FOUND'})}
+  await c.query('UPDATE users SET full_name=$2,age=$3,gender=COALESCE($4,gender),country=$5 WHERE id=$1',[req.params.userId,d.fullName,d.age,d.gender??null,d.country]);
+  await c.query("INSERT INTO profiles(user_id,city,bio,verified,visibility,account_state) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(user_id) DO UPDATE SET city=$2,bio=$3,verified=$4,visibility=$5,account_state=$6,updated_at=now()",
+   [req.params.userId,d.city,d.bio??'',d.action==='approve',d.action==='approve'?'public':'private',d.action==='approve'?'active':'paused']);
+  await c.query('COMMIT');res.json({success:true,status:d.action==='approve'?'approved':'rejected',published:d.action==='approve'});
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
+}));
+app.delete('/api/admin/verification/:userId/photos/:photoId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
+ const {userId,photoId}=req.params;
+ if(!z.string().uuid().safeParse(userId).success||!z.string().uuid().safeParse(photoId).success)return res.status(400).json({error:'INVALID_PHOTO_REFERENCE'});
+ if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'OBJECT_STORAGE_UNAVAILABLE'});
+ const r=await pool.query('DELETE FROM profile_photos WHERE id=$1 AND user_id=$2 RETURNING object_key',[photoId,userId]);
+ if(!r.rowCount)return res.status(404).json({error:'PHOTO_NOT_FOUND'});
+ await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:r.rows[0].object_key}));
+ await pool.query("UPDATE profiles SET avatar_url=(SELECT public_url FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at LIMIT 1),updated_at=now() WHERE user_id=$1",[userId]);
+ res.json({success:true,deleted:true});
+}));
+app.delete('/api/admin/verification/:userId/photo',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
+ const r=await pool.query('SELECT selfie_object_key FROM verification_submissions WHERE user_id=$1 AND status=$2',[req.params.userId,'pending']);
+ if(!r.rowCount)return res.status(404).json({error:'VERIFICATION_NOT_FOUND'});
+ if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'VERIFICATION_STORAGE_NOT_CONFIGURED'});
+ await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:r.rows[0].selfie_object_key}));
+ await pool.query('DELETE FROM verification_submissions WHERE user_id=$1',[req.params.userId]);
+ await pool.query("UPDATE profiles SET verified=FALSE,visibility='private',account_state='paused',updated_at=now() WHERE user_id=$1",[req.params.userId]);
+ res.json({success:true,deleted:true});
+}));
 app.get('/health', asyncRoute(async (_req, res) => {
   await pool.query('SELECT 1');
   res.json({ status: 'ok', service: 'azul-api', database: 'connected' });
@@ -854,6 +902,7 @@ app.post('/api/auth/complete-registration', auth, asyncRoute(async (req, res) =>
     [req.user.id]
   );
   if (!updated.rowCount) return res.status(409).json({ error: 'REGISTRATION_FINALIZATION_FAILED' });
+  await pool.query("INSERT INTO profiles(user_id,visibility,account_state) VALUES($1,'private','paused') ON CONFLICT(user_id) DO UPDATE SET visibility='private',account_state='paused',verified=FALSE,updated_at=now()",[req.user.id]);
   await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[req.user.id]);
   res.json({ success: true, registrationCompleted: true, token: tokenFor(updated.rows[0]), user: updated.rows[0] });
 }));
