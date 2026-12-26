@@ -8357,6 +8357,33 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           },15000);
         };
 
+        // Keep Explore/Marriage cards synchronized with server-side admin deletions.
+        // The server is authoritative; never keep a cached profile after it disappears from /api/profiles.
+        let azulProfilesRefreshInFlight = false;
+        let azulProfilesLastRefreshAt = 0;
+        async function azulRefreshProfilesAfterResume(force = false) {
+          if (!azulToken() || azulProfilesRefreshInFlight || document.visibilityState === 'hidden') return;
+          const now = Date.now();
+          if (!force && now - azulProfilesLastRefreshAt < 12000) return;
+          azulProfilesRefreshInFlight = true;
+          try {
+            await azulLoadCloudProfiles();
+            azulProfilesLastRefreshAt = Date.now();
+            if (typeof renderDiscoveryCards === 'function') renderDiscoveryCards();
+          } catch (error) {
+            console.warn('AZUL server profile synchronization failed:', error?.message || error);
+          } finally {
+            azulProfilesRefreshInFlight = false;
+          }
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') azulRefreshProfilesAfterResume(true);
+        });
+        window.addEventListener('focus', () => azulRefreshProfilesAfterResume(true));
+        // A short, visibility-aware refresh interval removes profiles deleted by admins
+        // even while the app remains open, without polling in the background.
+        setInterval(() => azulRefreshProfilesAfterResume(false), 30000);
+
         window.azulLoadSentCompliments=async function(){
           if (azulSentComplimentsLoadInFlight || !azulToken()) return 0;
           azulSentComplimentsLoadInFlight = true;
