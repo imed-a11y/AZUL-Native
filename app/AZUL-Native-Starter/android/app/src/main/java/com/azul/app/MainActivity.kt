@@ -740,6 +740,7 @@ class MainActivity : ComponentActivity() {
         setCallWakeLock(false)
         releaseCallAudioFocus()
         if (::webView.isInitialized) {
+            webView.evaluateJavascript("window.azulAbandonPendingRegistration && window.azulAbandonPendingRegistration()", null)
             webView.stopLoading()
             webView.destroy()
         }
