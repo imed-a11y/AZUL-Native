@@ -7290,6 +7290,9 @@ function azulAuthErrorMessage(error) {
  const code=String(error?.code || error?.message || '');
  if(code==='AUTH_ACCOUNT_RATE_LIMITED'||code==='AUTH_IP_RATE_LIMITED'||error?.status===429)return 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.';
  if(code==='INVALID_CREDENTIALS')return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+ if(code==='GOOGLE_ACCOUNT_NOT_FOUND')return 'هذا البريد غير مرتبط بحساب AZUL بعد. أنشئ حساباً أولاً بالبريد نفسه ثم استخدم Google للدخول.';
+ if(code==='INVALID_GOOGLE_CREDENTIAL')return 'تعذر التحقق من حساب Google. أعد المحاولة.';
+ if(code==='GOOGLE_EMAIL_NOT_VERIFIED')return 'يجب استخدام حساب Google ببريد إلكتروني موثّق.';
  if(code==='EMAIL_ALREADY_REGISTERED')return 'هذا البريد مسجل بالفعل. استخدم تسجيل الدخول أو بريداً آخر.';
  if(code==='INVALID_INPUT')return 'البيانات المدخلة غير صحيحة. تحقق منها وحاول مجدداً.';
  if(code==='DATABASE_UNAVAILABLE'||code==='DATABASE_RETRY_REQUIRED')return 'قاعدة البيانات مشغولة مؤقتاً. حاول مجدداً بعد قليل.';
