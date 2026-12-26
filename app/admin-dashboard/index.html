@@ -747,7 +747,7 @@
             window.__azulAdminModalStack=window.__azulAdminModalStack||[];
             const i=window.__azulAdminModalStack.lastIndexOf(id);
             if(i>=0)window.__azulAdminModalStack.splice(i,1);
-            if(!fromHistory && history.state?.azulAdmin && history.state.kind==='modal' && history.state.id===id){history.back()}
+            if(!fromHistory && history.state?.azulAdmin && history.state.kind==='modal' && history.state.id===id){window.__azulAdminIgnoreNextPop=true;history.back()}
         }
         function setUserFilter(){loadUsers()}
         let liveModeration=[];
@@ -774,6 +774,7 @@ function renderPriorityQueue(){} function renderAccounts(){} function initCharts
                 return el?.id||null;
             }
             window.addEventListener('popstate',()=>{
+                if(window.__azulAdminIgnoreNextPop){window.__azulAdminIgnoreNextPop=false;return}
                 const modalId=visibleModal();
                 if(modalId){closeModal(modalId,true);return}
                 const stack=window.__azulAdminTabStack||['home'];
