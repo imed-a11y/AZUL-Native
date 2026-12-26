@@ -4257,6 +4257,41 @@
             return labels[key] || raw;
         }
 
+        function azulArabicPlaceName(value) {
+            const raw = String(value || '').trim();
+            if (!raw || /[\u0600-\u06FF]/.test(raw)) return raw;
+            const key = raw.toLowerCase().replace(/[.,]/g, '').replace(/\s+/g, ' ').trim();
+            const cities = {
+                'al muharraq':'المحرق','muharraq':'المحرق','manama':'المنامة','riffa':'الرفاع',
+                'isa town':'مدينة عيسى','hamad town':'مدينة حمد','sitra':'سترة','budaiya':'البديع',
+                'kuala lumpur':'كوالالمبور','putrajaya':'بوتراجايا','shah alam':'شاه عالم',
+                'petaling jaya':'بيتالينغ جايا','johor bahru':'جوهور بهرو','george town':'جورج تاون',
+                'penang':'بينانغ','ipoh':'إيبوه','malacca':'ملقا','melaka':'ملقا','seremban':'سيرمبان',
+                'algiers':'الجزائر العاصمة','oran':'وهران','constantine':'قسنطينة','annaba':'عنابة',
+                'tunis':'تونس','sousse':'سوسة','casablanca':'الدار البيضاء','rabat':'الرباط',
+                'marrakech':'مراكش','cairo':'القاهرة','alexandria':'الإسكندرية','giza':'الجيزة',
+                'riyadh':'الرياض','jeddah':'جدة','mecca':'مكة','medina':'المدينة المنورة',
+                'dubai':'دبي','abu dhabi':'أبوظبي','sharjah':'الشارقة','doha':'الدوحة',
+                'kuwait city':'مدينة الكويت','muscat':'مسقط','amman':'عمّان','beirut':'بيروت',
+                'damascus':'دمشق','baghdad':'بغداد','istanbul':'إسطنبول','ankara':'أنقرة',
+                'paris':'باريس','london':'لندن','berlin':'برلين','rome':'روما','madrid':'مدريد',
+                'new york':'نيويورك','los angeles':'لوس أنجلوس','toronto':'تورونتو',
+                'sydney':'سيدني','singapore':'سنغافورة','jakarta':'جاكرتا','bandung':'باندونغ'
+            };
+            if (cities[key]) return cities[key];
+            const rules = [
+                [/sch/g,'ش'],[/sh/g,'ش'],[/ch/g,'تش'],[/kh/g,'خ'],[/gh/g,'غ'],[/th/g,'ث'],[/dh/g,'ذ'],
+                [/ph/g,'ف'],[/ck/g,'ك'],[/qu/g,'ك'],[/ee/g,'ي'],[/oo/g,'و'],[/ou/g,'و'],[/ai/g,'اي'],
+                [/ay/g,'اي'],[/a/g,'ا'],[/b/g,'ب'],[/c/g,'ك'],[/d/g,'د'],[/e/g,'ي'],[/f/g,'ف'],
+                [/g/g,'غ'],[/h/g,'ه'],[/i/g,'ي'],[/j/g,'ج'],[/k/g,'ك'],[/l/g,'ل'],[/m/g,'م'],
+                [/n/g,'ن'],[/o/g,'و'],[/p/g,'ب'],[/q/g,'ق'],[/r/g,'ر'],[/s/g,'س'],[/t/g,'ت'],
+                [/u/g,'و'],[/v/g,'ف'],[/w/g,'و'],[/x/g,'كس'],[/y/g,'ي'],[/z/g,'ز']
+            ];
+            let result = key;
+            for (const [pattern, letter] of rules) result = result.replace(pattern, letter);
+            return result.replace(/[^\u0600-\u06FF\s'-]/g,'').replace(/\s+/g,' ').trim() || raw;
+        }
+
         function azulDisplayCountryName(profile) {
             const raw = String(profile?.country || profile?.countryName || profile?.country_name || '').trim();
             const code = String(profile?.countryCode || profile?.country_code || (/^[A-Za-z]{2}$/.test(raw) ? raw : '')).toUpperCase();
@@ -4269,8 +4304,20 @@
                 IN:'الهند', PK:'باكستان', ID:'إندونيسيا', SG:'سنغافورة', AU:'أستراليا'
             };
             if (code && names[code]) return names[code];
-            if (/^[A-Za-z]{2}$/.test(raw)) return raw.toUpperCase();
-            return raw;
+            if (/^[A-Za-z]{2}$/.test(raw)) {
+                try { return new Intl.DisplayNames(['ar'], {type:'region'}).of(raw.toUpperCase()) || raw.toUpperCase(); }
+                catch (_) { return raw.toUpperCase(); }
+            }
+            const englishCountries = {
+                'algeria':'الجزائر','malaysia':'ماليزيا','bahrain':'البحرين','saudi arabia':'السعودية',
+                'united arab emirates':'الإمارات','egypt':'مصر','tunisia':'تونس','morocco':'المغرب',
+                'libya':'ليبيا','jordan':'الأردن','kuwait':'الكويت','qatar':'قطر','oman':'عُمان',
+                'iraq':'العراق','lebanon':'لبنان','syria':'سوريا','palestine':'فلسطين','turkey':'تركيا',
+                'france':'فرنسا','united kingdom':'المملكة المتحدة','united states':'الولايات المتحدة',
+                'canada':'كندا','germany':'ألمانيا','italy':'إيطاليا','spain':'إسبانيا','india':'الهند',
+                'pakistan':'باكستان','indonesia':'إندونيسيا','singapore':'سنغافورة','australia':'أستراليا'
+            };
+            return englishCountries[raw.toLowerCase()] || azulArabicPlaceName(raw);
         }
 
         function renderDiscoveryCards() {
@@ -4365,7 +4412,7 @@
                                 </div>
                                 <p class="text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
                                     <span><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1"></i>${azulT(profile.job)}</span>
-                                    <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${azulT([profile.city, azulDisplayCountryName(profile)].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
+                                    <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${azulT([azulArabicPlaceName(profile.city), azulDisplayCountryName(profile)].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
                                 </p>
                             </div>
 
