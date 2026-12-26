@@ -865,7 +865,7 @@ body.auth-register-mode .hero-title {
 
     function handleSocialLogin(provider) {
       // اربط هنا تسجيل الدخول عبر Google أو Apple
-      parent.postMessage({type:'azul-auth-social', provider}, '*');
+      parent.postMessage({type:'azul-auth-social', provider, mode: authMode}, '*');
     }
 
     function toggleLanguage() {
