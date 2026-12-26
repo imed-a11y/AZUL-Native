@@ -3126,13 +3126,16 @@
             let response;
             try {
                 const {timeoutMs, ...fetchOptions} = options;
-                const controller = timeoutMs ? new AbortController() : null;
-                const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+                const authRequest = /^\/api\/auth\/(login|register|google)$/.test(path);
+                const effectiveTimeoutMs = timeoutMs || (authRequest ? 20000 : 0);
+                const controller = effectiveTimeoutMs ? new AbortController() : null;
+                const timeoutId = controller ? setTimeout(() => controller.abort(), effectiveTimeoutMs) : null;
                 try { response = await fetch(AZUL_API_BASE + path, {...fetchOptions, headers, ...(controller ? {signal: controller.signal} : {})}); }
                 finally { if (timeoutId) clearTimeout(timeoutId); }
             } catch (networkError) {
-                const error = new Error('تعذر الوصول إلى خادم AZUL. تحقق من اتصال الإنترنت أو إعدادات الاتصال بالخادم.');
-                error.code = 'NETWORK_ERROR';
+                const timedOut = networkError?.name === 'AbortError';
+                const error = new Error(timedOut ? 'انتهت مهلة الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.' : 'تعذر الوصول إلى خادم AZUL. تحقق من اتصال الإنترنت أو إعدادات الاتصال بالخادم.');
+                error.code = timedOut ? 'AUTH_REQUEST_TIMEOUT' : 'NETWORK_ERROR';
                 error.cause = networkError;
                 console.error('AZUL API network error:', path, networkError);
                 throw error;
