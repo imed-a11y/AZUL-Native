@@ -10,9 +10,12 @@ import { z } from 'zod';
 import { S3Client, PutObjectCommand, HeadObjectCommand, PutObjectAclCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
+import { OAuth2Client } from 'google-auth-library';
 
 const { Pool } = pg;
 const app = express();
+const googleOAuthClient = new OAuth2Client();
+const googleWebClientId = process.env.GOOGLE_WEB_CLIENT_ID || '234125472754-t2dciqpudc7o2caj9ou1v79d6m6ka7a0.apps.googleusercontent.com';
 const port = Number(process.env.PORT || 8080);
 const jwtSecret = process.env.JWT_SECRET;
 if (!jwtSecret || jwtSecret.length < 32) throw new Error('JWT_SECRET must be at least 32 characters.');
@@ -143,6 +146,37 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   const user = result.rows[0];
   if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
   delete user.password_hash;
+  res.json({ token: tokenFor(user), user });
+}));
+
+app.post('/api/auth/google', asyncRoute(async (req, res) => {
+  const parsed = z.object({ idToken: z.string().min(100).max(10000) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_GOOGLE_CREDENTIAL' });
+
+  let payload;
+  try {
+    const ticket = await googleOAuthClient.verifyIdToken({
+      idToken: parsed.data.idToken,
+      audience: googleWebClientId
+    });
+    payload = ticket.getPayload();
+  } catch (error) {
+    console.warn('Google ID token verification failed:', error.message);
+    return res.status(401).json({ error: 'INVALID_GOOGLE_CREDENTIAL' });
+  }
+
+  const email = String(payload?.email || '').trim().toLowerCase();
+  if (!email || payload?.email_verified !== true) {
+    return res.status(401).json({ error: 'GOOGLE_EMAIL_NOT_VERIFIED' });
+  }
+
+  const result = await pool.query(
+    'SELECT id,full_name,email,age,gender,country,created_at FROM users WHERE email=$1 AND status=$2',
+    [email, 'active']
+  );
+  const user = result.rows[0];
+  if (!user) return res.status(404).json({ error: 'GOOGLE_ACCOUNT_NOT_FOUND' });
+
   res.json({ token: tokenFor(user), user });
 }));
 
