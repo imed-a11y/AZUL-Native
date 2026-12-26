@@ -644,6 +644,7 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
   // Google quick registration: create a normal AZUL account on first verified Google sign-in.
   const client = await pool.connect();
   let user;
+  let isNewUser = false;
   try {
     await client.query('BEGIN');
     let result = await client.query(
@@ -663,6 +664,7 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
         [googleName.length >= 2 ? googleName : 'AZUL User', email, generatedPassword]
       );
       user = result.rows[0];
+      isNewUser = !!user;
       // A concurrent Google sign-in may have created this email first.
       if (!user) {
         result = await client.query(
@@ -689,7 +691,7 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
   }
 
   delete user.status;
-  res.json({ token: tokenFor(user), user });
+  res.json({ token: tokenFor(user), user, isNewUser });
 }));
 
 app.get('/api/me/vip-access', auth, asyncRoute(async (req, res) => {
