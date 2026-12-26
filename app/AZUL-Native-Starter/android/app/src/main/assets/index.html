@@ -3737,10 +3737,44 @@
                     enforceAuthGate();
                 }
                 syncUserProfileUI();
+
+                // New Google accounts must complete the same five-step profile
+                // onboarding as email registrations. Existing, completed accounts
+                // continue directly into AZUL without seeing this overlay.
+                const googleUser = result.user || {};
+                const onboardingProfile = appState.userProfile.onboardingProfile || {};
+                const onboardingCompleted =
+                    onboardingProfile.onboardingCompleted === true ||
+                    onboardingProfile.onboardingCompleted === 'true';
+                const serverMarksNewGoogleUser =
+                    result.isNewUser === true ||
+                    result.is_new_user === true ||
+                    googleUser.isNewUser === true ||
+                    googleUser.is_new_user === true ||
+                    googleUser.isNew === true;
+                const basicProfileIncomplete =
+                    !appState.userProfile.gender ||
+                    !appState.userProfile.age ||
+                    !appState.userProfile.city ||
+                    !appState.userProfile.avatar;
+                if (!onboardingCompleted && (serverMarksNewGoogleUser || basicProfileIncomplete)) {
+                    if (typeof window.openAzulOnboarding === 'function') {
+                        window.openAzulOnboarding();
+                        openToast('أهلاً بك في AZUL 💜 أكمل بيانات ملفك الشخصي للمتابعة.');
+                    } else {
+                        console.error('AZUL onboarding script is not loaded after Google sign-in');
+                        openToast('تم تسجيل Google، لكن تعذر فتح استكمال الملف الشخصي. أعد المحاولة.');
+                    }
+                }
+
                 azulAuthFrameResult(true);
-                openToast(profileRestored
-                    ? 'تم تسجيل الدخول بنجاح عبر Google إلى حسابك في Azul.'
-                    : 'تم التحقق من Google. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
+                if (profileRestored && !onboardingCompleted && (serverMarksNewGoogleUser || basicProfileIncomplete)) {
+                    // Keep the onboarding overlay in front of the authenticated shell.
+                } else {
+                    openToast(profileRestored
+                        ? 'تم تسجيل الدخول بنجاح عبر Google إلى حسابك في Azul.'
+                        : 'تم التحقق من Google. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
+                }
             } catch (error) {
                 console.error('AZUL Google authentication failed:', error);
                 azulAuthFrameResult(false, azulAuthErrorMessage(error));
