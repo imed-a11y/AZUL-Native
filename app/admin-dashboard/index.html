@@ -264,7 +264,7 @@
                     </button>
                     <button onclick="switchTab('chats')" data-pill="chats" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft flex items-center gap-1.5 transition active:scale-95">
                         <span>المحادثات</span>
-                        <span id="pill-chats" class="tabular text-[10px] font-bold bg-roseSoft text-roseInk px-1.5 rounded-full">2</span>
+                        <span id="pill-chats" class="tabular text-[10px] font-bold bg-roseSoft text-roseInk px-1.5 rounded-full">—</span>
                     </button>
                     <button onclick="switchTab('accounts')" data-pill="accounts" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft flex items-center gap-1.5 transition active:scale-95">
                         <span>إدارة الحسابات</span>
@@ -339,7 +339,7 @@
                             <span class="text-[9px] font-bold bg-roseSoft text-roseInk px-1.5 py-0.5 rounded-md">مباشر</span>
                         </div>
                         <p class="text-[11px] font-medium text-muted">المحادثات الممنوعة</p>
-                        <p id="kpi-chats" class="tabular text-2xl font-bold text-ink mt-0.5">2</p>
+                        <p id="kpi-chats" class="tabular text-2xl font-bold text-ink mt-0.5">—</p>
                         <p class="text-[10px] text-roseInk font-medium mt-0.5">بلاغ / مراجعة</p>
                     </div>
 
@@ -684,4 +684,4 @@
                 };
                 body.innerHTML='<section class="admin-profile-hero admin-profile-compact"><div class="admin-profile-avatar">'+(d.photos&&d.photos[0]?'<img src="'+esc(d.photos[0].public_url)+'" alt="صورة العضو">':'<span>AZ</span>')+'</div><div class="min-w-0 flex-1"><h3 class="text-base font-extrabold text-white">'+esc(u.full_name||'عضو AZUL')+'</h3><p class="text-[11px] text-white/75 mt-1">'+esc([u.city,u.country].filter(Boolean).join('، ')||'الموقع غير محدد')+'</p><span class="admin-status-pill">'+(u.verified?'✓ حساب موثق':'● عضو')+'</span></div></section><div class="admin-bottom-menu"><button type="button" data-admin-pane="data"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><defs><linearGradient id="azUser" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8b4fe"/><stop offset=".5" stop-color="#9333ea"/><stop offset="1" stop-color="#4c1d95"/></linearGradient></defs><circle cx="32" cy="20" r="12" fill="url(#azUser)"/><path d="M10 56c1-13 9-20 22-20s21 7 22 20" fill="url(#azUser)"/></svg></span><b>بيانات الحساب</b><small>'+esc(u.age?u.age+' سنة':'العمر غير محدد')+'</small><i>‹</i></button><button type="button" data-admin-pane="photos"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><rect x="9" y="16" width="43" height="36" rx="8" fill="#7c3aed"/><rect x="14" y="21" width="33" height="26" rx="5" fill="#ede9fe"/><circle cx="24" cy="30" r="4" fill="#fbbf24"/><path d="M16 44l11-12 7 7 5-5 8 10z" fill="#6d28d9"/><rect x="38" y="9" width="17" height="13" rx="4" fill="#c4b5fd"/></svg></span><b>صور الحساب</b><small>'+(d.photos||[]).length+' صور</small><i>‹</i></button><button type="button" data-admin-pane="matches"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><path d="M32 54S8 39 8 23C8 9 26 6 32 20 38 6 56 9 56 23 56 39 32 54 32 54Z" fill="#7c3aed"/><path d="M20 20c2-5 8-6 11-2" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg></span><b>التطابقات</b><small>'+(d.matches||[]).length+' تطابق</small><i>‹</i></button><button type="button" data-admin-pane="compliments"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><rect x="7" y="15" width="50" height="36" rx="7" fill="#7c3aed"/><path d="M10 20l22 17 22-17" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 47l16-14m28 14L38 33" stroke="#c4b5fd" stroke-width="3"/></svg></span><b>المجاملات المستلمة</b><small>'+(d.receivedCompliments||[]).length+' مجاملة</small><i>‹</i></button><button type="button" data-admin-pane="chats"><span class="admin-bottom-icon"><svg viewBox="0 0 64 64"><path d="M8 12h48v34H29L15 56v-10H8z" fill="#7c3aed"/><circle cx="22" cy="29" r="3.5" fill="#fff"/><circle cx="32" cy="29" r="3.5" fill="#fff"/><circle cx="42" cy="29" r="3.5" fill="#fff"/></svg></span><b>المحادثات والرسائل</b><small>'+(d.chats||[]).length+' محادثة</small><i>‹</i></button></div><div id="adminUserPane" class="hidden"></div>';
                 const sheetTitle=document.getElementById('adminUserSheetTitle');
-        
+    
