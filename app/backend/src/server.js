@@ -581,6 +581,7 @@ app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(asy
  const p=z.object({action:z.enum(['approve','reject']),fullName:z.string().trim().min(2).max(100),age:z.number().int().min(18).max(100),gender:z.enum(['male','female']).optional(),country:z.string().trim().min(2).max(80),city:z.string().trim().min(1).max(80),bio:z.string().max(2000).optional()}).strict().safeParse(req.body);
  if(!p.success)return res.status(400).json({error:'INVALID_ADMIN_REVIEW'});
  const d=p.data,c=await pool.connect();
+ if(d.action==='approve'){const photoCount=await pool.query('SELECT COUNT(*)::int AS count FROM profile_photos WHERE user_id=$1',[req.params.userId]);if(!photoCount.rows[0]?.count)return res.status(409).json({error:'AT_LEAST_ONE_PROFILE_PHOTO_REQUIRED'});}
  try{
   await c.query('BEGIN');
   const v=await c.query("UPDATE verification_submissions SET status=$2,reviewed_at=now(),updated_at=now() WHERE user_id=$1 AND status='pending' RETURNING user_id",[req.params.userId,d.action==='approve'?'approved':'rejected']);
@@ -595,9 +596,10 @@ app.delete('/api/admin/verification/:userId/photos/:photoId',auth,requireAzulAdm
  const {userId,photoId}=req.params;
  if(!z.string().uuid().safeParse(userId).success||!z.string().uuid().safeParse(photoId).success)return res.status(400).json({error:'INVALID_PHOTO_REFERENCE'});
  if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'OBJECT_STORAGE_UNAVAILABLE'});
- const r=await pool.query('DELETE FROM profile_photos WHERE id=$1 AND user_id=$2 RETURNING object_key',[photoId,userId]);
- if(!r.rowCount)return res.status(404).json({error:'PHOTO_NOT_FOUND'});
- await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:r.rows[0].object_key}));
+ const found=await pool.query('SELECT object_key FROM profile_photos WHERE id=$1 AND user_id=$2',[photoId,userId]);
+ if(!found.rowCount)return res.status(404).json({error:'PHOTO_NOT_FOUND'});
+ await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:found.rows[0].object_key}));
+ await pool.query('DELETE FROM profile_photos WHERE id=$1 AND user_id=$2',[photoId,userId]);
  await pool.query("UPDATE profiles SET avatar_url=(SELECT public_url FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at LIMIT 1),updated_at=now() WHERE user_id=$1",[userId]);
  res.json({success:true,deleted:true});
 }));
@@ -968,7 +970,8 @@ app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
        SELECT jsonb_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
-     WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'`,
+     WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'
+       AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')`,
     [req.params.profileId]
   );
   if (!r.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
@@ -1007,6 +1010,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
      WHERE u.status='active' AND u.registration_completed=TRUE AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
+       AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
          6371 * 2 * ASIN(SQRT(
