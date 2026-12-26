@@ -3174,7 +3174,7 @@
         async function azulRedirectAdminIfAuthorized() {
             try {
                 await azulApi('/api/admin/me');
-                window.location.replace('https://admin.veltrix-go.com/admin.html');
+                window.location.replace('https://admin.veltrix-go.com/admin.html#azul_admin_token=' + encodeURIComponent(azulToken()));
                 return true;
             } catch (error) {
                 if (error && (error.status === 401 || error.status === 403)) return false;
