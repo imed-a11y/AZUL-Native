@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AZUL — لوحة الإدارة التنفيذية</title>
+    <!-- Google Fonts: IBM Plex Sans Arabic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+                    },
+                    colors: {
+                        alabaster: '#F8F7FC',
+                        ink: '#1E1038',
+                        muted: '#6B5B8A',
+                        borderSoft: '#EDE9FE',
+                        royal: '#7C3AED',
+                        royalDark: '#6D28D9',
+                        emeraldSoft: '#ECFDF5',
+                        emeraldInk: '#059669',
+                        amberSoft: '#FFFBEB',
+                        amberInk: '#D97706',
+                        roseSoft: '#FFF1F2',
+                        roseInk: '#E11D48',
+                    },
+                    boxShadow: {
+                        'shell': '0 24px 60px -15px rgba(30, 16, 56, 0.16), 0 0 0 1px rgba(237, 233, 254, 0.9)',
+                        'card': '0 4px 16px -4px rgba(30, 16, 56, 0.05), 0 1px 2px 0 rgba(30, 16, 56, 0.03)',
+                        'card-hover': '0 10px 24px -6px rgba(124, 58, 237, 0.12), 0 2px 6px -1px rgba(30, 16, 56, 0.04)',
+                        'dock': '0 12px 32px -6px rgba(30, 16, 56, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.85)',
+                        'purple': '0 10px 20px -6px rgba(124, 58, 237, 0.45)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            background-color: #EFEBF9;
+            color: #1E1038;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        .tabular { font-variant-numeric: tabular-nums; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* View enter animation */
+        .view-panel {
+            animation: panelIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes panelIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Badge pop animation */
+        .badge-pop {
+            animation: pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.28); }
+            100% { transform: scale(1); }
+        }
+
+        /* Slide-up bottom sheet */
+        .sheet-enter {
+            animation: sheetUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes sheetUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        /* iOS Toggle Switch */
+        .ios-switch input:checked + .track {
+            background-color: #7C3AED;
+        }
+        .ios-switch input:checked + .track .thumb {
+            transform: translateX(-18px);
+        }
+    </style>
+\n    <style id="azul-admin-auth-style">html.azul-auth-pending body{visibility:hidden}</style>
+    <script id="azul-admin-auth-gate">
+    /* AZUL_ADMIN_AUTH_GATE_V1: preserve server-side admin authorization. */
+    (function(){
+      document.documentElement.classList.add('azul-auth-pending');
+      try {
+        const fragment = new URLSearchParams(location.hash.slice(1));
+        const handedToken = fragment.get('azul_admin_token');
+        if (handedToken) {
+          sessionStorage.setItem('azul_admin_token', handedToken);
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      } catch (_) {}
+      window.addEventListener('DOMContentLoaded', async function(){
+        const token = sessionStorage.getItem('azul_admin_token') || '';
+        if (!token) { location.replace('/'); return; }
+        try {
+          const response = await fetch('/api/admin/me', {
+            headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
+          });
+          if (!response.ok) throw new Error('ADMIN_ACCESS_DENIED');
+          document.documentElement.classList.remove('azul-auth-pending');
+        } catch (_) {
+          sessionStorage.removeItem('azul_admin_token');
+          location.replace('/');
+        }
+      });
+    })();
+    </script>
+
+</head>
+<body class="min-h-screen flex justify-center sm:py-6">
+
+    <!-- ================= MOBILE APP SHELL (max-w-[440px] on desktop) ================= -->
+    <div class="relative w-full max-w-[440px] bg-alabaster min-h-screen sm:min-h-[860px] sm:rounded-[38px] sm:shadow-shell flex flex-col overflow-x-hidden">
+
+        <!-- ================= 1. STICKY GLASSMORPHIC TOP HEADER ================= -->
+        <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-borderSoft sm:rounded-t-[38px]">
+            <div class="px-4 py-3 flex items-center justify-between gap-2">
+                <!-- Brand (Right) -->
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')">
+                    <!-- Transparent PNG AZUL wordmark placed directly on clean white header -->
+                    <div class="h-8 flex items-center justify-center shrink-0">
+                        <img id="azul-logo-png" alt="AZUL Logo" class="h-7 w-auto object-contain block" style="display:none;">
+                        <!-- Inline SVG Fallback shown only until canvas PNG finishes or if canvas is unavailable -->
+                        <svg id="azul-logo-fallback" viewBox="0 0 260 90" class="h-7 w-auto" xmlns="http://www.w3.org/2000/svg" aria-label="AZUL">
+                            <defs>
+                                <linearGradient id="azulSwooshGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+                                    <stop offset="0%" stop-color="#6d28d9"/>
+                                    <stop offset="50%" stop-color="#9333ea"/>
+                                    <stop offset="100%" stop-color="#c084fc"/>
+                                </linearGradient>
+                            </defs>
+                            <text x="132" y="62" text-anchor="middle" fill="#1e1b4b" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-style="italic" font-size="60" letter-spacing="4">AZUL</text>
+                            <path d="M22,64 Q66,30 112,56 T212,60 Q164,80 108,65 T22,64 Z" fill="url(#azulSwooshGrad)"/>
+                        </svg>
+                    </div>
+                    <div class="leading-tight">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-bold bg-purple-100 text-royalDark px-1.5 py-0.5 rounded-md">لوحة الإدارة</span>
+                        </div>
+                        <p class="text-[10px] font-medium text-muted flex items-center gap-1 mt-0.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emeraldInk inline-block"></span>
+                            النظام متصل ومباشر
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Actions (Left) -->
+                <div class="flex items-center gap-1.5">
+                    <button onclick="toggleSearch()" aria-label="بحث" class="w-8.5 h-8.5 rounded-xl bg-alabaster hover:bg-purple-50 text-ink border border-borderSoft flex items-center justify-center active:scale-95 transition">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="openModal('notificationsModal')" aria-label="الإشعارات" class="relative w-8.5 h-8.5 rounded-xl bg-alabaster hover:bg-purple-50 text-ink border border-borderSoft flex items-center justify-center active:scale-95 transition">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-roseInk ring-2 ring-white"></span>
+                    </button>
+                    <button onclick="openModal('profileModal')" class="w-8.5 h-8.5 rounded-xl bg-gradient-to-br from-royalDark to-indigo-700 text-white font-bold text-xs flex items-center justify-center shadow-sm active:scale-95 transition">
+                        م
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Search Bar -->
+            <div id="globalSearchWrap" class="hidden px-4 pb-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-muted absolute right-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="globalSearchInput" type="text" placeholder="ابحث عن مستخدم، طلب KYC، أو بلاغ..." oninput="handleGlobalSearch(this.value)" class="w-full bg-alabaster border border-borderSoft rounded-xl pr-9 pl-3 py-2 text-xs text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-royal/25 focus:bg-white transition">
+                </div>
+            </div>
+
+            <!-- ================= 2. HORIZONTAL SEGMENTED NAV PILLS ================= -->
+            <div class="px-4 pb-2.5 overflow-x-auto no-scrollbar">
+                <div class="flex items-center gap-1.5 min-w-max">
+                    <button onclick="switchTab('home')" data-pill="home" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-ink text-white transition active:scale-95">
+                        الرئيسية
+                    </button>
+                    <button onclick="switchTab('reports')" data-pill="reports" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft transition active:scale-95">
+                        التقارير
+                    </button>
+                    <button onclick="switchTab('users')" data-pill="users" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft flex items-center gap-1.5 transition active:scale-95">
+                        <span>المستخدمون</span>
+                        <span class="tabular text-[10px] font-bold bg-purple-100 text-royalDark px-1.5 rounded-full">109</span>
+                    </button>
+                    <button onclick="switchTab('kyc')" data-pill="kyc" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft flex items-center gap-1.5 transition active:scale-95">
+                        <span>التوثيق KYC</span>
+                        <span id="pill-kyc" class="tabular text-[10px] font-bold bg-amberSoft text-amberInk px-1.5 rounded-full">37</span>
+                    </button>
+                    <button onclick="switchTab('chats')" data-pill="chats" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft flex items-center gap-1.5 transition active:scale-95">
+                        <span>المحادثات</span>
+                        <span id="pill-chats" class="tabular text-[10px] font-bold bg-roseSoft text-roseInk px-1.5 rounded-full">2</span>
+                    </button>
+                    <button onclick="switchTab('accounts')" data-pill="accounts" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft flex items-center gap-1.5 transition active:scale-95">
+                        <span>إدارة الحسابات</span>
+                        <span id="pill-accounts" class="tabular text-[10px] font-bold bg-violet-100 text-royalDark px-1.5 rounded-full">3</span>
+                    </button>
+                    <button onclick="switchTab('subscriptions')" data-pill="subscriptions" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft transition active:scale-95">
+                        الاشتراكات
+                    </button>
+                    <button onclick="switchTab('settings')" data-pill="settings" class="pill-item px-3 py-1.5 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft transition active:scale-95">
+                        الإعدادات
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================= MAIN SCROLLABLE CONTENT ================= -->
+        <main class="flex-1 px-4 pt-4 pb-28 space-y-4">
+
+            <!-- ==================== 1. الرئيسية (HOME) ==================== -->
+            <section id="view-home" class="view-panel space-y-4">
+                <!-- Executive Hero Card -->
+                <div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card relative overflow-hidden">
+                    <div class="absolute -left-10 -top-10 w-32 h-32 rounded-full bg-purple-100/70 blur-2xl pointer-events-none"></div>
+                    <div class="relative flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-[11px] font-semibold text-muted">إجمالي المستخدمين النشطين</p>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span class="tabular text-[32px] font-bold leading-none text-ink">109</span>
+                                <span class="inline-flex items-center gap-0.5 text-[10px] font-bold bg-emeraldSoft text-emeraldInk px-2 py-0.5 rounded-full tabular">
+                                    <i data-lucide="trending-up" class="w-3 h-3"></i>
+                                    +18.4%
+                                </span>
+                            </div>
+                        </div>
+                        <!-- Mini Sparkline -->
+                        <div class="w-24 h-12">
+                            <canvas id="heroSparkline"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="relative grid grid-cols-2 gap-2 mt-4">
+                        <button onclick="switchTab('kyc')" class="py-2.5 px-3 rounded-xl bg-gradient-to-l from-royalDark to-royal text-white text-xs font-semibold shadow-purple flex items-center justify-center gap-1.5 active:scale-95 transition">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                            مراجعة KYC
+                        </button>
+                        <button onclick="showToast('تم تجهيز وتحميل التقرير بصيغة CSV', 'success')" class="py-2.5 px-3 rounded-xl bg-alabaster hover:bg-purple-50 text-ink border border-borderSoft text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5 text-royal"></i>
+                            تصدير تقرير
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2x2 Bento KPI Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div onclick="switchTab('kyc')" class="cursor-pointer bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card hover:shadow-card-hover active:scale-[0.98] transition">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <div class="w-8.5 h-8.5 rounded-[11px] bg-amberSoft text-amberInk flex items-center justify-center">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-[9px] font-bold bg-amberSoft text-amberInk px-1.5 py-0.5 rounded-md">معلق</span>
+                        </div>
+                        <p class="text-[11px] font-medium text-muted">التوثيق KYC</p>
+                        <p id="kpi-kyc" class="tabular text-2xl font-bold text-ink mt-0.5">37</p>
+                        <p class="text-[10px] text-amberInk font-medium mt-0.5">قيد المراجعة</p>
+                    </div>
+
+                    <div onclick="switchTab('chats')" class="cursor-pointer bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card hover:shadow-card-hover active:scale-[0.98] transition">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <div class="w-8.5 h-8.5 rounded-[11px] bg-roseSoft text-roseInk flex items-center justify-center">
+                                <i data-lucide="message-square-warning" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-[9px] font-bold bg-roseSoft text-roseInk px-1.5 py-0.5 rounded-md">مباشر</span>
+                        </div>
+                        <p class="text-[11px] font-medium text-muted">المحادثات النشطة</p>
+                        <p id="kpi-chats" class="tabular text-2xl font-bold text-ink mt-0.5">2</p>
+                        <p class="text-[10px] text-roseInk font-medium mt-0.5">بلاغ / مراجعة</p>
+                    </div>
+
+                    <div onclick="switchTab('accounts')" class="cursor-pointer bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card hover:shadow-card-hover active:scale-[0.98] transition">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <div class="w-8.5 h-8.5 rounded-[11px] bg-purple-100 text-royalDark flex items-center justify-center">
+                                <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-[9px] font-bold bg-purple-100 text-royalDark px-1.5 py-0.5 rounded-md">متابعة</span>
+                        </div>
+                        <p class="text-[11px] font-medium text-muted">إدارة الحسابات</p>
+                        <p id="kpi-accounts" class="tabular text-2xl font-bold text-ink mt-0.5">3</p>
+                        <p class="text-[10px] text-royalDark font-medium mt-0.5">حالات معلقة</p>
+                    </div>
+
+                    <div onclick="switchTab('subscriptions')" class="cursor-pointer bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card hover:shadow-card-hover active:scale-[0.98] transition">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <div class="w-8.5 h-8.5 rounded-[11px] bg-emeraldSoft text-emeraldInk flex items-center justify-center">
+                                <i data-lucide="wallet" class="w-4 h-4"></i>
+                            </div>
+                            <span class="tabular text-[9px] font-bold bg-emeraldSoft text-emeraldInk px-1.5 py-0.5 rounded-md">+12%</span>
+                        </div>
+                        <p class="text-[11px] font-medium text-muted">إيرادات الاشتراكات</p>
+                        <p class="tabular text-[19px] font-bold text-ink mt-1 leading-tight">14,850 <span class="text-[10px] font-semibold text-muted">ر.س</span></p>
+                        <p class="text-[10px] text-emeraldInk font-medium mt-0.5">شهرياً (MRR)</p>
+                    </div>
+                </div>
+
+                <!-- Interactive Growth Chart Card -->
+                <div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-[13px] font-bold text-ink">نمو المستخدمين والاشتراكات</h3>
+                            <p class="text-[10px] text-muted">مقارنة الأداء الزمني المباشر</p>
+                        </div>
+                        <div class="flex bg-alabaster p-0.5 rounded-lg border border-borderSoft text-[10px] font-semibold">
+                            <button onclick="updateGrowthRange('7d', this)" class="range-btn px-2 py-1 rounded-md bg-white text-ink shadow-sm transition">7 أيام</button>
+                            <button onclick="updateGrowthRange('30d', this)" class="range-btn px-2 py-1 rounded-md text-muted transition">30 يوم</button>
+                            <button onclick="updateGrowthRange('1y', this)" class="range-btn px-2 py-1 rounded-md text-muted transition">سنة</button>
+                        </div>
+                    </div>
+                    <div class="h-44 w-full">
+                        <canvas id="growthAreaChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Priority Action Queue -->
+                <div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-[13px] font-bold text-ink flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amberInk"></span>
+                            مهام تتطلب إجراءً فورياً
+                        </h3>
+                        <button onclick="switchTab('kyc')" class="text-[11px] font-semibold text-royal hover:underline">عرض الكل</button>
+                    </div>
+                    <div id="priorityQueueList" class="space-y-2.5">
+                        <!-- Dynamically rendered -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 2. التقارير (REPORTS) ==================== -->
+            <section id="view-reports" class="view-panel hidden space-y-4">
+                <div class="bg-white rounded-[20px] p-4 border border-borderSoft shadow-card flex items-center justify-between">
+                    <div>
+                        <h2 class="text-[15px] font-bold text-ink">التقارير والتحليلات</h2>
+                        <p class="text-[11px] text-muted">الأداء المالي وتوزيع الباقات</p>
+                    </div>
+                    <button onclick="showToast('تم تحميل التقرير التنفيذي CSV بنجاح', 'success')" class="bg-purple-50 hover:bg-purple-100 text-royalDark px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        CSV
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white rounded-[18px] p-3.5 border border-borderSoft shadow-card">
+                        <p class="text-[10px] font-semibold text-muted">متوسط الجلسة</p>
+                        <p class="tabular text-xl font-bold text-ink mt-1">14.2 <span class="text-[11px] text-muted">دقيقة</span></p>
+                        <span class="text-[10px] font-bold text-emeraldInk">+2.1% هذا الأسبوع</span>
+                    </div>
+                    <div class="bg-white rounded-[18px] p-3.5 border border-borderSoft shadow-card">
+                        <p class="text-[10px] font-semibold text-muted">نسبة التطابق الناجح</p>
+                        <p class="tabular text-xl font-bold text-ink mt-1">68.5%</p>
+                        <span class="text-[10px] font-bold text-royalDark">معدل ممتاز</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card">
+                    <h3 class="text-[13px] font-bold text-ink mb-3">توزيع الباقات</h3>
+                    <div class="h-48 w-full flex items-center justify-center">
+                        <canvas id="plansDoughnutChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card">
+                    <h3 class="text-[13px] font-bold text-ink mb-3">النشاط اليومي (رسائل وتطابقات)</h3>
+                    <div class="h-44 w-full">
+                        <canvas id="dailyBarChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 3. المستخدمون (USERS) ==================== -->
+            <section id="view-users" class="view-panel hidden space-y-3.5">
+                <div class="bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card space-y-2.5">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-muted absolute right-3 top-1/2 -translate-y-1/2"></i>
+                        <input id="usersSearchInput" type="text" oninput="renderUsers()" placeholder="ابحث بالاسم أو المدينة..." class="w-full bg-alabaster border border-borderSoft rounded-xl pr-9 pl-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-royal/25 focus:bg-white">
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                        <button onclick="setUserFilter('الكل', this)" class="ufilter px-3 py-1 rounded-full text-[11px] font-semibold bg-ink text-white">الكل (109)</button>
+                        <button onclick="setUserFilter('موثق', this)" class="ufilter px-3 py-1 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft">موثق</button>
+                        <button onclick="setUserFilter('VIP', this)" class="ufilter px-3 py-1 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft">VIP</button>
+                        <button onclick="setUserFilter('محظور', this)" class="ufilter px-3 py-1 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft">محظور</button>
+                    </div>
+                </div>
+
+                <div id="usersContainer" class="space-y-2.5"></div>
+            </section>
+
+            <!-- ==================== 4. التوثيق KYC ==================== -->
+            <section id="view-kyc" class="view-panel hidden space-y-3.5">
+                <div class="bg-amberSoft border border-amber-200/80 rounded-[20px] p-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amberInk flex items-center justify-center">
+                            <i data-lucide="shield-check" class="w-4.5 h-4.5"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-[13px] font-bold text-amber-950">طلبات التحقق من الهوية KYC</h2>
+                            <p class="text-[11px] text-amber-800">المتبقي للمراجعة: <span id="kyc-count-label" class="tabular font-bold">37</span> طلب</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="kycListContainer" class="space-y-3"></div>
+            </section>
+
+            <!-- ==================== 5. المحادثات (CHATS) ==================== -->
+            <section id="view-chats" class="view-panel hidden space-y-3.5">
+                <div class="bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card flex items-center justify-between">
+                    <div>
+                        <h2 class="text-[14px] font-bold text-ink">مراقبة المحادثات</h2>
+                        <p class="text-[11px] text-muted">تحتاج مراجعة: <span id="chats-count-label" class="tabular font-bold text-roseInk">2</span> محادثة</p>
+                    </div>
+                    <span class="bg-roseSoft text-roseInk text-[10px] font-bold px-2.5 py-1 rounded-full">مباشر</span>
+                </div>
+                <div id="chatsListContainer" class="space-y-2.5"></div>
+            </section>
+
+            <!-- ==================== 6. إدارة الحسابات (ACCOUNTS) ==================== -->
+            <section id="view-accounts" class="view-panel hidden space-y-3.5">
+                <div class="bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card flex items-center justify-between">
+                    <div>
+                        <h2 class="text-[14px] font-bold text-ink">الحسابات المُبلغ عنها</h2>
+                        <p class="text-[11px] text-muted">البلاغات المفتوحة: <span id="accounts-count-label" class="tabular font-bold text-royalDark">3</span></p>
+                    </div>
+                </div>
+                <div id="accountsListContainer" class="space-y-3"></div>
+            </section>
+
+            <!-- ==================== 7. الاشتراكات (SUBSCRIPTIONS) ==================== -->
+            <section id="view-subscriptions" class="view-panel hidden space-y-3.5">
+                <div class="grid grid-cols-1 gap-2.5">
+                    <div class="bg-white rounded-[20px] p-4 border border-borderSoft shadow-card flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">الباقة المجانية</span>
+                            <p class="tabular text-lg font-bold text-ink mt-1">34 <span class="text-xs font-medium text-muted">مستخدم</span></p>
+                        </div>
+                        <p class="tabular text-xs font-bold text-muted">0 ر.س / شهر</p>
+                    </div>
+
+                    <div class="bg-white rounded-[20px] p-4 border border-purple-200 shadow-card flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold bg-purple-100 text-royalDark px-2 py-0.5 rounded-full">الباقة المميزة</span>
+                            <p class="tabular text-lg font-bold text-ink mt-1">54 <span class="text-xs font-medium text-muted">مشترك</span></p>
+                        </div>
+                        <div class="text-left">
+                            <p class="tabular text-sm font-bold text-royalDark">49 ر.س / شهر</p>
+                            <p class="tabular text-[10px] text-emeraldInk font-semibold">MRR: 2,646 ر.س</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-l from-royalDark to-royal text-white rounded-[20px] p-4 shadow-purple flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">VIP الملكي</span>
+                            <p class="tabular text-lg font-bold mt-1">21 <span class="text-xs font-medium text-purple-100">مشترك</span></p>
+                        </div>
+                        <div class="text-left">
+                            <p class="tabular text-sm font-bold">99 ر.س / شهر</p>
+                            <p class="tabular text-[10px] text-emerald-200 font-semibold">MRR: 2,079 ر.س</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card space-y-3">
+                    <h3 class="text-[13px] font-bold text-ink">تفعيل مزايا الباقات</h3>
+                    <label class="ios-switch flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-semibold text-ink">إظهار شارة التوثيق المميز تلقائياً</span>
+                        <div class="relative inline-flex items-center">
+                            <input type="checkbox" checked class="sr-only" onchange="showToast('تم تحديث إعداد الباقة', 'success')">
+                            <div class="track w-10.5 h-6 bg-slate-200 rounded-full p-0.5 transition-colors flex items-center">
+                                <div class="thumb w-5 h-5 bg-white rounded-full shadow transition-transform"></div>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="ios-switch flex items-center justify-between cursor-pointer">
+                        <span class="text-xs font-semibold text-ink">تجديد تلقائي للاشتراكات الشهرية</span>
+                        <div class="relative inline-flex items-center">
+                            <input type="checkbox" checked class="sr-only" onchange="showToast('تم تحديث التجديد التلقائي', 'success')">
+                            <div class="track w-10.5 h-6 bg-slate-200 rounded-full p-0.5 transition-colors flex items-center">
+                                <div class="thumb w-5 h-5 bg-white rounded-full shadow transition-transform"></div>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="bg-white rounded-[22px] p-4 border border-borderSoft shadow-card space-y-2.5">
+                    <h3 class="text-[13px] font-bold text-ink">أحدث المدفوعات</h3>
+                    <div class="flex items-center justify-between bg-alabaster rounded-xl p-2.5 text-xs">
+                        <div><p class="font-bold text-ink">سارة العتيبي</p><p class="text-[10px] text-muted">VIP الملكي • منذ ساعة</p></div>
+                        <span class="tabular font-bold text-emeraldInk">+99 ر.س</span>
+                    </div>
+                    <div class="flex items-center justify-between bg-alabaster rounded-xl p-2.5 text-xs">
+                        <div><p class="font-bold text-ink">خالد المنصور</p><p class="text-[10px] text-muted">الباقة المميزة • منذ 3 ساعات</p></div>
+                        <span class="tabular font-bold text-emeraldInk">+49 ر.س</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 8. الإعدادات (SETTINGS) ==================== -->
+            <section id="view-settings" class="view-panel hidden space-y-3.5">
+                <div class="bg-white rounded-[22px] border border-borderSoft shadow-card divide-y divide-borderSoft overflow-hidden">
+                    <label class="ios-switch flex items-center justify-between p-4 cursor-pointer">
+                        <div><p class="text-[13px] font-bold text-ink">وضع الصيانة</p><p class="text-[10px] text-muted">إيقاف الوصول مؤقتاً للتحديثات</p></div>
+                        <div class="relative inline-flex items-center">
+                            <input type="checkbox" class="sr-only" onchange="showToast(this.checked ? 'تم تفعيل وضع الصيانة' : 'تم إيقاف وضع الصيانة', 'info')">
+                            <div class="track w-10.5 h-6 bg-slate-200 rounded-full p-0.5 transition-colors flex items-center"><div class="thumb w-5 h-5 bg-white rounded-full shadow transition-transform"></div></div>
+                        </div>
+                    </label>
+                    <label class="ios-switch flex items-center justify-between p-4 cursor-pointer">
+                        <div><p class="text-[13px] font-bold text-ink">التسجيل الجديد</p><p class="text-[10px] text-muted">السماح بانضمام أعضاء جدد</p></div>
+                        <div class="relative inline-flex items-center">
+                            <input type="checkbox" checked class="sr-only" onchange="showToast('تم تحديث إعداد التسجيل الجديد', 'success')">
+                            <div class="track w-10.5 h-6 bg-slate-200 rounded-full p-0.5 transition-colors flex items-center"><div class="thumb w-5 h-5 bg-white rounded-full shadow transition-transform"></div></div>
+                        </div>
+                    </label>
+                    <label class="ios-switch flex items-center justify-between p-4 cursor-pointer">
+                        <div><p class="text-[13px] font-bold text-ink">التحقق الإلزامي KYC</p><p class="text-[10px] text-muted">فرض توثيق الهوية قبل المراسلة</p></div>
+                        <div class="relative inline-flex items-center">
+                            <input type="checkbox" checked class="sr-only" onchange="showToast('تم تحديث سياسة التوثيق الإلزامي', 'success')">
+                            <div class="track w-10.5 h-6 bg-slate-200 rounded-full p-0.5 transition-colors flex items-center"><div class="thumb w-5 h-5 bg-white rounded-full shadow transition-transform"></div></div>
+                        </div>
+                    </label>
+                    <label class="ios-switch flex items-center justify-between p-4 cursor-pointer">
+                        <div><p class="text-[13px] font-bold text-ink">إشعارات البلاغات الفورية</p><p class="text-[10px] text-muted">تنبيه لحظي عند رصد أي مخالفة</p></div>
+                        <div class="relative inline-flex items-center">
+                            <input type="checkbox" checked class="sr-only" onchange="showToast('تم حفظ تفضيلات الإشعارات', 'success')">
+                            <div class="track w-10.5 h-6 bg-slate-200 rounded-full p-0.5 transition-colors flex items-center"><div class="thumb w-5 h-5 bg-white rounded-full shadow transition-transform"></div></div>
+                        </div>
+                    </label>
+                    <div class="flex items-center justify-between p-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="h-8 px-2 rounded-lg border border-borderSoft flex items-center justify-center shrink-0" style="background-image: linear-gradient(45deg, #f3f4f6 25%, transparent 25%), linear-gradient(-45deg, #f3f4f6 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f3f4f6 75%), linear-gradient(-45deg, transparent 75%, #f3f4f6 75%); background-size: 8px 8px; background-position: 0 0, 0 4px, 4px -4px, -4px 0px;">
+                                <img id="azul-logo-settings-preview" alt="AZUL PNG" class="h-5 w-auto object-contain">
+                            </div>
+                            <div>
+                                <p class="text-[12px] font-bold text-ink">شعار التطبيق (PNG شفاف)</p>
+                                <p class="text-[10px] text-muted">azul-logo.png • دقة عالية</p>
+                            </div>
+                        </div>
+                        <button onclick="downloadAzulLogoPNG()" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-royalDark text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            تحميل PNG
+                        </button>
+                    </div>
+                </div>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            generateAzulLogoPNG();
+            renderPriorityQueue();
+            renderUsers();
+            renderKyc();
+            renderChats();
+            renderAccounts();
+            initCharts();
+        });
+                // Bold, slanted geometric uppercase wordmark: AZUL in deep indigo for light background
+                ctx.save();
+                ctx.transform(1, 0, -0.26, 1, 48, 0);
+                ctx.fillStyle = '#1e1b4b';
+                ctx.font = '900 132px "Arial Black", "Segoe UI", system-ui, sans-serif';
+                ctx.textBaseline = 'alphabetic';
+                ctx.textAlign = 'center';
+                ctx.fillText('AZUL', w / 2 - 2, 142);
+                ctx.restore();
+
+                // Flowing vibrant purple wave/swoosh curve (#6d28d9 -> #9333ea -> #c084fc)
+                const grad = ctx.createLinearGradient(70, 120, 490, 150);
+                grad.addColorStop(0.0, '#6d28d9');
+                grad.addColorStop(0.5, '#9333ea');
+                grad.addColorStop(1.0, '#c084fc');
+
+                ctx.save();
+                ctx.transform(1, 0, -0.26, 1, 48, 0);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '900 132px "Arial Black", "Segoe UI", system-ui, sans-serif';
+                ctx.textBaseline = 'alphabetic';
+                ctx.textAlign = 'center';
+                ctx.fillText('AZUL', w / 2 - 2, 142);
+                ctx.restore();
+
+                // Flowing royal-purple wave/swoosh curve (matching attached logo)
+                const grad = ctx.createLinearGradient(70, 120, 490, 150);
+                grad.addColorStop(0.0, '#6d28d9');
+                grad.addColorStop(0.35, '#9333ea');
+                grad.addColorStop(0.65, '#a855f7');
+                grad.addColorStop(1.0, '#7c3aed');
+
+                ctx.save();
+                ctx.beginPath();
+                // Start near bottom-left of A, arc over crossbar, dip beneath Z, taper under U
+                ctx.moveTo(68, 148);
+                ctx.bezierCurveTo(132, 96, 205, 96, 272, 126);
+                ctx.bezierCurveTo(338, 156, 405, 162, 476, 128);
+                // Return edge for graceful thickness & sharp tapered tip
+                ctx.bezierCurveTo(408, 178, 332, 174, 260, 140);
+                ctx.bezierCurveTo(195, 110, 132, 110, 68, 148);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Subtle top specular highlight along the wave crest
+                ctx.beginPath();
+                ctx.moveTo(95, 133);
+                ctx.bezierCurveTo(148, 102, 206, 102, 265, 128);
+                ctx.strokeStyle = 'rgba(233, 213, 255, 0.55)';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                ctx.restore();
+
+                azulLogoDataUrl = canvas.toDataURL('image/png');
+
+                const headerImg = document.getElementById('azul-logo-png');
+                const fallbackSvg = document.getElementById('azul-logo-fallback');
+                const settingsPreview = document.getElementById('azul-logo-settings-preview');
+
+                if (headerImg) {
+                    headerImg.src = azulLogoDataUrl;
+                    headerImg.style.display = 'block';
+                }
+                if (fallbackSvg) {
+                    fallbackSvg.style.display = 'none';
+                }
+                if (settingsPreview) {
+                    settingsPreview.src = azulLogoDataUrl;
+                }
+            } catch (err) {
+                console.warn('Could not generate AZUL PNG logo:', err);
+            }
+        }
+
+        function downloadAzulLogoPNG() {
+            if (!azulLogoDataUrl) generateAzulLogoPNG();
+            if (!azulLogoDataUrl) {
+                showToast('تعذر تجهيز ملف الشعار PNG', 'error');
+                return;
+            }
+            const a = document.createElement('a');
+            a.href = azulLogoDataUrl;
+            a.download = 'azul-logo.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('تم تحميل شعار azul-logo.png بخلفية شفافة', 'success');
+        }
+
+        function handlePriority(id, type, ok) {
+            priorityItems = priorityItems.filter(p => p.id !== id);
+            if (type === 'kyc' && state.kyc > 0) { state.kyc--; syncCounters('kyc'); }
+            if (type === 'acc' && state.accounts > 0) { state.accounts--; syncCounters('accounts'); }
+            renderPriorityQueue();
+            showToast(ok ? 'تم القبول وتحديث العدادات مباشرة' : 'تم الرفض وتحديث العدادات', ok ? 'success' : 'error');
+        }
+
+        // ================= RENDER: USERS =================
+        function setUserFilter(f, btn) {
+            state.userFilter = f;
+            document.querySelectorAll('.ufilter').forEach(b => {
+                b.className = 'ufilter px-3 py-1 rounded-full text-[11px] font-semibold bg-alabaster text-muted border border-borderSoft';
+            });
+            btn.className = 'ufilter px-3 py-1 rounded-full text-[11px] font-semibold bg-ink text-white';
+            renderUsers();
+        }
+
+        function renderUsers() {
+            const q = (document.getElementById('usersSearchInput')?.value || '').trim();
+            const list = usersList.filter(u => (state.userFilter === 'الكل' || u.status === state.userFilter) && (!q || u.name.includes(q) || u.city.includes(q)));
+            const wrap = document.getElementById('usersContainer');
+            wrap.innerHTML = list.map(u => `
+                <div onclick="openUserModal(${u.id})" class="cursor-pointer bg-white rounded-[18px] p-3 border border-borderSoft shadow-card flex items-center justify-between active:scale-[0.98] transition">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${u.grad} text-white font-bold flex items-center justify-center">${u.name[0]}</div>
+                        <div>
+                            <p class="text-[13px] font-bold text-ink">${u.name}</p>
+                            <p class="text-[10px] text-muted">${u.city} • انضم ${u.joined}</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${u.status === 'VIP' ? 'bg-purple-100 text-royalDark' : u.status === 'محظور' ? 'bg-roseSoft text-roseInk' : 'bg-emeraldSoft text-emeraldInk'}">${u.status}</span>
+                </div>
+            `).join('');
+        }
+
+        function openUserModal(id) {
+            const u = usersList.find(x => x.id === id);
+            if (!u) return;
+            document.getElementById('userModalAvatar').textContent = u.name[0];
+            document.getElementById('userModalName').textContent = u.name;
+            document.getElementById('userModalMeta').textContent = `${u.city} • الحالة: ${u.status}`;
+            openModal('userModal');
+        }
+
+        // ================= RENDER: KYC =================
+        function renderKyc() {
+            const wrap = document.getElementById('kycListContainer');
+            if (!kycList.length) {
+                wrap.innerHTML = `<div class="bg-white rounded-[20px] p-8 text-center text-xs font-bold text-emeraldInk border border-borderSoft">تمت مراجعة جميع الطلبات الحالية</div>`;
+                return;
+            }
+            wrap.innerHTML = kycList.map(k => `
+                <div class="bg-white rounded-[20px] p-4 border border-borderSoft shadow-card space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-[13px] font-bold text-ink">${k.name}</p>
+                            <p class="text-[10px] text-muted">${k.time}</p>
+                        </div>
+                        <span class="text-[10px] font-bold bg-amberSoft text-amberInk px-2.5 py-0.5 rounded-full">${k.doc}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="h-20 rounded-xl bg-alabaster border border-dashed border-purple-200 flex items-center justify-center text-[10px] font-semibold text-muted">الوجه الأمامي</div>
+                        <div class="h-20 rounded-xl bg-alabaster border border-dashed border-purple-200 flex items-center justify-center text-[10px] font-semibold text-muted">الوجه الخلفي</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="actKyc(${k.id}, true)" class="flex-1 py-2.5 rounded-xl bg-emeraldInk text-white text-xs font-bold active:scale-95 transition">قبول التوثيق</button>
+                        <button onclick="actKyc(${k.id}, false)" class="flex-1 py-2.5 rounded-xl bg-roseSoft text-roseInk text-xs font-bold active:scale-95 transition">رفض</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function actKyc(id, ok) {
+            kycList = kycList.filter(k => k.id !== id);
+            if (state.kyc > 0) state.kyc--;
+            syncCounters('kyc');
+            renderKyc();
+            showToast(ok ? 'تم قبول التوثيق وتحديث العداد' : 'تم رفض طلب التوثيق', ok ? 'success' : 'error');
+        }
+
+        // ================= RENDER: CHATS =================
+        function renderChats() {
+            const wrap = document.getElementById('chatsListContainer');
+            if (!chatsList.length) {
+                wrap.innerHTML = `<div class="bg-white rounded-[20px] p-8 text-center text-xs text-muted border border-borderSoft">لا توجد محادثات قيد المراجعة</div>`;
+                return;
+            }
+            wrap.innerHTML = chatsList.map(c => `
+                <div onclick="openChat(${c.id})" class="cursor-pointer bg-white rounded-[18px] p-3.5 border border-borderSoft shadow-card space-y-1.5 active:scale-[0.98] transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[12px] font-bold text-ink">${c.pair}</span>
+                        <span class="text-[10px] text-muted">${c.time}</span>
+                    </div>
+                    <span class="inline-block text-[9px] font-bold bg-roseSoft text-roseInk px-2 py-0.5 rounded-full">${c.tag}</span>
+                    <p class="text-[11px] text-muted truncate">${c.preview}</p>
+                </div>
+            `).join('');
+        }
+
+        function openChat(id) {
+            const c = chatsList.find(x => x.id === id);
+            if (!c) return;
+            state.activeChatId = id;
+            document.getElementById('chatModalTitle').textContent = c.pair;
+            document.getElementById('chatModalMessages').innerHTML = c.messages.map(m => `
+                <div class="p-2.5 rounded-xl bg-alabaster text-[11px]">
+                    <span class="font-bold text-royalDark">${m.who}:</span> ${m.text}
+                </div>
+            `).join('');
+            openModal('chatModal');
+        }
+
+        function resolveChat(action) {
+            chatsList = chatsList.filter(c => c.id !== state.activeChatId);
+            if (state.chats > 0) state.chats--;
+            syncCounters('chats');
+            renderChats();
+            closeModal('chatModal');
+            showToast(`تم تنفيذ إجراء (${action}) وإغلاق البلاغ`, 'success');
+        }
+
+        // ================= RENDER: ACCOUNTS =================
+        function renderAccounts() {
+            const wrap = document.getElementById('accountsListContainer');
+            if (!accountsList.length) {
+                wrap.innerHTML = `<div class="bg-white rounded-[20px] p-8 text-center text-xs font-bold text-emeraldInk border border-borderSoft">تمت معالجة جميع الحسابات المبلغ عنها</div>`;
+                return;
+            }
+            const sevClass = { 'عالية': 'bg-roseSoft text-roseInk', 'متوسطة': 'bg-amberSoft text-amberInk', 'منخفضة': 'bg-slate-100 text-slate-600' };
+            wrap.innerHTML = accountsList.map(a => `
+                <div class="bg-white rounded-[20px] p-3.5 border border-borderSoft shadow-card space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[13px] font-bold text-ink">${a.name}</span>
+                        <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${sevClass[a.severity]}">خطورة ${a.severity}</span>
+                    </div>
+                    <p class="text-[11px] text-muted">${a.reason} • المُبلغ: ${a.reporter}</p>
+                    <div class="flex gap-1.5">
+                        <button onclick="actAccount(${a.id}, 'إلغاء البلاغ')" class="flex-1 py-2 rounded-xl bg-emeraldSoft text-emeraldInk text-[10px] font-bold">إلغاء البلاغ</button>
+                        <button onclick="actAccount(${a.id}, 'تجميد مؤقت')" class="flex-1 py-2 rounded-xl bg-amberSoft text-amberInk text-[10px] font-bold">تجميد مؤقت</button>
+                        <button onclick="actAccount(${a.id}, 'حظر نهائي')" class="flex-1 py-2 rounded-xl bg-roseSoft text-roseInk text-[10px] font-bold">حظر نهائي</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function actAccount(id, label) {
+            accountsList = accountsList.filter(a => a.id !== id);
+            if (state.accounts > 0) state.accounts--;
+            syncCounters('accounts');
+            renderAccounts();
+            showToast(`تم تنفيذ (${label}) وتحديث العدادات`, 'info');
+        }
+
+        // ================= TOAST =================
+        function showToast(msg, type = 'info') {
+            const wrap = document.getElementById('toastWrap');
+            const bg = type === 'success' ? 'bg-emeraldInk' : type === 'error' ? 'bg-roseInk' : 'bg-ink';
+            const el = document.createElement('div');
+            el.className = `${bg} text-white px-4 py-2.5 rounded-2xl shadow-xl text-[11px] font-semibold text-center transition-all duration-300 opacity-0 -translate-y-2`;
+            el.textContent = msg;
+            wrap.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 260);
+            }, 2500);
+        }
+
+        // ================= CHARTS =================
+        function initCharts() {
+            Chart.defaults.font.family = '"IBM Plex Sans Arabic", sans-serif';
+            Chart.defaults.color = '#6B5B8A';
+
+            // 1. Hero Sparkline
+            new Chart(document.getElementById('heroSparkline'), {
+                type: 'line',
+                data: {
+                    labels: [1, 2, 3, 4, 5, 6, 7],
+                    datasets: [{
+                        data: [62, 70, 68, 84, 89, 98, 109],
+                        borderColor: '#7C3AED',
+                        borderWidth: 2,
+                        tension: 0.45,
+                        pointRadius: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } }
+            });
+
+            // 2. Main Growth Area Chart
+            const gCtx = document.getElementById('growthAreaChart').getContext('2d');
+            const grad = gCtx.createLinearGradient(0, 0, 0, 180);
+            grad.addColorStop(0, 'rgba(124, 58, 237, 0.25)');
+            grad.addColorStop(1, 'rgba(124, 58, 237, 0.0)');
+
+            growthChartInstance = new Chart(gCtx, {
+                type: 'line',
+                data: {
+                    labels: ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'],
+                    datasets: [{
+                        label: 'المستخدمون',
+                        data: [82, 88, 91, 96, 100, 104, 109],
+                        borderColor: '#7C3AED',
+                        backgroundColor: grad,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#7C3AED',
+                        pointRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { grid: { color: '#F3EEFF' }, ticks: { font: { size: 10 } } } }
+                }
+            });
+
+            // 3. Reports Doughnut
+            new Chart(document.getElementById('plansDoughnutChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['المجانية', 'المميزة', 'VIP الملكي'],
+                    datasets: [{ data: [34, 54, 21], backgroundColor: ['#E2E8F0', '#7C3AED', '#059669'], borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+            });
+
+            // 4. Reports Bar
+            new Chart(document.getElementById('dailyBarChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'],
+                    datasets: [{ data: [42, 58, 51, 69, 77, 84, 92], backgroundColor: '#7C3AED', borderRadius: 8 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#F3EEFF' } } } }
+            });
+        }
+
+        function updateGrowthRange(range, btn) {
+            document.querySelectorAll('.range-btn').forEach(b => {
+                b.className = 'range-btn px-2 py-1 rounded-md text-muted transition';
+            });
+            btn.className = 'range-btn px-2 py-1 rounded-md bg-white text-ink shadow-sm transition';
+            const datasets = {
+                '7d': { l: ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'], d: [82, 88, 91, 96, 100, 104, 109] },
+                '30d': { l: ['أسبوع 1', 'أسبوع 2', 'أسبوع 3', 'أسبوع 4'], d: [54, 72, 89, 109] },
+                '1y': { l: ['يناير', 'أبريل', 'يوليو', 'أكتوبر', 'ديسمبر'], d: [21, 44, 68, 91, 109] },
+            };
+            growthChartInstance.data.labels = datasets[range].l;
+            growthChartInstance.data.datasets[0].data = datasets[range].d;
+            growthChartInstance.update();
+        }
+    </script>
+</body>
+</html>
