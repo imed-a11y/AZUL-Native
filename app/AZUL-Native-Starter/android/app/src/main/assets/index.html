@@ -3725,7 +3725,9 @@
                 }
                 appState.isAuthenticated = true;
                 appState.userProfile.name = result.user.full_name || appState.userProfile.name;
-                enforceAuthGate();
+
+                // Restore profile data while the authentication screen remains visible.
+                // Do not reveal the main app until we know whether onboarding is required.
                 let profileRestored = true;
                 try {
                     await loadCloudMe();
@@ -3734,13 +3736,11 @@
                     console.error('AZUL Google profile refresh will be retried:', profileError);
                     appState.userProfile.name = result.user.full_name || appState.userProfile.name;
                     appState.isAuthenticated = true;
-                    enforceAuthGate();
                 }
                 syncUserProfileUI();
 
-                // New Google accounts must complete the same five-step profile
-                // onboarding as email registrations. Existing, completed accounts
-                // continue directly into AZUL without seeing this overlay.
+                // New Google accounts go straight to onboarding; existing complete
+                // accounts go straight to the authenticated app.
                 const googleUser = result.user || {};
                 const onboardingProfile = appState.userProfile.onboardingProfile || {};
                 const onboardingCompleted =
@@ -3757,16 +3757,20 @@
                     !appState.userProfile.age ||
                     !appState.userProfile.city ||
                     !appState.userProfile.avatar;
-                if (!onboardingCompleted && (serverMarksNewGoogleUser || basicProfileIncomplete)) {
-                    if (typeof window.openAzulOnboarding === 'function') {
-                        window.openAzulOnboarding();
-                        openToast('أهلاً بك في AZUL 💜 أكمل بيانات ملفك الشخصي للمتابعة.');
-                    } else {
-                        console.error('AZUL onboarding script is not loaded after Google sign-in');
-                        openToast('تم تسجيل Google، لكن تعذر فتح استكمال الملف الشخصي. أعد المحاولة.');
-                    }
+                const requiresOnboarding =
+                    !onboardingCompleted && (serverMarksNewGoogleUser || basicProfileIncomplete);
+
+                if (requiresOnboarding && typeof window.openAzulOnboarding === 'function') {
+                    // Open the full-screen onboarding overlay before revealing the app shell,
+                    // preventing the main page from flashing briefly after Google sign-in.
+                    window.openAzulOnboarding();
+                    openToast('أهلاً بك في AZUL 💜 أكمل بيانات ملفك الشخصي للمتابعة.');
+                } else if (requiresOnboarding) {
+                    console.error('AZUL onboarding script is not loaded after Google sign-in');
+                    openToast('تم تسجيل Google، لكن تعذر فتح استكمال الملف الشخصي. أعد المحاولة.');
                 }
 
+                enforceAuthGate();
                 azulAuthFrameResult(true);
                 if (profileRestored && !onboardingCompleted && (serverMarksNewGoogleUser || basicProfileIncomplete)) {
                     // Keep the onboarding overlay in front of the authenticated shell.
@@ -7408,9 +7412,18 @@ window.addEventListener('message', async function(event) {
       appState.userProfile.name = result.user.full_name || data.fullName;
     }
 
-    // Reveal the authenticated shell first. For new accounts, open onboarding
-    // immediately so a /api/me refresh failure cannot skip the required steps.
-    enforceAuthGate();
+    // Keep the authentication screen in place while restoring profile data.
+    // New registrations must see onboarding before the authenticated app is revealed.
+    let profileRestored = true;
+    try {
+      await loadCloudMe();
+    } catch (profileError) {
+      profileRestored = false; console.error('AZUL profile refresh will be retried after authentication:', profileError);
+      appState.userProfile.name = result.user.full_name || data.fullName || appState.userProfile.name;
+      appState.isAuthenticated = true;
+    }
+
+    syncUserProfileUI();
 
     if (registering) {
       if (typeof window.openAzulOnboarding === 'function') {
@@ -7422,16 +7435,7 @@ window.addEventListener('message', async function(event) {
       }
     }
 
-    let profileRestored = true;
-    try {
-      await loadCloudMe();
-    } catch (profileError) {
-      profileRestored = false; console.error('AZUL profile refresh will be retried after authentication:', profileError);
-      appState.userProfile.name = result.user.full_name || data.fullName || appState.userProfile.name; appState.isAuthenticated = true; enforceAuthGate();
-    }
-
-    syncUserProfileUI();
-
+    enforceAuthGate();
     if (!registering) openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
     azulAuthFrameResult(true); if (!profileRestored) openToast('تم التحقق من الحساب. تعذر تحديث تفاصيل الملف مؤقتاً؛ أعد فتح التطبيق للمزامنة.');
   } catch (error) {
