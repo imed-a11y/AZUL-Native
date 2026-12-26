@@ -4358,10 +4358,10 @@
                             </button>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                        <div class="flex flex-wrap items-center gap-1 mt-2">
                             <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || '')}</span>
                             ${azulReligionBadgeLabel(profile) ? `<span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(azulReligionBadgeLabel(profile))}</span>` : ''}
-                            <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.education)}</span>
+                            ${profile.education ? `<span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.education)}</span>` : ''}
                         </div>
 
                         <p class="text-[11px] text-neutral-200 mt-1.5 line-clamp-2 leading-relaxed">
