@@ -8273,6 +8273,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
         const azulApiJson = (path, body) => azulApi(path, {method:'POST',body:JSON.stringify(body||{})});
 
         async function azulLoadCloudProfiles(){
+          // Clear any previously rendered marriage card before asking the server
+          // for the authoritative list, so deleted accounts never flash on screen.
+          const marriageCards=document.getElementById('cards-wrapper');
+          if(marriageCards && appState.activeTab==='marriage') marriageCards.replaceChildren();
           const r=await azulApi('/api/profiles?limit=20&_azul_refresh='+Date.now());
           const rows=(r.profiles||[]).filter(x=>azulRealUUID(x.id));
           // A signed-in production session must only use server profiles. Normalize
@@ -8309,6 +8313,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             };
           });
           appState.exploreDemoMode=false;
+          if(appState.activeTab==='marriage' && typeof renderDiscoveryCards==='function') renderDiscoveryCards();
         }
         async function azulLoadCloudReceivedLikes(){
           if(!azulToken()) return;
