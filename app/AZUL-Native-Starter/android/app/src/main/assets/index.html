@@ -9796,7 +9796,7 @@ async function azulOpenAcceptedComplimentChat(c){
 <style id="azul-chat-page-visual-refresh">
 #view-chat{background:#fbfaff!important}
 #view-chat>.p-4{padding:16px!important;gap:18px!important}
-#view-chat .azul-chat-header{display:grid;grid-template-columns:46px 1fr 92px;align-items:center;gap:10px;min-height:54px}
+#view-chat .azul-chat-header{display:grid;direction:ltr!important;grid-template-columns:46px minmax(0,1fr) 92px;align-items:center;gap:10px;min-height:54px;width:100%}
 #view-chat .azul-chat-header h2{margin:0;text-align:center;font-size:25px;font-weight:900;color:#38205e}
 #view-chat .azul-chat-shield{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#6733b5;box-shadow:0 3px 12px rgba(70,35,110,.14);font-size:20px}
 #view-chat .azul-chat-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:18px}
@@ -10109,7 +10109,12 @@ select:-webkit-autofill{
 <style id="azul-chat-title-left-4mm-v1">
 /* Move only the Chats page title 4 mm to the left. */
 #view-chat .azul-chat-header > h2 {
-  transform: translateX(-15.12px) !important;
+  grid-column:2!important;
+  justify-self:stretch!important;
+  width:100%!important;
+  direction:ltr!important;
+  text-align:center!important;
+  transform:none!important;
 }
 </style>
 
