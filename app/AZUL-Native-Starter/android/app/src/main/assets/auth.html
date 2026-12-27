@@ -929,7 +929,7 @@ body.auth-register-mode .hero-title {
       try {
         if (!cache[lang]) {
           const url = 'https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/app/AZUL-Native-Starter/android/app/src/main/assets/translations/' + encodeURIComponent(lang) + '.json';
-          const storageKey = 'azul_auth_translation_v2_' + lang;
+          const storageKey = 'azul_auth_translation_v3_' + lang;
           try {
             const saved = localStorage.getItem(storageKey);
             if (saved) cache[lang] = JSON.parse(saved);
