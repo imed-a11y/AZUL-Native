@@ -8115,7 +8115,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       return;
     }
     const currentSrc = img.currentSrc || img.src || '';
-    if (!isAzulStoredPhoto(currentSrc)) return;
+    // The active marriage hero must always run face protection, including new-profile/CDN URLs whose path is not /users/<id>/<file>.
+    if (!isAzulStoredPhoto(currentSrc) && img.id !== 'active-card-photo') return;
     if (img.dataset.azulFaceSrc !== currentSrc) {
       img.dataset.azulFaceSrc = currentSrc;
       delete img.dataset.azulFaceCheck;
