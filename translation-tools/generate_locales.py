@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = Path("/tmp/azul_translation_inventory.json")
 ASSETS = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets"
 OUT = ASSETS / "translations"
-LANGUAGES = ["ar", "en", "en-GB", "fr", "de", "es", "tr", "ru", "ms", "id", "it", "nl", "ur", "fa", "hi", "bn"]
+LANGUAGES = ["ar", "en", "ms", "id"]
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 USER_AGENT = "AZUL-offline-locale-builder/2.0"
 
@@ -36,7 +36,7 @@ req = urllib.request.Request(index_url, headers={"User-Agent": USER_AGENT})
 with urllib.request.urlopen(req, timeout=90) as response:
     index = json.load(response)
 models = {(x["from_code"], x["to_code"]): x for x in index}
-required = [("ar", "en"), ("en", "ar")] + [("en", lang) for lang in LANGUAGES if lang not in ("ar", "en", "en-GB")]
+required = [("ar", "en"), ("en", "ar"), ("en", "ms"), ("en", "id")]
 missing = [pair for pair in required if pair not in models]
 if missing:
     raise RuntimeError(f"Argos model index missing required language pairs: {missing}")
@@ -96,7 +96,7 @@ for n, (phrase, source_lang) in enumerate(phrases, 1):
 OUT.mkdir(parents=True, exist_ok=True)
 summary = {}
 for lang in LANGUAGES:
-    actual = "en" if lang == "en-GB" else lang
+    actual = lang
     dictionary = {}
     failed = []
     for n, (phrase, source_lang) in enumerate(phrases, 1):
