@@ -928,8 +928,8 @@ body.auth-register-mode .hero-title {
       document.documentElement.dir = rtl.includes(lang) ? 'rtl' : 'ltr';
       try {
         if (!cache[lang]) {
-          const url = 'https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/translations/' + encodeURIComponent(lang) + '.json';
-          const storageKey = 'azul_auth_translation_v4_' + lang;
+          const url = './translations/' + encodeURIComponent(lang) + '.json';
+          const storageKey = 'azul_auth_translation_v5_local_' + lang;
           try {
             const saved = localStorage.getItem(storageKey);
             if (saved) cache[lang] = JSON.parse(saved);
