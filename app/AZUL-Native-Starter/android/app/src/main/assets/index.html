@@ -1454,14 +1454,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
     <div id="azul-language-panel" role="menu" aria-label="Select application language"></div>
     <script>
       const AZUL_LANGUAGES = [
-        ['ar','العربية','Arabic'],['en','English','English'],['en-GB','English (UK)','English (United Kingdom)'],
-        ['fr','Français','French'],['de','Deutsch','German'],['es','Español','Spanish'],['tr','Türkçe','Turkish'],
-        ['ru','Русский','Russian'],['ms','Melayu','Malay'],['id','Indonesia','Indonesian'],['it','Italiano','Italian'],
-        ['nl','Nederlands','Dutch'],['ur','اردو','Urdu'],['fa','فارسی','Persian'],['hi','हिन्दी','Hindi'],['bn','বাংলা','Bangla']
+        ['ar','العربية','Arabic'],['en','English','English'],
+        ['ms','Melayu','Malay'],['id','Indonesia','Indonesian']
       ];
       const AZUL_RTL = ['ar','ur','fa'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v6-all16';
+      const AZUL_TRANSLATION_VERSION = 'v7-four-local';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -3764,7 +3762,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         function showAzulLocationPermissionCard() {
             if (window.azulLocationGatePassed) return;
             const lang = document.documentElement.lang || 'ar';
-            const supported = ['ar','en','en-GB','fr','de','es','tr','ru','ms','id','it','nl','ur','fa','hi','bn'];
+            const supported = ['ar','en','ms','id'];
             const imageLang = supported.includes(lang) ? lang : 'en';
             let overlay = document.getElementById('azul-location-permission-card');
             if (!overlay) {
@@ -5135,7 +5133,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const complimentCopy = {
                         ar:['تم فتح المجاملة','لم يتم فتح المجاملة بعد'],
                         en:['Compliment opened','Not opened yet'],
-                        'en-GB':['Compliment opened','Not opened yet'],
                         fr:['Compliment ouvert','Pas encore ouvert'],
                         de:['Kompliment geöffnet','Noch nicht geöffnet'],
                         es:['Cumplido abierto','Aún no abierto'],
