@@ -57,26 +57,29 @@ def translate(text, source, target):
     text = text.strip()
     if not text:
         return ""
-    try:
-        result = argostranslate.translate.translate(text, source, target).strip()
-    except Exception as exc:
-        print(f"Argos {source}>{target} failed on original text ({type(exc).__name__}); retrying cleaned text", flush=True)
-        result = ""
-    if not result:
-        # Argos can return an empty string (not only raise) when emoji/symbols
-        # are mixed with Arabic. Retry after removing emoji and keep them.
-        readable = emoji.replace_emoji(text, replace=" ").strip()
-        if readable and readable != text:
-            try:
-                result = argostranslate.translate.translate(readable, source, target).strip()
-            except Exception as exc:
-                print(f"Argos cleaned retry {source}>{target} failed ({type(exc).__name__})", flush=True)
-                result = ""
+    attempts = [text]
+    # Remove emoji and markup/punctuation that can confuse Argos sentence splitting.
+    no_emoji = emoji.replace_emoji(text, replace=" ").strip()
+    if no_emoji and no_emoji not in attempts:
+        attempts.append(no_emoji)
+    plain = re.sub(r"<[^>]*>", " ", no_emoji)
+    plain = re.sub(r"^[^\\w\\u0600-\\u06FF]+|[^\\w\\u0600-\\u06FF]+$", "", plain, flags=re.UNICODE).strip()
+    plain = re.sub(r"\\s+", " ", plain)
+    if plain and plain not in attempts:
+        attempts.append(plain)
+    for candidate in attempts:
+        try:
+            result = argostranslate.translate.translate(candidate, source, target).strip()
+        except Exception as exc:
+            print(f"Argos {source}>{target} failed for candidate ({type(exc).__name__})", flush=True)
+            result = ""
         if result:
-            symbols = "".join(ch for ch in text if emoji.is_emoji(ch))
-            if symbols:
-                result = (symbols + " " + result).strip()
-    return result
+            if candidate != text:
+                symbols = "".join(ch for ch in text if emoji.is_emoji(ch))
+                if symbols:
+                    result = (symbols + " " + result).strip()
+            return result
+    return ""
 
 # Convert every source phrase into a common English pivot once.
 english_pivot = {}
@@ -86,7 +89,7 @@ for n, (phrase, source_lang) in enumerate(phrases, 1):
     else:
         english_pivot[phrase] = translate(phrase, "ar", "en")
     if not english_pivot[phrase] and source_lang == "ar":
-        raise RuntimeError(f"Arabic-to-English pivot failed for: {phrase!r}")
+        raise RuntimeError(f"Arabic-to-English pivot failed after cleaning punctuation/markup: {phrase!r}")
     if n % 100 == 0:
         print(f"Prepared English pivot {n}/{len(phrases)}", flush=True)
 
