@@ -51,7 +51,7 @@ for src, dst in pairs:
     install_pair(src, dst)
 
 assets = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets"
-outdir = ROOT / "translations"
+outdir = assets / "translations"
 outdir.mkdir(parents=True, exist_ok=True)
 
 def translate_phrase(source, source_lang, target):
