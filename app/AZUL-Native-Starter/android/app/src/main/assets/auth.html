@@ -929,9 +929,17 @@ body.auth-register-mode .hero-title {
       try {
         if (!cache[lang]) {
           const url = 'https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/app/AZUL-Native-Starter/android/app/src/main/assets/translations/' + encodeURIComponent(lang) + '.json';
-          const response = await fetch(url, { cache: 'force-cache' });
-          if (!response.ok) throw new Error('Language file unavailable');
-          cache[lang] = await response.json();
+          const storageKey = 'azul_auth_translation_v1_' + lang;
+          try {
+            const saved = localStorage.getItem(storageKey);
+            if (saved) cache[lang] = JSON.parse(saved);
+          } catch (_) {}
+          if (!cache[lang]) {
+            const response = await fetch(url, { cache: 'force-cache' });
+            if (!response.ok) throw new Error('Language file unavailable');
+            cache[lang] = await response.json();
+            try { localStorage.setItem(storageKey, JSON.stringify(cache[lang])); } catch (_) {}
+          }
         }
         if (current !== generation || activeLang !== lang) return;
         dict = cache[lang] || {};
