@@ -1312,6 +1312,27 @@
 #view-explore .azul-compliment-heart{order:3!important;align-self:flex-start!important;flex:0 0 29px!important;width:29px!important;height:29px!important;border-radius:50%!important;background:#f4eaff!important;color:#c89af5!important;font-size:16px!important;display:flex!important;align-items:center!important;justify-content:center!important}
 
 /* Keep compliment details directly beside the portrait */
+/* Lock the compliment-card geometry to the same physical sides in every app language. */
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .azul-compliment-profile-card{
+ direction:rtl!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .azul-compliment-photo{
+ order:1!important;
+ right:0!important;left:auto!important;
+ border-radius:0 18px 18px 0!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .azul-compliment-profile-info{
+ direction:rtl!important;
+ right:84px!important;left:42px!important;
+ text-align:right!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .azul-compliment-send{
+ direction:rtl!important;
+ left:-30px!important;right:auto!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="compliment"] .azul-compliment-heart{
+ left:9px!important;right:auto!important;
+}
 #view-explore .explore-shelf-section[data-explore-section="compliment"] .azul-compliment-profile-card{position:relative!important}
 #view-explore .azul-compliment-profile-info{
  position:absolute!important;right:84px!important;left:42px!important;top:0!important;bottom:0!important;
