@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the bundled English dictionary for extracted Arabic AZUL UI strings."""
+"""Build all 16 bundled AZUL locale dictionaries from extracted UI strings."""
 import json
 import re
 import urllib.request
@@ -10,59 +10,104 @@ import argostranslate.translate
 
 ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = Path("/tmp/azul_translation_inventory.json")
+ASSETS = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets"
+OUT = ASSETS / "translations"
+LANGUAGES = ["ar", "en", "en-GB", "fr", "de", "es", "tr", "ru", "ms", "id", "it", "nl", "ur", "fa", "hi", "bn"]
+ARABIC = re.compile(r"[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]")
+USER_AGENT = "AZUL-offline-locale-builder/2.0"
+
 if not INVENTORY.exists():
     import subprocess, sys
     subprocess.run([sys.executable, str(ROOT / "translation-tools/extract_ui_strings.py")], check=True)
 
 items = json.loads(INVENTORY.read_text(encoding="utf-8"))
-phrases = {}
+phrases = []
+seen = set()
 for item in items:
     phrase = item.get("text", "").strip()
-    if phrase and item.get("source_lang") == "ar":
-        phrases.setdefault(phrase, None)
+    if phrase and item.get("source_lang") in ("ar", "en") and phrase not in seen:
+        seen.add(phrase)
+        phrases.append((phrase, item["source_lang"]))
 if not phrases:
-    raise RuntimeError("No Arabic UI strings found; refusing to generate an empty English dictionary.")
+    raise RuntimeError("No Arabic/English UI strings found; refusing to generate empty dictionaries.")
 
 index_url = "https://raw.githubusercontent.com/argosopentech/argospm-index/main/index.json"
-request = urllib.request.Request(index_url, headers={"User-Agent": "AZUL-local-translation-builder/1.0"})
-with urllib.request.urlopen(request, timeout=60) as response:
+req = urllib.request.Request(index_url, headers={"User-Agent": USER_AGENT})
+with urllib.request.urlopen(req, timeout=90) as response:
     index = json.load(response)
-entry = next((x for x in index if x["from_code"] == "ar" and x["to_code"] == "en"), None)
-if not entry:
-    raise RuntimeError("Missing Argos model ar>en")
-model = Path("/tmp/argos-ar-en.argosmodel")
-if not model.exists():
-    req = urllib.request.Request(entry["links"][0], headers={"User-Agent": "AZUL-local-translation-builder/1.0"})
-    with urllib.request.urlopen(req, timeout=240) as response:
-        model.write_bytes(response.read())
-argostranslate.package.install_from_path(str(model))
+models = {(x["from_code"], x["to_code"]): x for x in index}
+required = [("ar", "en"), ("en", "ar")] + [("en", lang) for lang in LANGUAGES if lang not in ("ar", "en", "en-GB")]
+missing = [pair for pair in required if pair not in models]
+if missing:
+    raise RuntimeError(f"Argos model index missing required language pairs: {missing}")
 
-data = {}
-failed = []
-for n, phrase in enumerate(phrases, 1):
-    translated = argostranslate.translate.translate(phrase, "ar", "en").strip()
-    if not translated:
-        # Argos can return an empty result when emoji/symbols are mixed with Arabic.
-        # Retry the readable text and retain the original emoji in the English value.
-        readable = emoji.replace_emoji(phrase, replace=" ").strip()
-        translated = argostranslate.translate.translate(readable, "ar", "en").strip() if readable else ""
-        if translated:
-            symbols = "".join(ch for ch in phrase if emoji.is_emoji(ch))
-            translated = (symbols + " " + translated).strip()
-    if not translated or re.search(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]", translated):
-        failed.append(phrase)
-        continue
-    data[phrase] = translated
-    if n % 50 == 0:
-        print(f"English: {n}/{len(phrases)}", flush=True)
+# Install each trusted Argos package once. Model files are build-time only;
+# the generated JSON dictionaries are bundled into the app for offline runtime.
+for pair in required:
+    meta = models[pair]
+    model_path = Path("/tmp") / f"argos-{pair[0]}-{pair[1]}.argosmodel"
+    if not model_path.exists():
+        model_req = urllib.request.Request(meta["links"][0], headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(model_req, timeout=600) as response:
+            model_path.write_bytes(response.read())
+    print(f"Installing model {pair[0]}>{pair[1]}", flush=True)
+    argostranslate.package.install_from_path(str(model_path))
 
-if failed:
-    raise RuntimeError(f"Could not produce English translations for {len(failed)} strings; examples: {failed[:20]!r}")
-if len(data) != len(phrases):
-    raise RuntimeError(f"Dictionary incomplete: {len(data)}/{len(phrases)}")
+def translate(text, source, target):
+    text = text.strip()
+    if not text:
+        return ""
+    try:
+        result = argostranslate.translate.translate(text, source, target).strip()
+    except Exception as exc:
+        # Retry without emoji/symbols; preserve emoji in the final display value.
+        readable = emoji.replace_emoji(text, replace=" ").strip()
+        if not readable:
+            return text if source == target else ""
+        result = argostranslate.translate.translate(readable, source, target).strip()
+        symbols = "".join(ch for ch in text if emoji.is_emoji(ch))
+        if symbols and result:
+            result = (symbols + " " + result).strip()
+        print(f"Retry {source}>{target} after model exception: {type(exc).__name__}", flush=True)
+    return result
 
-outdir = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets/translations"
-outdir.mkdir(parents=True, exist_ok=True)
-path = outdir / "en.json"
-path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-print(f"English dictionary complete: {len(data)} Arabic source strings, {path.stat().st_size} bytes", flush=True)
+# Convert every source phrase into a common English pivot once.
+english_pivot = {}
+for n, (phrase, source_lang) in enumerate(phrases, 1):
+    if source_lang == "en":
+        english_pivot[phrase] = phrase
+    else:
+        english_pivot[phrase] = translate(phrase, "ar", "en")
+    if not english_pivot[phrase] and source_lang == "ar":
+        raise RuntimeError(f"Arabic-to-English pivot failed for: {phrase!r}")
+    if n % 100 == 0:
+        print(f"Prepared English pivot {n}/{len(phrases)}", flush=True)
+
+OUT.mkdir(parents=True, exist_ok=True)
+summary = {}
+for lang in LANGUAGES:
+    actual = "en" if lang == "en-GB" else lang
+    dictionary = {}
+    failed = []
+    for n, (phrase, source_lang) in enumerate(phrases, 1):
+        if actual == "en":
+            value = english_pivot[phrase]
+        elif actual == "ar":
+            value = phrase if source_lang == "ar" else translate(phrase, "en", "ar")
+        else:
+            pivot = english_pivot[phrase]
+            value = translate(pivot, "en", actual) if pivot else ""
+        if not value or (actual != "ar" and ARABIC.search(value)):
+            failed.append(phrase)
+            continue
+        dictionary[phrase] = value
+        if n % 250 == 0:
+            print(f"{lang}: {n}/{len(phrases)}", flush=True)
+    if failed:
+        raise RuntimeError(f"{lang}: {len(failed)} untranslated strings; examples: {failed[:12]!r}")
+    path = OUT / f"{lang}.json"
+    path.write_text(json.dumps(dictionary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    summary[lang] = {"entries": len(dictionary), "bytes": path.stat().st_size}
+    print(f"Built {lang}: {len(dictionary)} entries, {path.stat().st_size} bytes", flush=True)
+
+print("ALL_LOCALES_COMPLETE " + json.dumps(summary, ensure_ascii=False), flush=True)
