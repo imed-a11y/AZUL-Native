@@ -150,6 +150,10 @@ MANUAL_ENGLISH = {
 # Human-reviewed terminology for the advanced-search modal. Argos can confuse
 # Arabic "الفلاتر" with the Flutter framework and "كم" with "how much".
 MANUAL_TRANSLATIONS = {
+    "ar": {
+        "British English": "الإنجليزية البريطانية",
+        "Bengali": "البنغالية",
+    },
     "en": {
         "مسح": "Clear",
         "مسح الفلاتر": "Clear filters",
