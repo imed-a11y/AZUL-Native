@@ -882,6 +882,7 @@ body.auth-register-mode .hero-title {
     let keys = [];
     let generation = 0;
     const originals = new WeakMap();
+    const lastTranslated = new WeakMap();
     const attrOriginals = new WeakMap();
     function translate(value) {
       let out = String(value ?? '');
@@ -894,9 +895,11 @@ body.auth-register-mode .hero-title {
         const parent = root.parentElement;
         if (!parent || parent.closest('script,style,textarea,[data-no-translate="1"]')) return;
         if (!originals.has(root)) originals.set(root, root.nodeValue);
+        else if (lastTranslated.has(root) && root.nodeValue !== lastTranslated.get(root)) originals.set(root, root.nodeValue);
         const original = originals.get(root);
         const result = translate(original);
         if (root.nodeValue !== result) root.nodeValue = result;
+        lastTranslated.set(root, result);
         return;
       }
       if (root.nodeType !== 1 && root !== document) return;
@@ -915,8 +918,11 @@ body.auth-register-mode .hero-title {
         for (const attr of ['placeholder','title','aria-label','value']) {
           if (!el.hasAttribute(attr)) continue;
           if (!(attr in saved)) saved[attr] = el.getAttribute(attr);
+          saved.__lastTranslated ||= {};
+          if (saved.__lastTranslated[attr] !== undefined && el.getAttribute(attr) !== saved.__lastTranslated[attr]) saved[attr] = el.getAttribute(attr);
           const result = translate(saved[attr]);
           if (el.getAttribute(attr) !== result) el.setAttribute(attr, result);
+          saved.__lastTranslated[attr] = result;
         }
       }
     }
@@ -929,7 +935,7 @@ body.auth-register-mode .hero-title {
       try {
         if (!cache[lang]) {
           const url = './translations/' + encodeURIComponent(lang) + '.json';
-          const storageKey = 'azul_auth_translation_v7_four_' + lang;
+          const storageKey = 'azul_auth_translation_v8_four_' + lang;
           try {
             const saved = localStorage.getItem(storageKey);
             if (saved) cache[lang] = JSON.parse(saved);
@@ -958,11 +964,13 @@ body.auth-register-mode .hero-title {
       try { lang = localStorage.getItem('azul_app_language') || 'ar'; } catch (_) {}
       setLanguage(lang);
       const observer = new MutationObserver(records => {
-        for (const record of records) for (const node of record.addedNodes) {
-          if (node.nodeType === 1 || node.nodeType === 3) scan(node);
+        for (const record of records) {
+          if (record.type === 'characterData') scan(record.target);
+          else if (record.type === 'attributes') scan(record.target);
+          else for (const node of record.addedNodes) if (node.nodeType === 1 || node.nodeType === 3) scan(node);
         }
       });
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.body, { childList: true, characterData: true, attributes: true, attributeFilter: ['placeholder','title','aria-label','value'], subtree: true });
     });
   })();
   </script>
