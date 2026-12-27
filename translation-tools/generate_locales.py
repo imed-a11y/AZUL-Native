@@ -119,7 +119,7 @@ for lang in LANGUAGES:
         else:
             pivot = english_pivot[phrase]
             value = translate(pivot, "en", actual) if pivot else ""
-        if not value or (actual != "ar" and ARABIC.search(value)):
+        if not value or (actual not in ("ar", "ur", "fa") and ARABIC.search(value)):
             failed.append(phrase)
             continue
         dictionary[phrase] = value
