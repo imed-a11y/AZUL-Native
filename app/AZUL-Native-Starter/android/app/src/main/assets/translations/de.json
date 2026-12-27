@@ -79,5 +79,12 @@
   "قيمة الجنس غير صحيحة": "Ungültiger Geschlechtswert",
   "يرجى اختيار بلد صحيح": "Bitte wählen Sie ein gültiges Land",
   "النبذة لا يجب أن تتجاوز 500 حرف": "Die Biografie darf höchstens 500 Zeichen umfassen",
-  "استطلاع رأي": "Umfrage"
+  "استطلاع رأي": "Umfrage",
+  "يرجى إدخال الاسم الكامل.": "Bitte geben Sie Ihren vollständigen Namen ein.",
+  "يرجى إدخال البريد الإلكتروني.": "Bitte geben Sie Ihre E-Mail-Adresse ein.",
+  "يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.": "Bitte geben Sie eine gültige E-Mail-Adresse ein. Die Registrierung per Telefon ist derzeit nicht verfügbar.",
+  "يرجى إدخال كلمة المرور.": "Bitte geben Sie Ihr Passwort ein.",
+  "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.": "Das Passwort muss mindestens 10 Zeichen lang sein.",
+  "يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.": "Bitte stimmen Sie den Nutzungsbedingungen und der Datenschutzrichtlinie zu, um fortzufahren.",
+  "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.": "Der Vorgang konnte nicht abgeschlossen werden. Prüfen Sie Ihre Angaben und versuchen Sie es erneut."
 }
