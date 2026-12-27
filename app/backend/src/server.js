@@ -200,6 +200,43 @@ async function detectFaceForPhotoObject(objectKey) {
 }
 
 
+// Backfill face metadata for legacy profile photos in small batches.
+// This never rewrites image objects; it only stores normalized landmark data.
+let legacyFaceBackfillRunning = false;
+async function backfillLegacyProfilePhotoFaces() {
+  if (legacyFaceBackfillRunning || !spaces || !process.env.SPACES_BUCKET) return;
+  legacyFaceBackfillRunning = true;
+  try {
+    const pending = await pool.query(
+      `SELECT id, object_key FROM profile_photos
+        WHERE face_detection_status='pending' AND object_key IS NOT NULL
+        ORDER BY created_at ASC
+        LIMIT 3`
+    );
+    for (const photo of pending.rows) {
+      const result = await detectFaceForPhotoObject(photo.object_key);
+      if (result.status === 'unavailable') continue;
+      const face = result.face;
+      await pool.query(
+        `UPDATE profile_photos
+            SET face_x=$2, face_y=$3, face_width=$4, face_height=$5,
+                face_outline=$6::jsonb, face_detection_status=$7,
+                face_model=$8, face_detected_at=now()
+          WHERE id=$1 AND face_detection_status='pending'`,
+        [photo.id, face?.x ?? null, face?.y ?? null, face?.width ?? null,
+         face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null,
+         result.status, result.status === 'detected' ? 'mediapipe_face_landmarker' : null]
+      );
+    }
+    if (pending.rowCount) console.log(`Legacy profile photo face scan: processed ${pending.rowCount} queued photos`);
+  } catch (error) {
+    console.error('Legacy profile photo face backfill failed:', error.message);
+  } finally {
+    legacyFaceBackfillRunning = false;
+  }
+}
+
+
 // Create only the storage tables used by the onboarding API. This is safe to run
 // on every deployment and does not modify existing user/profile records.
 async function ensureOnboardingTables() {
@@ -2403,6 +2440,12 @@ ensureOnboardingTables()
       console.log(`AZUL API listening on ${port}`);
       repairExistingProfilePhotoPermissions().catch(error =>
         console.error('Profile photo permission repair failed:', error.message)
+      );
+      // Existing profiles are scanned gradually after the API is online.
+      const legacyFaceSweep = setInterval(backfillLegacyProfilePhotoFaces, 30000);
+      legacyFaceSweep.unref?.();
+      backfillLegacyProfilePhotoFaces().catch(error =>
+        console.error('Initial legacy face scan failed:', error.message)
       );
     });
   })
