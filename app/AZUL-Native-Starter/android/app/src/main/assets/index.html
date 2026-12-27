@@ -3651,6 +3651,11 @@
                 } catch (uiError) {
                     console.error('AZUL UI refresh failed:', uiError);
                 }
+                // The location gate belongs to the authenticated Marriage experience,
+                // never to the registration/login gate.
+                if (!window.azulLocationGatePassed && typeof showAzulLocationPermissionCard === 'function') {
+                    showAzulLocationPermissionCard();
+                }
             }
         }
 
@@ -4099,17 +4104,19 @@
             if (!overlay) {
                 overlay = document.createElement('div');
                 overlay.id = 'azul-location-permission-card';
-                overlay.style.cssText = 'position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,30,.72);backdrop-filter:blur(5px);';
+                overlay.style.cssText = 'position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,30,.78);';
                 const image = document.createElement('img');
                 image.id = 'azul-location-permission-image';
                 image.alt = 'Location permission';
-                image.style.cssText = 'display:block;width:min(100%,390px);max-height:calc(100dvh - 36px);height:auto;object-fit:contain;cursor:pointer;filter:drop-shadow(0 12px 32px rgba(0,0,0,.28));';
+                image.style.cssText = 'display:block;width:min(100%,390px);max-height:calc(100dvh - 36px);height:auto;object-fit:contain;cursor:pointer;';
                 image.setAttribute('role','button');
                 image.setAttribute('tabindex','0');
                 image.setAttribute('aria-label','Enable location');
                 const activate = () => {
-                    overlay.remove();
+                    if (image.dataset.requesting === '1') return;
+                    image.dataset.requesting = '1';
                     enableAzulLocation();
+                    window.setTimeout(() => { if (image.isConnected) image.dataset.requesting = '0'; }, 1800);
                 };
                 image.addEventListener('click', activate);
                 image.addEventListener('keydown', event => {
@@ -4138,7 +4145,6 @@
                         try { await azulLoadCloudProfiles(); } catch (error) { console.warn('Distance refresh failed:', error); }
                     }
                     setStatus(saved ? 'تم تفعيل موقعك وحساب المسافات بالكيلومتر ✓' : 'تم تحديد موقعك، تعذر حفظه على الخادم');
-                    if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(true);
                     renderDiscoveryCards();
                 });
             }, error => {
