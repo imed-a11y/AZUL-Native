@@ -49,8 +49,8 @@ for n, phrase in enumerate(phrases, 1):
         if translated:
             symbols = "".join(ch for ch in phrase if emoji.is_emoji(ch))
             translated = (symbols + " " + translated).strip()
-    if not translated or re.search(r"[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]", translated):
     if not translated or re.search(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]", translated):
+        failed.append(phrase)
         continue
     data[phrase] = translated
     if n % 50 == 0:
