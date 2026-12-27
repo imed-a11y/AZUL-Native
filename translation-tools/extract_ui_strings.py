@@ -129,7 +129,7 @@ def scan_js(source, source_file):
         i += 1
         if quote == backtick and ("$" + "{") in raw:
             # Keep stable literal UI fragments around interpolated values.
-            raw = re.sub(r"\\$\\{.*?\\}", " ", raw, flags=re.S)
+            raw = re.sub(r"\$\{.*?\}", " ", raw, flags=re.S)
         value = decode_js_string(raw).strip()
         if "<" in value and ">" in value and (ARABIC.search(value) or LATIN.search(value)):
             collect_html_fragment(value, source_file)
