@@ -155,7 +155,7 @@ class IncomingCallOverlayService : Service() {
             setTextColor(Color.WHITE)
         })
         info.addView(TextView(this).apply {
-            text = if (video) "مكالمة فيديو واردة" else "مكالمة صوتية واردة"
+            text = AzulNativeTranslations.translate(this@IncomingCallOverlayService, if (video) "مكالمة فيديو واردة" else "مكالمة صوتية واردة")
             textSize = 12f
             setTextColor(Color.rgb(218, 205, 235))
             setPadding(0, dp(3), 0, 0)
@@ -171,7 +171,7 @@ class IncomingCallOverlayService : Service() {
 
         root.addView(row)
         root.addView(TextView(this).apply {
-            text = "اسحب يميناً للقبول  •  اسحب يساراً للرفض"
+            text = AzulNativeTranslations.translate(this@IncomingCallOverlayService, "اسحب يميناً للقبول  •  اسحب يساراً للرفض")
             textSize = 10f
             gravity = Gravity.CENTER
             setTextColor(Color.rgb(207, 190, 228))
