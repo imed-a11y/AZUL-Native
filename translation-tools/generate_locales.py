@@ -13,7 +13,7 @@ INVENTORY = Path("/tmp/azul_translation_inventory.json")
 ASSETS = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets"
 OUT = ASSETS / "translations"
 LANGUAGES = ["ar", "en", "en-GB", "fr", "de", "es", "tr", "ru", "ms", "id", "it", "nl", "ur", "fa", "hi", "bn"]
-ARABIC = re.compile(r"[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]")
+ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 USER_AGENT = "AZUL-offline-locale-builder/2.0"
 
 if not INVENTORY.exists():
@@ -106,7 +106,7 @@ for lang in LANGUAGES:
     if failed:
         raise RuntimeError(f"{lang}: {len(failed)} untranslated strings; examples: {failed[:12]!r}")
     path = OUT / f"{lang}.json"
-    path.write_text(json.dumps(dictionary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(dictionary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     summary[lang] = {"entries": len(dictionary), "bytes": path.stat().st_size}
     print(f"Built {lang}: {len(dictionary)} entries, {path.stat().st_size} bytes", flush=True)
 
