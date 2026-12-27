@@ -147,6 +147,15 @@ def process_file(relative_path):
         parser = HTMLTextCollector(source_name)
         parser.feed(source)
         parser.close()
+    elif relative_path.endswith(".kt"):
+        # Include visible native Android call/notification labels in the same dictionaries.
+        for match in re.finditer(r'"((?:\\\\.|[^"\\\\])*)"', source):
+            add_text(decode_js_string(match.group(1)), source_name, allow_lowercase_single=False)
+    elif relative_path.endswith(".xml"):
+        # Android string resources and visible XML labels.
+        parser = HTMLTextCollector(source_name)
+        parser.feed(source)
+        parser.close()
     elif relative_path.endswith(".css"):
         # Extract only user-visible CSS generated text, not selectors or style values.
         for match in re.finditer(r"content\s*:\s*(['\"])(.*?)\1", source, flags=re.S):
