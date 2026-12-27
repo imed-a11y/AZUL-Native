@@ -90,5 +90,12 @@
   "قيمة الجنس غير صحيحة": "Invalid gender value",
   "يرجى اختيار بلد صحيح": "Please select a valid country",
   "النبذة لا يجب أن تتجاوز 500 حرف": "Bio must not exceed 500 characters",
-  "استطلاع رأي": "Poll"
+  "استطلاع رأي": "Poll",
+  "يرجى إدخال الاسم الكامل.": "Please enter your full name.",
+  "يرجى إدخال البريد الإلكتروني.": "Please enter your email address.",
+  "يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.": "Please enter a valid email address. Phone sign-up is currently unavailable.",
+  "يرجى إدخال كلمة المرور.": "Please enter your password.",
+  "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.": "Password must be at least 10 characters long.",
+  "يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.": "Please agree to the Terms of Use and Privacy Policy to continue.",
+  "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.": "Unable to complete the operation. Check your details and try again."
 }
