@@ -175,7 +175,7 @@ class IncomingCallActivity : Activity() {
         }
         addView(mark, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(8) })
         addView(TextView(this@IncomingCallActivity).apply {
-            text = label
+            text = AzulNativeTranslations.translate(this@IncomingCallActivity, label)
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(221, 203, 255))
@@ -232,13 +232,13 @@ class IncomingCallActivity : Activity() {
             setTextColor(white)
         })
         addView(TextView(this@IncomingCallActivity).apply {
-            text = subtitle
+            text = AzulNativeTranslations.translate(this@IncomingCallActivity, subtitle)
             textSize = 12f
             setTextColor(Color.rgb(232, 221, 247))
             setPadding(0, dp(3), 0, dp(2))
         })
         addView(TextView(this@IncomingCallActivity).apply {
-            text = note
+            text = AzulNativeTranslations.translate(this@IncomingCallActivity, note)
             textSize = 10f
             setTextColor(muted)
         })
@@ -265,7 +265,7 @@ class IncomingCallActivity : Activity() {
         }
         addView(circle, LinearLayout.LayoutParams(dp(48), dp(48)))
         addView(TextView(this@IncomingCallActivity).apply {
-            text = label
+            text = AzulNativeTranslations.translate(this@IncomingCallActivity, label)
             textSize = 10f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(white)
@@ -275,7 +275,7 @@ class IncomingCallActivity : Activity() {
     }
 
     private fun swipeHint(text: String) = TextView(this).apply {
-        this.text = text
+        this.text = AzulNativeTranslations.translate(this@IncomingCallActivity, text)
         textSize = 10f
         gravity = Gravity.CENTER
         setTextColor(Color.rgb(202, 185, 225))
