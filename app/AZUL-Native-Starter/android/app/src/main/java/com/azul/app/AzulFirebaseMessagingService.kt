@@ -42,8 +42,8 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
             manager.createNotificationChannel(
-                NotificationChannel(channelId, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Incoming AZUL voice and video calls"
+                NotificationChannel(channelId, AzulNativeTranslations.translate(this, "Incoming calls"), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = AzulNativeTranslations.translate(this@AzulFirebaseMessagingService, "Incoming AZUL voice and video calls")
                     setSound(sound, audio)
                     enableVibration(true)
                     vibrationPattern = longArrayOf(0, 700, 500, 700)
@@ -95,7 +95,7 @@ class AzulFirebaseMessagingService : FirebaseMessagingService() {
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_azul_call_notification)
             .setContentTitle(callerName)
-            .setContentText(if (callType == "video") "مكالمة فيديو واردة" else "مكالمة صوتية واردة")
+            .setContentText(AzulNativeTranslations.translate(this, if (callType == "video") "مكالمة فيديو واردة" else "مكالمة صوتية واردة"))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
