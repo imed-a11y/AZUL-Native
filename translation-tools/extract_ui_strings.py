@@ -19,6 +19,9 @@ def add_text(value, source_file, allow_lowercase_single=False):
     value = re.sub(r"\s+", " ", value).strip()
     if not value or len(value) > 1000:
         return
+    # Fragments of HTML attributes accidentally surfaced as text are code, not UI copy.
+    if re.search(r"\\b(class|style|data-[\\w-]+|aria-[\\w-]+)\\s*=", value, re.I):
+        return
     # Backend SQL query literals are implementation data, never UI copy.
     if re.match(r"^(SELECT|INSERT\s+INTO|UPDATE\s+|DELETE\s+FROM|WITH\s+|CREATE\s+|ALTER\s+)", value, re.I):
         return
