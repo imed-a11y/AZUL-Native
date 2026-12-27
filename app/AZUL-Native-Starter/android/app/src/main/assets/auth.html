@@ -927,7 +927,7 @@ body.auth-register-mode .hero-title {
       }
     }
     async function setLanguage(lang) {
-      if (!/^(ar|en|en-GB|fr|de|es|tr|ru|ms|id|it|nl|ur|fa|hi|bn)$/.test(lang)) return;
+      if (!/^(ar|en|ms|id)$/.test(lang)) return;
       activeLang = lang;
       const current = ++generation;
       document.documentElement.lang = lang;
@@ -935,7 +935,7 @@ body.auth-register-mode .hero-title {
       try {
         if (!cache[lang]) {
           const url = './translations/' + encodeURIComponent(lang) + '.json';
-          const storageKey = 'azul_auth_translation_v9_sixteen_' + lang;
+          const storageKey = 'azul_auth_translation_v10_four_' + lang;
           try {
             const saved = localStorage.getItem(storageKey);
             if (saved) cache[lang] = JSON.parse(saved);
