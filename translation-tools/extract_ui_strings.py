@@ -131,6 +131,9 @@ def scan_js(source, source_file):
             # Keep stable literal UI fragments around interpolated values.
             raw = re.sub(r"\$\{.*?\}", " ", raw, flags=re.S)
         value = decode_js_string(raw).strip()
+        # Kotlin string templates may contain runtime user data; remove only the interpolation token,
+        # keeping any surrounding fixed UI wording available for translation.
+        value = re.sub(r"\\$\\{.*?\\}|\\$[A-Za-z_][A-Za-z0-9_]*", " ", value).strip()
         if "<" in value and ">" in value and (ARABIC.search(value) or LATIN.search(value)):
             collect_html_fragment(value, source_file)
         else:
@@ -154,7 +157,7 @@ def process_file(relative_path):
 # Discover all shipped UI sources so static strings in profile, feed, comments,
 # polls, onboarding and other screens are not silently omitted.
 source_files = set()
-for suffix in ("*.html", "*.js", "*.css"):
+for suffix in ("*.html", "*.js", "*.css", "*.kt"):
     source_files.update(ASSETS.rglob(suffix))
 backend_src = ROOT / "app/backend/src"
 if backend_src.exists():
