@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar','ur','fa'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v4';
+      const AZUL_TRANSLATION_VERSION = 'v5-local';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1473,7 +1473,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(AZUL_TRANSLATION_PENDING[lang]) return AZUL_TRANSLATION_PENDING[lang];
         AZUL_TRANSLATION_PENDING[lang]=(async()=>{
           try{
-            const url='https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/translations/'+encodeURIComponent(lang)+'.json';
+            const url='./translations/'+encodeURIComponent(lang)+'.json';
             const response=await fetch(url,{cache:'force-cache'});
             if(!response.ok) throw new Error('Translation file unavailable: '+lang);
             const parsed=await response.json();
@@ -1542,85 +1542,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         else if(node.__azulLastTranslated===undefined && node.nodeValue!==node.__azulOriginalText) node.__azulOriginalText=node.nodeValue;
         return node.__azulOriginalText;
       }
-      const AZUL_ONLINE_CACHE=Object.create(null);
-      const AZUL_ONLINE_PENDING=new Map();
-      // Limit translation network work so a language switch cannot flood the WebView.
-      const AZUL_ONLINE_QUEUE=[];
-      let AZUL_ONLINE_ACTIVE=0;
-      const AZUL_ONLINE_MAX_ACTIVE=1;
-      const AZUL_ONLINE_LANG={'en-GB':'en','ms':'ms','id':'id','ur':'ur','fa':'fa','bn':'bn','hi':'hi'};
-      function azulOnlineTarget(lang){return AZUL_ONLINE_LANG[lang]||lang;}
-      function azulContainsArabic(s){return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s||'');}
-      function azulPumpOnlineQueue(){
-        while(AZUL_ONLINE_ACTIVE<AZUL_ONLINE_MAX_ACTIVE && AZUL_ONLINE_QUEUE.length){
-          const job=AZUL_ONLINE_QUEUE.shift(); AZUL_ONLINE_ACTIVE++;
-          Promise.resolve().then(job.run).then(job.resolve).catch(()=>job.resolve(null)).finally(()=>{
-            AZUL_ONLINE_ACTIVE--; azulPumpOnlineQueue();
-          });
-        }
-      }
-      function azulOnlineTranslate(text,lang){
-        if(!text || !text.trim() || lang==='ar' || !azulContainsArabic(text)) return Promise.resolve(null);
-        const target=azulOnlineTarget(lang), key=target+'|'+text;
-        if(AZUL_ONLINE_CACHE[key]) return Promise.resolve(AZUL_ONLINE_CACHE[key]);
-        if(AZUL_ONLINE_PENDING.has(key)) return AZUL_ONLINE_PENDING.get(key);
-        try{
-          const saved=localStorage.getItem('azul_online_tr_'+key);
-          if(saved){AZUL_ONLINE_CACHE[key]=saved;return Promise.resolve(saved);}
-        }catch(e){}
-        const task=new Promise(resolve=>{
-          AZUL_ONLINE_QUEUE.push({resolve,run:async()=>{
-            try{
-              const pair='ar|'+target;
-              const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+encodeURIComponent(pair);
-              const response=await fetch(url,{method:'GET',mode:'cors',cache:'force-cache'});
-              if(!response.ok) return null;
-              const data=await response.json();
-              const result=data?.responseStatus===200 && !data?.quotaFinished ? String(data?.responseData?.translatedText||'') : '';
-              if(result && /MYMEMORY WARNING|PLEASE SELECT/i.test(result)) return null;
-              if(result){AZUL_ONLINE_CACHE[key]=result;try{localStorage.setItem('azul_online_tr_'+key,result);}catch(e){} return result;}
-            }catch(e){}
-            return null;
-          }});
-          azulPumpOnlineQueue();
-        });
-        AZUL_ONLINE_PENDING.set(key,task);
-        task.finally(()=>AZUL_ONLINE_PENDING.delete(key));
-        return task;
-      }
-      function azulQueueOnlineNode(node,lang){
-        if(!node || !node.parentElement || node.parentElement.closest(AZUL_SKIP)) return;
-        if(node.parentElement.closest('[data-no-translate="1"]')) return;
-        const original=azulOriginalText(node);
-        if(!azulContainsArabic(original)) return;
-        const local=azulReplaceText(original,AZUL_TEXT[lang]||{},lang);
-        // A dictionary may translate only part of a sentence. Send the full
-        // original text to the online fallback whenever Arabic remains.
-        if(!azulContainsArabic(local)) return;
-        const stamp=lang+'|'+original;
-        if(node.__azulOnlineStamp===stamp) return;
-        node.__azulOnlineStamp=stamp;
-        azulOnlineTranslate(original,lang).then(result=>{
-          if(result && node.isConnected && document.documentElement.lang===lang && node.__azulOnlineStamp===stamp){
-            node.__azulLastTranslated=result; node.nodeValue=result;
-          }
-        });
-      }
-      function azulQueueOnlineAttribute(el,attr,lang){
-        if(!el || el.matches(AZUL_SKIP) || el.closest(AZUL_SKIP) || el.closest('[data-no-translate="1"]')) return;
-        const key='azulOriginal'+attr.replace(/-/g,'_');
-        if(!Object.prototype.hasOwnProperty.call(el.dataset,key)) el.dataset[key]=el.getAttribute(attr)||'';
-        const original=el.dataset[key]; if(!azulContainsArabic(original)) return;
-        const local=azulReplaceText(original,AZUL_TEXT[lang]||{},lang);
-        if(!azulContainsArabic(local)) return;
-        const stamp=lang+'|'+attr+'|'+original;
-        if(el.dataset['azulOnline_'+attr]===stamp) return;
-        el.dataset['azulOnline_'+attr]=stamp;
-        azulOnlineTranslate(original,lang).then(result=>{
-          if(result && el.isConnected && document.documentElement.lang===lang && el.dataset['azulOnline_'+attr]===stamp){ el.dataset['azulOnlineValue_'+attr]=result; el.setAttribute(attr,result); }
-        });
-      }
-      function azulOnlineSweep(root,lang){ /* Disabled: translations are loaded from static language files. */ }
+      // All UI translations are bundled locally. No online translation fallback is used.
       function azulTranslateTextNode(node,dict,lang){
         if(!node || !node.parentElement || node.parentElement.closest(AZUL_SKIP)) return;
         const raw=azulOriginalText(node);
@@ -1680,7 +1602,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
-      // Synchronous template helper; unknown phrases are translated online once inserted into the DOM.
+      // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
       function azulT(source){
         const lang=document.documentElement.lang||'ar';
         const dict=AZUL_TEXT[lang]||{};
@@ -5242,7 +5164,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}${complimentStatus}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
                 }).join('')}</div>` : `<div class="explore-history-empty"><i class="fa-regular ${selected === 'liked' ? 'fa-heart' : selected === 'passed' ? 'fa-circle-xmark' : 'fa-envelope'} text-3xl mb-3"></i><p class="font-bold text-sm">${emptyCopy[selected]}</p></div>`;
                 azulSetStableMarkup(host, `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`);
-                if (typeof azulOnlineSweep === 'function' && document.documentElement.lang !== 'ar') azulOnlineSweep(host, document.documentElement.lang);
+                
                 return;
             }
 
