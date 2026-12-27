@@ -31,6 +31,21 @@ for item in items:
 if not phrases:
     raise RuntimeError("No Arabic/English UI strings found; refusing to generate empty dictionaries.")
 
+# Remove legacy implementation fragments that were accidentally extracted from
+# backend JavaScript. Keeping these entries would pollute every rebuilt dictionary.
+CODE_FRAGMENT = re.compile(
+    r"(?:CREATE\\s+TABLE|ALTER\\s+TABLE|INSERT\\s+INTO|SELECT\\s+.+\\s+FROM\\s+|"
+    r"UPDATE\\s+\\w+\\s+SET|DELETE\\s+FROM|TIMESTAMPTZ|UUID\\s+PRIMARY\\s+KEY|"
+    r"JSONB\\s+NOT\\s+NULL|REFERENCES\\s+\\w+\\s*\\(|ON\\s+DELETE\\s+CASCADE|"
+    r"function\\s*\\(|document\\.|window\\.|localStorage\\.|sessionStorage\\.)",
+    re.I | re.S,
+)
+
+def is_code_fragment(value):
+    return bool(CODE_FRAGMENT.search(value)) or (
+        len(value) > 160 and (value.count(";") >= 2 or ("{" in value and "}" in value))
+    )
+
 # Load committed locale dictionaries first. Existing values are retained;
 # only phrases absent from a locale are sent through machine translation.
 OUT.mkdir(parents=True, exist_ok=True)
@@ -41,7 +56,7 @@ for lang in LANGUAGES:
         loaded = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(loaded, dict):
             raise RuntimeError(f"Existing locale is not a JSON object: {path}")
-        dictionaries[lang] = loaded
+        dictionaries[lang] = {k: v for k, v in loaded.items() if isinstance(k, str) and isinstance(v, str) and not is_code_fragment(k)}
     else:
         dictionaries[lang] = {}
 
@@ -156,6 +171,12 @@ MANUAL_TRANSLATIONS = {
         "أعلى عمر": "Maximum age",
         "محافظة": "Governorate",
         "ملتزمة": "Committed",
+        "مسيحي": "Christian",
+        "مسيحية": "Christian",
+        "المسيحية": "Christianity",
+        "مطلق / مطلقة مع أطفال": "Divorced with children",
+        "مطلق / مطلقة بدون أطفال": "Divorced without children",
+        "مهندس برمجيات أول • الجزائر العاصمة 🇩🇿": "Senior software engineer • Algiers 🇩🇿",
         "الكل": "All",
     },
     "ms": {
@@ -179,6 +200,12 @@ MANUAL_TRANSLATIONS = {
         "أعلى عمر": "Umur maksimum",
         "محافظة": "Negeri",
         "ملتزمة": "Komited",
+        "مسيحي": "Kristian",
+        "مسيحية": "Kristian",
+        "المسيحية": "Agama Kristian",
+        "مطلق / مطلقة مع أطفال": "Bercerai dan mempunyai anak",
+        "مطلق / مطلقة بدون أطفال": "Bercerai tanpa anak",
+        "مهندس برمجيات أول • الجزائر العاصمة 🇩🇿": "Jurutera perisian kanan • Algiers 🇩🇿",
         "الكل": "Semua",
     },
     "id": {
@@ -202,6 +229,12 @@ MANUAL_TRANSLATIONS = {
         "أعلى عمر": "Usia maksimum",
         "محافظة": "Provinsi",
         "ملتزمة": "Berkomitmen",
+        "مسيحي": "Kristen",
+        "مسيحية": "Kristen",
+        "المسيحية": "Agama Kristen",
+        "مطلق / مطلقة مع أطفال": "Bercerai dan memiliki anak",
+        "مطلق / مطلقة بدون أطفال": "Bercerai tanpa anak",
+        "مهندس برمجيات أول • الجزائر العاصمة 🇩🇿": "Insinyur perangkat lunak senior • Aljir 🇩🇿",
         "الكل": "Semua",
     },
 }
