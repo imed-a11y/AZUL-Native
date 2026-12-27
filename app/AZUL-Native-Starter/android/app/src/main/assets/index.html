@@ -3669,7 +3669,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             });
             // Location permission modal temporarily disabled; Marriage remains accessible.
             if (tabName === 'marriage') {
-                if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(true);
+                if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(false);
             } else if (tabName === 'explore') renderExploreGrid();
             else if (tabName === 'chat') renderChatSection();
             else if (tabName === 'jamaa') { loadJamaaFeed(); }
@@ -8236,6 +8236,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             };
           });
           appState.exploreDemoMode=false;
+          if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
           if(appState.activeTab==='marriage' && typeof renderDiscoveryCards==='function') renderDiscoveryCards();
         }
         async function azulLoadCloudReceivedLikes(){
@@ -8333,9 +8334,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           }
         }
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') azulRefreshProfilesAfterResume(true);
+          if (document.visibilityState === 'visible') azulRefreshProfilesAfterResume(false);
         });
-        window.addEventListener('focus', () => azulRefreshProfilesAfterResume(true));
+        window.addEventListener('focus', () => azulRefreshProfilesAfterResume(false));
         // A short, visibility-aware refresh interval removes profiles deleted by admins
         // even while the app remains open, without polling in the background.
         setInterval(() => { if(document.visibilityState==='visible') azulRefreshProfilesAfterResume(false); }, 60000);
