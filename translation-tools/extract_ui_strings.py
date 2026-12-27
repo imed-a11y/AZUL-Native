@@ -146,7 +146,7 @@ def process_file(relative_path):
         parser.close()
     elif relative_path.endswith(".css"):
         # Extract only user-visible CSS generated text, not selectors or style values.
-        for match in re.finditer(r"content\\s*:\\s*(['\\"])(.*?)\\1", source, flags=re.S):
+        for match in re.finditer(r"content\s*:\s*(['\"])(.*?)\1", source, flags=re.S):
             add_text(match.group(2), source_name, allow_lowercase_single=True)
     else:
         scan_js(source, source_name)
