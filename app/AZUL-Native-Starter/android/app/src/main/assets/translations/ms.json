@@ -118,5 +118,20 @@
   "تم إيقاف التصفح الخفي": "Mod peribadi dimatikan",
   "تم إظهار صورك للجميع": "Foto anda kini kelihatan kepada semua orang",
   "تم تفعيل الإشعارات الفورية 🔔": "Pemberitahuan tolak diaktifkan 🔔",
-  "تم كتم الإشعارات": "Pemberitahuan disenyapkan"
+  "تم كتم الإشعارات": "Pemberitahuan disenyapkan",
+  "تم رفض المكالمة": "Panggilan ditolak",
+  "انتهت المكالمة": "Panggilan tamat",
+  "مكالمة متصلة": "Panggilan disambungkan",
+  "مكالمة فائتة": "Panggilan tidak dijawab",
+  "مكالمة": "Panggilan",
+  "حدث خطأ أثناء التسجيل. أعد المحاولة.": "Ralat berlaku semasa rakaman. Cuba lagi.",
+  "الميكروفون مشغول بتطبيق أو مكالمة أخرى. أغلقها ثم حاول مجدداً.": "Mikrofon sedang digunakan oleh aplikasi atau panggilan lain. Tutupnya dan cuba lagi.",
+  "تعذر تشغيل الميكروفون:": "Mikrofon tidak dapat dimulakan:",
+  "خطأ غير معروف": "Ralat tidak diketahui",
+  "الميكروفون أو الكاميرا مشغولان بتطبيق آخر. أغلق التطبيق الآخر ثم حاول مجدداً.": "Mikrofon atau kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi tersebut dan cuba lagi.",
+  "تعذر تشغيل الكاميرا:": "Kamera tidak dapat dimulakan:",
+  "تحقق من إذن الكاميرا ثم حاول مجدداً.": "Semak kebenaran kamera dan cuba lagi.",
+  "رفض": "Tolak",
+  "قبول": "Terima",
+  "لا توجد مكالمة نشطة.": "Tiada panggilan aktif."
 }
