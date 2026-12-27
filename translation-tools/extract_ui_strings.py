@@ -144,16 +144,25 @@ def process_file(relative_path):
         parser = HTMLTextCollector(source_name)
         parser.feed(source)
         parser.close()
+    elif relative_path.endswith(".css"):
+        # Extract only user-visible CSS generated text, not selectors or style values.
+        for match in re.finditer(r"content\\s*:\\s*(['\\"])(.*?)\\1", source, flags=re.S):
+            add_text(match.group(2), source_name, allow_lowercase_single=True)
     else:
         scan_js(source, source_name)
 
-for filename in (
-    "app/AZUL-Native-Starter/android/app/src/main/assets/index.html",
-    "app/AZUL-Native-Starter/android/app/src/main/assets/auth.html",
-    "app/AZUL-Native-Starter/android/app/src/main/assets/onboarding.js",
-    "app/backend/src/server.js",
-):
-    process_file(filename)
+# Discover all shipped UI sources so static strings in profile, feed, comments,
+# polls, onboarding and other screens are not silently omitted.
+source_files = set()
+for suffix in ("*.html", "*.js", "*.css"):
+    source_files.update(ASSETS.rglob(suffix))
+backend_src = ROOT / "app/backend/src"
+if backend_src.exists():
+    source_files.update(backend_src.rglob("*.js"))
+
+for path in sorted(source_files):
+    relative = path.relative_to(ROOT).as_posix()
+    process_file(relative)
 
 OUTPUT.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 unique = len({item["text"] for item in items})
