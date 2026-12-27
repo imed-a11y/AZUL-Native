@@ -8085,8 +8085,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   async function requestFace(src) {
     const prefetched=window.azulFaceMetadataByUrl&&window.azulFaceMetadataByUrl.get(src);
     if(prefetched&&prefetched.face)return prefetched;
-    const marriagePhoto = document.getElementById('active-card-photo');
-    if (marriagePhoto && (marriagePhoto.currentSrc === src || marriagePhoto.src === src)) return {status:'not_prefetched',detected:false,face:null};
+    // Do not bypass server metadata for the active marriage hero. New profiles may
+    // not carry prefetched face coordinates in the initial payload; fetch the
+    // authoritative stored detection result so the same head-safe positioning
+    // used by older profiles also runs for newly registered accounts.
     if (faceCache.has(src)) return faceCache.get(src);
     const task = (async () => {
       if (typeof window.azulApi !== 'function') return { status: 'unavailable', face: null };
