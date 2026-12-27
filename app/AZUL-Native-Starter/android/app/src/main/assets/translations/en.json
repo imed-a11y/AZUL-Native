@@ -129,5 +129,20 @@
   "تم إيقاف التصفح الخفي": "Incognito mode turned off",
   "تم إظهار صورك للجميع": "Your photos are now visible to everyone",
   "تم تفعيل الإشعارات الفورية 🔔": "Push notifications enabled 🔔",
-  "تم كتم الإشعارات": "Notifications muted"
+  "تم كتم الإشعارات": "Notifications muted",
+  "تم رفض المكالمة": "Call declined",
+  "انتهت المكالمة": "Call ended",
+  "مكالمة متصلة": "Call connected",
+  "مكالمة فائتة": "Missed call",
+  "مكالمة": "Call",
+  "حدث خطأ أثناء التسجيل. أعد المحاولة.": "Recording error. Please try again.",
+  "الميكروفون مشغول بتطبيق أو مكالمة أخرى. أغلقها ثم حاول مجدداً.": "The microphone is being used by another app or call. Close it and try again.",
+  "تعذر تشغيل الميكروفون:": "Could not start the microphone:",
+  "خطأ غير معروف": "Unknown error",
+  "الميكروفون أو الكاميرا مشغولان بتطبيق آخر. أغلق التطبيق الآخر ثم حاول مجدداً.": "The microphone or camera is being used by another app. Close the other app and try again.",
+  "تعذر تشغيل الكاميرا:": "Could not start the camera:",
+  "تحقق من إذن الكاميرا ثم حاول مجدداً.": "Check camera permission and try again.",
+  "رفض": "Decline",
+  "قبول": "Accept",
+  "لا توجد مكالمة نشطة.": "No active call."
 }
