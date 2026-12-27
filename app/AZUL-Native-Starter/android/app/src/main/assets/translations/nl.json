@@ -79,5 +79,12 @@
   "قيمة الجنس غير صحيحة": "Ongeldige genderwaarde",
   "يرجى اختيار بلد صحيح": "Selecteer een geldig land",
   "النبذة لا يجب أن تتجاوز 500 حرف": "De biografie mag maximaal 500 tekens bevatten",
-  "استطلاع رأي": "Peiling"
+  "استطلاع رأي": "Peiling",
+  "يرجى إدخال الاسم الكامل.": "Vul je volledige naam in.",
+  "يرجى إدخال البريد الإلكتروني.": "Vul je e-mailadres in.",
+  "يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.": "Vul een geldig e-mailadres in. Registratie via telefoon is momenteel niet beschikbaar.",
+  "يرجى إدخال كلمة المرور.": "Vul je wachtwoord in.",
+  "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.": "Het wachtwoord moet minimaal 10 tekens bevatten.",
+  "يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.": "Accepteer de gebruiksvoorwaarden en het privacybeleid om door te gaan.",
+  "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.": "De bewerking kan niet worden voltooid. Controleer je gegevens en probeer het opnieuw."
 }
