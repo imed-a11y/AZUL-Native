@@ -1,4 +1,4 @@
-name: Build all 16 AZUL offline language dictionaries
+name: Build four AZUL offline language dictionaries
 on:
   push:
     branches: [main]
@@ -33,15 +33,15 @@ jobs:
         run: python -m pip install --disable-pip-version-check --force-reinstall --no-deps torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
       - name: Extract all static Arabic and English UI strings
         run: python translation-tools/extract_ui_strings.py
-      - name: Generate all 16 supported offline language dictionaries
+      - name: Generate the four supported offline language dictionaries
         run: python translation-tools/generate_locales.py
-      - name: Validate all 16 supported locale dictionaries
+      - name: Validate four supported locale dictionaries
         run: |
           python - <<'PY'
           import json, re
           from pathlib import Path
           root=Path('app/AZUL-Native-Starter/android/app/src/main/assets/translations')
-          langs=['ar','en','en-GB','fr','de','es','tr','ru','ms','id','it','nl','ur','fa','hi','bn']
+          langs=['ar','en','ms','id']
           ar=re.compile(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]')
           loaded={}
           for lang in langs:
@@ -51,14 +51,14 @@ jobs:
               if not isinstance(d,dict) or not d: raise SystemExit(f'Empty/invalid locale: {lang}')
               empty=[k for k,v in d.items() if not isinstance(v,str) or not v.strip()]
               if empty: raise SystemExit(f'{lang}: {len(empty)} empty values')
-              if lang not in ('ar','ur','fa') and any(ar.search(v) for v in d.values()):
+              if lang != 'ar' and any(ar.search(v) for v in d.values()):
                   raise SystemExit(f'{lang}: Arabic characters remain in translated values')
               loaded[lang]=d
               print(f'{lang}: {len(d)} entries validated')
           counts={len(v) for v in loaded.values()}
           if len(counts)!=1: raise SystemExit(f'Locale entry counts differ: {sorted(counts)}')
           PY
-      - name: Commit all 16 bundled locale dictionaries
+      - name: Commit four bundled locale dictionaries
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
