@@ -68,5 +68,16 @@
   "مجاملة فورية": "Hızlı iltifat",
   "التطابقات الجديدة": "Yeni eşleşmeler",
   "المحادثات النشطة": "Aktif sohbetler",
-  "المجاملات الواردة": "Gelen iltifatlar"
+  "المجاملات الواردة": "Gelen iltifatlar",
+  "نقاش الزواج": "Evlilik tartışması",
+  "أنثى": "Kadın",
+  "انثى": "Kadın",
+  "ذكر": "Erkek",
+  "رجل": "Erkek",
+  "يجب أن يتكون الاسم من 2 إلى 80 حرفاً": "İsim 2 ile 80 karakter arasında olmalıdır",
+  "العمر يجب أن يكون بين 18 و100": "Yaş 18 ile 100 arasında olmalıdır",
+  "قيمة الجنس غير صحيحة": "Geçersiz cinsiyet değeri",
+  "يرجى اختيار بلد صحيح": "Lütfen geçerli bir ülke seçin",
+  "النبذة لا يجب أن تتجاوز 500 حرف": "Biyografi 500 karakteri aşmamalıdır",
+  "استطلاع رأي": "Anket"
 }
