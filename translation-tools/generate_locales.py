@@ -99,8 +99,16 @@ def translate(text, source, target):
 
 # Convert every source phrase into a common English pivot once.
 english_pivot = {}
+# Exact human-reviewed pivots for fixed seed copy that is not Arabic
+# (for example an Urdu poll seed) and a short notification the model rejects.
+MANUAL_ENGLISH = {
+    "منشور جديد في جماعة 💜": "New post in the community 💜",
+    "باضابطہ منگنی سے پہلے سنجیدگی سے ایک دوسرے کو جاننے کا بہترین دورانیہ کیا ہے؟ 💍 اپنی رائے دیں!": "What is the best length of time to get to know each other seriously before a formal engagement? 💍 Share your opinion!",
+}
 for n, (phrase, source_lang) in enumerate(phrases, 1):
-    if source_lang == "en":
+    if phrase in MANUAL_ENGLISH:
+        english_pivot[phrase] = MANUAL_ENGLISH[phrase]
+    elif source_lang == "en":
         english_pivot[phrase] = phrase
     else:
         english_pivot[phrase] = translate(phrase, "ar", "en")
