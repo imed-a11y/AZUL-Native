@@ -64,5 +64,5 @@ if len(data) != len(phrases):
 outdir = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets/translations"
 outdir.mkdir(parents=True, exist_ok=True)
 path = outdir / "en.json"
-path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"English dictionary complete: {len(data)} Arabic source strings, {path.stat().st_size} bytes", flush=True)
