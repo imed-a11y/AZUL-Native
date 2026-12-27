@@ -1,4 +1,4 @@
-name: Generate AZUL offline translations
+name: Build AZUL English offline dictionary
 on:
   push:
     branches: [main]
@@ -14,12 +14,12 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: azul-offline-translations-bundled-local-v3
+  group: azul-offline-english-dictionary
   cancel-in-progress: false
 jobs:
-  generate:
+  generate-english:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,45 +28,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install compatible CPU PyTorch for Argos models
+      - name: Install compatible CPU PyTorch
         run: python -m pip install --disable-pip-version-check "torch<2.6"
-      - name: Install translation engine
+      - name: Install offline translation engine
         run: python -m pip install --disable-pip-version-check argostranslate
-      - name: Extract complete UI string inventory
+      - name: Extract Arabic UI string inventory
         run: python translation-tools/extract_ui_strings.py
-      - name: Generate bundled local dictionaries inside the Android app assets
+      - name: Translate every extracted Arabic UI string to English
         run: python translation-tools/generate_locales.py
-      - name: Validate all 16 language dictionaries and key parity
+      - name: Validate English dictionary
         run: |
           python - <<'PY'
-          import json
+          import json, re
           from pathlib import Path
-          folder = Path('app/AZUL-Native-Starter/android/app/src/main/assets/translations')
-          expected = ['ar','en','en-GB','fr','de','es','tr','ru','ms','id','it','nl','ur','fa','hi','bn']
-          dictionaries = {}
-          for lang in expected:
-              path = folder / f'{lang}.json'
-              data = json.loads(path.read_text(encoding='utf-8'))
-              if not isinstance(data, dict):
-                  raise SystemExit(f'Invalid dictionary: {lang}')
-              if lang != 'ar' and not data:
-                  raise SystemExit(f'Empty translation dictionary: {lang}')
-              dictionaries[lang] = data
-              print(f'{lang}: {len(data)} entries ({path.stat().st_size} bytes)')
-          reference = set(dictionaries['en'])
-          for lang in expected:
-              if lang == 'ar':
-                  continue
-              keys = set(dictionaries[lang])
-              if keys != reference:
-                  raise SystemExit(f'Key mismatch in {lang}: missing={len(reference-keys)}, extra={len(keys-reference)}')
-          print(f'Validated {len(expected)} languages and {len(reference)} common source strings.')
+          p=Path('app/AZUL-Native-Starter/android/app/src/main/assets/translations/en.json')
+          d=json.loads(p.read_text(encoding='utf-8'))
+          if not isinstance(d,dict) or not d:
+              raise SystemExit('English dictionary is empty or invalid')
+          ar=re.compile(r'[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]')
+          missing=[k for k,v in d.items() if not isinstance(v,str) or not v.strip()]
+          unchanged=[k for k,v in d.items() if k != v and ar.search(v)]
+          if missing or unchanged:
+              raise SystemExit(f'Invalid translations: empty={len(missing)}, Arabic remains={len(unchanged)}')
+          print(f'Validated {len(d)} Arabic-to-English entries.')
           PY
-      - name: Commit generated dictionaries
+      - name: Commit bundled English dictionary
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add app/AZUL-Native-Starter/android/app/src/main/assets/translations
-          if git diff --cached --quiet; then echo 'No translation changes'; exit 0; fi
-          git commit -m 'Generate complete AZUL translations for all 16 languages'
+          git add app/AZUL-Native-Starter/android/app/src/main/assets/translations/en.json
+          if git diff --cached --quiet; then echo 'No dictionary changes'; exit 0; fi
+          git commit -m 'Add bundled offline English UI dictionary'
           git push origin HEAD:main
