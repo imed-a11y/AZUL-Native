@@ -2238,7 +2238,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             <span>العمر الأقصى</span>
                             <span id="age-range-label" class="text-AzulViolet">20 - 35 سنة</span>
                         </div>
-                        <input id="filter-max-age" type="range" min="20" max="45" value="35" oninput="document.getElementById('age-range-label').innerText = `20 - ${this.value} سنة`" class="w-full accent-AzulViolet">
+                        <input id="filter-max-age" type="range" min="20" max="45" value="35" oninput="document.getElementById('age-range-label').innerText = azulT('20 - 35 سنة').replace('35', this.value)" class="w-full accent-AzulViolet">
                     </div>
 
                     <div>
@@ -4709,7 +4709,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         function resetFilters() {
             appState.filters = { maxAge: 35, city: 'all', religion: 'all', verifiedOnly: false, distanceKm: 0 };
             document.getElementById('filter-max-age').value = 35;
-            document.getElementById('age-range-label').innerText = '20 - 35 سنة';
+            document.getElementById('age-range-label').innerText = azulT('20 - 35 سنة');
             document.getElementById('filter-city-select').value = 'all';
             selectPickerCountry('all');
             document.getElementById('filter-distance-km').value = '0';
