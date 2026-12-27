@@ -1593,11 +1593,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(authFrame?.contentWindow) authFrame.contentWindow.postMessage({type:'azul-set-language',lang},'*');
         ['app-language-select','auth-language-select'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=lang;});
         document.querySelectorAll('#azul-language-panel button').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
-        refreshCountryPickerLanguage();
         const panel=document.getElementById('azul-language-panel'); if(panel)panel.classList.remove('open');
         const fab=document.getElementById('azul-language-fab'); if(fab)fab.title=AZUL_LANGUAGES.find(x=>x[0]===lang)[1];
         await azulLoadLanguage(lang);
         if(document.documentElement.lang!==lang) return;
+        // Render country names only after the selected offline dictionary is ready.
+        refreshCountryPickerLanguage();
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
@@ -3835,8 +3836,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const localized=names.of(code);
                     if(localized && localized!==code) return localized;
                 }catch(_){}
+                // The bundled locale key contains both the Arabic and English
+                // country names. Use that complete key as the offline fallback,
+                // not the Arabic-only data attribute.
+                return azulT(option.textContent.trim());
             }
-            return azulT(option.dataset.nameAr || option.textContent.trim());
+            return option.dataset.nameAr || option.textContent.trim();
         }
         function renderCountryPicker(query=''){
             const select=document.getElementById('filter-city-select');
@@ -4668,7 +4673,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (custom) custom.value = '';
             document.querySelectorAll('.distance-preset').forEach(b => b.classList.toggle('active', Number(b.dataset.km) === Number(km)));
             const label = document.getElementById('distance-range-label');
-            if (label) label.textContent = km === 0 ? 'كل المسافات' : `حتى ${km} كم`;
+            if (label) label.textContent = km === 0 ? azulT('كل المسافات') : azulT(`حتى ${km} كم`);
         }
 
         function setCustomDistance(rawValue) {
@@ -4680,13 +4685,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 select.value = '0';
                 document.querySelectorAll('.distance-preset').forEach(b => b.classList.toggle('active', b.dataset.km === '0'));
                 const label = document.getElementById('distance-range-label');
-                if (label) label.textContent = 'كل المسافات';
+                if (label) label.textContent = azulT('كل المسافات');
                 return;
             }
             select.value = String(value);
             document.querySelectorAll('.distance-preset').forEach(b => b.classList.remove('active'));
             const label = document.getElementById('distance-range-label');
-            if (label) label.textContent = `حتى ${value} كم`;
+            if (label) label.textContent = azulT(`حتى ${value} كم`);
         }
 
         function applyRealFilters() {
@@ -4710,7 +4715,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             document.getElementById('filter-distance-km').value = '0';
             const customDistance = document.getElementById('distance-custom-km'); if (customDistance) customDistance.value = '';
             document.querySelectorAll('.distance-preset').forEach(b => b.classList.toggle('active', b.dataset.km === '0'));
-            const distanceLabel = document.getElementById('distance-range-label'); if (distanceLabel) distanceLabel.textContent = 'كل المسافات';
+            const distanceLabel = document.getElementById('distance-range-label'); if (distanceLabel) distanceLabel.textContent = azulT('كل المسافات');
             document.getElementById('filter-verified-only').checked = false;
             saveState();
             closeModal('filter-modal');
