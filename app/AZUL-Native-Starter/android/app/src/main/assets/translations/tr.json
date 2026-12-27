@@ -118,5 +118,20 @@
   "تم إيقاف التصفح الخفي": "Gizli mod kapatıldı",
   "تم إظهار صورك للجميع": "Fotoğraflarınız artık herkese görünür",
   "تم تفعيل الإشعارات الفورية 🔔": "Anlık bildirimler etkinleştirildi 🔔",
-  "تم كتم الإشعارات": "Bildirimler sessize alındı"
+  "تم كتم الإشعارات": "Bildirimler sessize alındı",
+  "تم رفض المكالمة": "Arama reddedildi",
+  "انتهت المكالمة": "Arama sona erdi",
+  "مكالمة متصلة": "Arama bağlandı",
+  "مكالمة فائتة": "Cevapsız arama",
+  "مكالمة": "Arama",
+  "حدث خطأ أثناء التسجيل. أعد المحاولة.": "Kayıt sırasında hata oluştu. Tekrar deneyin.",
+  "الميكروفون مشغول بتطبيق أو مكالمة أخرى. أغلقها ثم حاول مجدداً.": "Mikrofon başka bir uygulama veya arama tarafından kullanılıyor. Kapatıp tekrar deneyin.",
+  "تعذر تشغيل الميكروفون:": "Mikrofon başlatılamadı:",
+  "خطأ غير معروف": "Bilinmeyen hata",
+  "الميكروفون أو الكاميرا مشغولان بتطبيق آخر. أغلق التطبيق الآخر ثم حاول مجدداً.": "Mikrofon veya kamera başka bir uygulama tarafından kullanılıyor. Diğer uygulamayı kapatıp tekrar deneyin.",
+  "تعذر تشغيل الكاميرا:": "Kamera başlatılamadı:",
+  "تحقق من إذن الكاميرا ثم حاول مجدداً.": "Kamera iznini kontrol edip tekrar deneyin.",
+  "رفض": "Reddet",
+  "قبول": "Kabul et",
+  "لا توجد مكالمة نشطة.": "Etkin arama yok."
 }
