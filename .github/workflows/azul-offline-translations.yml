@@ -64,5 +64,26 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add app/AZUL-Native-Starter/android/app/src/main/assets/translations/*.json
           if git diff --cached --quiet; then echo 'No dictionary changes'; exit 0; fi
-          git commit -m 'Add all 16 bundled offline AZUL language dictionaries'
+          git commit -m 'Add four bundled offline AZUL language dictionaries'
           git push origin HEAD:main
+
+      - name: Setup Java for APK build
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle for APK build
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK with the four validated offline dictionaries
+        run: gradle -p app/AZUL-Native-Starter :android:app:assembleDebug
+
+      - name: Upload translated AZUL APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AZUL-APK-FOUR-LANGUAGES
+          path: app/AZUL-Native-Starter/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
