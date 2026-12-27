@@ -4028,10 +4028,30 @@
             return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
         }
         function getProfileDistanceKm(profile) {
+            // Prefer the server-calculated distance: it uses the member's saved
+            // coordinates, so distances remain available after app restarts.
+            const serverKm = Number(profile?.distanceKm ?? profile?.distance_km);
+            if (Number.isFinite(serverKm) && serverKm >= 0) return serverKm;
             const here = window.azulCurrentLocation;
             const lat = Number(profile.latitude ?? profile.lat), lon = Number(profile.longitude ?? profile.lon);
             if (!here || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
             return azulDistanceKm(here.latitude, here.longitude, lat, lon);
+        }
+        async function saveAzulLocationToApi(location) {
+            if (!azulToken() || !location) return false;
+            try {
+                await azulApi('/api/me/location', {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                        latitude: Number(location.latitude),
+                        longitude: Number(location.longitude)
+                    })
+                });
+                return true;
+            } catch (error) {
+                console.warn('AZUL location sync failed:', error?.message || error);
+                return false;
+            }
         }
         function formatAzulDistance(km, profile) {
             if (profile?.demoData && Number.isFinite(km)) return `مسافة تجريبية: ${km < 10 ? km.toFixed(1) : Math.round(km)} كم`;
@@ -4042,7 +4062,7 @@
                 if (!Number.isFinite(lat) || !Number.isFinite(lon)) return 'لم يحدد موقعه';
                 return 'تعذر حساب المسافة';
             }
-            return km < 1 ? `يبعد عنك ${Math.round(km*1000)} متر` : `يبعد عنك ${km < 10 ? km.toFixed(1) : Math.round(km)} كم`;
+            return `يبعد عنك ${km < 10 ? km.toFixed(1) : Math.round(km)} كم`;
         }
         function enableAzulLocation() {
             const status = document.getElementById('location-status');
@@ -4050,9 +4070,14 @@
             status.textContent = 'جارٍ تحديد موقعك...';
             navigator.geolocation.getCurrentPosition(position => {
                 window.azulCurrentLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-                status.textContent = 'تم تفعيل موقعك بنجاح ✓';
-                renderDiscoveryCards();
-                if (typeof saveAzulLocationToApi === 'function') saveAzulLocationToApi(window.azulCurrentLocation);
+                status.textContent = 'جارٍ حفظ موقعك وحساب المسافات...';
+                saveAzulLocationToApi(window.azulCurrentLocation).then(async saved => {
+                    if (saved && typeof azulLoadCloudProfiles === 'function') {
+                        try { await azulLoadCloudProfiles(); } catch (error) { console.warn('Distance refresh failed:', error); }
+                    }
+                    status.textContent = saved ? 'تم تفعيل موقعك وحساب المسافات بالكيلومتر ✓' : 'تم تحديد موقعك، تعذر حفظه على الخادم';
+                    renderDiscoveryCards();
+                });
             }, error => {
                 status.textContent = error.code === 1 ? 'يرجى السماح للتطبيق باستخدام الموقع' : 'تعذر تحديد الموقع، حاول مجدداً';
             }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
@@ -8425,6 +8450,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               age:x.age ?? registration.age ?? '',
               gender:x.gender || registration.gender || '',
               country, countryCode, city,
+              latitude: x.latitude ?? null,
+              longitude: x.longitude ?? null,
+              distanceKm: x.distance_km == null ? null : Number(x.distance_km),
               job:registration.profession || registration.job || registration.occupation || '',
               maritalStatus:registration.maritalStatus || registration.marital_status || '',
               religion:registration.religion || registration.religionName || registration.religion_name || '',
