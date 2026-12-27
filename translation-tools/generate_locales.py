@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the English dictionary for all extracted Arabic AZUL UI strings."""
+"""Generate the bundled English dictionary for extracted Arabic AZUL UI strings."""
 import json
+import re
 import urllib.request
 from pathlib import Path
+import emoji
 import argostranslate.package
 import argostranslate.translate
 
@@ -36,16 +38,31 @@ if not model.exists():
 argostranslate.package.install_from_path(str(model))
 
 data = {}
+failed = []
 for n, phrase in enumerate(phrases, 1):
     translated = argostranslate.translate.translate(phrase, "ar", "en").strip()
     if not translated:
-        raise RuntimeError(f"Empty English translation for: {phrase!r}")
+        # Argos can return an empty result when emoji/symbols are mixed with Arabic.
+        # Retry the readable text and retain the original emoji in the English value.
+        readable = emoji.replace_emoji(phrase, replace=" ").strip()
+        translated = argostranslate.translate.translate(readable, "ar", "en").strip() if readable else ""
+        if translated:
+            symbols = "".join(ch for ch in phrase if emoji.is_emoji(ch))
+            translated = (symbols + " " + translated).strip()
+    if not translated or re.search(r"[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]", translated):
+        failed.append(phrase)
+        continue
     data[phrase] = translated
     if n % 50 == 0:
         print(f"English: {n}/{len(phrases)}", flush=True)
 
+if failed:
+    raise RuntimeError(f"Could not produce English translations for {len(failed)} strings; examples: {failed[:20]!r}")
+if len(data) != len(phrases):
+    raise RuntimeError(f"Dictionary incomplete: {len(data)}/{len(phrases)}")
+
 outdir = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets/translations"
 outdir.mkdir(parents=True, exist_ok=True)
 path = outdir / "en.json"
-path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
 print(f"English dictionary complete: {len(data)} Arabic source strings, {path.stat().st_size} bytes", flush=True)
