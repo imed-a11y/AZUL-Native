@@ -6,6 +6,8 @@ on:
       - 'translation-tools/**'
       - '.github/workflows/azul-offline-translations.yml'
       - 'app/AZUL-Native-Starter/android/app/src/main/assets/**'
+      - 'app/AZUL-Native-Starter/android/app/src/main/java/**'
+      - 'app/AZUL-Native-Starter/android/app/src/main/res/**'
       - 'app/backend/src/**'
   workflow_dispatch:
 permissions:
