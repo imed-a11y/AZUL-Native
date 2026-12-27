@@ -25,6 +25,8 @@ jobs:
           python-version: '3.12'
       - name: Install offline translation engine
         run: python -m pip install --disable-pip-version-check argostranslate emoji
+      - name: Pin compatible CPU PyTorch for Argos Arabic model
+        run: python -m pip install --disable-pip-version-check --force-reinstall --no-deps torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
       - name: Extract Arabic UI string inventory
         run: python translation-tools/extract_ui_strings.py
       - name: Translate every extracted Arabic UI string to English
