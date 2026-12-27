@@ -8145,17 +8145,18 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       if (result && result.detected && result.face) {
         applyCenteredPosition(img, result.face);
       } else if (img.id === 'active-card-photo') {
-        // Fail safe for new accounts whose photo has no usable face metadata:
-        // reserve the same protected top band instead of displaying an
-        // unchecked full-bleed image underneath the header/action controls.
-        img.classList.add('azul-face-safe-band');
-        img.style.setProperty('top', '18%', 'important');
-        img.style.setProperty('bottom', 'auto', 'important');
-        img.style.setProperty('height', '82%', 'important');
-        img.style.setProperty('inset-inline', '0', 'important');
-        img.style.setProperty('object-fit', 'cover', 'important');
-        img.style.setProperty('object-position', '50% 50%', 'important');
-        img.style.setProperty('transform', 'none', 'important');
+        // No reliable face/head coordinates means we cannot conclude that the
+        // photo lacks safe space. Keep its original full-frame presentation;
+        // apply the top safe band only when detected head coordinates prove
+        // that the head enters the protected header zone.
+        img.classList.remove('azul-face-safe-band');
+        img.style.removeProperty('top');
+        img.style.removeProperty('bottom');
+        img.style.removeProperty('height');
+        img.style.removeProperty('inset-inline');
+        img.style.objectFit = 'cover';
+        img.style.objectPosition = '50% 50%';
+        img.style.transform = 'none';
       }
       retryNeeded = !result || result.status === 'pending' || result.status === 'unavailable';
       if (result?.status === 'not_prefetched') retryNeeded = false;
