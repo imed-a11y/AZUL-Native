@@ -135,17 +135,23 @@ def scan_js(source, source_file):
         else:
             add_text(value, source_file, allow_lowercase_single=False)
 
-def process_file(filename):
-    path = ASSETS / filename
+def process_file(relative_path):
+    path = ROOT / relative_path
     source = path.read_text(encoding="utf-8", errors="replace")
-    if filename.endswith(".html"):
-        parser = HTMLTextCollector(filename)
+    source_name = relative_path.split("/")[-1]
+    if relative_path.endswith(".html"):
+        parser = HTMLTextCollector(source_name)
         parser.feed(source)
         parser.close()
     else:
-        scan_js(source, filename)
+        scan_js(source, source_name)
 
-for filename in ("index.html", "auth.html", "onboarding.js"):
+for filename in (
+    "app/AZUL-Native-Starter/android/app/src/main/assets/index.html",
+    "app/AZUL-Native-Starter/android/app/src/main/assets/auth.html",
+    "app/AZUL-Native-Starter/android/app/src/main/assets/onboarding.js",
+    "app/backend/src/server.js",
+):
     process_file(filename)
 
 OUTPUT.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
