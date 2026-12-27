@@ -34,10 +34,10 @@ if not phrases:
 # Remove legacy implementation fragments that were accidentally extracted from
 # backend JavaScript. Keeping these entries would pollute every rebuilt dictionary.
 CODE_FRAGMENT = re.compile(
-    r"(?:CREATE\\s+TABLE|ALTER\\s+TABLE|INSERT\\s+INTO|SELECT\\s+.+\\s+FROM\\s+|"
-    r"UPDATE\\s+\\w+\\s+SET|DELETE\\s+FROM|TIMESTAMPTZ|UUID\\s+PRIMARY\\s+KEY|"
-    r"JSONB\\s+NOT\\s+NULL|REFERENCES\\s+\\w+\\s*\\(|ON\\s+DELETE\\s+CASCADE|"
-    r"function\\s*\\(|document\\.|window\\.|localStorage\\.|sessionStorage\\.)",
+    r"(?:CREATE\s+TABLE|ALTER\s+TABLE|INSERT\s+INTO|SELECT\s+.+\s+FROM\s+|"
+    r"UPDATE\s+\w+\s+SET|DELETE\s+FROM|TIMESTAMPTZ|UUID\s+PRIMARY\s+KEY|"
+    r"JSONB\s+NOT\s+NULL|REFERENCES\s+\w+\s*\(|ON\s+DELETE\s+CASCADE|"
+    r"function\s*\(|document\.|window\.|localStorage\.|sessionStorage\.)",
     re.I | re.S,
 )
 
