@@ -118,5 +118,20 @@
   "تم إيقاف التصفح الخفي": "Modalità privata disattivata",
   "تم إظهار صورك للجميع": "Le tue foto sono ora visibili a tutti",
   "تم تفعيل الإشعارات الفورية 🔔": "Notifiche push attivate 🔔",
-  "تم كتم الإشعارات": "Notifiche silenziate"
+  "تم كتم الإشعارات": "Notifiche silenziate",
+  "تم رفض المكالمة": "Chiamata rifiutata",
+  "انتهت المكالمة": "Chiamata terminata",
+  "مكالمة متصلة": "Chiamata connessa",
+  "مكالمة فائتة": "Chiamata persa",
+  "مكالمة": "Chiamata",
+  "حدث خطأ أثناء التسجيل. أعد المحاولة.": "Si è verificato un errore durante la registrazione. Riprova.",
+  "الميكروفون مشغول بتطبيق أو مكالمة أخرى. أغلقها ثم حاول مجدداً.": "Il microfono è utilizzato da un’altra app o chiamata. Chiudila e riprova.",
+  "تعذر تشغيل الميكروفون:": "Impossibile avviare il microfono:",
+  "خطأ غير معروف": "Errore sconosciuto",
+  "الميكروفون أو الكاميرا مشغولان بتطبيق آخر. أغلق التطبيق الآخر ثم حاول مجدداً.": "Il microfono o la fotocamera è utilizzato da un’altra app. Chiudi l’altra app e riprova.",
+  "تعذر تشغيل الكاميرا:": "Impossibile avviare la fotocamera:",
+  "تحقق من إذن الكاميرا ثم حاول مجدداً.": "Controlla l’autorizzazione della fotocamera e riprova.",
+  "رفض": "Rifiuta",
+  "قبول": "Accetta",
+  "لا توجد مكالمة نشطة.": "Nessuna chiamata attiva."
 }
