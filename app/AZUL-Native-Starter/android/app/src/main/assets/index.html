@@ -3969,7 +3969,7 @@
 
         // --- TAB SWITCHING ---
         function switchMainTab(tabName) {
-            if (appState.isAuthenticated && !window.azulLocationGatePassed) tabName = 'marriage';
+            // Location permission is optional for navigation; do not trap users on Marriage.
             appState.activeTab = tabName;
             saveState();
             const navEl = document.getElementById('authenticated-nav');
