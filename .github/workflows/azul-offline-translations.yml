@@ -6,10 +6,8 @@ on:
       - 'translation-tools/extract_ui_strings.py'
       - 'translation-tools/generate_locales.py'
       - '.github/workflows/azul-offline-translations.yml'
-      - 'app/AZUL-Native-Starter/android/app/src/main/assets/index.html'
-      - 'app/AZUL-Native-Starter/android/app/src/main/assets/auth.html'
-      - 'app/AZUL-Native-Starter/android/app/src/main/assets/onboarding.js'
-      - 'app/backend/src/server.js'
+      - 'app/AZUL-Native-Starter/android/app/src/main/assets/**'
+      - 'app/backend/src/**'
   workflow_dispatch:
 permissions:
   contents: write
