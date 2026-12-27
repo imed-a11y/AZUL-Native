@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract static Arabic UI text from AZUL HTML, attributes, and JavaScript."""
+"""Extract static Arabic and English UI text from AZUL HTML and JavaScript."""
 from html.parser import HTMLParser
 from pathlib import Path
 import json
@@ -9,23 +9,35 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets"
 OUTPUT = Path("/tmp/azul_translation_inventory.json")
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
+LATIN = re.compile(r"[A-Za-z]")
 SKIP_JS = ("=>", "function ", "document.", "window.", "http://", "https://", "$" + "{")
 ATTRS = {"placeholder", "title", "aria-label", "alt", "value"}
 items = []
 seen = set()
 
-def add_text(value, source_file):
+def add_text(value, source_file, allow_lowercase_single=False):
     value = re.sub(r"\s+", " ", value).strip()
-    if not value or len(value) > 1000 or not ARABIC.search(value):
+    if not value or len(value) > 1000:
         return
     if any(token in value for token in SKIP_JS):
         return
     if value.startswith(("<", "{", "/*", "//")):
         return
+    if ARABIC.search(value):
+        source_lang = "ar"
+    elif LATIN.search(value):
+        source_lang = "en"
+        # A lone lowercase token in JavaScript is usually an identifier or API value,
+        # not interface copy. Visible HTML text and accessibility attributes are retained.
+        if not allow_lowercase_single and not re.search(r"\s", value):
+            if value.islower() or re.fullmatch(r"[a-z][A-Za-z0-9_$.-]*", value):
+                return
+    else:
+        return
     key = (source_file, value)
     if key not in seen:
         seen.add(key)
-        items.append({"source_file": source_file, "text": value})
+        items.append({"source_file": source_file, "source_lang": source_lang, "text": value})
 
 def decode_js_string(value):
     return (value.replace(r"\n", "\n").replace(r"\r", "\r")
@@ -45,7 +57,7 @@ class HTMLTextCollector(HTMLParser):
             if value is None:
                 continue
             if name in ATTRS:
-                add_text(value, self.source_file)
+                add_text(value, self.source_file, allow_lowercase_single=True)
             elif name.startswith("on"):
                 scan_js(value, self.source_file)
 
@@ -61,7 +73,7 @@ class HTMLTextCollector(HTMLParser):
             if tag == "script":
                 scan_js(data, self.source_file)
             return
-        add_text(data, self.source_file)
+        add_text(data, self.source_file, allow_lowercase_single=True)
 
 def collect_html_fragment(fragment, source_file):
     parser = HTMLTextCollector(source_file)
@@ -72,6 +84,7 @@ def collect_html_fragment(fragment, source_file):
         pass
 
 def scan_js(source, source_file):
+    # Personal names are handled by the dedicated name-display logic, never by UI translation.
     source = re.sub(
         r"const\s+AZUL_NAME_OVERRIDES\s*=\s*\{.*?\};",
         "",
@@ -117,10 +130,10 @@ def scan_js(source, source_file):
         if quote == backtick and ("$" + "{") in raw:
             continue
         value = decode_js_string(raw).strip()
-        if "<" in value and ">" in value and ARABIC.search(value):
+        if "<" in value and ">" in value and (ARABIC.search(value) or LATIN.search(value)):
             collect_html_fragment(value, source_file)
         else:
-            add_text(value, source_file)
+            add_text(value, source_file, allow_lowercase_single=False)
 
 def process_file(filename):
     path = ASSETS / filename
@@ -137,4 +150,6 @@ for filename in ("index.html", "auth.html", "onboarding.js"):
 
 OUTPUT.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 unique = len({item["text"] for item in items})
-print(f"Extracted {len(items)} source occurrences ({unique} unique Arabic UI strings): {OUTPUT}")
+arabic = sum(1 for item in items if item["source_lang"] == "ar")
+english = sum(1 for item in items if item["source_lang"] == "en")
+print(f"Extracted {len(items)} source occurrences ({unique} unique strings; {arabic} Arabic, {english} English): {OUTPUT}")
