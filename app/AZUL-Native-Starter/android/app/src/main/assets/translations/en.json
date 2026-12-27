@@ -79,5 +79,16 @@
   "مجاملة فورية": "Quick compliment",
   "التطابقات الجديدة": "New matches",
   "المحادثات النشطة": "Active conversations",
-  "المجاملات الواردة": "Incoming compliments"
+  "المجاملات الواردة": "Incoming compliments",
+  "نقاش الزواج": "Marriage discussion",
+  "أنثى": "Female",
+  "انثى": "Female",
+  "ذكر": "Male",
+  "رجل": "Man",
+  "يجب أن يتكون الاسم من 2 إلى 80 حرفاً": "Name must be between 2 and 80 characters",
+  "العمر يجب أن يكون بين 18 و100": "Age must be between 18 and 100",
+  "قيمة الجنس غير صحيحة": "Invalid gender value",
+  "يرجى اختيار بلد صحيح": "Please select a valid country",
+  "النبذة لا يجب أن تتجاوز 500 حرف": "Bio must not exceed 500 characters",
+  "استطلاع رأي": "Poll"
 }
