@@ -3899,8 +3899,18 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         // --- DISCOVERY CARDS ---
+        const AZUL_COUNTRY_NAMES = Object.create(null);
         function countryPickerDisplayName(option){
             if(option.value==='all') return azulT('جميع دول العالم');
+            const lang=document.documentElement.lang||'ar';
+            const code=String(option.value||'').toUpperCase();
+            if(lang!=='ar' && /^[A-Z]{2}$/.test(code)){
+                try{
+                    const names=AZUL_COUNTRY_NAMES[lang]||(AZUL_COUNTRY_NAMES[lang]=new Intl.DisplayNames([lang],{type:'region'}));
+                    const localized=names.of(code);
+                    if(localized && localized!==code) return localized;
+                }catch(_){}
+            }
             return azulT(option.dataset.nameAr || option.textContent.trim());
         }
         function renderCountryPicker(query=''){
