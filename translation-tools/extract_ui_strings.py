@@ -20,7 +20,7 @@ def add_text(value, source_file, allow_lowercase_single=False):
     if not value or len(value) > 1000:
         return
     # Backend SQL query literals are implementation data, never UI copy.
-    if re.match(r"^(SELECT|INSERT\\s+INTO|UPDATE\\s+|DELETE\\s+FROM|WITH\\s+|CREATE\\s+|ALTER\\s+)", value, re.I):
+    if re.match(r"^(SELECT|INSERT\s+INTO|UPDATE\s+|DELETE\s+FROM|WITH\s+|CREATE\s+|ALTER\s+)", value, re.I):
         return
     if any(token in value for token in SKIP_JS):
         return
