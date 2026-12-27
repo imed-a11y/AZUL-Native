@@ -8288,12 +8288,24 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           if(typeof renderChatSection==='function') renderChatSection();
         }
         const azulOriginalLoadCloudMe=loadCloudMe;
-        loadCloudMe=async function(){
-          await azulOriginalLoadCloudMe();
-          try{await azulLoadCloudProfiles();}catch(e){console.warn('Cloud profiles unavailable',e.message);}
-          try{await azulLoadExploreHistory();}catch(e){console.warn('Explore history unavailable',e.message);}
-          try{await azulLoadCloudChats();}catch(e){console.warn('Cloud chats unavailable',e.message);}
-          try{await window.azulLoadSentCompliments();}catch(e){console.warn('Sent compliments unavailable',e.message);}
+        let azulInitialCloudSyncPromise=null;
+        loadCloudMe=async function(options={}){
+          // Restore the account identity first. Settings and photo album requests
+          // are already started by the original loader but must not block login.
+          await azulOriginalLoadCloudMe({...options,waitForSettings:false,waitForAlbum:false});
+          if(!azulInitialCloudSyncPromise){
+            const jobs=[
+              ['Cloud profiles',()=>azulLoadCloudProfiles()],
+              ['Explore history',()=>azulLoadExploreHistory()],
+              ['Cloud chats',()=>azulLoadCloudChats()],
+              ['Sent compliments',()=>window.azulLoadSentCompliments()]
+            ];
+            azulInitialCloudSyncPromise=Promise.allSettled(jobs.map(async([label,run])=>{
+              try{return await run();}
+              catch(e){console.warn(label+' unavailable',e?.message||e);return null;}
+            })).finally(()=>{azulInitialCloudSyncPromise=null;});
+          }
+          // Do not await secondary lists: the authenticated shell can render now.
           if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(()=>{if(document.visibilityState==='visible'&&azulToken()) azulCheckIncomingCalls();},15000);
           if(!azulSentComplimentsPollTimer) azulSentComplimentsPollTimer=setInterval(()=>{
             if(document.visibilityState==='visible'&&azulToken()) window.azulLoadSentCompliments().catch(e=>console.warn('Sent compliment polling failed:',e.message));
