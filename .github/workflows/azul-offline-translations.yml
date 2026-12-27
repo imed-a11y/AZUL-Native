@@ -41,7 +41,7 @@ jobs:
           d=json.loads(p.read_text(encoding='utf-8'))
           if not isinstance(d,dict) or not d:
               raise SystemExit('English dictionary is empty or invalid')
-          ar=re.compile(r'[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]')
+          ar=re.compile(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]')
           missing=[k for k,v in d.items() if not isinstance(v,str) or not v.strip()]
           unchanged=[k for k,v in d.items() if k != v and ar.search(v)]
           if missing or unchanged:
