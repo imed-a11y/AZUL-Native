@@ -1521,6 +1521,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(!AZUL_SORTED_KEYS[lang]) AZUL_SORTED_KEYS[lang]=Object.keys(dict).filter(Boolean).sort((a,b)=>b.length-a.length);
         return AZUL_SORTED_KEYS[lang];
       }
+      function azulCleanTranslation(original,translated){
+        if(typeof translated!=='string') return translated;
+        let clean=translated;
+        if(!/^\\s*\\./.test(String(original??''))) clean=clean.replace(/^\\s*\\.+\\s*/,'');
+        if(!/\\.\\s*$/.test(String(original??''))) clean=clean.replace(/\\s*\\.+\\s*$/,'');
+        return clean;
+      }
       function azulReplaceText(raw,dict,lang){
         if(raw==null) return raw;
         const input=String(raw);
@@ -1533,6 +1540,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if(out.includes(source)) out=out.split(source).join(dict[source]);
           }
         }
+        out=azulCleanTranslation(input,out);
         if(cache.size>2500) cache.clear();
         cache.set(input,out);
         return out;
