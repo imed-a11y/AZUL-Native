@@ -153,6 +153,7 @@ MANUAL_TRANSLATIONS = {
     "ar": {
         "British English": "الإنجليزية البريطانية",
         "Bengali": "البنغالية",
+        "Azul में आपका स्वागत है": "مرحبًا بك في أزول",
     },
     "en": {
         "مسح": "Clear",
