@@ -68,5 +68,16 @@
   "مجاملة فورية": "Complimento rapido",
   "التطابقات الجديدة": "Nuovi match",
   "المحادثات النشطة": "Conversazioni attive",
-  "المجاملات الواردة": "Complimenti ricevuti"
+  "المجاملات الواردة": "Complimenti ricevuti",
+  "نقاش الزواج": "Discussione sul matrimonio",
+  "أنثى": "Donna",
+  "انثى": "Donna",
+  "ذكر": "Uomo",
+  "رجل": "Uomo",
+  "يجب أن يتكون الاسم من 2 إلى 80 حرفاً": "Il nome deve contenere da 2 a 80 caratteri",
+  "العمر يجب أن يكون بين 18 و100": "L’età deve essere compresa tra 18 e 100 anni",
+  "قيمة الجنس غير صحيحة": "Valore del genere non valido",
+  "يرجى اختيار بلد صحيح": "Seleziona un paese valido",
+  "النبذة لا يجب أن تتجاوز 500 حرف": "La biografia non deve superare 500 caratteri",
+  "استطلاع رأي": "Sondaggio"
 }
