@@ -1459,7 +1459,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar','ur','fa'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v7-four-local';
+      const AZUL_TRANSLATION_VERSION = 'v8-four-local';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1617,6 +1617,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         let flushScheduled=false;
         const observer=new MutationObserver(records=>{
           for(const record of records){
+            if(record.type==='characterData'){
+              if(record.target?.parentElement && !record.target.parentElement.closest(AZUL_SKIP)) azulTranslateTextNode(record.target,AZUL_TEXT[document.documentElement.lang||'ar']||{},document.documentElement.lang||'ar');
+              continue;
+            }
             if(record.type!=='childList' || !record.addedNodes.length) continue;
             for(const node of record.addedNodes){
               if(node.nodeType===1 && !node.closest('#azul-language-panel')) queuedNodes.add(node);
@@ -1633,7 +1637,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             for(const node of roots){ azulTranslateTree(node,lang); }
           });
         });
-        observer.observe(document.body,{childList:true,subtree:true});
+        observer.observe(document.body,{childList:true,characterData:true,subtree:true});
         window.addEventListener('pagehide',azulSaveOnlineCache);
         window.addEventListener('online',()=>{const lang=document.documentElement.lang||'ar';azulTranslateTree(document.body,lang);});
         document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')azulSaveOnlineCache();});
