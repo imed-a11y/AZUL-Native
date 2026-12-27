@@ -82,10 +82,10 @@ def translate(text, source, target):
 
     # Last-resort word-level translation for short UI labels that the sentence
     # model rejects. Preserve spaces, punctuation and emoji, and fail closed.
-    pieces = re.findall(r"\\s+|[\\w\\u0600-\\u06FF]+|[^\\w\\s]", text, flags=re.UNICODE)
+    pieces = re.findall(r"\s+|[\w\u0600-\u06FF]+|[^\w\s]", text, flags=re.UNICODE)
     translated = []
     for piece in pieces:
-        if piece.isspace() or not re.search(r"[A-Za-z\\u0600-\\u06FF]", piece):
+        if piece.isspace() or not re.search(r"[A-Za-z\u0600-\u06FF]", piece):
             translated.append(piece)
             continue
         try:
