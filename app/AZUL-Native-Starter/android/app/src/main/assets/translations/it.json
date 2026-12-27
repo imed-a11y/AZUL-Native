@@ -79,5 +79,12 @@
   "قيمة الجنس غير صحيحة": "Valore del genere non valido",
   "يرجى اختيار بلد صحيح": "Seleziona un paese valido",
   "النبذة لا يجب أن تتجاوز 500 حرف": "La biografia non deve superare 500 caratteri",
-  "استطلاع رأي": "Sondaggio"
+  "استطلاع رأي": "Sondaggio",
+  "يرجى إدخال الاسم الكامل.": "Inserisci il tuo nome completo.",
+  "يرجى إدخال البريد الإلكتروني.": "Inserisci il tuo indirizzo e-mail.",
+  "يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.": "Inserisci un indirizzo e-mail valido. La registrazione tramite telefono non è attualmente disponibile.",
+  "يرجى إدخال كلمة المرور.": "Inserisci la password.",
+  "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.": "La password deve contenere almeno 10 caratteri.",
+  "يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.": "Accetta i Termini di utilizzo e l’Informativa sulla privacy per continuare.",
+  "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.": "Impossibile completare l’operazione. Controlla i dati e riprova."
 }
