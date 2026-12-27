@@ -14,10 +14,23 @@ SKIP_JS = ("=>", "function ", "document.", "window.", "http://", "https://", "$"
 ATTRS = {"placeholder", "title", "aria-label", "alt", "value"}
 items = []
 seen = set()
+# Reject implementation fragments accidentally found inside JavaScript strings
+# (especially backend SQL). These are not user-facing translation strings.
+CODE_FRAGMENT = re.compile(
+    r"(?:CREATE\\s+TABLE|ALTER\\s+TABLE|INSERT\\s+INTO|SELECT\\s+.+\\s+FROM\\s+|"
+    r"UPDATE\\s+\\w+\\s+SET|DELETE\\s+FROM|TIMESTAMPTZ|UUID\\s+PRIMARY\\s+KEY|"
+    r"JSONB\\s+NOT\\s+NULL|REFERENCES\\s+\\w+\\s*\\(|ON\\s+DELETE\\s+CASCADE|"
+    r"function\\s*\\(|document\\.|window\\.|localStorage\\.|sessionStorage\\.)",
+    re.I | re.S,
+)
 
 def add_text(value, source_file, allow_lowercase_single=False):
     value = re.sub(r"\s+", " ", value).strip()
     if not value or len(value) > 1000:
+        return
+    if CODE_FRAGMENT.search(value):
+        return
+    if len(value) > 160 and (value.count(";") >= 2 or ("{" in value and "}" in value)):
         return
     # Fragments of HTML attributes accidentally surfaced as text are code, not UI copy.
     if re.search(r"\b(class|style|data-[\w-]+|aria-[\w-]+)\s*=", value, re.I):
