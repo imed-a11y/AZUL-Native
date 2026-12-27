@@ -118,5 +118,20 @@
   "تم إيقاف التصفح الخفي": "Privémodus uitgeschakeld",
   "تم إظهار صورك للجميع": "Je foto's zijn nu voor iedereen zichtbaar",
   "تم تفعيل الإشعارات الفورية 🔔": "Pushmeldingen ingeschakeld 🔔",
-  "تم كتم الإشعارات": "Meldingen gedempt"
+  "تم كتم الإشعارات": "Meldingen gedempt",
+  "تم رفض المكالمة": "Oproep geweigerd",
+  "انتهت المكالمة": "Oproep beëindigd",
+  "مكالمة متصلة": "Oproep verbonden",
+  "مكالمة فائتة": "Gemiste oproep",
+  "مكالمة": "Oproep",
+  "حدث خطأ أثناء التسجيل. أعد المحاولة.": "Er is een fout opgetreden tijdens het opnemen. Probeer het opnieuw.",
+  "الميكروفون مشغول بتطبيق أو مكالمة أخرى. أغلقها ثم حاول مجدداً.": "De microfoon wordt gebruikt door een andere app of oproep. Sluit deze en probeer het opnieuw.",
+  "تعذر تشغيل الميكروفون:": "Microfoon kon niet worden gestart:",
+  "خطأ غير معروف": "Onbekende fout",
+  "الميكروفون أو الكاميرا مشغولان بتطبيق آخر. أغلق التطبيق الآخر ثم حاول مجدداً.": "De microfoon of camera wordt gebruikt door een andere app. Sluit die app en probeer het opnieuw.",
+  "تعذر تشغيل الكاميرا:": "Camera kon niet worden gestart:",
+  "تحقق من إذن الكاميرا ثم حاول مجدداً.": "Controleer de cameratoestemming en probeer het opnieuw.",
+  "رفض": "Weigeren",
+  "قبول": "Accepteren",
+  "لا توجد مكالمة نشطة.": "Geen actief gesprek."
 }
