@@ -6,6 +6,7 @@ on:
       - 'translation-tools/**'
       - '.github/workflows/azul-offline-translations.yml'
       - 'app/AZUL-Native-Starter/android/app/src/main/assets/**'
+      - '!app/AZUL-Native-Starter/android/app/src/main/assets/translations/**'
       - 'app/AZUL-Native-Starter/android/app/src/main/java/**'
       - 'app/AZUL-Native-Starter/android/app/src/main/res/**'
       - 'app/backend/src/**'
@@ -27,10 +28,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: translation-tools/requirements.txt
+      - name: Cache downloaded Argos translation models
+        uses: actions/cache@v4
+        with:
+          path: .cache/argos-models
+          key: azul-argos-models-v1
       - name: Install offline translation engine
         run: python -m pip install --disable-pip-version-check argostranslate emoji
       - name: Pin compatible CPU PyTorch for Argos models
-        run: python -m pip install --disable-pip-version-check --force-reinstall --no-deps torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+        run: python -m pip install --disable-pip-version-check --no-deps torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
       - name: Extract all static Arabic and English UI strings
         run: python translation-tools/extract_ui_strings.py
       - name: Generate the four supported offline language dictionaries
@@ -66,24 +74,3 @@ jobs:
           if git diff --cached --quiet; then echo 'No dictionary changes'; exit 0; fi
           git commit -m 'Add four bundled offline AZUL language dictionaries'
           git push origin HEAD:main
-
-      - name: Setup Java for APK build
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Gradle for APK build
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Build APK with the four validated offline dictionaries
-        run: gradle -p app/AZUL-Native-Starter :android:app:assembleDebug
-
-      - name: Upload translated AZUL APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AZUL-APK-FOUR-LANGUAGES
-          path: app/AZUL-Native-Starter/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
