@@ -8017,28 +8017,37 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     // This changes only the display frame, never the uploaded image bytes.
     const faceCenterY = Number(face.y);
     const faceHeight = Math.max(0, Number(face.height) || 0);
-    // Universal marriage-card clearance rule:
-    // the top icon row ends at approximately 12% of the card height, and the
-    // head (including estimated hair) must remain at least 6% below that edge.
-    // Therefore only heads entering the 18% threshold need display repositioning.
-    // Photos already meeting the 6% clearance keep their original framing.
-    const estimatedHeadTop = faceCenterY - faceHeight * 0.75;
     const ICON_ROW_BOTTOM_RATIO = 0.12;
     const MIN_HEAD_CLEARANCE_RATIO = 0.06;
-    const requiredHeadTopRatio = ICON_ROW_BOTTOM_RATIO + MIN_HEAD_CLEARANCE_RATIO;
-    const needsTopSafeBand = isExploreHero && Number.isFinite(estimatedHeadTop) && estimatedHeadTop < requiredHeadTopRatio;
-    img.classList.toggle('azul-face-safe-band', needsTopSafeBand);
-    img.style.top = needsTopSafeBand ? '18%' : '0';
-    img.style.height = needsTopSafeBand ? '82%' : '100%';
+    const REQUIRED_HEAD_TOP_RATIO = ICON_ROW_BOTTOM_RATIO + MIN_HEAD_CLEARANCE_RATIO;
     img.style.transition = 'none';
     img.style.animation = 'none';
     const blend = isExploreHero ? img.parentElement?.querySelector('.azul-face-top-blend') : null;
-    if (blend) blend.hidden = true;
     const clip = img.closest('.azul-avatar-photo-clip') || img.parentElement;
     const box = img.getBoundingClientRect();
     const iw = img.naturalWidth, ih = img.naturalHeight;
     if (!box.width || !box.height || !iw || !ih) return;
     img.style.objectFit = 'cover';
+
+    // Evaluate the head in the ACTUAL visible cover-crop, not in the source
+    // image's raw normalized coordinates. This is essential for portrait and
+    // landscape uploads because object-fit:cover removes different amounts.
+    const coverScale = Math.max(box.width / iw, box.height / ih);
+    const renderedHeight = ih * coverScale;
+    const verticalCrop = Math.max(0, renderedHeight - box.height);
+    const visibleFaceCenterY = faceCenterY * renderedHeight - verticalCrop * 0.5;
+    const visibleFaceHeight = faceHeight * renderedHeight;
+    const estimatedVisibleHeadTop = (visibleFaceCenterY - visibleFaceHeight * 0.75) / box.height;
+    const needsTopSafeBand = isExploreHero &&
+      Number.isFinite(estimatedVisibleHeadTop) &&
+      estimatedVisibleHeadTop < REQUIRED_HEAD_TOP_RATIO;
+
+    // Only unsafe photos receive the top safe-band blend/repositioning.
+    // Photos already meeting the 6% clearance remain completely untouched.
+    img.classList.toggle('azul-face-safe-band', needsTopSafeBand);
+    img.style.top = needsTopSafeBand ? '18%' : '0';
+    img.style.height = needsTopSafeBand ? '82%' : '100%';
+    if (blend) blend.hidden = !needsTopSafeBand;
 
     if (!img.closest('.azul-avatar-photo-clip')) {
       const scale = Math.max(box.width / iw, box.height / ih);
