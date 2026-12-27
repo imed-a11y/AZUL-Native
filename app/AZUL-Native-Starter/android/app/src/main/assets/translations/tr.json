@@ -79,5 +79,12 @@
   "قيمة الجنس غير صحيحة": "Geçersiz cinsiyet değeri",
   "يرجى اختيار بلد صحيح": "Lütfen geçerli bir ülke seçin",
   "النبذة لا يجب أن تتجاوز 500 حرف": "Biyografi 500 karakteri aşmamalıdır",
-  "استطلاع رأي": "Anket"
+  "استطلاع رأي": "Anket",
+  "يرجى إدخال الاسم الكامل.": "Lütfen tam adınızı girin.",
+  "يرجى إدخال البريد الإلكتروني.": "Lütfen e-posta adresinizi girin.",
+  "يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.": "Lütfen geçerli bir e-posta adresi girin. Telefonla kayıt şu anda kullanılamıyor.",
+  "يرجى إدخال كلمة المرور.": "Lütfen şifrenizi girin.",
+  "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.": "Şifre en az 10 karakter olmalıdır.",
+  "يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.": "Devam etmek için Kullanım Koşulları'nı ve Gizlilik Politikası'nı kabul edin.",
+  "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.": "İşlem tamamlanamadı. Bilgilerinizi kontrol edip tekrar deneyin."
 }
