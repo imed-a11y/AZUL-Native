@@ -252,12 +252,12 @@ for lang in LANGUAGES:
             if english_value is None and source_lang == "en":
                 english_value = phrase
             value = (english_value or "")
-            value = re.sub(r"\\bcolor\\b", "colour", value, flags=re.I)
-            value = re.sub(r"\\bcolors\\b", "colours", value, flags=re.I)
-            value = re.sub(r"\\bkilometer(s)?\\b", lambda m: "kilometre" + ("s" if m.group(1) else ""), value, flags=re.I)
-            value = re.sub(r"\\bfavorite(s)?\\b", lambda m: "favourite" + ("s" if m.group(1) else ""), value, flags=re.I)
-            value = re.sub(r"\\bcenter\\b", "centre", value, flags=re.I)
-            value = re.sub(r"\\borganize(d|s|ation)?\\b", lambda m: "organis" + (m.group(1) or "e"), value, flags=re.I)
+            value = re.sub(r"\bcolor\b", "colour", value, flags=re.I)
+            value = re.sub(r"\bcolors\b", "colours", value, flags=re.I)
+            value = re.sub(r"\bkilometer(s)?\b", lambda m: "kilometre" + ("s" if m.group(1) else ""), value, flags=re.I)
+            value = re.sub(r"\bfavorite(s)?\b", lambda m: "favourite" + ("s" if m.group(1) else ""), value, flags=re.I)
+            value = re.sub(r"\bcenter\b", "centre", value, flags=re.I)
+            value = re.sub(r"\borganize(d|s|ation)?\b", lambda m: "organis" + (m.group(1) or "e"), value, flags=re.I)
         elif lang == "en":
             if override is not None:
                 value = override
