@@ -104,7 +104,7 @@ for lang in LANGUAGES:
             raise RuntimeError("English dictionary must be generated before en-GB.")
         dictionary = json.loads(source.read_text(encoding="utf-8"))
         path = OUT / "en-GB.json"
-        path.write_text(json.dumps(dictionary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        path.write_text(json.dumps(dictionary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         summary[lang] = {"entries": len(dictionary), "bytes": path.stat().st_size}
         print(f"Built {lang}: {len(dictionary)} entries, {path.stat().st_size} bytes", flush=True)
         continue
