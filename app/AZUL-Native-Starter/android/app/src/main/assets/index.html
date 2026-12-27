@@ -3651,11 +3651,7 @@
                 } catch (uiError) {
                     console.error('AZUL UI refresh failed:', uiError);
                 }
-                // The location gate belongs to the authenticated Marriage experience,
-                // never to the registration/login gate.
-                if (!window.azulLocationGatePassed && typeof showAzulLocationPermissionCard === 'function') {
-                    showAzulLocationPermissionCard();
-                }
+                // Location permission modal temporarily disabled.
             }
         }
 
@@ -4000,10 +3996,7 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
-            if (tabName === 'marriage' && appState.isAuthenticated && !window.azulLocationGatePassed) {
-                showAzulLocationPermissionCard();
-                return;
-            }
+            // Location permission modal temporarily disabled; Marriage remains accessible.
             if (tabName === 'marriage') {
                 if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(true);
             } else if (tabName === 'explore') renderExploreGrid();
