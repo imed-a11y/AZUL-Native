@@ -1590,6 +1590,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         document.documentElement.lang=lang;
         document.documentElement.dir=AZUL_RTL.includes(lang)?'rtl':'ltr';
         document.body.classList.toggle('azul-rtl',AZUL_RTL.includes(lang));
+        try{window.AzulNative?.setAppLanguage?.(lang);}catch(e){}
         const authFrame=document.getElementById('azul-auth-frame');
         if(authFrame?.contentWindow) authFrame.contentWindow.postMessage({type:'azul-set-language',lang},'*');
         ['app-language-select','auth-language-select'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=lang;});
