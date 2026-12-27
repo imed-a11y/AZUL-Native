@@ -149,7 +149,7 @@ def process_file(relative_path):
         parser.close()
     elif relative_path.endswith(".kt"):
         # Include visible native Android call/notification labels in the same dictionaries.
-        for match in re.finditer(r'"((?:\\\\.|[^"\\\\])*)"', source):
+        for match in re.finditer(r'"((?:\\.|[^"\\])*)"', source):
             add_text(decode_js_string(match.group(1)), source_name, allow_lowercase_single=False)
     elif relative_path.endswith(".xml"):
         # Android string resources and visible XML labels.
