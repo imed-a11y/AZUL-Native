@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar','ur','fa'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v1';
+      const AZUL_TRANSLATION_VERSION = 'v2';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1521,7 +1521,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         return AZUL_SORTED_KEYS[lang];
       }
       function azulReplaceText(raw,dict,lang){
-        if(lang==='ar' || raw==null) return raw;
+        if(raw==null) return raw;
         const input=String(raw);
         const cache=AZUL_TRANSLATION_CACHE[lang]||(AZUL_TRANSLATION_CACHE[lang]=new Map());
         if(cache.has(input)) return cache.get(input);
