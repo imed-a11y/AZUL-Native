@@ -8593,10 +8593,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           try{await azulLoadExploreHistory();}catch(e){console.warn('Explore history unavailable',e.message);}
           try{await azulLoadCloudChats();}catch(e){console.warn('Cloud chats unavailable',e.message);}
           try{await window.azulLoadSentCompliments();}catch(e){console.warn('Sent compliments unavailable',e.message);}
-          if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(azulCheckIncomingCalls,3500);
+          if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(azulCheckIncomingCalls,10000);
           if(!azulSentComplimentsPollTimer) azulSentComplimentsPollTimer=setInterval(()=>{
             if(azulToken()) window.azulLoadSentCompliments().catch(e=>console.warn('Sent compliment polling failed:',e.message));
-          },15000);
+          },30000);
         };
 
         // Keep Explore/Marriage cards synchronized with server-side admin deletions.
