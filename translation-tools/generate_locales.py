@@ -117,6 +117,65 @@ for n, (phrase, source_lang) in enumerate(phrases, 1):
     if n % 100 == 0:
         print(f"Prepared English pivot {n}/{len(phrases)}", flush=True)
 
+# Human-reviewed terminology for the advanced-search modal. Argos can confuse
+# Arabic "الفلاتر" with the Flutter framework and "كم" with "how much".
+MANUAL_TRANSLATIONS = {
+    "en": {
+        "فلاتر البحث المتقدمة 🎯": "Advanced search filters 🎯",
+        "فلاتر البحث المتقدمة": "Advanced search filters",
+        "فلاتر البحث": "Search filters",
+        "مسافة البحث عن الشريك": "Partner search distance",
+        "أدخل المسافة بالكيلومتر": "Enter distance in kilometres",
+        "كم": "km",
+        "فعّل موقعك لعرض المسافة الحقيقية": "Enable your location to show the actual distance",
+        "تفعيل موقعي 📍": "Enable my location 📍",
+        "الحسابات الموثّقة بالهوية فقط ☑": "Identity-verified accounts only ☑",
+        "تطبيق الفلاتر": "Apply filters",
+        "العمر المفضل": "Preferred age range",
+        "أقل عمر": "Minimum age",
+        "أعلى عمر": "Maximum age",
+        "محافظة": "Governorate",
+        "ملتزمة": "Committed",
+        "الكل": "All",
+    },
+    "ms": {
+        "فلاتر البحث المتقدمة 🎯": "Penapis carian lanjutan 🎯",
+        "فلاتر البحث المتقدمة": "Penapis carian lanjutan",
+        "فلاتر البحث": "Penapis carian",
+        "مسافة البحث عن الشريك": "Jarak carian pasangan",
+        "أدخل المسافة بالكيلومتر": "Masukkan jarak dalam kilometer",
+        "كم": "km",
+        "فعّل موقعك لعرض المسافة الحقيقية": "Aktifkan lokasi anda untuk memaparkan jarak sebenar",
+        "تفعيل موقعي 📍": "Aktifkan lokasi saya 📍",
+        "الحسابات الموثّقة بالهوية فقط ☑": "Akaun yang disahkan identitinya sahaja ☑",
+        "تطبيق الفلاتر": "Gunakan penapis",
+        "العمر المفضل": "Julat umur pilihan",
+        "أقل عمر": "Umur minimum",
+        "أعلى عمر": "Umur maksimum",
+        "محافظة": "Negeri",
+        "ملتزمة": "Komited",
+        "الكل": "Semua",
+    },
+    "id": {
+        "فلاتر البحث المتقدمة 🎯": "Filter pencarian lanjutan 🎯",
+        "فلاتر البحث المتقدمة": "Filter pencarian lanjutan",
+        "فلاتر البحث": "Filter pencarian",
+        "مسافة البحث عن الشريك": "Jarak pencarian pasangan",
+        "أدخل المسافة بالكيلومتر": "Masukkan jarak dalam kilometer",
+        "كم": "km",
+        "فعّل موقعك لعرض المسافة الحقيقية": "Aktifkan lokasi Anda untuk menampilkan jarak sebenarnya",
+        "تفعيل موقعي 📍": "Aktifkan lokasi saya 📍",
+        "الحسابات الموثّقة بالهوية فقط ☑": "Hanya akun yang terverifikasi identitas ☑",
+        "تطبيق الفلاتر": "Terapkan filter",
+        "العمر المفضل": "Rentang usia pilihan",
+        "أقل عمر": "Usia minimum",
+        "أعلى عمر": "Usia maksimum",
+        "محافظة": "Provinsi",
+        "ملتزمة": "Berkomitmen",
+        "الكل": "Semua",
+    },
+}
+
 OUT.mkdir(parents=True, exist_ok=True)
 summary = {}
 for lang in LANGUAGES:
@@ -134,6 +193,7 @@ for lang in LANGUAGES:
         if not value or (actual != "ar" and ARABIC.search(value)):
             failed.append(phrase)
             continue
+        value = MANUAL_TRANSLATIONS.get(actual, {}).get(phrase, value)
         dictionary[phrase] = value
         if n % 250 == 0:
             print(f"{lang}: {n}/{len(phrases)}", flush=True)
