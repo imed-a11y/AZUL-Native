@@ -1608,6 +1608,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const dict=AZUL_TEXT[lang]||{};
         return azulReplaceText(String(source??''),dict,lang);
       }
+      // Profile values may be user-entered or composite data. Translate only
+      // exact, reviewed dictionary entries; never replace partial words inside them.
+      function azulProfileText(source){
+        const raw=String(source??'');
+        const lang=document.documentElement.lang||'ar';
+        if(!raw) return '';
+        const dict=AZUL_TEXT[lang]||{};
+        return dict[raw]===undefined ? raw : dict[raw];
+      }
       (function azulInitLanguage(){
         const panel=document.getElementById('azul-language-panel');
         if(panel) panel.innerHTML=AZUL_LANGUAGES.map(([code,native,english])=>`<button type="button" role="menuitem" data-lang="${code}" onclick="azulApplyLanguage('${code}')"><span>${native}</span><small style="color:#64748b;font-weight:500">${english}</small></button>`).join('');
@@ -4211,8 +4220,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                                     ${profile.verified ? '<i class="fa-solid fa-circle-check text-AzulSoftLilac text-lg" aria-label="حساب موثّق"></i>' : ''}${profile.azulVipActive === true ? '<img src="./images/azul-vip-crown.png" alt="عضوية VIP" title="عضوية VIP" style="width:27px;height:23px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(166,112,0,.25))">' : ''}
                                 </div>
                                 <p class="text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
-                                    <span><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1"></i>${azulT(profile.job)}</span>
-                                    <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${azulT([azulArabicPlaceName(profile.city), azulDisplayCountryName(profile)].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
+                                    <span data-no-translate="1"><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1"></i>${esc(azulProfileText(profile.job))}</span>
+                                    <span data-no-translate="1"><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${esc([azulProfileText(azulArabicPlaceName(profile.city)), azulProfileText(azulDisplayCountryName(profile))].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
                                 </p>
                             </div>
 
@@ -4222,13 +4231,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         </div>
 
                         <div class="flex flex-wrap items-center gap-1 mt-2">
-                            <span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || '')}</span>
-                            ${azulReligionBadgeLabel(profile) ? `<span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(azulReligionBadgeLabel(profile))}</span>` : ''}
-                            ${profile.education ? `<span class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${azulT(profile.education)}</span>` : ''}
+                            <span data-no-translate="1" class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${esc(azulProfileText(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || ''))}</span>
+                            ${azulReligionBadgeLabel(profile) ? `<span data-no-translate="1" class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${esc(azulProfileText(azulReligionBadgeLabel(profile)))}</span>` : ''}
+                            ${profile.education ? `<span data-no-translate="1" class="glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${esc(azulProfileText(profile.education))}</span>` : ''}
                         </div>
 
                         <p class="text-[11px] text-neutral-200 mt-1.5 line-clamp-2 leading-relaxed">
-                            ${azulT(profile.bio)}
+                            ${esc(azulProfileText(profile.bio))}
                         </p>
                     </div>
                 `;
