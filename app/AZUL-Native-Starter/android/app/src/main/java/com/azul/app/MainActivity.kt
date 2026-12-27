@@ -125,6 +125,12 @@ class MainActivity : ComponentActivity() {
         }
         webView.addJavascriptInterface(object {
             @JavascriptInterface
+            fun setAppLanguage(lang: String) {
+                if (lang in setOf("ar", "en", "en-GB", "fr", "de", "es", "tr", "ru", "ms", "id", "it", "nl", "ur", "fa", "hi", "bn")) {
+                    getSharedPreferences("azul_native", MODE_PRIVATE).edit().putString("app_language", lang).apply()
+                }
+            }
+            @JavascriptInterface
             fun setLightStatusBar(light: Boolean) {
                 runOnUiThread {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
