@@ -79,7 +79,23 @@ def translate(text, source, target):
                 if symbols:
                     result = (symbols + " " + result).strip()
             return result
-    return ""
+
+    # Last-resort word-level translation for short UI labels that the sentence
+    # model rejects. Preserve spaces, punctuation and emoji, and fail closed.
+    pieces = re.findall(r"\\s+|[\\w\\u0600-\\u06FF]+|[^\\w\\s]", text, flags=re.UNICODE)
+    translated = []
+    for piece in pieces:
+        if piece.isspace() or not re.search(r"[A-Za-z\\u0600-\\u06FF]", piece):
+            translated.append(piece)
+            continue
+        try:
+            word = argostranslate.translate.translate(piece, source, target).strip()
+        except Exception:
+            word = ""
+        if not word or (target != "ar" and ARABIC.search(word)):
+            return ""
+        translated.append(word)
+    return "".join(translated).strip()
 
 # Convert every source phrase into a common English pivot once.
 english_pivot = {}
