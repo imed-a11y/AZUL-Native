@@ -14,7 +14,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: azul-offline-translations-main
+  group: azul-offline-translations-remote-v2
   cancel-in-progress: false
 jobs:
   generate:
