@@ -2867,7 +2867,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         // ordinary users receive 401/403 and continue through the normal app flow.
         async function azulRedirectAdminIfAuthorized() {
             try {
-                await azulApi('/api/admin/me');
+                await azulApi('/api/admin/me', {timeoutMs: 5000});
                 window.location.replace('https://admin.veltrix-go.com/admin.html#azul_admin_token=' + encodeURIComponent(azulToken()));
                 return true;
             } catch (error) {
@@ -3490,7 +3490,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         async function loadCloudMe(options = {}) {
-            const result = await azulApi('/api/me');
+            const result = await azulApi('/api/me', {timeoutMs: 12000});
             const u = result.user || {};
             appState.userProfile.name = u.full_name || '';
             appState.userProfile.bio = u.bio || '';
@@ -8189,6 +8189,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
         const azulApiJson = (path, body) => azulApi(path, {method:'POST',body:JSON.stringify(body||{})});
 
         async function azulLoadCloudProfiles(){
+          // Mark the request immediately so tab switches/focus events do not start a duplicate fetch.
+          if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
           // Keep the currently rendered cards visible while refreshing from the server.
           // Replace them only after the authoritative response arrives; this avoids
           // a blank/black flash during periodic refreshes or brief network delays.
