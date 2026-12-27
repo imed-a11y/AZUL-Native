@@ -3968,6 +3968,10 @@
 
         // --- TAB SWITCHING ---
         function switchMainTab(tabName) {
+            if (tabName === 'marriage' && appState.isAuthenticated && !window.azulLocationGatePassed) {
+                showAzulLocationPermissionCard();
+                return;
+            }
             appState.activeTab = tabName;
             saveState();
             const navEl = document.getElementById('authenticated-nav');
@@ -4041,6 +4045,7 @@
 
         // --- LOCATION & DISTANCE SEARCH ---
         window.azulCurrentLocation = null;
+        window.azulLocationGatePassed = false;
         function azulDistanceKm(lat1, lon1, lat2, lon2) {
             const rad = v => v * Math.PI / 180;
             const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
@@ -4085,6 +4090,7 @@
             return `يبعد عنك ${km < 10 ? km.toFixed(1) : Math.round(km)} كم`;
         }
         function showAzulLocationPermissionCard() {
+            if (window.azulLocationGatePassed) return;
             const lang = document.documentElement.lang || 'ar';
             const supported = ['ar','en','en-GB','fr','de','es','tr','ru','ms','id','it','nl','ur','fa','hi','bn'];
             const imageLang = supported.includes(lang) ? lang : 'en';
@@ -4117,20 +4123,27 @@
         }
         function enableAzulLocation() {
             const status = document.getElementById('location-status');
-            if (!navigator.geolocation) { status.textContent = 'خدمة تحديد الموقع غير مدعومة'; return; }
-            status.textContent = 'جارٍ تحديد موقعك...';
+            const setStatus = message => { if (status) status.textContent = message; };
+            if (!navigator.geolocation) { setStatus('خدمة تحديد الموقع غير مدعومة'); openToast('خدمة تحديد الموقع غير مدعومة'); return; }
+            setStatus('جارٍ تحديد موقعك...');
             navigator.geolocation.getCurrentPosition(position => {
                 window.azulCurrentLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-                status.textContent = 'جارٍ حفظ موقعك وحساب المسافات...';
+                window.azulLocationGatePassed = true;
+                const permissionOverlay = document.getElementById('azul-location-permission-card');
+                if (permissionOverlay) permissionOverlay.remove();
+                setStatus('جارٍ حفظ موقعك وحساب المسافات...');
                 saveAzulLocationToApi(window.azulCurrentLocation).then(async saved => {
                     if (saved && typeof azulLoadCloudProfiles === 'function') {
                         try { await azulLoadCloudProfiles(); } catch (error) { console.warn('Distance refresh failed:', error); }
                     }
-                    status.textContent = saved ? 'تم تفعيل موقعك وحساب المسافات بالكيلومتر ✓' : 'تم تحديد موقعك، تعذر حفظه على الخادم';
+                    setStatus(saved ? 'تم تفعيل موقعك وحساب المسافات بالكيلومتر ✓' : 'تم تحديد موقعك، تعذر حفظه على الخادم');
+                    if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(true);
                     renderDiscoveryCards();
                 });
             }, error => {
-                status.textContent = error.code === 1 ? 'يرجى السماح للتطبيق باستخدام الموقع' : 'تعذر تحديد الموقع، حاول مجدداً';
+                const message = error.code === 1 ? 'يرجى السماح للتطبيق باستخدام الموقع' : 'تعذر تحديد الموقع، حاول مجدداً';
+                setStatus(message);
+                openToast(message);
             }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
         }
 
