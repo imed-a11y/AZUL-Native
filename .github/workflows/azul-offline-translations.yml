@@ -31,15 +31,15 @@ jobs:
         run: python -m pip install --disable-pip-version-check --force-reinstall --no-deps torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
       - name: Extract all static Arabic and English UI strings
         run: python translation-tools/extract_ui_strings.py
-      - name: Generate the four supported offline language dictionaries
+      - name: Generate all 16 supported offline language dictionaries
         run: python translation-tools/generate_locales.py
-      - name: Validate four supported locale dictionaries
+      - name: Validate all 16 supported locale dictionaries
         run: |
           python - <<'PY'
           import json, re
           from pathlib import Path
           root=Path('app/AZUL-Native-Starter/android/app/src/main/assets/translations')
-          langs=['ar','en','ms','id']
+          langs=['ar','en','en-GB','fr','de','es','tr','ru','ms','id','it','nl','ur','fa','hi','bn']
           ar=re.compile(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]')
           loaded={}
           for lang in langs:
@@ -56,7 +56,7 @@ jobs:
           counts={len(v) for v in loaded.values()}
           if len(counts)!=1: raise SystemExit(f'Locale entry counts differ: {sorted(counts)}')
           PY
-      - name: Commit all bundled locale dictionaries
+      - name: Commit all 16 bundled locale dictionaries
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
