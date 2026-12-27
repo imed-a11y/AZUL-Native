@@ -1524,8 +1524,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       function azulCleanTranslation(original,translated){
         if(typeof translated!=='string') return translated;
         let clean=translated;
-        if(!/^\\s*\\./.test(String(original??''))) clean=clean.replace(/^\\s*\\.+\\s*/,'');
-        if(!/\\.\\s*$/.test(String(original??''))) clean=clean.replace(/\\s*\\.+\\s*$/,'');
+        if(!/^\s*\./.test(String(original??''))) clean=clean.replace(/^\s*\.+\s*/,'');
+        if(!/\.\s*$/.test(String(original??''))) clean=clean.replace(/\s*\.+\s*$/,'');
         return clean;
       }
       function azulReplaceText(raw,dict,lang){
