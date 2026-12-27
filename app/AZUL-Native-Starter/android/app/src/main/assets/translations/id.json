@@ -79,5 +79,12 @@
   "قيمة الجنس غير صحيحة": "Nilai jenis kelamin tidak valid",
   "يرجى اختيار بلد صحيح": "Pilih negara yang valid",
   "النبذة لا يجب أن تتجاوز 500 حرف": "Bio tidak boleh lebih dari 500 karakter",
-  "استطلاع رأي": "Jajak pendapat"
+  "استطلاع رأي": "Jajak pendapat",
+  "يرجى إدخال الاسم الكامل.": "Masukkan nama lengkap Anda.",
+  "يرجى إدخال البريد الإلكتروني.": "Masukkan alamat email Anda.",
+  "يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.": "Masukkan alamat email yang valid. Pendaftaran melalui telepon saat ini tidak tersedia.",
+  "يرجى إدخال كلمة المرور.": "Masukkan kata sandi Anda.",
+  "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.": "Kata sandi harus terdiri dari minimal 10 karakter.",
+  "يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.": "Setujui Ketentuan Penggunaan dan Kebijakan Privasi untuk melanjutkan.",
+  "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.": "Operasi tidak dapat diselesaikan. Periksa data Anda dan coba lagi."
 }
