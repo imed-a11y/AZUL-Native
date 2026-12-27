@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = Path("/tmp/azul_translation_inventory.json")
 ASSETS = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets"
 OUT = ASSETS / "translations"
-LANGUAGES = ["ar", "en", "en-GB", "fr", "de", "es", "tr", "ru", "ms", "id", "it", "nl", "ur", "fa", "hi", "bn"]
+LANGUAGES = ["ar", "en", "ms", "id"]
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 USER_AGENT = "AZUL-offline-locale-builder/2.0"
 
@@ -36,7 +36,7 @@ req = urllib.request.Request(index_url, headers={"User-Agent": USER_AGENT})
 with urllib.request.urlopen(req, timeout=90) as response:
     index = json.load(response)
 models = {(x["from_code"], x["to_code"]): x for x in index}
-required = [("ar", "en"), ("en", "ar")] + [("en", code) for code in ("fr", "de", "es", "tr", "ru", "ms", "id", "it", "nl", "ur", "fa", "hi", "bn")]
+required = [("ar", "en"), ("en", "ar"), ("en", "ms"), ("en", "id")]
 missing = [pair for pair in required if pair not in models]
 if missing:
     raise RuntimeError(f"Argos model index missing required language pairs: {missing}")
@@ -96,18 +96,6 @@ for n, (phrase, source_lang) in enumerate(phrases, 1):
 OUT.mkdir(parents=True, exist_ok=True)
 summary = {}
 for lang in LANGUAGES:
-    if lang == "en-GB":
-        # British English uses the same offline English source dictionary;
-        # the UI code remains distinct so the user can select it independently.
-        source = OUT / "en.json"
-        if not source.is_file():
-            raise RuntimeError("English dictionary must be generated before en-GB.")
-        dictionary = json.loads(source.read_text(encoding="utf-8"))
-        path = OUT / "en-GB.json"
-        path.write_text(json.dumps(dictionary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        summary[lang] = {"entries": len(dictionary), "bytes": path.stat().st_size}
-        print(f"Built {lang}: {len(dictionary)} entries, {path.stat().st_size} bytes", flush=True)
-        continue
     actual = lang
     dictionary = {}
     failed = []
@@ -119,7 +107,7 @@ for lang in LANGUAGES:
         else:
             pivot = english_pivot[phrase]
             value = translate(pivot, "en", actual) if pivot else ""
-        if not value or (actual not in ("ar", "ur", "fa") and ARABIC.search(value)):
+        if not value or (actual != "ar" and ARABIC.search(value)):
             failed.append(phrase)
             continue
         dictionary[phrase] = value
