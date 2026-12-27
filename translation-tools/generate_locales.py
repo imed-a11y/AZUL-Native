@@ -60,15 +60,22 @@ def translate(text, source, target):
     try:
         result = argostranslate.translate.translate(text, source, target).strip()
     except Exception as exc:
-        # Retry without emoji/symbols; preserve emoji in the final display value.
+        print(f"Argos {source}>{target} failed on original text ({type(exc).__name__}); retrying cleaned text", flush=True)
+        result = ""
+    if not result:
+        # Argos can return an empty string (not only raise) when emoji/symbols
+        # are mixed with Arabic. Retry after removing emoji and keep them.
         readable = emoji.replace_emoji(text, replace=" ").strip()
-        if not readable:
-            return text if source == target else ""
-        result = argostranslate.translate.translate(readable, source, target).strip()
-        symbols = "".join(ch for ch in text if emoji.is_emoji(ch))
-        if symbols and result:
-            result = (symbols + " " + result).strip()
-        print(f"Retry {source}>{target} after model exception: {type(exc).__name__}", flush=True)
+        if readable and readable != text:
+            try:
+                result = argostranslate.translate.translate(readable, source, target).strip()
+            except Exception as exc:
+                print(f"Argos cleaned retry {source}>{target} failed ({type(exc).__name__})", flush=True)
+                result = ""
+        if result:
+            symbols = "".join(ch for ch in text if emoji.is_emoji(ch))
+            if symbols:
+                result = (symbols + " " + result).strip()
     return result
 
 # Convert every source phrase into a common English pivot once.
