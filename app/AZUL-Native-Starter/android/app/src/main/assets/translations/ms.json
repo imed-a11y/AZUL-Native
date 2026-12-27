@@ -79,5 +79,12 @@
   "قيمة الجنس غير صحيحة": "Nilai jantina tidak sah",
   "يرجى اختيار بلد صحيح": "Sila pilih negara yang sah",
   "النبذة لا يجب أن تتجاوز 500 حرف": "Bio tidak boleh melebihi 500 aksara",
-  "استطلاع رأي": "Undian"
+  "استطلاع رأي": "Undian",
+  "يرجى إدخال الاسم الكامل.": "Sila masukkan nama penuh anda.",
+  "يرجى إدخال البريد الإلكتروني.": "Sila masukkan alamat e-mel anda.",
+  "يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.": "Sila masukkan alamat e-mel yang sah. Pendaftaran melalui telefon tidak tersedia buat masa ini.",
+  "يرجى إدخال كلمة المرور.": "Sila masukkan kata laluan anda.",
+  "يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.": "Kata laluan mestilah sekurang-kurangnya 10 aksara.",
+  "يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية للمتابعة.": "Sila setujui Terma Penggunaan dan Dasar Privasi untuk meneruskan.",
+  "تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.": "Operasi tidak dapat diselesaikan. Semak maklumat anda dan cuba lagi."
 }
