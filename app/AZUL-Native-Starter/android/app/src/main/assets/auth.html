@@ -874,14 +874,89 @@ body.auth-register-mode .hero-title {
     }
   </script>
   <script id="azul-auth-live-translation">
-  (()=>{let lang='ar';const rtl=['ar','ur','fa'],orig=new WeakMap(),last=new WeakMap(),attrs=new WeakMap(),cache=new Map(),pending=new Map();
-  async function tr(v){if(!v||lang==='ar'||!/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(v))return null;let k=lang+'|'+v;if(cache.has(k))return cache.get(k);if(pending.has(k))return pending.get(k);let job=(async()=>{try{let z=localStorage.getItem('azul_auth_tr_'+k);if(z)return z;let target=lang==='en-GB'?'en':lang;let r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(v)+'&langpair='+encodeURIComponent('ar|'+target),{mode:'cors',cache:'force-cache'});if(!r.ok)return null;let d=await r.json(),o=d?.responseStatus===200&&!d?.quotaFinished?String(d?.responseData?.translatedText||''):'';if(o&&!/MYMEMORY WARNING|PLEASE SELECT/i.test(o)){cache.set(k,o);try{localStorage.setItem('azul_auth_tr_'+k,o)}catch(e){}return o}}catch(e){}return null})();pending.set(k,job);try{return await job}finally{pending.delete(k)}}
-  async function tn(n){let p=n.parentElement;if(!p||p.closest('script,style,[data-no-translate="1"]'))return;let v=orig.get(n);if(v===undefined||last.has(n)&&n.nodeValue!==last.get(n)){v=n.nodeValue;orig.set(n,v)}if(!v.trim())return;let o=await tr(v);if(o&&n.isConnected&&lang===document.documentElement.lang&&orig.get(n)===v){last.set(n,o);n.nodeValue=o}}
-  async function at(e,a){if(e.closest('script,style,[data-no-translate="1"]'))return;let m=attrs.get(e)||{};attrs.set(e,m);if(m[a]===undefined)m[a]=e.getAttribute(a)||'';let o=await tr(m[a]);if(o&&e.isConnected&&lang===document.documentElement.lang&&m[a])e.setAttribute(a,o)}
-  function scan(root){if(!root)return;let w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode())tn(n);let q='[placeholder],[title],[aria-label]';if(root.nodeType===1&&root.matches(q))['placeholder','title','aria-label'].forEach(a=>at(root,a));if(root.querySelectorAll)root.querySelectorAll(q).forEach(e=>['placeholder','title','aria-label'].forEach(a=>at(e,a)))}
-  function set(l){lang=l;document.documentElement.lang=l;document.documentElement.dir=rtl.includes(l)?'rtl':'ltr';scan(document.body)}
-  addEventListener('message',e=>{if(e.data?.type==='azul-set-language')set(e.data.lang)});
-  document.addEventListener('DOMContentLoaded',()=>{let l='ar';try{l=localStorage.getItem('azul_app_language')||'ar'}catch(e){}set(l);new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>n.nodeType===1?scan(n):n.nodeType===3&&tn(n)))).observe(document.body,{subtree:true,childList:true})});})();
+  (() => {
+    const rtl = ['ar','ur','fa'];
+    const cache = Object.create(null);
+    let activeLang = 'ar';
+    let dict = {};
+    let keys = [];
+    let generation = 0;
+    const originals = new WeakMap();
+    const attrOriginals = new WeakMap();
+    function translate(value) {
+      let out = String(value ?? '');
+      for (const key of keys) if (key && out.includes(key)) out = out.split(key).join(dict[key]);
+      return out;
+    }
+    function scan(root) {
+      if (!root || !dict) return;
+      if (root.nodeType === 3) {
+        const parent = root.parentElement;
+        if (!parent || parent.closest('script,style,textarea,[data-no-translate="1"]')) return;
+        if (!originals.has(root)) originals.set(root, root.nodeValue);
+        const original = originals.get(root);
+        const result = translate(original);
+        if (root.nodeValue !== result) root.nodeValue = result;
+        return;
+      }
+      if (root.nodeType !== 1 && root !== document) return;
+      if (root.nodeType === 1 && root.matches('script,style,textarea,[data-no-translate="1"]')) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) scan(node);
+      const selector = '[placeholder],[title],[aria-label],[value]';
+      const elements = [];
+      if (root.nodeType === 1 && root.matches(selector)) elements.push(root);
+      if (root.querySelectorAll) elements.push(...root.querySelectorAll(selector));
+      for (const el of elements) {
+        if (el.closest('script,style,[data-no-translate="1"]')) continue;
+        let saved = attrOriginals.get(el);
+        if (!saved) { saved = {}; attrOriginals.set(el, saved); }
+        for (const attr of ['placeholder','title','aria-label','value']) {
+          if (!el.hasAttribute(attr)) continue;
+          if (!(attr in saved)) saved[attr] = el.getAttribute(attr);
+          const result = translate(saved[attr]);
+          if (el.getAttribute(attr) !== result) el.setAttribute(attr, result);
+        }
+      }
+    }
+    async function setLanguage(lang) {
+      if (!/^(ar|en|en-GB|fr|de|es|tr|ru|ms|id|it|nl|ur|fa|hi|bn)$/.test(lang)) return;
+      activeLang = lang;
+      const current = ++generation;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = rtl.includes(lang) ? 'rtl' : 'ltr';
+      try {
+        if (!cache[lang]) {
+          const url = 'https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/app/AZUL-Native-Starter/android/app/src/main/assets/translations/' + encodeURIComponent(lang) + '.json';
+          const response = await fetch(url, { cache: 'force-cache' });
+          if (!response.ok) throw new Error('Language file unavailable');
+          cache[lang] = await response.json();
+        }
+        if (current !== generation || activeLang !== lang) return;
+        dict = cache[lang] || {};
+        keys = Object.keys(dict).filter(Boolean).sort((a,b) => b.length-a.length);
+        scan(document.body);
+      } catch (_) {
+        dict = {};
+        keys = [];
+      }
+    }
+    addEventListener('message', event => {
+      if (event.data?.type === 'azul-set-language') setLanguage(event.data.lang);
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+      let lang = 'ar';
+      try { lang = localStorage.getItem('azul_app_language') || 'ar'; } catch (_) {}
+      setLanguage(lang);
+      const observer = new MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) {
+          if (node.nodeType === 1 || node.nodeType === 3) scan(node);
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  })();
   </script>
 </body>
 </html>
