@@ -51,7 +51,7 @@ jobs:
               if not isinstance(d,dict) or not d: raise SystemExit(f'Empty/invalid locale: {lang}')
               empty=[k for k,v in d.items() if not isinstance(v,str) or not v.strip()]
               if empty: raise SystemExit(f'{lang}: {len(empty)} empty values')
-              if lang != 'ar' and any(ar.search(v) for v in d.values()):
+              if lang not in ('ar','ur','fa') and any(ar.search(v) for v in d.values()):
                   raise SystemExit(f'{lang}: Arabic characters remain in translated values')
               loaded[lang]=d
               print(f'{lang}: {len(d)} entries validated')
