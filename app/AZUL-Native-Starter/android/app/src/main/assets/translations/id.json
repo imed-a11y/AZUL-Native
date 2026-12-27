@@ -225,7 +225,7 @@
   "20 - 35 سنة": "20 - 35 tahun",
   "20 - سنة": "20 Tahun",
   "الدولة": "Negara",
-  "جميع دول العالم": "Seluruh Amerika Serikat",
+  "جميع دول العالم": "Semua negara di dunia",
   "all": "semua",
   "IS": "IS",
   "آيسلندا (Iceland)": "Islandia (Islandia)",
@@ -3827,5 +3827,6 @@
   "AZUL API listening on": "AZUL API mendengarkan pada",
   "Profile photo permission repair failed:": "Perbaikan ijin foto profil gagal:",
   "Initial legacy face scan failed:": "Pemindaian wajah warisan awal gagal:",
-  "AZUL database initialization failed:": "Inisialisasi basis data AZUL gagal:"
+  "AZUL database initialization failed:": "Inisialisasi basis data AZUL gagal:",
+  "لا توجد نتائج": "Tidak ada hasil"
 }
