@@ -1454,12 +1454,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
     <div id="azul-language-panel" role="menu" aria-label="Select application language"></div>
     <script>
       const AZUL_LANGUAGES = [
-        ['ar','العربية','Arabic'],['en','English','English'],
-        ['ms','Melayu','Malay'],['id','Indonesia','Indonesian']
+        ['ar','العربية','Arabic'],['en','English','English'],['en-GB','English (UK)','British English'],
+        ['fr','Français','French'],['de','Deutsch','German'],['es','Español','Spanish'],
+        ['tr','Türkçe','Turkish'],['ru','Русский','Russian'],['ms','Melayu','Malay'],
+        ['id','Indonesia','Indonesian'],['it','Italiano','Italian'],['nl','Nederlands','Dutch'],
+        ['ur','اردو','Urdu'],['fa','فارسی','Persian'],['hi','हिन्दी','Hindi'],['bn','বাংলা','Bengali']
       ];
       const AZUL_RTL = ['ar','ur','fa'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v10-four-local';
+      const AZUL_TRANSLATION_VERSION = 'v11-sixteen-local';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
