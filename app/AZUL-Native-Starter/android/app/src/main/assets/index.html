@@ -9867,17 +9867,14 @@ async function azulOpenAcceptedComplimentChat(c){
 #view-chat .azul-chat-conversation-open{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;color:#7544ad;font-size:17px}
 #view-chat .azul-chat-empty-slot{min-height:70px}
 #view-chat .azul-chat-mode-switch{box-shadow:0 3px 10px rgba(65,35,100,.07);border:1px solid #eee7f5};
-/* Keep the Friends/Marriage segmented tabs in the same physical positions in every locale. */
+/* Lock physical tab positions across all language directions: Marriage left, Friends right. */
 #view-chat .azul-chat-mode-switch{
- direction:rtl!important;
- flex-direction:row-reverse!important;
+ direction:ltr!important;
+ flex-direction:row!important;
 }
-#view-chat .azul-chat-mode-switch #chat-tab-friends{
- order:1!important;
-}
-#view-chat .azul-chat-mode-switch #chat-tab-marriage{
- order:2!important;
-}
+#view-chat .azul-chat-mode-switch #chat-tab-marriage{order:1!important}
+#view-chat .azul-chat-mode-switch #chat-tab-friends{order:2!important}
+#view-chat .azul-chat-mode-switch button{text-align:center!important}
 </style>
 
 <style id="azul-chat-conversation-avatar-name-size-v1">
