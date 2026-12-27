@@ -3968,10 +3968,7 @@
 
         // --- TAB SWITCHING ---
         function switchMainTab(tabName) {
-            if (tabName === 'marriage' && appState.isAuthenticated && !window.azulLocationGatePassed) {
-                showAzulLocationPermissionCard();
-                return;
-            }
+            if (appState.isAuthenticated && !window.azulLocationGatePassed) tabName = 'marriage';
             appState.activeTab = tabName;
             saveState();
             const navEl = document.getElementById('authenticated-nav');
@@ -3998,6 +3995,10 @@
                     if (pill) pill.classList.remove('bg-AzulTint');
                 }
             });
+            if (tabName === 'marriage' && appState.isAuthenticated && !window.azulLocationGatePassed) {
+                showAzulLocationPermissionCard();
+                return;
+            }
             if (tabName === 'marriage') {
                 if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(true);
             } else if (tabName === 'explore') renderExploreGrid();
