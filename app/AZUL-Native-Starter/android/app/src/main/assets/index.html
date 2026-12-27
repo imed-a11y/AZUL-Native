@@ -3828,20 +3828,18 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const AZUL_COUNTRY_NAMES = Object.create(null);
         function countryPickerDisplayName(option){
             if(option.value==='all') return azulT('جميع دول العالم');
-            const lang=document.documentElement.lang||'ar';
-            const code=String(option.value||'').toUpperCase();
+            const rawLang=String(document.documentElement.lang||'ar').trim().toLowerCase();
+            const lang=rawLang.startsWith('ms')?'ms':rawLang.startsWith('id')?'id':rawLang.startsWith('en')?'en':rawLang.startsWith('ar')?'ar':rawLang.split('-')[0];
+            const code=String(option.value||'').trim().toUpperCase();
             if(lang!=='ar' && /^[A-Z]{2}$/.test(code)){
                 try{
-                    const names=AZUL_COUNTRY_NAMES[lang]||(AZUL_COUNTRY_NAMES[lang]=new Intl.DisplayNames([lang],{type:'region'}));
+                    const names=AZUL_COUNTRY_NAMES[lang]||(AZUL_COUNTRY_NAMES[lang]=new Intl.DisplayNames([lang],{type:'region',fallback:'code'}));
                     const localized=names.of(code);
                     if(localized && localized!==code) return localized;
                 }catch(_){}
-                // The bundled locale key contains both the Arabic and English
-                // country names. Use that complete key as the offline fallback,
-                // not the Arabic-only data attribute.
-                return azulT(option.textContent.trim());
+                if(lang==='en' && option.dataset.nameEn) return option.dataset.nameEn;
             }
-            return option.dataset.nameAr || option.textContent.trim();
+            return azulT(option.dataset.nameAr || option.textContent.trim());
         }
         function renderCountryPicker(query=''){
             const select=document.getElementById('filter-city-select');
