@@ -8658,10 +8658,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           try{await azulLoadExploreHistory();}catch(e){console.warn('Explore history unavailable',e.message);}
           try{await azulLoadCloudChats();}catch(e){console.warn('Cloud chats unavailable',e.message);}
           try{await window.azulLoadSentCompliments();}catch(e){console.warn('Sent compliments unavailable',e.message);}
-          if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(azulCheckIncomingCalls,10000);
+          if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(()=>{if(document.visibilityState==='visible'&&azulToken()) azulCheckIncomingCalls();},15000);
           if(!azulSentComplimentsPollTimer) azulSentComplimentsPollTimer=setInterval(()=>{
-            if(azulToken()) window.azulLoadSentCompliments().catch(e=>console.warn('Sent compliment polling failed:',e.message));
-          },30000);
+            if(document.visibilityState==='visible'&&azulToken()) window.azulLoadSentCompliments().catch(e=>console.warn('Sent compliment polling failed:',e.message));
+          },60000);
         };
 
         // Keep Explore/Marriage cards synchronized with server-side admin deletions.
@@ -8672,6 +8672,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           if (!azulToken() || azulProfilesRefreshInFlight || document.visibilityState === 'hidden') return;
           const now = Date.now();
           if (!force && now - azulProfilesLastRefreshAt < 12000) return;
+          if (!['marriage','explore'].includes(appState.activeTab)) return;
           azulProfilesRefreshInFlight = true;
           try {
             await azulLoadCloudProfiles();
@@ -8689,7 +8690,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
         window.addEventListener('focus', () => azulRefreshProfilesAfterResume(true));
         // A short, visibility-aware refresh interval removes profiles deleted by admins
         // even while the app remains open, without polling in the background.
-        setInterval(() => azulRefreshProfilesAfterResume(false), 30000);
+        setInterval(() => { if(document.visibilityState==='visible') azulRefreshProfilesAfterResume(false); }, 60000);
 
         window.azulLoadSentCompliments=async function(){
           if (azulSentComplimentsLoadInFlight || !azulToken()) return 0;
