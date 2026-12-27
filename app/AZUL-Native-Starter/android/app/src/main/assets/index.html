@@ -65,6 +65,15 @@
             -webkit-backdrop-filter: blur(14px) saturate(160%);
         }
 
+        /* Mobile WebView performance: large backdrop filters force expensive
+           full-surface recomposition while cards scroll. Keep the same glass
+           colors/transparency, but remove continuous blur rendering. */
+        .glass-4k,
+        .glass-dark-4k {
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+
         /* Tab Views Layout Guarantee */
         .tab-view {
             display: none;
