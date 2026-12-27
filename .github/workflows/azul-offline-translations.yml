@@ -10,6 +10,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: azul-all-16-locales
+  cancel-in-progress: true
 jobs:
   generate-all-locales:
     runs-on: ubuntu-latest
