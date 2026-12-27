@@ -8017,11 +8017,16 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     // This changes only the display frame, never the uploaded image bytes.
     const faceCenterY = Number(face.y);
     const faceHeight = Math.max(0, Number(face.height) || 0);
-    // MediaPipe's face oval does not include hair/head covering. Reserve an
-    // additional 0.75 face-height above its center as a conservative head-top
-    // estimate, then activate the safe band whenever that estimate enters it.
+    // Universal marriage-card clearance rule:
+    // the top icon row ends at approximately 12% of the card height, and the
+    // head (including estimated hair) must remain at least 6% below that edge.
+    // Therefore only heads entering the 18% threshold need display repositioning.
+    // Photos already meeting the 6% clearance keep their original framing.
     const estimatedHeadTop = faceCenterY - faceHeight * 0.75;
-    const needsTopSafeBand = isExploreHero && Number.isFinite(estimatedHeadTop) && estimatedHeadTop < 0.18;
+    const ICON_ROW_BOTTOM_RATIO = 0.12;
+    const MIN_HEAD_CLEARANCE_RATIO = 0.06;
+    const requiredHeadTopRatio = ICON_ROW_BOTTOM_RATIO + MIN_HEAD_CLEARANCE_RATIO;
+    const needsTopSafeBand = isExploreHero && Number.isFinite(estimatedHeadTop) && estimatedHeadTop < requiredHeadTopRatio;
     img.classList.toggle('azul-face-safe-band', needsTopSafeBand);
     img.style.top = needsTopSafeBand ? '18%' : '0';
     img.style.height = needsTopSafeBand ? '82%' : '100%';
