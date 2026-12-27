@@ -121,6 +121,11 @@ for n, (phrase, source_lang) in enumerate(phrases, 1):
 # Arabic "الفلاتر" with the Flutter framework and "كم" with "how much".
 MANUAL_TRANSLATIONS = {
     "en": {
+        "مسح": "Clear",
+        "مسح الفلاتر": "Clear filters",
+        "تم مسح جميع الفلاتر ✨": "All filters have been cleared ✨",
+        "تم تطبيق الفلاتر ( ملف متطابق) 🎯": "Filters applied (1 matching profile) 🎯",
+        "حتى كم": "Up to how many",
         "فلاتر البحث المتقدمة 🎯": "Advanced search filters 🎯",
         "فلاتر البحث المتقدمة": "Advanced search filters",
         "فلاتر البحث": "Search filters",
@@ -139,6 +144,11 @@ MANUAL_TRANSLATIONS = {
         "الكل": "All",
     },
     "ms": {
+        "مسح": "Kosongkan",
+        "مسح الفلاتر": "Kosongkan penapis",
+        "تم مسح جميع الفلاتر ✨": "Semua penapis telah dikosongkan ✨",
+        "تم تطبيق الفلاتر ( ملف متطابق) 🎯": "Penapis digunakan (1 profil sepadan) 🎯",
+        "حتى كم": "Sehingga berapa",
         "فلاتر البحث المتقدمة 🎯": "Penapis carian lanjutan 🎯",
         "فلاتر البحث المتقدمة": "Penapis carian lanjutan",
         "فلاتر البحث": "Penapis carian",
@@ -157,6 +167,11 @@ MANUAL_TRANSLATIONS = {
         "الكل": "Semua",
     },
     "id": {
+        "مسح": "Hapus",
+        "مسح الفلاتر": "Hapus filter",
+        "تم مسح جميع الفلاتر ✨": "Semua filter telah dihapus ✨",
+        "تم تطبيق الفلاتر ( ملف متطابق) 🎯": "Filter diterapkan (1 profil cocok) 🎯",
+        "حتى كم": "Hingga berapa",
         "فلاتر البحث المتقدمة 🎯": "Filter pencarian lanjutan 🎯",
         "فلاتر البحث المتقدمة": "Filter pencarian lanjutan",
         "فلاتر البحث": "Filter pencarian",
