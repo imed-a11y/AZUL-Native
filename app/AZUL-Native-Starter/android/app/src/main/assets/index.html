@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar','ur','fa'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v3';
+      const AZUL_TRANSLATION_VERSION = 'v4';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1473,7 +1473,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(AZUL_TRANSLATION_PENDING[lang]) return AZUL_TRANSLATION_PENDING[lang];
         AZUL_TRANSLATION_PENDING[lang]=(async()=>{
           try{
-            const url='https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/app/AZUL-Native-Starter/android/app/src/main/assets/translations/'+encodeURIComponent(lang)+'.json';
+            const url='https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/translations/'+encodeURIComponent(lang)+'.json';
             const response=await fetch(url,{cache:'force-cache'});
             if(!response.ok) throw new Error('Translation file unavailable: '+lang);
             const parsed=await response.json();
