@@ -9,6 +9,7 @@ on:
       - 'app/AZUL-Native-Starter/android/app/src/main/assets/index.html'
       - 'app/AZUL-Native-Starter/android/app/src/main/assets/auth.html'
       - 'app/AZUL-Native-Starter/android/app/src/main/assets/onboarding.js'
+      - 'app/backend/src/server.js'
   workflow_dispatch:
 permissions:
   contents: write
