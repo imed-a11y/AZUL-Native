@@ -31,27 +31,55 @@ for item in items:
 if not phrases:
     raise RuntimeError("No Arabic/English UI strings found; refusing to generate empty dictionaries.")
 
-index_url = "https://raw.githubusercontent.com/argosopentech/argospm-index/main/index.json"
-req = urllib.request.Request(index_url, headers={"User-Agent": USER_AGENT})
-with urllib.request.urlopen(req, timeout=90) as response:
-    index = json.load(response)
-models = {(x["from_code"], x["to_code"]): x for x in index}
-required = [("ar", "en"), ("en", "ar"), ("en", "ms"), ("en", "id")]
-missing = [pair for pair in required if pair not in models]
-if missing:
-    raise RuntimeError(f"Argos model index missing required language pairs: {missing}")
+# Load committed locale dictionaries first. Existing values are retained;
+# only phrases absent from a locale are sent through machine translation.
+OUT.mkdir(parents=True, exist_ok=True)
+dictionaries = {}
+for lang in LANGUAGES:
+    path = OUT / f"{lang}.json"
+    if path.exists():
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(loaded, dict):
+            raise RuntimeError(f"Existing locale is not a JSON object: {path}")
+        dictionaries[lang] = loaded
+    else:
+        dictionaries[lang] = {}
 
-# Install each trusted Argos package once. Model files are build-time only;
-# the generated JSON dictionaries are bundled into the app for offline runtime.
-for pair in required:
-    meta = models[pair]
-    model_path = Path("/tmp") / f"argos-{pair[0]}-{pair[1]}.argosmodel"
-    if not model_path.exists():
-        model_req = urllib.request.Request(meta["links"][0], headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(model_req, timeout=600) as response:
-            model_path.write_bytes(response.read())
-    print(f"Installing model {pair[0]}>{pair[1]}", flush=True)
-    argostranslate.package.install_from_path(str(model_path))
+required = set()
+if any(source == "ar" and phrase not in dictionaries["en"] for phrase, source in phrases):
+    required.add(("ar", "en"))
+if any(source == "en" and phrase not in dictionaries["ar"] for phrase, source in phrases):
+    required.add(("en", "ar"))
+for lang in ("ms", "id"):
+    if any(phrase not in dictionaries[lang] for phrase, _ in phrases):
+        required.add(("en", lang))
+
+# Reuse installed models and cached model packages between runs.
+if required:
+    index_url = "https://raw.githubusercontent.com/argosopentech/argospm-index/main/index.json"
+    req = urllib.request.Request(index_url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=90) as response:
+        index = json.load(response)
+    models = {(x["from_code"], x["to_code"]): x for x in index}
+    unavailable = [pair for pair in required if pair not in models]
+    if unavailable:
+        raise RuntimeError(f"Argos model index missing required language pairs: {unavailable}")
+    cache_dir = Path(".cache/argos-models")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    for pair in sorted(required):
+        try:
+            argostranslate.translate.get_translation_from_codes(pair[0], pair[1])
+            print(f"Reusing installed model {pair[0]}>{pair[1]}", flush=True)
+            continue
+        except Exception:
+            pass
+        model_path = cache_dir / f"argos-{pair[0]}-{pair[1]}.argosmodel"
+        if not model_path.exists():
+            model_req = urllib.request.Request(models[pair]["links"][0], headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(model_req, timeout=600) as response:
+                model_path.write_bytes(response.read())
+        print(f"Installing cached model {pair[0]}>{pair[1]}", flush=True)
+        argostranslate.package.install_from_path(str(model_path))
 
 def translate(text, source, target):
     text = text.strip()
@@ -97,25 +125,12 @@ def translate(text, source, target):
         translated.append(word)
     return "".join(translated).strip()
 
-# Convert every source phrase into a common English pivot once.
+# Reuse existing English values as the pivot; translate only new Arabic phrases.
 english_pivot = {}
-# Exact human-reviewed pivots for fixed seed copy that is not Arabic
-# (for example an Urdu poll seed) and a short notification the model rejects.
 MANUAL_ENGLISH = {
     "منشور جديد في جماعة 💜": "New post in the community 💜",
     "باضابطہ منگنی سے پہلے سنجیدگی سے ایک دوسرے کو جاننے کا بہترین دورانیہ کیا ہے؟ 💍 اپنی رائے دیں!": "What is the best length of time to get to know each other seriously before a formal engagement? 💍 Share your opinion!",
 }
-for n, (phrase, source_lang) in enumerate(phrases, 1):
-    if phrase in MANUAL_ENGLISH:
-        english_pivot[phrase] = MANUAL_ENGLISH[phrase]
-    elif source_lang == "en":
-        english_pivot[phrase] = phrase
-    else:
-        english_pivot[phrase] = translate(phrase, "ar", "en")
-    if not english_pivot[phrase] and source_lang == "ar":
-        raise RuntimeError(f"Arabic-to-English pivot failed after cleaning punctuation/markup: {phrase!r}")
-    if n % 100 == 0:
-        print(f"Prepared English pivot {n}/{len(phrases)}", flush=True)
 
 # Human-reviewed terminology for the advanced-search modal. Argos can confuse
 # Arabic "الفلاتر" with the Flutter framework and "كم" with "how much".
@@ -191,32 +206,41 @@ MANUAL_TRANSLATIONS = {
     },
 }
 
-OUT.mkdir(parents=True, exist_ok=True)
 summary = {}
 for lang in LANGUAGES:
-    actual = lang
-    dictionary = {}
+    dictionary = dictionaries[lang]
     failed = []
-    for n, (phrase, source_lang) in enumerate(phrases, 1):
-        if actual == "en":
-            value = english_pivot[phrase]
-        elif actual == "ar":
+    for phrase, source_lang in phrases:
+        override = MANUAL_TRANSLATIONS.get(lang, {}).get(phrase)
+        if phrase in dictionary and override is None:
+            continue
+        if lang == "en":
+            if override is not None:
+                value = override
+            elif source_lang == "en":
+                value = phrase
+            else:
+                value = translate(phrase, "ar", "en")
+        elif lang == "ar":
             value = phrase if source_lang == "ar" else translate(phrase, "en", "ar")
         else:
-            pivot = english_pivot[phrase]
-            value = translate(pivot, "en", actual) if pivot else ""
-        if not value or (actual != "ar" and ARABIC.search(value)):
+            english_value = MANUAL_ENGLISH.get(phrase) or dictionaries["en"].get(phrase)
+            if not english_value:
+                english_value = phrase if source_lang == "en" else translate(phrase, "ar", "en")
+                if english_value:
+                    dictionaries["en"][phrase] = english_value
+            value = translate(english_value, "en", lang) if english_value else ""
+        if override is not None:
+            value = override
+        if not value or (lang != "ar" and ARABIC.search(value)):
             failed.append(phrase)
             continue
-        value = MANUAL_TRANSLATIONS.get(actual, {}).get(phrase, value)
         dictionary[phrase] = value
-        if n % 250 == 0:
-            print(f"{lang}: {n}/{len(phrases)}", flush=True)
     if failed:
         raise RuntimeError(f"{lang}: {len(failed)} untranslated strings; examples: {failed[:12]!r}")
     path = OUT / f"{lang}.json"
     path.write_text(json.dumps(dictionary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     summary[lang] = {"entries": len(dictionary), "bytes": path.stat().st_size}
-    print(f"Built {lang}: {len(dictionary)} entries, {path.stat().st_size} bytes", flush=True)
+    print(f"Built {lang}: {len(dictionary)} entries; retained existing translations", flush=True)
 
 print("ALL_LOCALES_COMPLETE " + json.dumps(summary, ensure_ascii=False), flush=True)
