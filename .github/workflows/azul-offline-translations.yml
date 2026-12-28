@@ -14,7 +14,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: azul-all-16-locales
+  group: azul-four-locales
   cancel-in-progress: true
 jobs:
   generate-all-locales:
@@ -41,9 +41,9 @@ jobs:
         run: python -m pip install --disable-pip-version-check --no-deps torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
       - name: Extract all static Arabic and English UI strings
         run: python translation-tools/extract_ui_strings.py
-      - name: Generate all 16 supported offline language dictionaries
+      - name: Generate four supported offline language dictionaries
         run: python translation-tools/generate_locales.py
-      - name: Validate all 16 supported locale dictionaries
+      - name: Validate four supported locale dictionaries
         run: |
           python - <<'PY'
           import json, re
