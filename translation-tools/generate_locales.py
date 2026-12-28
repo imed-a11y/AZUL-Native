@@ -40,7 +40,7 @@ CODE_FRAGMENT = re.compile(
     r"function\s*\(|document\.|window\.|localStorage\.|sessionStorage\.|"
     r"Profiles\s+may\s+store\s+a\s+localized\s+Arabic\s+country\s+name|"
     r"arabicCountryCodes\s*=|professionInput\.value|obLanguage\(\)|"
-    r"obTranslateValue\\(|dispatchEvent\\(new\\s+Event\\)|modal\\.classList\\.add\\(|title\\.textContent\\s*=|professionInput\\.dispatchEvent\\(|#ob-interests-chips)",
+    r"obTranslateValue\(|dispatchEvent\(new\s+Event\)|modal\.classList\.add|title\.textContent\s*=|professionInput\.dispatchEvent|ob-interests-chips)",
     re.I | re.S,
 )
 
