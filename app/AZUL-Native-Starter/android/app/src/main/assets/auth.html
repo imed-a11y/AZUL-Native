@@ -461,22 +461,54 @@
     .bottom-badges {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 11px;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      width: 100%;
+      max-width: 100%;
+      gap: 5px;
+      font-size: clamp(9px, 2.65vw, 11px);
+      line-height: 1;
       font-weight: 600;
-      color: rgba(255, 255, 255, 0.9);
-      padding-top: 2px;
+      color: rgba(255, 255, 255, 0.92);
+      padding: 3px 2px 0;
+      white-space: nowrap;
+      direction: ltr;
     }
 
     .badge-item {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
+      flex: 0 1 auto;
+      min-width: 0;
       gap: 4px;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .badge-item svg {
+      flex: 0 0 13px;
+      width: 13px;
+      height: 13px;
+    }
+
+    .badge-item span {
+      display: inline-block;
+      white-space: nowrap;
+      line-height: 1;
     }
 
     .sep-dot {
+      flex: 0 0 auto;
       opacity: 0.45;
+      line-height: 1;
+    }
+
+    /* Keep the three trust points on one clean line on narrow phones. */
+    @media (max-width: 380px) {
+      .bottom-badges { gap: 3px; font-size: 9px; }
+      .badge-item { gap: 2px; }
+      .badge-item svg { flex-basis: 11px; width: 11px; height: 11px; }
     }
 
     .hidden {
@@ -890,7 +922,7 @@ body.auth-register-mode .hero-title {
         password: 'Password', forgot: 'Forgot Password?',
         remember: 'Remember Me', terms: 'I agree to the', termsLink: 'Terms of Use and Privacy Policy',
         secure: 'Secure Connection', dividerLogin: 'Or continue with', dividerRegister: 'Or sign up with',
-        verified: 'Verified Accounts', privacy: 'Privacy Protected', support: '24/7 Support',
+        verified: 'Verified', privacy: 'Privacy', support: '24/7 Support',
         alert: 'Notice', ok: 'OK', processing: 'Please wait…',
         errName: 'Please enter your full name.',
         errEmail: 'Please enter a valid email address. Phone sign-in is not available yet.',
@@ -915,7 +947,7 @@ body.auth-register-mode .hero-title {
         password: 'كلمة المرور', forgot: 'نسيت كلمة المرور؟',
         remember: 'تذكرني', terms: 'أوافق على', termsLink: 'شروط الاستخدام وسياسة الخصوصية',
         secure: 'اتصال آمن', dividerLogin: 'أو المتابعة باستخدام', dividerRegister: 'أو التسجيل باستخدام',
-        verified: 'حسابات موثّقة', privacy: 'خصوصية محمية', support: 'دعم على مدار الساعة',
+        verified: 'موثّق', privacy: 'خصوصية', support: 'دعم 24/7',
         alert: 'تنبيه', ok: 'حسناً', processing: 'يرجى الانتظار…',
         errName: 'يرجى إدخال الاسم الكامل.',
         errEmail: 'يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير متاح حالياً.',
