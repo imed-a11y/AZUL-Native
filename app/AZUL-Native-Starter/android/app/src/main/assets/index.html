@@ -4006,8 +4006,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const code=String(countryCode||'').trim().toUpperCase();
             const emoji=countryPickerFlag(code);
             if(!emoji) return '';
-            // Use image flags for every country: some Android fonts omit many regional flag glyphs.
-            return `<img src="https://flagcdn.com/w40/${code.toLowerCase()}.png" width="24" height="18" alt="${code}" loading="lazy" style="width:24px;height:18px;object-fit:cover;border-radius:2px;flex:none" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span style="display:none">${emoji}</span>`;
+            // Eager-load each visible flag in Android WebView; lazy images inside nested scroll panels may stay blank.
+            const primary=`https://flagcdn.com/w40/${code.toLowerCase()}.png`;
+            const backup=`https://cdn.jsdelivr.net/gh/hampusborgos/country-flags@main/32x24/${code.toLowerCase()}.png`;
+            return `<img src="${primary}" width="24" height="18" alt="${code}" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:24px;height:18px;min-width:24px;object-fit:contain;border-radius:2px;flex:none" onerror="if(!this.dataset.backup){this.dataset.backup='1';this.src='${backup}';}else{this.parentElement.textContent='${emoji}';}">`;
         }
         function renderCountryPicker(query=''){
             const select=document.getElementById('filter-city-select');
