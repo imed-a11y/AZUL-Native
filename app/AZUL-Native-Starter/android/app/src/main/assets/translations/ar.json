@@ -3845,14 +3845,5 @@
   ".azul-ob-timeline-head h3, .azul-ob-timeline-option, .azul-ob-timeline-option-text": "zul-obtimeline-head h3, .azul-obtimeline-option, .azul-obtimeline-option-text",
   "Your information is encrypted and secure.": "معلوماتك مشفرة وآمنة",
   "ابدأ التعارف مع {name} برسالة مميزة قبل التطابق!": "ابدأ التعارف مع {name} برسالة مميزة قبل التطابق!",
-  "Hello 👋": "مرحباً",
-  ".no-scrollbar button": "لا زر كشافة",
-  "button[onclick=\"sendCompliment()\"]": "الزر [onclick=\"sendCompliment",
-  "معلوماتي الشخصية": "معلوماتي الشخصية",
-  "مواصفات شريك الحياة الذي أبحث عنه": "مواصفات شريك الحياة الذي أبحث عنه",
-  "نمط الحياة": "نمط الحياة",
-  "الصفات التي أبحث عنها": "الصفات التي أبحث عنها",
-  "كلمات إضافية عن شريك الحياة": "كلمات إضافية عن شريك الحياة",
-  "مطلق ولديه أطفال": "مطلق ولديه أطفال",
-  "مطلقة ولديها أطفال": "مطلقة ولديها أطفال"
+  "Hello 👋": "مرحباً"
 }
