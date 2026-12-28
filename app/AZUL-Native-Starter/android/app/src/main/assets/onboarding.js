@@ -1045,7 +1045,7 @@
         const cityInput = document.getElementById('ob-city-input');
         if (cityInput) cityInput.value = '';
         activeType = 'city';
-        title.textContent = 'اختر مدينتك';
+        title.textContent = 'Select Your City';
         searchWrap.hidden = false;
         search.placeholder = 'Search cities in English';
         search.value = '';
