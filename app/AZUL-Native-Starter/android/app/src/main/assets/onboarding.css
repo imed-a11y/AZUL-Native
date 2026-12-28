@@ -3621,3 +3621,18 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 .azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-search {
   text-align: left !important;
 }
+
+
+/* STEP 2 — swap the two navigation button positions: Back left, Save & Continue right. */
+.azul-ob-root [data-step="2"] .azul-ob-actions-split {
+  direction: ltr !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+}
+.azul-ob-root [data-step="2"] .azul-ob-actions-split #ob-prev-2 {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+}
+.azul-ob-root [data-step="2"] .azul-ob-actions-split #ob-next-2 {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
