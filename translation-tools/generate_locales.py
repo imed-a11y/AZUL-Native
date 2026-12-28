@@ -84,8 +84,9 @@ if ONBOARDING_JS.exists():
     source_js = ONBOARDING_JS.read_text(encoding="utf-8")
     block_match = re.search(r"const\s+OB_EN\s*=\s*\{(.*?)\n\s*\};", source_js, re.S)
     if block_match:
-        pair_pattern = re.compile(r"'((?:\\.|[^'\\])*)'\s*:\s*'((?:\\.|[^'\\])*)'")
-        for arabic_text, english_text in pair_pattern.findall(block_match.group(1)):
+        # OB_EN uses double-quoted keys and values; accept both quote styles.
+        pair_pattern = re.compile(r"""(["'])(.*?)\\1\\s*:\\s*(["'])(.*?)\\3""")
+        for _key_quote, arabic_text, _value_quote, english_text in pair_pattern.findall(block_match.group(1)):
             ONBOARDING_AR[english_text] = arabic_text
 
 required = set()
