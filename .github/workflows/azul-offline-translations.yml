@@ -1,4 +1,4 @@
-name: Build 16 AZUL offline language dictionaries
+name: Build 4 AZUL offline language dictionaries
 on:
   push:
     branches: [main]
@@ -49,7 +49,7 @@ jobs:
           import json, re
           from pathlib import Path
           root=Path('app/AZUL-Native-Starter/android/app/src/main/assets/translations')
-          langs=['ar','en','en-GB','fr','de','es','tr','ru','ms','id','it','nl','ur','fa','hi','bn']
+          langs=['ar','en','ms','id']
           ar=re.compile(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]')
           loaded={}
           for lang in langs:
@@ -66,11 +66,11 @@ jobs:
           counts={len(v) for v in loaded.values()}
           if len(counts)!=1: raise SystemExit(f'Locale entry counts differ: {sorted(counts)}')
           PY
-      - name: Commit 16 bundled locale dictionaries
+      - name: Commit 4 bundled locale dictionaries
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add app/AZUL-Native-Starter/android/app/src/main/assets/translations/*.json
           if git diff --cached --quiet; then echo 'No dictionary changes'; exit 0; fi
-          git commit -m 'Add 16 bundled offline AZUL language dictionaries'
+          git commit -m 'Add 4 bundled offline AZUL language dictionaries'
           git push origin HEAD:main
