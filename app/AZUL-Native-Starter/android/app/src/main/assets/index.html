@@ -8499,9 +8499,43 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
         const azulRealUUID = v => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v||''));
         const azulApiJson = (path, body) => azulApi(path, {method:'POST',body:JSON.stringify(body||{})});
 
+        async function azulEnsureRegisteredCityDistanceLocation(){
+          const userKey=String(appState.userId||'');
+          if(!azulToken()) return false;
+          if(window.azulRegisteredCityDistanceUserKey===userKey &&
+             window.azulCurrentLocation &&
+             Number.isFinite(Number(window.azulCurrentLocation.latitude)) &&
+             Number.isFinite(Number(window.azulCurrentLocation.longitude))) return true;
+          if(window.azulRegisteredCityDistancePromise) return window.azulRegisteredCityDistancePromise;
+          const lastAttempt=Number(window.azulRegisteredCityDistanceAttemptAt||0);
+          if(window.azulRegisteredCityDistanceUserKey===userKey && Date.now()-lastAttempt<300000) return false;
+          window.azulRegisteredCityDistanceUserKey=userKey;
+          window.azulRegisteredCityDistanceAttemptAt=Date.now();
+          window.azulRegisteredCityDistancePromise=(async()=>{
+            try{
+              const result=await azulApi('/api/me/location/city',{method:'POST',body:'{}'});
+              const coords=result?.location;
+              if(!coords || !Number.isFinite(Number(coords.latitude)) || !Number.isFinite(Number(coords.longitude))){
+                throw new Error('REGISTERED_CITY_COORDINATES_UNAVAILABLE');
+              }
+              window.azulCurrentLocation={latitude:Number(coords.latitude),longitude:Number(coords.longitude)};
+              return true;
+            }catch(error){
+              console.warn('AZUL registered-city distance initialization unavailable:',error?.message||error);
+              return false;
+            }finally{
+              window.azulRegisteredCityDistancePromise=null;
+            }
+          })();
+          return window.azulRegisteredCityDistancePromise;
+        }
+
         async function azulLoadCloudProfiles(){
           // Mark the request immediately so tab switches/focus events do not start a duplicate fetch.
           if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
+          // Resolve the signed-in member's registered city before requesting profiles.
+          // This is city-centre geocoding, not device GPS, and does not alter auth flows.
+          await azulEnsureRegisteredCityDistanceLocation();
           // Keep the currently rendered cards visible while refreshing from the server.
           // Replace them only after the authoritative response arrives; this avoids
           // a blank/black flash during periodic refreshes or brief network delays.
