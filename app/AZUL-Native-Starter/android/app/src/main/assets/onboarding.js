@@ -604,7 +604,7 @@
 
       state.partnerAgeMin = minVal;
       state.partnerAgeMax = maxVal;
-      if (labelEl) labelEl.textContent = `${minVal} - ${maxVal} سنة`;
+      if (labelEl) labelEl.textContent = `${minVal} - ${maxVal} ${obLanguage() === 'en' ? 'years' : 'سنة'}`;
 
       if (fillEl) {
         const boxWidth = rangeBox.clientWidth;
