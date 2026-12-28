@@ -3698,5 +3698,8 @@
   "Could not load cities. Check your connection and try again.": "Could not load cities. Check your connection and try again.",
   "Search countries in English": "Search countries in English",
   "Search for or enter your occupation": "Search for or enter your occupation",
-  "تزيد الصورة الواضحة من فرص التوافق بنسبة %85": "The clear picture of matching opportunities increases by 85%."
+  "تزيد الصورة الواضحة من فرص التوافق بنسبة %85": "The clear picture of matching opportunities increases by 85%.",
+  "GeoNames download failed:": "GeoNames download failed:",
+  "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); z.extract('cities500.txt', sys.argv[2])": "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); z.extract('cities500.txt', sys.argv[2])",
+  "AZUL city directory auto-provision failed:": "AZUL city directory auto-provision failed:"
 }
