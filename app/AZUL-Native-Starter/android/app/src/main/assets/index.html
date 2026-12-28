@@ -4008,7 +4008,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if(!emoji) return '';
             // Eager-load each visible flag in Android WebView; lazy images inside nested scroll panels may stay blank.
             const primary=`https://flagcdn.com/w40/${code.toLowerCase()}.png`;
-            const backup=`https://cdn.jsdelivr.net/gh/hampusborgos/country-flags@main/32x24/${code.toLowerCase()}.png`;
+            const backup=`https://cdn.jsdelivr.net/gh/hampusborgos/country-flags@main/svg/${code.toLowerCase()}.svg`;
             return `<img src="${primary}" width="24" height="18" alt="${code}" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:24px;height:18px;min-width:24px;object-fit:contain;border-radius:2px;flex:none" onerror="if(!this.dataset.backup){this.dataset.backup='1';this.src='${backup}';}else{this.parentElement.textContent='${emoji}';}">`;
         }
         function renderCountryPicker(query=''){
