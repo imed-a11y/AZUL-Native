@@ -543,14 +543,6 @@ body.auth-register-mode .hero-title {
         </span>
       </div>
 
-      <!-- زر اللغة الدائري على اليسار -->
-      <button type="button" class="lang-btn" aria-label="تغيير اللغة" onclick="toggleLanguage()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="2" y1="12" x2="22" y2="12"></line>
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-        </svg>
-      </button>
     </div>
 
     <!-- الشعار المضغوط والعناوين -->
@@ -903,10 +895,6 @@ body.auth-register-mode .hero-title {
       parent.postMessage({type:'azul-auth-social', provider, mode: authMode, language: window.azulAuthLanguage === 'ar' ? 'ar' : 'en'}, '*');
     }
 
-    function toggleLanguage() {
-      const next = (window.azulAuthLanguage || 'en') === 'en' ? 'ar' : 'en';
-      window.azulApplyLanguage?.(next);
-    }
   </script>
   <script id="azul-auth-bilingual-only">
   (() => {
@@ -964,7 +952,7 @@ body.auth-register-mode .hero-title {
     };
     const $ = (selector) => document.querySelector(selector);
     function apply(lang) {
-      lang = lang === 'ar' ? 'ar' : 'en';
+      lang = 'en'; // Registration and onboarding are English-only.
       window.azulAuthLanguage = lang;
       try { localStorage.setItem('azul_auth_language', lang); } catch (_) {}
       const t = COPY[lang];
@@ -1041,12 +1029,11 @@ body.auth-register-mode .hero-title {
       }
     });
     document.addEventListener('DOMContentLoaded', () => {
-      let saved = 'en';
-      try { saved = localStorage.getItem('azul_auth_language') || 'en'; } catch (_) {}
-      apply(saved === 'ar' ? 'ar' : 'en');
+      apply('en');
     });
-    // The page starts in English even when the rest of the app uses another language.
-    apply((() => { try { return localStorage.getItem('azul_auth_language') || 'en'; } catch (_) { return 'en'; } })());
+    // Registration authentication is always English, independent of app language.
+    try { localStorage.setItem('azul_auth_language', 'en'); } catch (_) {}
+    apply('en');
   })();
   </script>t>
 </body>
