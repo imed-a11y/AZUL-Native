@@ -3545,6 +3545,22 @@ body.azul-selfie-open { overflow: hidden !important; }
   border-radius: 50% !important; color: #FFFFFF !important; font-size: 13px !important; font-weight: 900 !important;
 }
 .azul-ob-timeline-option.is-selected .azul-ob-timeline-radio { background: #8736D4 !important; border-color: #8736D4 !important; }
+
+/* Step 5 timeline picker: keep all modal copy left-to-right. */
+.azul-ob-timeline-sheet[dir="ltr"] {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-timeline-sheet[dir="ltr"] .azul-ob-timeline-head,
+.azul-ob-timeline-sheet[dir="ltr"] .azul-ob-timeline-options {
+  direction: ltr !important;
+}
+.azul-ob-timeline-sheet[dir="ltr"] .azul-ob-timeline-head h3,
+.azul-ob-timeline-sheet[dir="ltr"] .azul-ob-timeline-option,
+.azul-ob-timeline-sheet[dir="ltr"] .azul-ob-timeline-option-text {
+  direction: ltr !important;
+  text-align: left !important;
+}
 body.azul-ob-timeline-open { overflow: hidden !important; }
 @media (min-width: 600px) { .azul-ob-timeline-modal { align-items: center !important; } }
 
