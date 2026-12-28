@@ -23,7 +23,7 @@ CODE_FRAGMENT = re.compile(
     r"function\s*\(|document\.|window\.|localStorage\.|sessionStorage\.|"
     r"(?:^|[;{}])\s*(?:if|const|let|var|return|try|catch|else)\b|"
     r"\.replace\s*\(|Intl\.DisplayNames|"
-    r"modal\\.classList\\.add\\(|title\\.textContent\\s*=|professionInput\\.dispatchEvent\\(|#ob-interests-chips|",
+    r"modal\.classList\.add\(|title\.textContent\s*=|professionInput\.dispatchEvent\(|#ob-interests-chips|"
     r"(?:^|\s)(?:glass-dark-\S+|rounded-full|text-\[[^]]+\]|font-bold|border)\s)",
     re.I | re.S,
 )
