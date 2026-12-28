@@ -2925,6 +2925,17 @@ body.azul-ob-step-four-lock {
 }
 
 
+
+
+/* V45 — Step 2 bottom navigation matches the requested Back / Save layout only. */
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-actions-split {
+  grid-template-columns: minmax(0, .34fr) minmax(0, .66fr) !important;
+  direction: ltr !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] #ob-next-2 .arrow {
+  transform: rotate(180deg);
+}
+
 /* V44 — Step 4 work and smoking fields use the same premium AZUL modal picker as earlier steps. */
 .azul-ob-root.is-step-four [data-step="4"] .azul-ob-select-wrap:has(#ob-pref-work),
 .azul-ob-root.is-step-four [data-step="4"] .azul-ob-select-wrap:has(#ob-pref-smoking) {
