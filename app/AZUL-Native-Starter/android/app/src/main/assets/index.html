@@ -1498,7 +1498,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       function azulName(value){
         const source=String(value??'');
         // Remove accidental suffixes such as "- What?" from profile display names.
-        const raw=source.replace(/\s*[-–—]\s*what\s*\??\s*$/i,'').trim();
+        // Strip the unwanted "- What?" marker even if age or extra text follows it.
+        const raw=source.replace(/\s*[-–—]\s*what\s*\??/ig,'').replace(/\s{2,}/g,' ').trim();
         if(!raw || (document.documentElement.lang||'ar')==='ar' || !/[\u0600-\u06FF]/.test(raw)) return raw;
         const exact=AZUL_NAME_OVERRIDES[raw.trim()]; if(exact) return exact;
         let prepared=raw; for(const [arName,latinName] of Object.entries(AZUL_NAME_OVERRIDES).sort((a,b)=>b[0].length-a[0].length)){ prepared=prepared.split(arName).join(latinName); }
