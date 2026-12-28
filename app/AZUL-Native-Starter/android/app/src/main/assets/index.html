@@ -3823,13 +3823,19 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
         }
         function getProfileDistanceKm(profile) {
-            // Prefer the server-calculated distance: it uses the member's saved
-            // coordinates, so distances remain available after app restarts.
-            const serverKm = Number(profile?.distanceKm ?? profile?.distance_km);
-            if (Number.isFinite(serverKm) && serverKm >= 0) return serverKm;
+            // A null server distance means that the other member's registered
+            // city has not been resolved yet; never coerce null to 0 km.
+            const rawServerKm = profile?.distanceKm ?? profile?.distance_km;
+            if (rawServerKm !== null && rawServerKm !== undefined && rawServerKm !== '') {
+                const serverKm = Number(rawServerKm);
+                if (Number.isFinite(serverKm) && serverKm >= 0) return serverKm;
+            }
             const here = window.azulCurrentLocation;
-            const lat = Number(profile.latitude ?? profile.lat), lon = Number(profile.longitude ?? profile.lon);
-            if (!here || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+            const rawLat = profile?.latitude ?? profile?.lat;
+            const rawLon = profile?.longitude ?? profile?.lon;
+            if (!here || rawLat === null || rawLat === undefined || rawLon === null || rawLon === undefined) return null;
+            const lat = Number(rawLat), lon = Number(rawLon);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
             return azulDistanceKm(here.latitude, here.longitude, lat, lon);
         }
         async function saveAzulLocationToApi(location) {
