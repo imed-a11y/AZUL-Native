@@ -223,6 +223,8 @@
     document.body.classList.toggle('azul-ob-step-five-lock', currentStep === 5 && onboardingRoot && !onboardingRoot.classList.contains('is-hidden'));
     if (counterEl) counterEl.textContent = STEP_META[currentStep].counter;
     if (tagEl) tagEl.textContent = STEP_META[currentStep].tag;
+    // Re-apply the selected language whenever a step is rendered/shown.
+    if (typeof obApplyLanguage === 'function') obApplyLanguage();
     // Keep the underlying registration page stationary; only reset the onboarding panel.
   }
 
@@ -1624,6 +1626,7 @@
     const root = document.getElementById('azul-onboarding-overlay');
     if (root) root.classList.remove('is-hidden');
     goToStep(1);
+    if (typeof obApplyLanguage === 'function') obApplyLanguage();
   };
 
   window.closeAzulOnboarding = function () {
