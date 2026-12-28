@@ -4140,6 +4140,18 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             return englishCountries[raw.toLowerCase()] || azulArabicPlaceName(raw);
         }
 
+        // Shared HTML escaping helper used by discovery cards and other renderers.
+        // Keep this at script scope so every page renderer can access it.
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[character]);
+        }
+
         function renderDiscoveryCards() {
             const wrapper = document.getElementById('cards-wrapper');
             if (!wrapper) {
