@@ -48,6 +48,12 @@ def is_code_fragment(value):
         len(value) > 160 and (value.count(";") >= 2 or ("{" in value and "}" in value))
     )
 
+# Filter extracted source fragments before machine translation. This must run
+# on the inventory phrases themselves, not only on previously saved dictionary keys.
+phrases = [(phrase, source) for phrase, source in phrases if not is_code_fragment(phrase)]
+if not phrases:
+    raise RuntimeError("No valid Arabic/English UI strings remain after code filtering.")
+
 # Load committed locale dictionaries first. Existing values are retained;
 # only phrases absent from a locale are sent through machine translation.
 OUT.mkdir(parents=True, exist_ok=True)
