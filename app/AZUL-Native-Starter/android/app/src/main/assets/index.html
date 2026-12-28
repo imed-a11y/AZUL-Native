@@ -4951,12 +4951,14 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         function openComplimentModal(targetId = null) {
             window.azulExploreComplimentTargetId = targetId;
             const currentProfile = (targetId ? appState.profiles.find(p => p.id === targetId) : null) || getFilteredProfiles()[0] || appState.profiles[0];
-            document.getElementById('compliment-target-label').innerText = `لفت انتباه ${azulName(currentProfile.name)} برسالة مميزة تصلها مباشرة قبل التطابق!`;
+            document.getElementById('compliment-target-label').innerText = azulT('ابدأ التعارف مع {name} برسالة مميزة قبل التطابق!').replace('{name}', azulName(currentProfile.name));
             document.getElementById('compliment-modal').classList.remove('hidden');
         }
 
         function fillCompliment(text) {
-            document.getElementById('compliment-input').value = text;
+            // Localize only the built-in suggestion selected by the user.
+            // Manually typed messages remain exactly as entered.
+            document.getElementById('compliment-input').value = azulT(text);
         }
 
         function sendCompliment() {
