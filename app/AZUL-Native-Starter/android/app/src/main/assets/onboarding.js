@@ -1829,8 +1829,9 @@
     // Explicitly refresh interest chip labels after each language change; keep Arabic data-val values for saved profile compatibility.
     root.querySelectorAll('#ob-interests-chips .azul-ob-chip').forEach(button=>{
       const value=button.getAttribute('data-val')||'';
+      const icons={'السفر':'✈️ ','القراءة':'📚 ','العائلة':'🏡 ','الرياضة':'🏃🏻 ','الطهي':'🍳 ','القهوة المختصة':'☕ ','التطوير الذاتي':'🌱 ','العمل التطوعي':'🤝 ','الثقافة والفن':'🎨 '};
       const labelNode=Array.from(button.childNodes).find(child=>child.nodeType===Node.TEXT_NODE);
-      if(labelNode) labelNode.nodeValue=(lang==='ar'?value:(OB_EN[value]||value))+' ';
+      if(labelNode) labelNode.nodeValue=(icons[value]||'')+(lang==='ar'?value:(OB_EN[value]||value))+' ';
     });
     root.querySelectorAll('input[placeholder],textarea[placeholder],[aria-label],[title]').forEach(el=>{
       ['placeholder','aria-label','title'].forEach(attr=>{
