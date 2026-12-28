@@ -3845,5 +3845,7 @@
   ".azul-ob-timeline-head h3, .azul-ob-timeline-option, .azul-ob-timeline-option-text": ".azul- ob- timeene- head h3, .azul-ob-timeine -option, .azul- ob- timeenes- text",
   "Your information is encrypted and secure.": "Informasimu dienkripsi dan aman.",
   "Hello 👋": "Halo 👋",
-  "ابدأ التعارف مع {name} برسالة مميزة قبل التطابق!": "Mulailah berkenalan dengan {name} melalui pesan istimewa sebelum kalian cocok!"
+  "ابدأ التعارف مع {name} برسالة مميزة قبل التطابق!": "Mulailah berkenalan dengan {name} melalui pesan istimewa sebelum kalian cocok!",
+  ".no-scrollbar button": ".no- scrollbar button",
+  "button[onclick=\"sendCompliment()\"]": "button [onclick = \"sendComplitment ()\"]"
 }
