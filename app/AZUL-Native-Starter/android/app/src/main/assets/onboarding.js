@@ -476,7 +476,7 @@
       renderGallery();
       input.value = '';
 
-      if (limitReached) showToast('يمكنك إضافة 5 صور كحد أقصى');
+      if (limitReached) showToast('You can add up to 5 photos.');
       else if (invalidType) showToast('Unsupported file skipped. Supported formats: JPG, PNG, and WEBP.');
       else if (oversized) showToast('A photo larger than 12 MB was skipped.');
       else if (added > 1) showToast(`${added} photo(s) selected successfully.`);
