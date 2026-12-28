@@ -39,12 +39,12 @@ CODE_FRAGMENT = re.compile(
     r"JSONB\s+NOT\s+NULL|REFERENCES\s+\w+\s*\(|ON\s+DELETE\s+CASCADE|"
     r"function\s*\(|document\.|window\.|localStorage\.|sessionStorage\.|"
     r"Profiles\s+may\s+store\s+a\s+localized\s+Arabic\s+country\s+name|"
-    r"arabicCountryCodes\s*=|\\)\\s*\\|\\|\\s*item\\.ar\\s*===)",
+    r"arabicCountryCodes\s*=)",
     re.I | re.S,
 )
 
 def is_code_fragment(value):
-    return bool(CODE_FRAGMENT.search(value)) or (
+    return bool(CODE_FRAGMENT.search(value)) or "|| item.ar ===" in value or (
         len(value) > 160 and (value.count(";") >= 2 or ("{" in value and "}" in value))
     )
 
