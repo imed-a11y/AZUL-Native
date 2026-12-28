@@ -3982,22 +3982,31 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             refreshCountryPickerLanguage();
         }
         function countryPickerDisplayName(option){
-            if(option.value==='all') return ({ar:'جميع دول العالم',en:'All countries worldwide',ms:'Semua negara di dunia',id:'Semua negara di dunia'})[String(document.documentElement.lang||'ar').split('-')[0]]||'All countries worldwide';
             const rawLang=String(document.documentElement.lang||'ar').trim().toLowerCase();
             const lang=rawLang.startsWith('ms')?'ms':rawLang.startsWith('id')?'id':rawLang.startsWith('en')?'en':'ar';
+            const allNames={ar:'جميع دول العالم',en:'All countries worldwide',ms:'Semua negara di dunia',id:'Semua negara di dunia'};
+            if(option.value==='all') return allNames[lang];
             const code=String(option.value||'').trim().toUpperCase();
-            if(lang!=='ar' && /^[A-Z]{2}$/.test(code)){
+            const english=String(option.dataset.nameEn||option.textContent||'').trim().replace(/^.*?\\((.*?)\\)$/,'$1');
+            if(lang==='ar') return String(option.dataset.nameAr||option.textContent||english).trim().replace(/\\s*\\([^)]*\\)\\s*$/,'');
+            // Prefer the platform's complete locale-aware ISO country-name database.
+            if(/^[A-Z]{2}$/.test(code)){
                 try{
                     const locale=lang==='ms'?'ms-MY':lang==='id'?'id-ID':'en';
                     const names=AZUL_COUNTRY_NAMES[locale]||(AZUL_COUNTRY_NAMES[locale]=new Intl.DisplayNames([locale],{type:'region',fallback:'code'}));
                     const localized=names.of(code);
-                    if(localized && localized!==code) return localized;
+                    // Never let an Arabic fallback leak into a non-Arabic interface.
+                    if(localized && localized!==code && !/[\\u0600-\\u06FF]/.test(localized)) return localized;
                 }catch(_){}
-                return option.dataset.nameEn || option.textContent.trim().replace(/^.*?\\((.*?)\\)$/,'$1');
             }
-            return azulT(option.dataset.nameAr || option.textContent.trim());
+            const reviewed={
+                ms:{ME:'Montenegro',DZ:'Algeria',IS:'Iceland',CZ:'Czechia',US:'Amerika Syarikat'},
+                id:{ME:'Montenegro',DZ:'Aljazair',IS:'Islandia',CZ:'Ceko',US:'Amerika Serikat'},
+                en:{ME:'Montenegro',DZ:'Algeria',IS:'Iceland',CZ:'Czechia',US:'United States'}
+            };
+            return (reviewed[lang]&&reviewed[lang][code])||english||code;
         }
-        function renderCountryPicker(query=''){
+                function renderCountryPicker(query=''){
             const select=document.getElementById('filter-city-select');
             const results=document.getElementById('country-picker-results');
             if(!select||!results) return;
