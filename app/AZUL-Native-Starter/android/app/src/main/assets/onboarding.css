@@ -2927,6 +2927,36 @@ body.azul-ob-step-four-lock {
 
 
 
+
+/* V46 — Step 2 dropdown controls and their option sheets read left-to-right only. */
+.azul-ob-root.is-step-two [data-step="2"] #ob-profession,
+.azul-ob-root.is-step-two [data-step="2"] #ob-marital,
+.azul-ob-root.is-step-two [data-step="2"] #ob-religion,
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-trigger,
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-current {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-trigger {
+  justify-content: flex-start !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left-step2 .azul-ob-picker-list,
+.azul-ob-picker-overlay.azul-ob-picker-left-step2 .azul-ob-picker-option,
+.azul-ob-picker-overlay.azul-ob-picker-left-step2 .azul-ob-picker-option span,
+.azul-ob-picker-overlay.azul-ob-picker-left-step2 .azul-ob-picker-option small,
+.azul-ob-picker-overlay.azul-ob-picker-left-step2 .azul-ob-picker-empty {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left-step2 .azul-ob-picker-option {
+  padding-left: 42px !important;
+  padding-right: 12px !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left-step2 .azul-ob-picker-option::before {
+  left: 14px !important;
+  right: auto !important;
+}
+
 /* V45 — Step 2 bottom navigation matches the requested Back / Save layout only. */
 .azul-ob-root.is-step-two [data-step="2"] .azul-ob-actions-split {
   grid-template-columns: minmax(0, .34fr) minmax(0, .66fr) !important;
