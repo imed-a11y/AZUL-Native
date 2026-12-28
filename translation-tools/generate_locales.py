@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = Path("/tmp/azul_translation_inventory.json")
 ASSETS = ROOT / "app/AZUL-Native-Starter/android/app/src/main/assets"
 OUT = ASSETS / "translations"
-LANGUAGES = ["ar", "en", "en-GB", "fr", "de", "es", "tr", "ru", "ms", "id", "it", "nl", "ur", "fa", "hi", "bn"]
+LANGUAGES = ["ar", "en", "ms", "id"]
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 USER_AGENT = "AZUL-offline-locale-builder/2.0"
 
@@ -66,7 +66,7 @@ if any(source == "ar" and phrase not in dictionaries["en"] for phrase, source in
 if any(source == "en" and phrase not in dictionaries["ar"] for phrase, source in phrases):
     required.add(("en", "ar"))
 for lang in LANGUAGES:
-    if lang not in ("ar", "en", "en-GB") and any(phrase not in dictionaries[lang] for phrase, _ in phrases):
+    if lang not in ("ar", "en") and any(phrase not in dictionaries[lang] for phrase, _ in phrases):
         required.add(("en", lang))
 
 # Reuse installed models and cached model packages between runs.
@@ -252,18 +252,7 @@ for lang in LANGUAGES:
         override = MANUAL_TRANSLATIONS.get(lang, {}).get(phrase)
         if phrase in dictionary and override is None:
             continue
-        if lang == "en-GB":
-            english_value = dictionaries["en"].get(phrase)
-            if english_value is None and source_lang == "en":
-                english_value = phrase
-            value = (english_value or "")
-            value = re.sub(r"\bcolor\b", "colour", value, flags=re.I)
-            value = re.sub(r"\bcolors\b", "colours", value, flags=re.I)
-            value = re.sub(r"\bkilometer(s)?\b", lambda m: "kilometre" + ("s" if m.group(1) else ""), value, flags=re.I)
-            value = re.sub(r"\bfavorite(s)?\b", lambda m: "favourite" + ("s" if m.group(1) else ""), value, flags=re.I)
-            value = re.sub(r"\bcenter\b", "centre", value, flags=re.I)
-            value = re.sub(r"\borganize(d|s|ation)?\b", lambda m: "organis" + (m.group(1) or "e"), value, flags=re.I)
-        elif lang == "en":
+        if lang == "en":
             if override is not None:
                 value = override
             elif source_lang == "en":
