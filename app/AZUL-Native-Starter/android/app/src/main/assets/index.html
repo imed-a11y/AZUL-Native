@@ -1501,6 +1501,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
           .replace(/\s+/g,' ')
           .trim();
       }
+      function azulCleanProfileName(value){
+        return String(value??'')
+          .replace(/(?:[\s\u00A0]*[-‐‑‒–—―﹘﹣－][\s\u00A0]*)?what[\s\u00A0]*\??/gi,' ')
+          .replace(/[\s\u00A0]*[-‐‑‒–—―﹘﹣－][\s\u00A0]*$/g,'')
+          .replace(/\s+/g,' ')
+          .trim();
+      }
       function azulName(value){
         const raw=azulCleanProfileName(value);
         if(!raw || (document.documentElement.lang||'ar')==='ar' || !/[\u0600-\u06FF]/.test(raw)) return raw;
