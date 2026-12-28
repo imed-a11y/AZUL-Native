@@ -1146,7 +1146,7 @@
       list.replaceChildren();
       let entries = [];
       if (activeType === 'profession') {
-        entries = professionOptions.map((value) => ({ value, label: value, search: value }));
+        entries = professionOptions.map((value) => ({ value, label: obTranslateValue(value, obLanguage()), search: `${value} ${obTranslateValue(value, obLanguage())}` }));
       } else if (activeType === 'country') {
         entries = countryOptions.map((country) => ({
             value: country.en, label: country.en, detail: '',
@@ -1154,7 +1154,7 @@
           }));
       } else {
         entries = Array.from(activeSelect.options).map((option) => ({
-          value: option.value, label: option.textContent, search: `${option.value} ${option.textContent}`
+          value: option.value, label: obTranslateValue(option.textContent, obLanguage()), search: `${option.value} ${option.textContent} ${obTranslateValue(option.textContent, obLanguage())}`
         }));
       }
       const filtered = entries.filter((item) => !q || item.search.toLocaleLowerCase().includes(q));
@@ -1188,13 +1188,13 @@
       if (!filtered.length) {
         const empty = document.createElement('div');
         empty.className = 'azul-ob-picker-empty';
-        empty.textContent = 'لا توجد نتائج مطابقة';
+        empty.textContent = obLanguage() === 'en' ? 'No matching results.' : 'لا توجد نتائج مطابقة';
         list.appendChild(empty);
       }
       const customText = query.trim();
       customWrap.hidden = activeType !== 'profession' || !customText ||
         professionOptions.some((value) => value.toLocaleLowerCase() === customText.toLocaleLowerCase());
-      customButton.textContent = customText ? `استخدام «${customText}»` : 'استخدام هذه المهنة';
+      customButton.textContent = obLanguage() === 'en' ? (customText ? `Use “${customText}”` : 'Use this occupation') : (customText ? `استخدام «${customText}»` : 'استخدام هذه المهنة');
     }
 
     function openPicker(type, trigger, select = null) {
@@ -1203,14 +1203,15 @@
       previousFocus = trigger;
       title.textContent = type === 'profession' ? 'Select your occupation' :
         type === 'country' ? (select?.id === 'ob-city-country' ? 'Select country' : 'Select preferred location') :
-        select?.id === 'ob-age' ? 'اختر العمر' :
-        select?.id === 'ob-pref-edu' ? 'اختر المستوى التعليمي' :
-        select?.id === 'ob-pref-marital' ? 'اختر الحالة الاجتماعية المفضلة' :
-        select?.id === 'ob-pref-work' ? 'اختر عمل الشريك' :
-        select?.id === 'ob-pref-smoking' ? 'اختر تفضيل التدخين' :
-        select?.id === 'ob-religion' ? 'اختر ديانتك' : 'اختر الحالة الاجتماعية';
+        select?.id === 'ob-age' ? (obLanguage()==='en'?'Select age':'اختر العمر') :
+        select?.id === 'ob-pref-edu' ? (obLanguage()==='en'?'Select education level':'اختر المستوى التعليمي') :
+        select?.id === 'ob-pref-marital' ? (obLanguage()==='en'?'Select preferred marital status':'اختر الحالة الاجتماعية المفضلة') :
+        select?.id === 'ob-pref-work' ? (obLanguage()==='en'?'Select partner employment':'اختر عمل الشريك') :
+        select?.id === 'ob-pref-smoking' ? (obLanguage()==='en'?'Select smoking preference':'اختر تفضيل التدخين') :
+        select?.id === 'ob-religion' ? (obLanguage()==='en'?'Select religion':'اختر ديانتك') : (obLanguage()==='en'?'Select marital status':'اختر الحالة الاجتماعية');
       searchWrap.hidden = type !== 'profession' && type !== 'country';
       search.placeholder = type === 'country' ? 'Search countries in English' : 'Search for or enter your occupation';
+      if (obLanguage() === 'en') { modal.querySelector('.azul-ob-picker-close')?.setAttribute('aria-label','Close'); }
       customWrap.hidden = type !== 'profession';
       modal.hidden = false;
       document.body.classList.add('azul-ob-picker-open');
@@ -1656,6 +1657,79 @@
   // Bilingual onboarding: English is the default; Arabic switches the entire
   // five-step flow to RTL. Stored form values remain unchanged for API compatibility.
   const OB_EN = {
+    "العمل / المهنة":"Occupation",
+    "اختر مهنتك أو اكتبها يدوياً":"Select your occupation",
+    "اختر المهنة أو اكتب مهنة يدوياً":"Select your occupation or enter it manually",
+    "الحالة الاجتماعية":"Marital Status",
+    "أعزب / عزباء — لم يسبق لي الزواج":"Single / Never married",
+    "أعزب / لم يسبق لي الزواج":"Single / Never married",
+    "متزوج / متزوجة":"Married",
+    "مطلق / مطلقة — بدون أطفال":"Divorced, no children",
+    "مطلق / مطلقة بدون أطفال":"Divorced, no children",
+    "مطلق / مطلقة — مع أطفال":"Divorced, with children",
+    "مطلق / مطلقة مع أطفال":"Divorced, with children",
+    "أرمل / أرملة — بدون أطفال":"Widowed, no children",
+    "أرمل / أرملة بدون أطفال":"Widowed, no children",
+    "أرمل / أرملة — مع أطفال":"Widowed, with children",
+    "أرمل / أرملة مع أطفال":"Widowed, with children",
+    "منفصل / منفصلة":"Separated",
+    "نبذة عنك":"About Me",
+    "نبذة تعريفية قصيرة":"A short introduction",
+    "الدين":"Religion",
+    "اختر الديانة":"Select religion",
+    "الإسلام":"Islam",
+    "المسيحية":"Christianity",
+    "اليهودية":"Judaism",
+    "الهندوسية":"Hinduism",
+    "البوذية":"Buddhism",
+    "السيخية":"Sikhism",
+    "الجاينية":"Jainism",
+    "البهائية":"Baháʼí Faith",
+    "الزرادشتية":"Zoroastrianism",
+    "ديانة تقليدية أو أخرى":"Traditional or other religion",
+    "لا أتبع ديانة":"No religion",
+    "أفضل عدم الإفصاح":"Prefer not to say",
+    "اكتب نبذة عن شخصيتك وتطلعاتك لشريك الحياة... (مثال: إنسان طموح، محب للعائلة...)":"Describe your personality and what you seek in a partner...",
+    "📏 الطول":"📏 Height",
+    "الطول (سم)":"Height (cm)",
+    "الطول بالسنتيمتر":"Height in centimeters",
+    "سم":"cm",
+    "⚖️ الوزن":"⚖️ Weight",
+    "الوزن (كغ)":"Weight (kg)",
+    "الوزن بالكيلوغرام":"Weight in kilograms",
+    "كغ":"kg",
+    "الاهتمامات والهوايات":"Interests & Hobbies",
+    "اختر 3 اهتمامات على الأقل":"Choose at least 3 interests",
+    "السفر":"Travel",
+    "القراءة":"Reading",
+    "العائلة":"Family",
+    "الرياضة":"Sports",
+    "الطهي":"Cooking",
+    "القهوة المختصة":"Specialty Coffee",
+    "التطوير الذاتي":"Personal Growth",
+    "العمل التطوعي":"Volunteering",
+    "الثقافة والفن":"Arts & Culture",
+    "السابق":"Back",
+    "حفظ ومتابعة":"Save & Continue",
+    "يمكنك تعديل معلوماتك لاحقاً من الإعدادات":"You can update your details later in Settings.",
+    "جميع معلوماتك مشفرة ومحفوظة وفق شروط الخصوصية":"Your information is encrypted and protected by our Privacy Policy",
+    "يرجى إدخال العمل أو المهنة":"Please enter your occupation.",
+    "يرجى اختيار الحالة الاجتماعية":"Please select your marital status.",
+    "يرجى اختيار الدين":"Please select your religion.",
+    "يرجى كتابة نبذة تعريفية عنك":"Please write a short introduction.",
+    "يرجى إدخال الطول بشكل صحيح (100 إلى 250 سم)":"Enter a valid height (100–250 cm).",
+    "يرجى إدخال الوزن بشكل صحيح (30 إلى 300 كغ)":"Enter a valid weight (30–300 kg).",
+    "يرجى اختيار 3 اهتمامات على الأقل":"Please select at least 3 interests.",
+    "لا توجد نتائج مطابقة":"No matching results.",
+    "إغلاق":"Close",
+    "ابحث هنا...":"Search here...",
+    "استخدام هذه المهنة":"Use this occupation",
+    "اختر العمر":"Select age",
+    "اختر المستوى التعليمي":"Select education level",
+    "اختر الحالة الاجتماعية المفضلة":"Select preferred marital status",
+    "اختر عمل الشريك":"Select partner employment",
+    "اختر تفضيل التدخين":"Select smoking preference",
+    "اختر ديانتك":"Select religion",
     'الخطوة 1 من 5':'Step 1 of 5','الخطوة 2 من 5':'Step 2 of 5','الخطوة 3 من 5':'Step 3 of 5','الخطوة 4 من 5':'Step 4 of 5','الخطوة 5 من 5':'Step 5 of 5',
     'البيانات الأساسية':'Basic Details','معلوماتك الشخصية':'About You','مواصفات شريك الحياة':'Partner Preferences','نمط الحياة والصفات':'Lifestyle & Values','التحقق والجدية':'Verification',
     'لنكمل بناء ملفك الشخصي ✨':'Let’s build your profile ✨',
