@@ -625,7 +625,7 @@ app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{con
 app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
  const p=z.object({action:z.enum(['approve','reject']),fullName:z.string().trim().min(2).max(100),age:z.number().int().min(18).max(100),gender:z.enum(['male','female']).optional(),country:z.string().trim().min(2).max(80),city:z.string().trim().min(1).max(80),bio:z.string().max(2000).optional()}).strict().safeParse(req.body);
  if(!p.success)return res.status(400).json({error:'INVALID_ADMIN_REVIEW'});
- const d={...p.data,fullName:p.data.fullName.replace(/\\s*[-‐‑‒–—―﹘﹣－]\\s*(?:what|apa)\\s*\\??$/i,'').replace(/\\s+/g,' ').trim()},c=await pool.connect();
+ const d={...p.data,fullName:p.data.fullName.replace(/\s*[-‐‑‒–—―﹘﹣－]\s*(?:what|apa)\s*\??$/i,'').replace(/\s+/g,' ').trim()},c=await pool.connect();
  if(d.action==='approve'){const photoCount=await pool.query('SELECT COUNT(*)::int AS count FROM profile_photos WHERE user_id=$1',[req.params.userId]);if(!photoCount.rows[0]?.count)return res.status(409).json({error:'AT_LEAST_ONE_PROFILE_PHOTO_REQUIRED'});}
  try{
   await c.query('BEGIN');
