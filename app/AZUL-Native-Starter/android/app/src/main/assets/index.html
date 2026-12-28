@@ -4002,6 +4002,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if(!/^[A-Z]{2}$/.test(code)) return '';
             return String.fromCodePoint(...Array.from(code,char=>127397+char.charCodeAt(0)));
         }
+        function countryPickerFlagMarkup(countryCode){
+            const code=String(countryCode||'').trim().toUpperCase();
+            const emoji=countryPickerFlag(code);
+            // A few Android emoji fonts omit specific national flags; use a small flag image with emoji fallback.
+            if(code==='LB'||code==='LY'){
+                return `<img src="https://flagcdn.com/w40/${code.toLowerCase()}.png" width="24" height="18" alt="${code}" style="width:24px;height:18px;object-fit:cover;border-radius:2px" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span style="display:none">${emoji}</span>`;
+            }
+            return emoji;
+        }
         function renderCountryPicker(query=''){
             const select=document.getElementById('filter-city-select');
             const results=document.getElementById('country-picker-results');
@@ -4015,7 +4024,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             results.innerHTML=options.map(o=>{
                 const selected=o.value===select.value;
                 const label=countryPickerDisplayName(o).replace(/</g,'&lt;').replace(/>/g,'&gt;');
-                const flag=countryPickerFlag(o.value);
+                const flag=countryPickerFlagMarkup(o.value);
                 return `<button type="button" onclick="selectPickerCountry('${o.value}')" class="w-full flex items-center justify-between px-4 py-3.5 text-start text-sm font-semibold border-b border-slate-100 last:border-0 hover:bg-violet-50 ${selected?'bg-violet-50 text-AzulViolet':'text-slate-700'}"><span class="inline-flex items-center gap-3"><span class="text-xl leading-none" aria-hidden="true">${flag}</span><span>${label}</span></span><i class="fa-solid ${selected?'fa-circle-check text-AzulViolet':'fa-circle text-slate-300'}"></i></button>`;
             }).join('') || `<div class="p-5 text-center text-sm text-slate-400">${({ar:'لا توجد نتائج',en:'No results found',ms:'Tiada hasil ditemui',id:'Tidak ada hasil'})[String(document.documentElement.lang||'ar').split('-')[0]]||'No results found'}</div>`;
         }
