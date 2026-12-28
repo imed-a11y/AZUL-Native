@@ -880,7 +880,8 @@ body.auth-register-mode .hero-title {
           mode: authMode,
           fullName,
           identifier,
-          password
+          password,
+          language: window.azulAuthLanguage === 'ar' ? 'ar' : 'en'
         }
       }, '*');
     }
@@ -899,7 +900,7 @@ body.auth-register-mode .hero-title {
 
     function handleSocialLogin(provider) {
       // اربط هنا تسجيل الدخول عبر Google أو Apple
-      parent.postMessage({type:'azul-auth-social', provider, mode: authMode}, '*');
+      parent.postMessage({type:'azul-auth-social', provider, mode: authMode, language: window.azulAuthLanguage === 'ar' ? 'ar' : 'en'}, '*');
     }
 
     function toggleLanguage() {
