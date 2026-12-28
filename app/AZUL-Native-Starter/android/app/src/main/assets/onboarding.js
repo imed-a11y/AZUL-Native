@@ -1200,6 +1200,7 @@
     function openPicker(type, trigger, select = null) {
       activeType = type;
       activeSelect = select;
+      modal.classList.toggle('azul-ob-picker-left', type === 'profession' || select?.id === 'ob-marital' || select?.id === 'ob-religion');
       previousFocus = trigger;
       title.textContent = type === 'profession' ? 'Select your occupation' :
         type === 'country' ? (select?.id === 'ob-city-country' ? 'Select country' : 'Select preferred location') :
@@ -1824,6 +1825,12 @@
       if(!node.parentElement || node.parentElement.closest('script,style,svg,[data-ob-no-translate]')) return;
       if(!node.__obOriginal) node.__obOriginal=node.nodeValue;
       node.nodeValue=obTranslateValue(node.__obOriginal,lang);
+    });
+    // Explicitly refresh interest chip labels after each language change; keep Arabic data-val values for saved profile compatibility.
+    root.querySelectorAll('#ob-interests-chips .azul-ob-chip').forEach(button=>{
+      const value=button.getAttribute('data-val')||'';
+      const labelNode=Array.from(button.childNodes).find(child=>child.nodeType===Node.TEXT_NODE);
+      if(labelNode) labelNode.nodeValue=(lang==='ar'?value:(OB_EN[value]||value))+' ';
     });
     root.querySelectorAll('input[placeholder],textarea[placeholder],[aria-label],[title]').forEach(el=>{
       ['placeholder','aria-label','title'].forEach(attr=>{
