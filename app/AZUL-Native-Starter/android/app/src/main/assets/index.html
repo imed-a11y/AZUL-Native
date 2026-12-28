@@ -1674,20 +1674,25 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       // Refresh only the visible profile text after the selected offline dictionary loads.
       // This avoids rebuilding the card, resetting its photo, or changing swipe state.
       function azulRefreshMarriageCardLanguage(){
-        const card=document.getElementById('active-profile-card');
-        if(!card) return;
-        const profile=(appState.profiles||[]).find(item=>String(item.id)===String(card.dataset.profileId||''));
-        if(!profile) return;
-        const setText=(selector,value)=>{const node=card.querySelector(selector);if(node)node.textContent=String(value??'');};
-        setText('.azul-card-job-text',azulProfileText(profile.job));
-        const city=(document.documentElement.lang||'ar')==='ar'?azulArabicPlaceName(profile.city):azulProfileText(profile.city);
-        const country=azulProfileText(azulDisplayCountryName(profile));
-        const place=[city,country].filter(value=>typeof value==='string'&&value.trim()).filter((value,index,values)=>values.findIndex(item=>item.trim().toLowerCase()===value.trim().toLowerCase())===index).join((document.documentElement.lang||'ar')==='ar'?'، ':', ');
-        setText('.azul-card-city-text',place);
-        setText('.azul-card-marital-text',azulProfileText(profile.maritalStatus||profile.onboardingProfile?.maritalStatus||profile.onboarding_profile?.maritalStatus||''));
-        setText('.azul-card-religion-text',azulProfileText(azulReligionBadgeLabel(profile)));
-        setText('.azul-card-education-text',azulProfileText(profile.education));
-        setText('.azul-card-bio-text',azulProfileText(profile.bio));
+        // Refresh both visible deck cards so the next card is already localized
+        // when it becomes active after a swipe. Never rebuild or replace photos.
+        for(const cardId of ['active-profile-card','next-profile-card']){
+          const card=document.getElementById(cardId);
+          if(!card) continue;
+          const profile=(appState.profiles||[]).find(item=>String(item.id)===String(card.dataset.profileId||''));
+          if(!profile) continue;
+          const setText=(selector,value)=>{const node=card.querySelector(selector);if(node)node.textContent=String(value??'');};
+          setText('.azul-card-job-text',azulProfileText(profile.job));
+          const city=(document.documentElement.lang||'ar')==='ar'?azulArabicPlaceName(profile.city):azulProfileText(profile.city);
+          const country=azulProfileText(azulDisplayCountryName(profile));
+          const place=[city,country].filter(value=>typeof value==='string'&&value.trim()).filter((value,index,values)=>values.findIndex(item=>item.trim().toLowerCase()===value.trim().toLowerCase())===index).join((document.documentElement.lang||'ar')==='ar'?'، ':', ');
+          setText('.azul-card-city-text',place);
+          setText('.azul-card-marital-text',azulProfileText(profile.maritalStatus||profile.onboardingProfile?.maritalStatus||profile.onboarding_profile?.maritalStatus||''));
+          setText('.azul-card-religion-text',azulProfileText(azulReligionBadgeLabel(profile)));
+          setText('.azul-card-education-text',azulProfileText(profile.education));
+          const bio=String(profile.bio??'').split('Hello 👋').join(azulT('Hello 👋'));
+          setText('.azul-card-bio-text',bio);
+        }
       }
       (function azulInitLanguage(){
         const panel=document.getElementById('azul-language-panel');
