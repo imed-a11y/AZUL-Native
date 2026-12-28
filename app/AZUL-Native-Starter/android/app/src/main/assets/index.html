@@ -1651,6 +1651,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
         azulRefreshBottomNavLanguage(lang);
         azulRefreshMarriageCardLanguage();
+        // Keep the open instant-compliment sheet synchronized with language changes.
+        azulRefreshComplimentModalLanguage();
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
       // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
@@ -4948,11 +4950,32 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             }
         }
 
+        function azulRefreshComplimentModalLanguage(profileOverride = null) {
+            const modal = document.getElementById('compliment-modal');
+            if (!modal) return;
+            const currentProfile = profileOverride ||
+                (window.azulExploreComplimentTargetId ? appState.profiles.find(p => p.id === window.azulExploreComplimentTargetId) : null) ||
+                getFilteredProfiles()[0] || appState.profiles[0];
+            const title = modal.querySelector('h3');
+            if (title) title.textContent = azulT('إرسال مجاملة فورية 💌');
+            const targetLabel = document.getElementById('compliment-target-label');
+            if (targetLabel && currentProfile) {
+                targetLabel.textContent = azulT('ابدأ التعارف مع {name} برسالة مميزة قبل التطابق!').replace('{name}', azulName(currentProfile.name));
+            }
+            const suggestions = modal.querySelectorAll('.no-scrollbar button');
+            if (suggestions[0]) suggestions[0].textContent = azulT('أعجبني طموحك 🌸');
+            if (suggestions[1]) suggestions[1].textContent = azulT('تعارف جاد 💍');
+            const input = document.getElementById('compliment-input');
+            if (input) input.placeholder = azulT('اكتب رسالتك الراقية هنا...');
+            const sendButton = modal.querySelector('button[onclick="sendCompliment()"]');
+            if (sendButton) sendButton.textContent = azulT('إرسال المجاملة الفورية ✈️');
+        }
+
         function openComplimentModal(targetId = null) {
             window.azulExploreComplimentTargetId = targetId;
             const currentProfile = (targetId ? appState.profiles.find(p => p.id === targetId) : null) || getFilteredProfiles()[0] || appState.profiles[0];
-            document.getElementById('compliment-target-label').innerText = azulT('ابدأ التعارف مع {name} برسالة مميزة قبل التطابق!').replace('{name}', azulName(currentProfile.name));
             document.getElementById('compliment-modal').classList.remove('hidden');
+            azulRefreshComplimentModalLanguage(currentProfile);
         }
 
         function fillCompliment(text) {
