@@ -4644,14 +4644,34 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const val = value => value === null || value === undefined || value === '' ? 'غير محدد' : Array.isArray(value) ? (value.join('، ') || 'غير محدد') : String(value);
             const detailText = value => {
                 if (value === null || value === undefined || value === '') return '';
-                const raw = Array.isArray(value) ? value.join('، ') : String(value);
                 const dict = detailCopy[lang] || detailCopy.ar;
-                let translated = dict[raw];
-                if (translated === undefined) translated = azulProfileText(raw);
-                if (translated === raw && raw.includes('Hello 👋')) translated = raw.split('Hello 👋').join(dict['Hello 👋'] || 'مرحباً 👋');
-                const cm = lang === 'ar' ? 'سم' : 'cm';
-                const kg = lang === 'ar' ? 'كغ' : 'kg';
-                return String(translated).replace(/\sسم\b/g, ' ' + cm).replace(/\sكغ\b/g, ' ' + kg);
+                const translateOne = item => {
+                    const raw = String(item ?? '').trim();
+                    if (!raw) return '';
+                    let translated = dict[raw];
+                    if (translated === undefined) translated = azulProfileText(raw);
+                    if (translated === raw && raw.includes('Hello 👋')) translated = raw.split('Hello 👋').join(dict['Hello 👋'] || 'مرحباً 👋');
+                    return String(translated);
+                };
+                let translated = Array.isArray(value)
+                    ? value.map(translateOne).filter(Boolean).join(lang === 'ar' ? '، ' : ', ')
+                    : translateOne(value);
+                const units = ({ar:{cm:'سم',kg:'كغ'},en:{cm:'cm',kg:'kg'},ms:{cm:'cm',kg:'kg'},id:{cm:'cm',kg:'kg'}})[lang] || {cm:'cm',kg:'kg'};
+                translated = translated.replace(/\s*سم(?=\s|$|[.,،])/g, ' ' + units.cm)
+                                       .replace(/\s*كغ(?=\s|$|[.,،])/g, ' ' + units.kg);
+                const distanceCopy = {
+                    ar: [/^Enable location to see distance$/i, 'فعّل موقعك لعرض المسافة'],
+                    en: ['Enable location to see distance', 'Enable location to see distance'],
+                    ms: ['Aktifkan lokasi untuk melihat jarak', 'Aktifkan lokasi untuk melihat jarak'],
+                    id: ['Aktifkan lokasi untuk melihat jarak', 'Aktifkan lokasi untuk melihat jarak']
+                };
+                if (translated === 'فعّل موقعك لعرض المسافة') translated = distanceCopy[lang]?.[1] || translated;
+                else if (translated === 'لم يحدد موقعه') translated = ({ar:'لم يحدد موقعه',en:'Location not provided',ms:'Lokasi belum diberikan',id:'Lokasi belum diberikan'})[lang] || translated;
+                else if (translated === 'تعذر حساب المسافة') translated = ({ar:'تعذر حساب المسافة',en:'Unable to calculate distance',ms:'Jarak tidak dapat dikira',id:'Jarak tidak dapat dihitung'})[lang] || translated;
+                else translated = translated
+                    .replace(/^مسافة تجريبية:\s*/,'Demo distance: ')
+                    .replace(/^يبعد عنك\s*/,'');
+                return translated;
             };
             const card = (label, value) => `<div class="p-3 rounded-2xl bg-creamLuxury border border-neutral-100 min-w-0"><span class="text-[10px] text-neutral-400 block mb-1">${window.azulEscapeHtml(detailText(label))}</span><span class="text-xs font-extrabold text-obsidian break-words">${window.azulEscapeHtml(detailText(value))}</span></div>`;
             const section = (title, body) => `<section class="space-y-3"><h4 class="text-sm font-black text-neutral-500">${window.azulEscapeHtml(detailText(title))}</h4>${body}</section>`;
@@ -4673,7 +4693,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     <div class="absolute bottom-5 right-5 left-5 text-white">
                         <div class="flex items-center gap-2"><h2 class="text-3xl font-black"><span data-azul-name-source="${encodeURIComponent(profile.name || profile.full_name || '')}">${azulName(profile.name || profile.full_name || '')}</span>، ${window.azulEscapeHtml(profile.age)}</h2>
                         ${profile.verified ? '<i class="fa-solid fa-circle-check text-AzulSoftLilac text-xl" aria-label="موثق"></i>' : ''}</div>
-                        <p class="text-xs text-neutral-200 mt-1">${window.azulEscapeHtml(detailText(profile.job || ob.profession))} • ${window.azulEscapeHtml(detailText(profile.city || profile.country))} (${window.azulEscapeHtml(formatAzulDistance(getProfileDistanceKm(profile)))})</p>
+                        <p class="text-xs text-neutral-200 mt-1">${window.azulEscapeHtml(detailText(profile.job || ob.profession))} • ${window.azulEscapeHtml(detailText(profile.city || profile.country))} (${window.azulEscapeHtml(detailText(formatAzulDistance(getProfileDistanceKm(profile))))})</p>
                     </div>
                 </div>
                 <div class="p-5 space-y-6 bg-white pb-24">
