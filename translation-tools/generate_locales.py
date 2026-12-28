@@ -75,10 +75,23 @@ for lang in LANGUAGES:
     else:
         dictionaries[lang] = {}
 
+# Reuse the human-reviewed bilingual strings embedded in the five-step
+# onboarding UI. This avoids depending on the flaky Argos en>ar model for
+# these exact labels, hints, options and validation messages.
+ONBOARDING_JS = ASSETS / "onboarding.js"
+ONBOARDING_AR = {}
+if ONBOARDING_JS.exists():
+    source_js = ONBOARDING_JS.read_text(encoding="utf-8")
+    block_match = re.search(r"const\\s+OB_EN\\s*=\\s*\\{(.*?)\\n\\s*\\};", source_js, re.S)
+    if block_match:
+        pair_pattern = re.compile(r"'((?:\\\\.|[^'\\\\])*)'\\s*:\\s*'((?:\\\\.|[^'\\\\])*)'")
+        for arabic_text, english_text in pair_pattern.findall(block_match.group(1)):
+            ONBOARDING_AR[english_text] = arabic_text
+
 required = set()
 if any(source == "ar" and phrase not in dictionaries["en"] for phrase, source in phrases):
     required.add(("ar", "en"))
-if any(source == "en" and phrase not in dictionaries["ar"] for phrase, source in phrases):
+if any(source == "en" and phrase not in dictionaries["ar"] and phrase not in ONBOARDING_AR for phrase, source in phrases):
     required.add(("en", "ar"))
 for lang in LANGUAGES:
     if lang not in ("ar", "en") and any(phrase not in dictionaries[lang] for phrase, _ in phrases):
@@ -275,7 +288,9 @@ for lang in LANGUAGES:
             else:
                 value = translate(phrase, "ar", "en")
         elif lang == "ar":
-            value = phrase if source_lang == "ar" else translate(phrase, "en", "ar")
+            value = phrase if source_lang == "ar" else (
+                ONBOARDING_AR.get(phrase) or translate(phrase, "en", "ar")
+            )
         else:
             english_value = MANUAL_ENGLISH.get(phrase) or dictionaries["en"].get(phrase)
             if not english_value:
