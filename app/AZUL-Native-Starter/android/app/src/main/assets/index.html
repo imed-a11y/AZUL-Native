@@ -8515,7 +8515,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             const countryCode = String(x.country_code || x.countryCode || registration.countryCode || registration.country_code || countryAliases[country] || (/^[A-Za-z]{2}$/.test(country) ? country : '')).trim().toUpperCase();
             return {
               id:x.id,
-              name:x.full_name || registration.fullName || registration.name || 'AZUL member',
+              name:azulCleanProfileName(x.full_name || registration.fullName || registration.name || 'AZUL member'),
               age:x.age ?? registration.age ?? '',
               gender:x.gender || registration.gender || '',
               country, countryCode, city,
