@@ -696,47 +696,142 @@ async function ensureAzulGeoData() {
 await ensureAzulGeoData();
 const AZUL_GEO_DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
 const azulCountryCodes = new Map();
+const normalizeAzulCountry = (value) => String(value || '')
+  .normalize('NFKD')
+  .replace(/[\\u0300-\\u036f]/g, '')
+  .replace(/[^a-z0-9]+/gi, ' ')
+  .trim()
+  .toLocaleLowerCase();
+const addAzulCountryAlias = (alias, code) => {
+  const exact = String(alias || '').trim().toLocaleLowerCase();
+  const normalized = normalizeAzulCountry(alias);
+  if (exact) azulCountryCodes.set(exact, code);
+  if (normalized) azulCountryCodes.set(normalized, code);
+};
 try {
   const countryInfo = readFileSync(path.join(AZUL_GEO_DATA_DIR, 'countryInfo.txt'), 'utf8');
-  for (const line of countryInfo.split(/\r?\n/)) {
+  for (const line of countryInfo.split(/\\r?\\n/)) {
     if (!line || line.startsWith('#')) continue;
-    const cols = line.split('\t');
-    const code = (cols[0] || '').trim();
+    const cols = line.split('\\t');
+    const code = (cols[0] || '').trim().toUpperCase();
+    const iso3 = (cols[1] || '').trim().toUpperCase();
     if (!code) continue;
-    for (const alias of [cols[4], cols[5], ...(cols[6] || '').split(',')]) {
-      const key = String(alias || '').trim().toLocaleLowerCase();
-      if (key) azulCountryCodes.set(key, code);
-    }
+    // GeoNames countryInfo: ISO2, ISO3 and English country name.
+    addAzulCountryAlias(code, code);
+    if (iso3) addAzulCountryAlias(iso3, code);
+    addAzulCountryAlias(cols[4], code);
   }
 } catch (error) { console.error('AZUL city directory country metadata unavailable:', error.message); }
-// Common current/short country labels used by the AZUL country picker.
-for (const [alias, code] of [['palestine', 'PS'], ['türkiye', 'TR'], ['turkiye', 'TR'], ['congo', 'CG'], ['dr congo', 'CD'], ['democratic republic of congo', 'CD']]) azulCountryCodes.set(alias, code);
+// Match the exact English labels used by the AZUL onboarding country picker.
+const azulCountryAliases = [
+  ['Iran, Islamic Republic of', 'IR'],
+  ['Holy See (Vatican City State)', 'VA'],
+  ['Congo, The Democratic Republic of the', 'CD'],
+  ['Brunei Darussalam', 'BN'],
+  ['Bolivia, Plurinational State of', 'BO'],
+  ['Taiwan, Province of China', 'TW'],
+  ['Tanzania, United Republic of', 'TZ'],
+  ['Russian Federation', 'RU'],
+  ["Côte d'Ivoire", 'CI'],
+  ['Syrian Arab Republic', 'SY'],
+  ['Palestine, State of', 'PS'],
+  ['Venezuela, Bolivarian Republic of', 'VE'],
+  ['Viet Nam', 'VN'],
+  ['Korea, Republic of', 'KR'],
+  ["Korea, Democratic People's Republic of", 'KP'],
+  ["Lao People's Democratic Republic", 'LA'],
+  ['Moldova, Republic of', 'MD'],
+  ['Micronesia, Federated States of', 'FM'],
+  ['Macao', 'MO'],
+  ['Curaçao', 'CW'],
+  ['Åland Islands', 'AX'],
+  ['Czechia', 'CZ'],
+  ['Türkiye', 'TR'],
+  ['Cabo Verde', 'CV'],
+  ['North Macedonia', 'MK'],
+  ['Bonaire, Sint Eustatius and Saba', 'BQ'],
+  ['Western Sahara', 'EH'],
+  ['French Southern Territories', 'TF'],
+  ['British Indian Ocean Territory', 'IO'],
+  ['United States Minor Outlying Islands', 'UM'],
+  ['Falkland Islands (Malvinas)', 'FK'],
+  ['Virgin Islands, U.S.', 'VI'],
+  ['Virgin Islands, British', 'VG'],
+  ['South Georgia and the South Sandwich Islands', 'GS'],
+  ['Saint Martin (French part)', 'MF'],
+  ['Sint Maarten (Dutch part)', 'SX'],
+  ['Saint Barthélemy', 'BL'],
+  ['Saint Pierre and Miquelon', 'PM'],
+  ['Saint Helena, Ascension and Tristan da Cunha', 'SH'],
+  ['Réunion', 'RE'],
+  ['French Polynesia', 'PF'],
+  ['Guadeloupe', 'GP'],
+  ['French Guiana', 'GF'],
+  ['New Caledonia', 'NC'],
+  ['Wallis and Futuna', 'WF'],
+  ['Cocos (Keeling) Islands', 'CC'],
+  ['Christmas Island', 'CX'],
+  ['Norfolk Island', 'NF'],
+  ['Heard Island and McDonald Islands', 'HM'],
+  ['Bouvet Island', 'BV'],
+  ['Svalbard and Jan Mayen', 'SJ'],
+  ['Jersey', 'JE'],
+  ['Guernsey', 'GG'],
+  ['Isle of Man', 'IM'],
+  ['Puerto Rico', 'PR'],
+  ['Guam', 'GU'],
+  ['American Samoa', 'AS'],
+  ['Northern Mariana Islands', 'MP'],
+  ['Cook Islands', 'CK'],
+  ['Tokelau', 'TK'],
+  ['Niue', 'NU'],
+  ['Pitcairn', 'PN'],
+  ['Turks and Caicos Islands', 'TC'],
+  ['Cayman Islands', 'KY'],
+  ['Bermuda', 'BM'],
+  ['Gibraltar', 'GI'],
+  ['Faroe Islands', 'FO'],
+  ['Greenland', 'GL'],
+  ['Aruba', 'AW'],
+  ['Anguilla', 'AI'],
+  ['Congo', 'CG'],
+  ['Palestine', 'PS'],
+  ['Türkiye', 'TR'],
+  ['Turkiye', 'TR'],
+  ['DR Congo', 'CD'],
+  ['Democratic Republic of the Congo', 'CD']
+];
+for (const [alias, code] of azulCountryAliases) addAzulCountryAlias(alias, code);
+
 const azulCitiesByCountry = new Map();
 try {
   const cityRows = readFileSync(path.join(AZUL_GEO_DATA_DIR, 'cities500.txt'), 'utf8');
-  for (const line of cityRows.split(/\r?\n/)) {
+  for (const line of cityRows.split(/\\r?\\n/)) {
     if (!line) continue;
-    const cols = line.split('\t');
-    const code = (cols[8] || '').trim();
+    const cols = line.split('\\t');
+    const code = (cols[8] || '').trim().toUpperCase();
     const name = (cols[1] || '').trim();
     const ascii = (cols[2] || '').trim();
     if (!code || !name || cols[6] !== 'P') continue;
     if (!azulCitiesByCountry.has(code)) azulCitiesByCountry.set(code, new Map());
     const names = azulCitiesByCountry.get(code);
-    names.set(name.toLocaleLowerCase(), name);
-    if (ascii) names.set(ascii.toLocaleLowerCase(), ascii);
+    // Prefer GeoNames ASCII names so the onboarding city picker is English-only.
+    const displayName = ascii || name;
+    names.set(displayName.toLocaleLowerCase(), displayName);
   }
 } catch (error) { console.error('AZUL city directory data unavailable:', error.message); }
 app.get('/api/public/cities', (req, res) => {
-  const country = String(req.query.country || '').trim().toLocaleLowerCase();
+  const countryInput = String(req.query.country || '').trim();
+  const country = countryInput.toLocaleLowerCase();
+  const normalizedCountry = normalizeAzulCountry(countryInput);
   const query = String(req.query.q || '').trim().toLocaleLowerCase();
-  if (!country || country.length > 100 || query.length > 100) return res.status(400).json({ error: 'COUNTRY_REQUIRED' });
-  const code = azulCountryCodes.get(country);
+  if (!countryInput || countryInput.length > 100 || query.length > 100) return res.status(400).json({ error: 'COUNTRY_REQUIRED' });
+  const code = azulCountryCodes.get(country) || azulCountryCodes.get(normalizedCountry);
   const names = code ? azulCitiesByCountry.get(code) : null;
-  if (!names) return res.json({ cities: [], total: 0 });
-  const cities = [...names.values()].filter(name => !query || name.toLocaleLowerCase().includes(query)).sort((a, b) => a.localeCompare(b));
+  if (!names) return res.json({ cities: [], total: 0, country: countryInput, countryCode: code || null });
+  const cities = [...names.values()].filter(name => !query || name.toLocaleLowerCase().includes(query)).sort((a, b) => a.localeCompare(b, 'en'));
   res.set('Cache-Control', 'public, max-age=86400');
-  res.json({ cities: cities.slice(0, 500), total: cities.length });
+  res.json({ cities: cities.slice(0, 2000), total: cities.length, country: countryInput, countryCode: code });
 });
 
 const registerSchema = z.object({
