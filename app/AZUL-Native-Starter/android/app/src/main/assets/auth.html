@@ -719,6 +719,7 @@ body.auth-register-mode .hero-title {
       button.setAttribute('aria-busy', authSubmitting ? 'true' : 'false');
       const label = document.getElementById('submitLabel');
       if (label) label.textContent = authSubmitting ? 'جارٍ المعالجة…' : (authMode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب');
+      window.azulApplyLanguage?.(window.azulAuthLanguage || 'en');
     }
 
     function setAuthMode(mode) {
@@ -761,6 +762,7 @@ body.auth-register-mode .hero-title {
       document.getElementById('dividerLabel').textContent = isLogin
         ? 'أو الدخول السريع'
         : 'أو التسجيل السريع';
+      window.azulApplyLanguage?.(window.azulAuthLanguage || 'en');
     }
 
     function togglePassVisibility() {
