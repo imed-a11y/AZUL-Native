@@ -3788,5 +3788,7 @@
   "Enter a valid height (100–250 cm).": "Enter a valid height (100–250 cm).",
   "Enter a valid weight (30–300 kg).": "Enter a valid weight (30–300 kg).",
   "Please select at least 3 interests.": "Please select at least 3 interests.",
-  "Search here...": "Search here..."
+  "Search here...": "Search here...",
+  "Choose what best matches your vision for married life.": "Choose what best matches your vision for married life.",
+  "#ob-qualities-chips .azul-ob-chip": "#ob-qualities-chips .azul-ob-chip"
 }

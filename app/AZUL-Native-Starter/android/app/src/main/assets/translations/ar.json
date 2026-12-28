@@ -3788,5 +3788,7 @@
   "Enter a valid height (100–250 cm).": "يرجى إدخال الطول بشكل صحيح (100 إلى 250 سم)",
   "Enter a valid weight (30–300 kg).": "يرجى إدخال الوزن بشكل صحيح (30 إلى 300 كغ)",
   "Please select at least 3 interests.": "يرجى اختيار 3 اهتمامات على الأقل",
-  "Search here...": "ابحث هنا..."
+  "Search here...": "ابحث هنا...",
+  "Choose what best matches your vision for married life.": "اختر ما يناسب تطلعاتك للحياة المشتركة",
+  "#ob-qualities-chips .azul-ob-chip": "# qualities-chips azul-ob-chip"
 }
