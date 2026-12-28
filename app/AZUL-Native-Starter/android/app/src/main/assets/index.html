@@ -2342,7 +2342,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     <div class="relative z-30">
                         <label id="filter-country-title" class="text-xs font-extrabold block mb-1.5">الدولة</label>
                         <button type="button" id="country-picker-trigger" onclick="openCountryPicker()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm text-sm font-bold active:scale-[.99] transition">
-                            <span class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl bg-violet-50 text-AzulViolet flex items-center justify-center"><i class="fa-solid fa-earth-americas"></i></span><span id="country-picker-label">جميع دول العالم</span></span>
+                            <span class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl bg-violet-50 text-AzulViolet flex items-center justify-center"><i class="fa-solid fa-earth-americas"></i></span><span id="country-picker-flag" class="hidden text-xl leading-none" aria-hidden="true"></span><span id="country-picker-label">جميع دول العالم</span></span>
                             <i class="fa-solid fa-chevron-down text-slate-400"></i>
                         </button>
                         <select id="filter-city-select" class="hidden" aria-hidden="true">
@@ -4042,14 +4042,21 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if(!select) return;
             select.value=value;
             const option=select.options[select.selectedIndex];
-            const label=document.getElementById('country-picker-label');
-            if(label&&option) label.textContent=countryPickerDisplayName(option);
+            updateCountryPickerTrigger(option);
             document.getElementById('country-picker-panel')?.classList.add('hidden');
+        }
+        function updateCountryPickerTrigger(option){
+            const label=document.getElementById('country-picker-label');
+            const flag=document.getElementById('country-picker-flag');
+            if(!option||!label||!flag) return;
+            label.textContent=countryPickerDisplayName(option);
+            const isAll=option.value==='all';
+            flag.textContent=isAll?'':countryPickerFlag(option.value);
+            flag.classList.toggle('hidden',isAll);
         }
         function refreshCountryPickerLanguage(){
             const select=document.getElementById('filter-city-select');
-            const label=document.getElementById('country-picker-label');
-            if(select&&label){const option=select.options[select.selectedIndex];if(option)label.textContent=countryPickerDisplayName(option);}
+            if(select) updateCountryPickerTrigger(select.options[select.selectedIndex]);
             const panel=document.getElementById('country-picker-panel');
             if(panel&&!panel.classList.contains('hidden'))renderCountryPicker(document.getElementById('country-picker-search')?.value||'');
         }
