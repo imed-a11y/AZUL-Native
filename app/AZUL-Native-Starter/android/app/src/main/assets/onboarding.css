@@ -3576,74 +3576,6 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 #azul-onboarding-overlay[dir="ltr"] .azul-ob-timeline-sheet { direction:ltr; }
 
 
-/* STEP 2 — keep picker values and option labels left-aligned in English, without changing other steps. */
-.azul-ob-root.is-step-two [data-step="2"] #ob-profession,
-.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-trigger {
-  text-align: left !important;
-}
-.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-trigger {
-  justify-content: flex-start !important;
-}
-.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-trigger .azul-ob-picker-current {
-  text-align: left !important;
-}
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option {
-  text-align: left !important;
-  padding-left: 42px !important;
-  padding-right: 12px !important;
-}
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option::before {
-  left: 14px !important;
-  right: auto !important;
-}
-
-
-/* STEP 1 — English country and city picker content flows left to right. */
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-heading,
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-heading > div,
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-search-wrap,
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-search,
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-list,
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-empty {
-  direction: ltr !important;
-  text-align: left !important;
-}
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option {
-  direction: ltr !important;
-  text-align: left !important;
-  padding-left: 42px !important;
-  padding-right: 12px !important;
-}
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option::before {
-  left: 14px !important;
-  right: auto !important;
-}
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-search {
-  text-align: left !important;
-}
-
-
-/* STEP 2 — swap the two navigation button positions: Back left, Save & Continue right. */
-.azul-ob-root [data-step="2"] .azul-ob-actions-split {
-  direction: ltr !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-}
-.azul-ob-root [data-step="2"] .azul-ob-actions-split #ob-prev-2 {
-  grid-column: 1 !important;
-  grid-row: 1 !important;
-}
-.azul-ob-root [data-step="2"] .azul-ob-actions-split #ob-next-2 {
-  grid-column: 2 !important;
-  grid-row: 1 !important;
-}
-
-
-/* Picker: honor the hidden attribute so age and other non-search lists have no search field. */
-.azul-ob-picker-search-wrap[hidden] {
-  display: none !important;
-}
-
-
 /* STEP 3 — English layout and left-to-right picker contents. */
 .azul-ob-root [data-step="3"] {
   direction: ltr !important;
@@ -3665,13 +3597,13 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
   text-align: left !important;
   justify-content: flex-start !important;
 }
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option {
+.azul-ob-picker-overlay.azul-ob-picker-left-step3 .azul-ob-picker-option {
   direction: ltr !important;
   text-align: left !important;
   padding-left: 42px !important;
   padding-right: 12px !important;
 }
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option::before {
+.azul-ob-picker-overlay.azul-ob-picker-left-step3 .azul-ob-picker-option::before {
   left: 14px !important;
   right: auto !important;
 }
@@ -3704,10 +3636,10 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
   direction: ltr !important;
   grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr) !important;
 }
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option {
+.azul-ob-picker-overlay.azul-ob-picker-left-step3 .azul-ob-picker-option {
   direction: ltr !important; text-align: left !important;
   padding-left: 42px !important; padding-right: 12px !important;
 }
-.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option::before {
+.azul-ob-picker-overlay.azul-ob-picker-left-step3 .azul-ob-picker-option::before {
   left: 14px !important; right: auto !important;
 }
