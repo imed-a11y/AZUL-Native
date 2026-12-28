@@ -82,9 +82,9 @@ ONBOARDING_JS = ASSETS / "onboarding.js"
 ONBOARDING_AR = {}
 if ONBOARDING_JS.exists():
     source_js = ONBOARDING_JS.read_text(encoding="utf-8")
-    block_match = re.search(r"const\\s+OB_EN\\s*=\\s*\\{(.*?)\\n\\s*\\};", source_js, re.S)
+    block_match = re.search(r"const\s+OB_EN\s*=\s*\{(.*?)\n\s*\};", source_js, re.S)
     if block_match:
-        pair_pattern = re.compile(r"'((?:\\\\.|[^'\\\\])*)'\\s*:\\s*'((?:\\\\.|[^'\\\\])*)'")
+        pair_pattern = re.compile(r"'((?:\\.|[^'\\])*)'\s*:\s*'((?:\\.|[^'\\])*)'")
         for arabic_text, english_text in pair_pattern.findall(block_match.group(1)):
             ONBOARDING_AR[english_text] = arabic_text
 
