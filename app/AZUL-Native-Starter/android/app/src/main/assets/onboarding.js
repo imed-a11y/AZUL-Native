@@ -882,7 +882,7 @@
       selfieFile = new File([capturedBlob], `azul-selfie-${Date.now()}.jpg`, { type: 'image/jpeg' });
       state.selfieVerified = true;
       if (status) {
-        status.textContent = 'تم التقاط صورة السيلفي — جاهزة للإرسال الآمن';
+        status.textContent = obLanguage()==='ar' ? 'تم التقاط صورة السيلفي — جاهزة للإرسال الآمن' : 'Selfie captured — ready for secure upload.';
         status.hidden = false;
       }
       closeModal();
@@ -893,7 +893,7 @@
       selfieFile = e.target.files && e.target.files[0] ? e.target.files[0] : null;
       state.selfieVerified = false;
       if (status && selfieFile) {
-        status.textContent = 'تم اختيار صورة السيلفي — جاهزة للإرسال الآمن';
+        status.textContent = obLanguage()==='ar' ? 'تم اختيار صورة السيلفي — جاهزة للإرسال الآمن' : 'Selfie selected — ready for secure upload.';
         status.hidden = false;
       } else if (status) status.hidden = true;
     });
