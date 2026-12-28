@@ -3574,3 +3574,25 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 #azul-onboarding-overlay[dir="ltr"] .azul-ob-dual-range,
 #azul-onboarding-overlay[dir="ltr"] .azul-ob-dual-range input { direction:ltr; }
 #azul-onboarding-overlay[dir="ltr"] .azul-ob-timeline-sheet { direction:ltr; }
+
+
+/* STEP 2 — keep picker values and option labels left-aligned in English, without changing other steps. */
+.azul-ob-root.is-step-two [data-step="2"] #ob-profession,
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-trigger {
+  text-align: left !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-trigger {
+  justify-content: flex-start !important;
+}
+.azul-ob-root.is-step-two [data-step="2"] .azul-ob-picker-trigger .azul-ob-picker-current {
+  text-align: left !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option {
+  text-align: left !important;
+  padding-left: 42px !important;
+  padding-right: 12px !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option::before {
+  left: 14px !important;
+  right: auto !important;
+}
