@@ -196,6 +196,10 @@ if backend_src.exists():
 
 for path in sorted(source_files):
     relative = path.relative_to(ROOT).as_posix()
+    # auth.html owns its independent English/Arabic copy and is translated
+    # locally; do not feed its standalone strings into the four global app locales.
+    if path.name == "auth.html" and "AZUL-Native-Starter/android/app/src/main/assets" in relative:
+        continue
     process_file(relative)
 
 OUTPUT.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
