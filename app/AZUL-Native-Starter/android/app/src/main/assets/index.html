@@ -2636,15 +2636,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         </div>
                     </div>
 
-                    <div>
-                        <label id="filter-religion-title" class="text-xs font-extrabold block mb-1.5">الالتزام الديني</label>
-                        <div class="flex gap-2">
-                            <button type="button" onclick="selectFilterReligion('all', this)" class="rel-filter-btn flex-1 py-2 rounded-xl bg-AzulRoyal text-white text-xs font-bold">الكل</button>
-                            <button type="button" onclick="selectFilterReligion('محافظة', this)" class="rel-filter-btn flex-1 py-2 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold">محافظة</button>
-                            <button type="button" onclick="selectFilterReligion('ملتزمة', this)" class="rel-filter-btn flex-1 py-2 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold">ملتزمة</button>
-                        </div>
-                    </div>
-
                     <label class="flex items-center justify-between p-3 rounded-2xl bg-AzulTint/60 cursor-pointer">
                         <span id="filter-verified-title" class="text-xs font-black text-AzulRoyal">الحسابات الموثّقة بالهوية فقط ☑</span>
                         <input id="filter-verified-only" type="checkbox" class="w-4 h-4 accent-AzulViolet">
@@ -4080,7 +4071,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         .filter(Boolean).join(' ').toLocaleLowerCase();
                     if (!names.some(name => profileLocation.includes(name))) return false;
                 }
-                if (f.religion !== 'all' && !p.religion.includes(f.religion)) return false;
                 if (f.verifiedOnly && !p.verified) return false;
                 const km = getProfileDistanceKm(p);
                 if (radius > 0 && (km === null || km > radius)) return false;
