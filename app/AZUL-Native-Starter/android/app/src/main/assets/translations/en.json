@@ -3844,5 +3844,7 @@
   "#ob-prev-5 span:first-child": "#ob-prev-5 span:first-child",
   ".azul-ob-timeline-head h3, .azul-ob-timeline-option, .azul-ob-timeline-option-text": ".azul-ob-timeline-head h3, .azul-ob-timeline-option, .azul-ob-timeline-option-text",
   "Your information is encrypted and secure.": "Your information is encrypted and secure.",
-  "تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀": "Your profile boost has been activated for 30 minutes 🚀"
+  "تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀": "Your profile boost has been activated for 30 minutes 🚀",
+  "التعزيز نشط بالفعل 🚀": "Your profile boost is already active 🚀",
+  "ينبع": "Yanbu"
 }
