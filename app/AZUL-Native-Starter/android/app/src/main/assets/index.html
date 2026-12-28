@@ -1649,6 +1649,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         // Render country names only after the selected offline dictionary is ready.
         refreshCountryPickerLanguage();
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
+        azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
         azulRefreshMarriageCardLanguage();
         // Keep the open instant-compliment sheet synchronized with language changes.
@@ -2323,7 +2324,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         <div id="filter-modal" class="hidden absolute inset-0 bg-obsidian/70 backdrop-blur-sm z-50 flex items-end justify-center">
             <div class="w-full bg-white rounded-t-[36px] p-5 pb-7 shadow-2xl animate-sheet-up">
                 <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-lg font-black text-obsidian">فلاتر البحث المتقدمة 🎯</h3>
+                    <h3 id="filter-modal-title" class="text-lg font-black text-obsidian">فلاتر البحث المتقدمة 🎯</h3>
                     <button onclick="closeModal('filter-modal')" class="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -2332,14 +2333,14 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 <div class="space-y-4">
                     <div>
                         <div class="flex justify-between text-xs font-extrabold mb-1.5">
-                            <span>العمر الأقصى</span>
+                            <span id="filter-age-title">العمر الأقصى</span>
                             <span id="age-range-label" class="text-AzulViolet">20 - 35 سنة</span>
                         </div>
                         <input id="filter-max-age" type="range" min="20" max="45" value="35" oninput="document.getElementById('age-range-label').innerText = azulT('20 - 35 سنة').replace('35', this.value)" class="w-full accent-AzulViolet">
                     </div>
 
                     <div>
-                        <label class="text-xs font-extrabold block mb-1.5">الدولة</label>
+                        <label id="filter-country-title" class="text-xs font-extrabold block mb-1.5">الدولة</label>
                         <button type="button" id="country-picker-trigger" onclick="openCountryPicker()" class="w-full flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm text-sm font-bold active:scale-[.99] transition">
                             <span class="flex items-center gap-3"><span class="w-10 h-10 rounded-xl bg-violet-50 text-AzulViolet flex items-center justify-center"><i class="fa-solid fa-earth-americas"></i></span><span id="country-picker-label">جميع دول العالم</span></span>
                             <i class="fa-solid fa-chevron-down text-slate-400"></i>
@@ -2608,7 +2609,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
                     <div class="rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/70 p-3 shadow-sm">
                         <div class="flex items-center justify-between gap-2 mb-2">
-                            <label class="text-[11px] font-extrabold text-slate-800">مسافة البحث عن الشريك</label>
+                            <label id="filter-distance-title" class="text-[11px] font-extrabold text-slate-800">مسافة البحث عن الشريك</label>
                             <span id="distance-range-label" class="text-[10px] font-bold text-violet-700 bg-violet-100 px-2.5 py-1 rounded-full">كل المسافات</span>
                         </div>
                         <div id="distance-preset-grid" class="grid grid-cols-4 gap-1.5">
@@ -2636,7 +2637,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     </div>
 
                     <div>
-                        <label class="text-xs font-extrabold block mb-1.5">الالتزام الديني</label>
+                        <label id="filter-religion-title" class="text-xs font-extrabold block mb-1.5">الالتزام الديني</label>
                         <div class="flex gap-2">
                             <button type="button" onclick="selectFilterReligion('all', this)" class="rel-filter-btn flex-1 py-2 rounded-xl bg-AzulRoyal text-white text-xs font-bold">الكل</button>
                             <button type="button" onclick="selectFilterReligion('محافظة', this)" class="rel-filter-btn flex-1 py-2 rounded-xl bg-neutral-100 text-neutral-700 text-xs font-bold">محافظة</button>
@@ -2645,16 +2646,16 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     </div>
 
                     <label class="flex items-center justify-between p-3 rounded-2xl bg-AzulTint/60 cursor-pointer">
-                        <span class="text-xs font-black text-AzulRoyal">الحسابات الموثّقة بالهوية فقط ☑</span>
+                        <span id="filter-verified-title" class="text-xs font-black text-AzulRoyal">الحسابات الموثّقة بالهوية فقط ☑</span>
                         <input id="filter-verified-only" type="checkbox" class="w-4 h-4 accent-AzulViolet">
                     </label>
                 </div>
 
                 <div class="flex gap-2.5 mt-5">
-                    <button onclick="applyRealFilters()" class="flex-1 py-3.5 rounded-full bg-AzulRoyal text-white font-black text-xs shadow-4k-violet">
+                    <button id="filter-apply-button" onclick="applyRealFilters()" class="flex-1 py-3.5 rounded-full bg-AzulRoyal text-white font-black text-xs shadow-4k-violet">
                         تطبيق الفلاتر
                     </button>
-                    <button onclick="resetFilters()" class="px-5 py-3.5 rounded-full bg-neutral-100 text-neutral-700 font-bold text-xs">
+                    <button id="filter-clear-button" onclick="resetFilters()" class="px-5 py-3.5 rounded-full bg-neutral-100 text-neutral-700 font-bold text-xs">
                         مسح
                     </button>
                 </div>
@@ -3928,8 +3929,38 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         // --- DISCOVERY CARDS ---
         const AZUL_COUNTRY_NAMES = Object.create(null);
+        // Translate only the advanced filter modal; keep filter values and behavior unchanged.
+        function azulRefreshFilterModalLanguage(){
+            const root=document.getElementById('filter-modal'); if(!root) return;
+            const lang=String(document.documentElement.lang||'ar').toLowerCase().split('-')[0];
+            const words={
+              ar:{title:'فلاتر البحث المتقدمة 🎯',age:'العمر الأقصى',country:'الدولة',search:'ابحث عن الدولة...',allCountries:'جميع دول العالم',distance:'مسافة البحث عن الشريك',allDistances:'كل المسافات',all:'الكل',custom:'أدخل المسافة بالكيلومتر',location:'فعّل موقعك لعرض المسافة الحقيقية',enable:'تفعيل موقعي 📍',religion:'الالتزام الديني',conservative:'محافظة',committed:'ملتزمة',verified:'الحسابات الموثّقة بالهوية فقط ☑',apply:'تطبيق الفلاتر',clear:'مسح',year:'سنة',upto:'حتى',noResults:'لا توجد نتائج',km:'كم'},
+              en:{title:'Advanced search filters 🎯',age:'Maximum age',country:'Country',search:'Search countries...',allCountries:'All countries worldwide',distance:'Preferred partner distance',allDistances:'All distances',all:'All',custom:'Enter distance in kilometers',location:'Enable location to show the actual distance',enable:'Enable my location 📍',religion:'Religious commitment',conservative:'Conservative',committed:'Practicing',verified:'Identity-verified accounts only ☑',apply:'Apply filters',clear:'Clear',year:'years',upto:'Up to',noResults:'No results found',km:'km'},
+              ms:{title:'Penapis carian lanjutan 🎯',age:'Umur maksimum',country:'Negara',search:'Cari negara...',allCountries:'Semua negara di dunia',distance:'Jarak carian pasangan',allDistances:'Semua jarak',all:'Semua',custom:'Masukkan jarak dalam kilometer',location:'Aktifkan lokasi untuk melihat jarak sebenar',enable:'Aktifkan lokasi saya 📍',religion:'Pegangan agama',conservative:'Konservatif',committed:'Taat beragama',verified:'Akaun yang disahkan identitinya sahaja ☑',apply:'Gunakan penapis',clear:'Kosongkan',year:'tahun',upto:'Sehingga',noResults:'Tiada hasil ditemui',km:'km'},
+              id:{title:'Filter pencarian lanjutan 🎯',age:'Usia maksimum',country:'Negara',search:'Cari negara...',allCountries:'Semua negara di dunia',distance:'Jarak pencarian pasangan',allDistances:'Semua jarak',all:'Semua',custom:'Masukkan jarak dalam kilometer',location:'Aktifkan lokasi untuk melihat jarak sebenarnya',enable:'Aktifkan lokasi saya 📍',religion:'Komitmen agama',conservative:'Konservatif',committed:'Taat beragama',verified:'Hanya akun dengan identitas terverifikasi ☑',apply:'Terapkan filter',clear:'Hapus',year:'tahun',upto:'Hingga',noResults:'Tidak ada hasil',km:'km'}
+            }[lang] || null;
+            if(!words) return;
+            const set=(id,value)=>{const el=root.querySelector('#'+id);if(el)el.textContent=value;};
+            set('filter-modal-title',words.title);set('filter-age-title',words.age);set('filter-country-title',words.country);
+            set('filter-distance-title',words.distance);set('filter-religion-title',words.religion);
+            set('filter-verified-title',words.verified);set('filter-apply-button',words.apply);set('filter-clear-button',words.clear);
+            const search=root.querySelector('#country-picker-search');if(search){search.placeholder=words.search;search.setAttribute('aria-label',words.search);}
+            const custom=root.querySelector('#distance-custom-km');if(custom){custom.placeholder=words.custom;custom.setAttribute('aria-label',words.custom);}
+            const location=root.querySelector('#location-status');if(location && !location.dataset.azulRuntimeStatus)location.textContent=words.location;
+            const enable=root.querySelector('button[onclick="enableAzulLocation()"]');if(enable)enable.textContent=words.enable;
+            const age=root.querySelector('#filter-max-age'),ageLabel=root.querySelector('#age-range-label');
+            if(age&&ageLabel){const update=()=>{ageLabel.textContent=lang==='ar'?'20 - '+age.value+' سنة':'20 - '+age.value+' '+words.year;};if(!age.dataset.azulFilterAgeBound){age.addEventListener('input',update);age.dataset.azulFilterAgeBound='1';}update();}
+            root.querySelectorAll('.distance-preset').forEach(btn=>{const km=Number(btn.dataset.km||0);btn.textContent=km===0?words.all:(km+' '+words.km);});
+            const select=root.querySelector('#filter-distance-km'),customValue=Number(custom?.value||0),km=customValue||Number(select?.value||0);
+            const range=root.querySelector('#distance-range-label');
+            if(range)range.textContent=km===0?words.allDistances:(words.upto+' '+km+' '+words.km);
+            const rel=root.querySelectorAll('.rel-filter-btn');if(rel[0])rel[0].textContent=words.all;if(rel[1])rel[1].textContent=words.conservative;if(rel[2])rel[2].textContent=words.committed;
+            const all=root.querySelector('#filter-city-select option[value="all"]');if(all)all.textContent=words.allCountries;
+            const label=root.querySelector('#country-picker-label');if(label&&(!root.querySelector('#filter-city-select')?.value||root.querySelector('#filter-city-select')?.value==='all'))label.textContent=words.allCountries;
+            refreshCountryPickerLanguage();
+        }
         function countryPickerDisplayName(option){
-            if(option.value==='all') return azulT('جميع دول العالم');
+            if(option.value==='all') return ({ar:'جميع دول العالم',en:'All countries worldwide',ms:'Semua negara di dunia',id:'Semua negara di dunia'})[String(document.documentElement.lang||'ar').split('-')[0]]||'All countries worldwide';
             const rawLang=String(document.documentElement.lang||'ar').trim().toLowerCase();
             const lang=rawLang.startsWith('ms')?'ms':rawLang.startsWith('id')?'id':rawLang.startsWith('en')?'en':rawLang.startsWith('ar')?'ar':rawLang.split('-')[0];
             const code=String(option.value||'').trim().toUpperCase();
@@ -3937,9 +3968,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 try{
                     const names=AZUL_COUNTRY_NAMES[lang]||(AZUL_COUNTRY_NAMES[lang]=new Intl.DisplayNames([lang],{type:'region',fallback:'code'}));
                     const localized=names.of(code);
-                    if(localized && localized!==code) return localized;
+                    if(localized && localized!==code && localized!==option.dataset.nameEn) return localized;
                 }catch(_){}
-                if(lang==='en' && option.dataset.nameEn) return option.dataset.nameEn;
+                if(option.dataset.nameEn) return option.dataset.nameEn;
             }
             return azulT(option.dataset.nameAr || option.textContent.trim());
         }
@@ -3957,7 +3988,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const selected=o.value===select.value;
                 const label=countryPickerDisplayName(o).replace(/</g,'&lt;').replace(/>/g,'&gt;');
                 return `<button type="button" onclick="selectPickerCountry('${o.value}')" class="w-full flex items-center justify-between px-4 py-3.5 text-start text-sm font-semibold border-b border-slate-100 last:border-0 hover:bg-violet-50 ${selected?'bg-violet-50 text-AzulViolet':'text-slate-700'}"><span>${label}</span><i class="fa-solid ${selected?'fa-circle-check text-AzulViolet':'fa-circle text-slate-300'}"></i></button>`;
-            }).join('') || `<div class="p-5 text-center text-sm text-slate-400">${azulT('لا توجد نتائج')}</div>`;
+            }).join('') || `<div class="p-5 text-center text-sm text-slate-400">${({ar:'لا توجد نتائج',en:'No results found',ms:'Tiada hasil ditemui',id:'Tidak ada hasil'})[String(document.documentElement.lang||'ar').split('-')[0]]||'No results found'}</div>`;
         }
         function openCountryPicker(){
             const panel=document.getElementById('country-picker-panel');
