@@ -40,7 +40,7 @@ CODE_FRAGMENT = re.compile(
     r"function\s*\(|document\.|window\.|localStorage\.|sessionStorage\.|"
     r"Profiles\s+may\s+store\s+a\s+localized\s+Arabic\s+country\s+name|"
     r"arabicCountryCodes\s*=|professionInput\.value|obLanguage\(\)|"
-    r"obTranslateValue\(|dispatchEvent\(new\s+Event\))",
+    r"obTranslateValue\\(|dispatchEvent\\(new\\s+Event\\)|modal\\.classList\\.add\\(|title\\.textContent\\s*=|professionInput\\.dispatchEvent\\(|#ob-interests-chips)",
     re.I | re.S,
 )
 
@@ -190,6 +190,7 @@ MANUAL_TRANSLATIONS = {
         "Could not load cities. Check your connection and try again.": "تعذر تحميل المدن. تحقق من اتصالك وحاول مرة أخرى.",
         "Search countries in English": "ابحث عن الدول باللغة الإنجليزية",
         "Search for or enter your occupation": "ابحث عن مهنتك أو أدخلها",
+        "Use “ ”": "استخدم علامتي الاقتباس “ ”",
     },
     "en": {
         "مسح": "Clear",
