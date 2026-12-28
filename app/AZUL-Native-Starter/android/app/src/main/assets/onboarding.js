@@ -301,7 +301,7 @@
           const image = document.createElement('img');
           image.className = 'azul-photo-preview-image';
           image.src = photo.previewUrl;
-          image.alt = index === 0 ? 'الصورة الرئيسية' : `الصورة ${index + 1}`;
+          image.alt = index === 0 ? 'Main photo' : `Photo ${index + 1}`;
           tile.appendChild(image);
 
           if (index === 0) {
@@ -315,7 +315,7 @@
           remove.type = 'button';
           remove.className = 'azul-photo-remove';
           remove.dataset.photoRemove = String(index);
-          remove.setAttribute('aria-label', 'حذف الصورة');
+          remove.setAttribute('aria-label', 'Remove photo');
           remove.textContent = '×';
           tile.appendChild(remove);
 
@@ -323,7 +323,7 @@
           replace.type = 'button';
           replace.className = 'azul-photo-replace';
           replace.dataset.photoReplace = String(index);
-          replace.textContent = 'تغيير';
+          replace.textContent = 'Replace';
           tile.appendChild(replace);
 
           wrap.appendChild(tile);
@@ -332,7 +332,7 @@
           add.type = 'button';
           add.className = 'azul-photo-slot';
           add.dataset.photoAdd = String(index);
-          add.setAttribute('aria-label', index === 0 ? 'إضافة الصورة الرئيسية' : `إضافة صورة ${index + 1}`);
+          add.setAttribute('aria-label', index === 0 ? 'Add main photo' : `Add photo ${index + 1}`);
           add.innerHTML = cameraSvg();
           if (index === 0) {
             const mainTag = document.createElement('span');
@@ -348,21 +348,21 @@
 
       const guidelines = document.createElement('div');
       guidelines.className = 'azul-photo-guidelines';
-      guidelines.dir = 'rtl';
-      guidelines.innerHTML = '<span class="azul-photo-guidelines-icon">i</span><strong>Photo<br>Guidelines</strong><span>أضف صورتين على الأقل، ويمكنك إضافة 5 صور كحد أقصى.</span>';
+      guidelines.dir = 'ltr';
+      guidelines.innerHTML = '<span class="azul-photo-guidelines-icon">i</span><strong>Photo<br>Guidelines</strong><span>Add at least 2 photos and up to 5 photos.</span>';
       gallery.appendChild(guidelines);
 
       if (hint) {
         hint.textContent = state.photoFiles.length < 2
-          ? `أضف ${2 - state.photoFiles.length} صورة أخرى على الأقل.`
-          : `تم اختيار ${state.photoFiles.length} صور. يمكنك إضافة المزيد حتى 5 صور.`;
+          ? `Add at least ${2 - state.photoFiles.length} more photo(s).`
+          : `${state.photoFiles.length} photos selected. You can add up to 5 photos.`;
       }
     }
 
     function chooseAt(index) {
       if (index >= MAX_PHOTOS) return;
       if (index >= state.photoFiles.length && state.photoFiles.length >= MAX_PHOTOS) {
-        showToast('يمكنك إضافة 5 صور كحد أقصى');
+        showToast('You can add up to 5 photos.');
         return;
       }
       targetSlot = index;
@@ -477,9 +477,9 @@
       input.value = '';
 
       if (limitReached) showToast('يمكنك إضافة 5 صور كحد أقصى');
-      else if (invalidType) showToast('تم تجاهل ملف غير مدعوم. الصيغ المدعومة JPG وPNG وWEBP');
-      else if (oversized) showToast('تم تجاهل صورة يتجاوز حجمها 12 ميغابايت');
-      else if (added > 1) showToast(`تم اختيار ${added} صور بنجاح`);
+      else if (invalidType) showToast('Unsupported file skipped. Supported formats: JPG, PNG, and WEBP.');
+      else if (oversized) showToast('A photo larger than 12 MB was skipped.');
+      else if (added > 1) showToast(`${added} photo(s) selected successfully.`);
     });
 
     back?.addEventListener('click', closeManager);
@@ -487,7 +487,7 @@
       collectFormValues();
       if (save.disabled) return;
       if (state.photoFiles.length < 2 || state.photoFiles.length > MAX_PHOTOS) {
-        showToast('يرجى إضافة صورتين على الأقل وبحد أقصى 5 صور');
+        showToast('Please add at least 2 and no more than 5 photos.');
         return;
       }
       // Save the selected photos and return to step 1 without opening the location picker.
