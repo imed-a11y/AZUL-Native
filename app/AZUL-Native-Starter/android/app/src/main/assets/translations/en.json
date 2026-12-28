@@ -1122,7 +1122,7 @@
   "], {type:": "], {type:",
   "لا توجد ملفات مطابقة حالياً في Azul": "There are no files currently in Azul.",
   "يمكنك إعادة ضبط سجل التمرير لمشاهدة الملفات مرة أخرى أو توسيع فلاتر البحث.": "You can reset the pass register to see the files again or expand the Flutter search.",
-  "إعادة ضبط الملفات 🔄": "Reset the files.",
+  "إعادة ضبط الملفات 🔄": "Reset profiles 🔄",
   "مسح الفلاتر": "Clear filters",
   "`).join(": "`).join(",
   "متصل الآن": "Call now.",
