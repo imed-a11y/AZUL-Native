@@ -641,6 +641,18 @@
     const label = document.getElementById('ob-timeline-label');
     const modal = document.getElementById('ob-timeline-modal');
     const optionsHost = document.getElementById('ob-timeline-options');
+    const applyDirection = () => {
+      const isEnglish = obLanguage() === 'en';
+      const sheet = modal.querySelector('.azul-ob-timeline-sheet');
+      [sheet, optionsHost].filter(Boolean).forEach((el) => {
+        el.setAttribute('dir', isEnglish ? 'ltr' : 'rtl');
+        el.style.textAlign = isEnglish ? 'left' : '';
+      });
+      modal.querySelectorAll('.azul-ob-timeline-head h3, .azul-ob-timeline-option, .azul-ob-timeline-option-text').forEach((el) => {
+        el.setAttribute('dir', isEnglish ? 'ltr' : 'rtl');
+        el.style.textAlign = isEnglish ? 'left' : '';
+      });
+    };
     if (!select || !trigger || !label || !modal || !optionsHost) return;
     const close = () => {
       modal.hidden = true;
@@ -661,8 +673,9 @@
       const value = option.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
       return `<button type="button" class="azul-ob-timeline-option" data-timeline-value="${value}" role="radio" aria-checked="false"><span class="azul-ob-timeline-option-text">${option.text}</span><span class="azul-ob-timeline-radio" aria-hidden="true"></span></button>`;
     }).join('');
+    applyDirection();
     trigger.addEventListener('click', () => {
-      sync(); modal.hidden = false;
+      applyDirection(); sync(); modal.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
       document.body.classList.add('azul-ob-timeline-open');
     });
@@ -678,6 +691,7 @@
       if (event.key === 'Escape' && !modal.hidden) close();
     });
     select.addEventListener('change', sync);
+    applyDirection();
     sync();
   }
 
