@@ -3643,3 +3643,9 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 .azul-ob-picker-overlay.azul-ob-picker-left-step3 .azul-ob-picker-option::before {
   left: 14px !important; right: auto !important;
 }
+
+
+/* The age picker has a fixed numeric list and must not display a search field. */
+.azul-ob-picker-overlay.azul-ob-picker-age .azul-ob-picker-search-wrap {
+  display: none !important;
+}
