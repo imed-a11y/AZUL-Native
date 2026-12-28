@@ -3642,3 +3642,36 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 .azul-ob-picker-search-wrap[hidden] {
   display: none !important;
 }
+
+
+/* STEP 3 — English layout and left-to-right picker contents. */
+.azul-ob-root [data-step="3"] {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-root [data-step="3"] .azul-ob-field,
+.azul-ob-root [data-step="3"] .azul-ob-field > label,
+.azul-ob-root [data-step="3"] .azul-ob-range-head,
+.azul-ob-root [data-step="3"] .azul-ob-range-head label,
+.azul-ob-root [data-step="3"] .azul-ob-sec-title {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-root [data-step="3"] .azul-ob-select-wrap,
+.azul-ob-root [data-step="3"] .azul-ob-select-wrap select,
+.azul-ob-root [data-step="3"] .azul-ob-picker-trigger,
+.azul-ob-root [data-step="3"] .azul-ob-picker-current {
+  direction: ltr !important;
+  text-align: left !important;
+  justify-content: flex-start !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option {
+  direction: ltr !important;
+  text-align: left !important;
+  padding-left: 42px !important;
+  padding-right: 12px !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option::before {
+  left: 14px !important;
+  right: auto !important;
+}
