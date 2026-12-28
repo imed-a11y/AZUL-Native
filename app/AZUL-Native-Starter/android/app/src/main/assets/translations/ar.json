@@ -3842,5 +3842,6 @@
   "✓ Remove your sunglasses": "✓ أزل النظارات الشمسية",
   "Your photo is used only to verify your identity and will never be visible to the public.": "صورتك مخصصة للتحقق من الهوية ولا تظهر للعامة.",
   "🔒 Your photo is used only to verify your identity and will never be visible to the public.": "صورتك تستخدم فقط للتحقق من هويتك ولن تكون مرئية للجمهور",
-  "#ob-prev-5 span:first-child": "أول طفل"
+  "#ob-prev-5 span:first-child": "أول طفل",
+  ".azul-ob-timeline-head h3, .azul-ob-timeline-option, .azul-ob-timeline-option-text": "zul-obtimeline-head h3, .azul-obtimeline-option, .azul-obtimeline-option-text"
 }
