@@ -2334,9 +2334,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     <div>
                         <div class="flex justify-between text-xs font-extrabold mb-1.5">
                             <span id="filter-age-title">العمر الأقصى</span>
-                            <span id="age-range-label" class="text-AzulViolet">20 - 35 سنة</span>
+                            <span id="age-range-label" class="text-AzulViolet">18 - 70 سنة</span>
                         </div>
-                        <input id="filter-max-age" type="range" min="20" max="45" value="35" oninput="document.getElementById('age-range-label').innerText = azulT('20 - 35 سنة').replace('35', this.value)" class="w-full accent-AzulViolet">
+                        <input id="filter-max-age" type="range" min="18" max="70" value="70" oninput="document.getElementById('age-range-label').innerText = azulT('18 - 70 سنة').replace('70', this.value)" class="w-full accent-AzulViolet">
                     </div>
 
                     <div class="relative z-30">
@@ -3005,7 +3005,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 mode: 'marriage'
             },
             filters: {
-                maxAge: 35,
+                maxAge: 70,
                 city: 'all',
                 religion: 'all',
                 verifiedOnly: false,
@@ -4966,9 +4966,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         function resetFilters() {
-            appState.filters = { maxAge: 35, city: 'all', religion: 'all', verifiedOnly: false, distanceKm: 0 };
-            document.getElementById('filter-max-age').value = 35;
-            document.getElementById('age-range-label').innerText = azulT('20 - 35 سنة');
+            appState.filters = { maxAge: 70, city: 'all', religion: 'all', verifiedOnly: false, distanceKm: 0 };
+            document.getElementById('filter-max-age').value = 70;
+            document.getElementById('age-range-label').innerText = azulT('18 - 70 سنة');
             document.getElementById('filter-city-select').value = 'all';
             selectPickerCountry('all');
             document.getElementById('filter-distance-km').value = '0';
