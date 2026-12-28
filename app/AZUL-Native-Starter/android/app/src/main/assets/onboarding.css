@@ -3546,6 +3546,13 @@ body.azul-selfie-open { overflow: hidden !important; }
 }
 .azul-ob-timeline-option.is-selected .azul-ob-timeline-radio { background: #8736D4 !important; border-color: #8736D4 !important; }
 
+
+/* Step 1 only: raise the page content by 5 mm from the marked top gap. */
+.azul-ob-root [data-step="1"] {
+  position: relative !important;
+  top: -5mm !important;
+}
+
 /* Step 5 timeline picker: keep all modal copy left-to-right. */
 .azul-ob-timeline-sheet[dir="ltr"] {
   direction: ltr !important;
