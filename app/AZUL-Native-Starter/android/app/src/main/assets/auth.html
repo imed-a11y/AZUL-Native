@@ -501,6 +501,11 @@
 
     .sep-dot { display: none !important; }
 
+    /* Raise the trust footer by 4 mm on the sign-in screen only. */
+    body:not(.auth-register-mode) .bottom-badges {
+      transform: translateY(-15px);
+    }
+
     @media (max-width: 380px) {
       .bottom-badges { gap: 4px; font-size: 11px; }
       .badge-item { gap: 4px; }
