@@ -3636,3 +3636,9 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
   grid-column: 2 !important;
   grid-row: 1 !important;
 }
+
+
+/* Picker: honor the hidden attribute so age and other non-search lists have no search field. */
+.azul-ob-picker-search-wrap[hidden] {
+  display: none !important;
+}
