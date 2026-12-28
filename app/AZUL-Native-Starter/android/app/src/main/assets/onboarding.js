@@ -783,7 +783,7 @@
         }
         const onPreviewReady = () => {
           if (hourglass) hourglass.hidden = true;
-          message.textContent = 'ضع وجهك داخل الإطار';
+          message.textContent = obTranslateValue('ضع وجهك داخل الإطار', obLanguage());
           video.removeEventListener('playing', onPreviewReady);
         };
         video.addEventListener('playing', onPreviewReady, { once: true });
@@ -1863,6 +1863,23 @@
       const labelNode=Array.from(button.childNodes).find(child=>child.nodeType===Node.TEXT_NODE);
       if(labelNode) labelNode.nodeValue=(obLanguage()==='ar'?value:(OB_EN[value]||value))+' ';
     });
+    // The selfie camera message is updated dynamically after the modal opens,
+    // so translate it explicitly instead of relying only on the initial text-node pass.
+    const selfieCameraMessage=root.querySelector('#ob-selfie-camera-message');
+    if(selfieCameraMessage){
+      const cameraText=selfieCameraMessage.textContent.trim();
+      if(cameraText==='ضع وجهك داخل الإطار'||cameraText==='Position your face inside the frame'){
+        selfieCameraMessage.textContent=obTranslateValue('ضع وجهك داخل الإطار',lang);
+      }
+    }
+    // The privacy note starts with a lock emoji, so exact dictionary matching
+    // cannot translate the full text node; set the complete localized sentence.
+    const selfiePrivacy=root.querySelector('.azul-selfie-privacy');
+    if(selfiePrivacy){
+      selfiePrivacy.textContent=lang==='ar'
+        ? '🔒 صورتك مخصصة للتحقق من الهوية ولا تظهر للعامة.'
+        : '🔒 Your photo is used only to verify your identity and will never be visible to the public.';
+    }
     const selfiePreview=root.querySelector('#ob-selfie-preview');
     if(selfiePreview){
       if(!selfiePreview.hasAttribute('data-ob-alt')) selfiePreview.setAttribute('data-ob-alt',selfiePreview.getAttribute('alt')||'');
