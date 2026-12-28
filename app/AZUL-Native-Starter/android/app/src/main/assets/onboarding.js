@@ -1065,7 +1065,7 @@
         return;
       }
       if (activeType === 'profession') {
-        professionInput.value = value;
+        professionInput.value = obLanguage() === 'en' ? obTranslateValue(value, 'en') : value;
         professionInput.dispatchEvent(new Event('input', { bubbles: true }));
         professionInput.dispatchEvent(new Event('change', { bubbles: true }));
       } else if (activeSelect) {
@@ -1657,6 +1657,54 @@
   // Bilingual onboarding: English is the default; Arabic switches the entire
   // five-step flow to RTL. Stored form values remain unchanged for API compatibility.
   const OB_EN = {
+    "طالب / طالبة":"Student",
+    "موظف / موظفة":"Employee",
+    "مهندس / مهندسة":"Engineer",
+    "مهندس برمجيات":"Software Engineer",
+    "طبيب / طبيبة":"Doctor",
+    "طبيب أسنان":"Dentist",
+    "ممرض / ممرضة":"Nurse",
+    "صيدلي / صيدلانية":"Pharmacist",
+    "أستاذ / أستاذة":"Professor",
+    "معلم / معلمة":"Teacher",
+    "محامٍ / محامية":"Lawyer",
+    "محاسب / محاسبة":"Accountant",
+    "مدير / مديرة":"Manager",
+    "رائد أعمال":"Entrepreneur",
+    "صاحب عمل":"Business Owner",
+    "تاجر / تاجرة":"Trader",
+    "موظف حكومي":"Government Employee",
+    "موظف بنك":"Bank Employee",
+    "مصمم / مصممة":"Designer",
+    "مبرمج / مبرمجة":"Programmer",
+    "تقني معلومات":"IT Specialist",
+    "مسوق / مسوقة":"Marketing Specialist",
+    "صحفي / صحفية":"Journalist",
+    "كاتب / كاتبة":"Writer",
+    "مترجم / مترجمة":"Translator",
+    "باحث / باحثة":"Researcher",
+    "مهندس معماري":"Architect",
+    "مهندس مدني":"Civil Engineer",
+    "فني / فنية":"Technician",
+    "عامل / عاملة":"Worker",
+    "حرفي / حرفية":"Craftsperson",
+    "كهربائي":"Electrician",
+    "ميكانيكي":"Mechanic",
+    "سائق / سائقة":"Driver",
+    "طيار / طيارة":"Pilot",
+    "عسكري / عسكرية":"Military Personnel",
+    "شرطي / شرطية":"Police Officer",
+    "مزارع / مزارعة":"Farmer",
+    "طباخ / طباخة":"Chef",
+    "صاحب مطعم أو مقهى":"Restaurant or Café Owner",
+    "فنان / فنانة":"Artist",
+    "مصور / مصورة":"Photographer",
+    "رياضي / رياضية":"Athlete",
+    "مدرب / مدربة":"Trainer",
+    "عمل حر":"Freelancer",
+    "بدون عمل حالياً":"Currently Unemployed",
+    "متقاعد / متقاعدة":"Retired",
+
     "العمل / المهنة":"Occupation",
     "اختر مهنتك أو اكتبها يدوياً":"Select your occupation",
     "اختر المهنة أو اكتب مهنة يدوياً":"Select your occupation or enter it manually",
