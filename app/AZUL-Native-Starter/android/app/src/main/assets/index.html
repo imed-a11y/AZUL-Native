@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v13-profile-badge-terms-1';
+      const AZUL_TRANSLATION_VERSION = 'v14-filter-toast-bottom-nav-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1473,7 +1473,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(AZUL_TRANSLATION_PENDING[lang]) return AZUL_TRANSLATION_PENDING[lang];
         AZUL_TRANSLATION_PENDING[lang]=(async()=>{
           try{
-            const url='./translations/'+encodeURIComponent(lang)+'.json';
+            const url='./translations/'+encodeURIComponent(lang)+'.json?v='+encodeURIComponent(AZUL_TRANSLATION_VERSION);
             const response=await fetch(url,{cache:'force-cache'});
             if(!response.ok) throw new Error('Translation file unavailable: '+lang);
             const parsed=await response.json();
@@ -4972,7 +4972,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             saveState();
             closeModal('filter-modal');
             renderDiscoveryCards();
-            openToast(`تم تطبيق الفلاتر (${getFilteredProfiles().length} ملف متطابق) 🎯`);
+            openToast(`${azulT('تم تطبيق الفلاتر')} (${getFilteredProfiles().length} ${azulT('ملف متطابق')}) 🎯`);
         }
 
         function resetFilters() {
