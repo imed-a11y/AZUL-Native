@@ -1201,7 +1201,7 @@
     function openPicker(type, trigger, select = null) {
       activeType = type;
       activeSelect = select;
-      modal.classList.toggle('azul-ob-picker-left', type === 'profession' || type === 'country' || type === 'city' || ['ob-marital','ob-religion','ob-pref-location','ob-pref-edu','ob-pref-marital'].includes(select?.id));
+      modal.classList.toggle('azul-ob-picker-left', type === 'profession' || type === 'country' || type === 'city' || ['ob-marital','ob-religion','ob-pref-location','ob-pref-edu','ob-pref-marital','ob-pref-work','ob-pref-smoking'].includes(select?.id));
       previousFocus = trigger;
       title.textContent = type === 'profession' ? 'Select your occupation' :
         type === 'country' ? (select?.id === 'ob-city-country' ? 'Select country' : 'Select preferred location') :
@@ -1792,6 +1792,7 @@
     'الاهتمامات والهوايات':'Interests & Hobbies','اختر اهتماماتك':'Choose your interests','السفر':'Travel','القراءة':'Reading','العائلة':'Family','الرياضة':'Sports','الطهي':'Cooking','القهوة المختصة':'Specialty Coffee','التطوير الذاتي':'Personal Growth','العمل التطوعي':'Volunteering','الثقافة والفن':'Arts & Culture',
     'تفضيلات شريك الحياة':'Partner Preferences','حدّد العمر والموقع والمستوى التعليمي المناسب لك':'Choose your preferred age range, location and education.','العمر المفضل للشريك':'Preferred Partner Age','سنة':'years','مكان الإقامة المفضل':'Preferred Location','المستوى التعليمي':'Education','لا يشترط مستوى محدد':'No preference','جامعي فما فوق':'University or higher','دراسات عليا (ماستر / دكتوراه)':'Postgraduate (Master’s / PhD)','ثانوي أو مهني':'Secondary or vocational','الحالة الاجتماعية المفضلة':'Preferred Marital Status','لا مانع':'No preference','أعزب / لم يسبق لي الزواج':'Single / Never married','أعزب أو مطلق بدون أطفال':'Single or divorced, no children',
     'أعزب / لم يسبق له الزواج':'Single / Never married','اختر الدولة':'Select country',
+    'اختر ما يناسب تطلعاتك للحياة المشتركة':'Choose what best matches your vision for married life.',
     'عمل الشريك':'Partner’s Employment','لا مانع / شريك عامل':'No preference / Employed','يفضل أن يعمل':'Preferably employed','يفضل التفرغ للأسرة':'Preferably family-focused','التدخين':'Smoking','غير مدخن':'Non-smoker','الصفات الأكثر أهمية (اختر 3 صفات)':'Most Important Qualities (Choose 3)','اختر 3 صفات أهمية على الأقل':'Select at least 3 qualities','الصدق والأمانة':'Honesty & Integrity','الاحترام المتبادل':'Mutual Respect','حب العائلة والترابط':'Family-Oriented','التفاهم الفكري':'Intellectual Compatibility','الطموح والمسؤولية':'Ambition & Responsibility','الالتزام الديني':'Faith & Values','البساطة والمرح':'Simplicity & Joy','الكرم والتقدير':'Kindness & Appreciation',
     'كلمات إضافية عن شريك حياتك المنشود':'A Few More Words About Your Ideal Partner','صف شريك حياتك بكلماتك الخاصة':'Describe your ideal partner in your own words.','ما هي الصفات أو الأخلاق التي تعتبرها جوهرية في شريك حياتك؟...':'What qualities matter most to you in a life partner?',
     'التحقق والجدية':'Verification & Commitment','وثّق حسابك وحدد توقعاتك بوضوح':'Verify your account and share your intentions.','التحقق من الهوية':'Identity Verification','التقط صورة سيلفي حية للتوثيق':'Take a live selfie for verification','لمطابقة هويتك والحصول على شارة التوثيق الزرقاء':'To verify your identity and receive the blue verification badge','(لن تُنشر صورتك الشخصية للعامة)':'(Your selfie will never be public)','بدء التحقق السريع ⚡':'Start Verification ⚡','قيد المراجعة':'Under Review',
@@ -1834,6 +1835,12 @@
       const icons={'السفر':'✈️ ','القراءة':'📚 ','العائلة':'🏡 ','الرياضة':'🏃🏻 ','الطهي':'🍳 ','القهوة المختصة':'☕ ','التطوير الذاتي':'🌱 ','العمل التطوعي':'🤝 ','الثقافة والفن':'🎨 '};
       const labelNode=Array.from(button.childNodes).find(child=>child.nodeType===Node.TEXT_NODE);
       if(labelNode) labelNode.nodeValue=(icons[value]||'')+(lang==='ar'?value:(OB_EN[value]||value))+' ';
+    });
+    // Translate Step 4 quality chips explicitly; their emoji prefix prevents exact text-node dictionary matching.
+    root.querySelectorAll('#ob-qualities-chips .azul-ob-chip').forEach(button=>{
+      const value=button.getAttribute('data-val')||'';
+      const labelNode=Array.from(button.childNodes).find(child=>child.nodeType===Node.TEXT_NODE);
+      if(labelNode) labelNode.nodeValue=(obLanguage()==='ar'?value:(OB_EN[value]||value))+' ';
     });
     root.querySelectorAll('input[placeholder],textarea[placeholder],[aria-label],[title]').forEach(el=>{
       ['placeholder','aria-label','title'].forEach(attr=>{
