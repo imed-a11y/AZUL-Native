@@ -45,7 +45,7 @@
   function showToast(msg) {
     const toast = document.getElementById('azul-ob-toast');
     if (!toast) return;
-    toast.textContent = msg;
+    toast.textContent = obTranslateValue(msg, obLanguage());
     toast.classList.add('is-visible');
     clearTimeout(toast._timer);
     toast._timer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
@@ -1671,7 +1671,7 @@
     'تم اختيار الموقع بنجاح':'Location selected.','لم نعثر على مكان مطابق. جرّب كتابة الاسم بشكل مختلف.':'No matching place found. Try another search.','تعذر البحث الآن. تحقق من اتصال الإنترنت وحاول مجدداً.':'Search unavailable. Check your connection and try again.','جارٍ البحث عن الأماكن…':'Searching places…','اختر المكان الصحيح من النتائج لإضافته.':'Select the correct location from the results.','اكتب حرفاً إضافياً للبحث.':'Enter one more character to search.','اكتب اسم الدولة أو المدينة للبحث.':'Search for a country or city.','تعذر الاتصال بخدمة البحث':'Could not connect to location search.',
     'يجب إضافة صورتين على الأقل وبحد أقصى 5 صور':'Add at least 2 photos and no more than 5.','يرجى الموافقة على ميثاق الجدية لإتمام التسجيل':'Please accept the commitment guidelines to continue.','تعذر الاتصال بخادم AZUL':'Could not connect to the AZUL server.','يرجى اختيار صورة السيلفي لإتمام التحقق':'Please take a selfie to complete verification.','يرجى حذف الصور المرفوضة وانتظار اكتمال فحص جميع الصور.':'Remove rejected photos and wait for all photo checks to finish.','جارٍ رفع الصور وحفظ معلومات حسابك…':'Uploading photos and saving your account…','يرجى عدم إغلاق التطبيق':'Please keep the app open.','جارٍ حفظ معلومات ملفك الشخصي…':'Saving your profile…','جارٍ إنهاء إعداد حسابك…':'Finalizing your account…','تم حفظ بياناتك وصورك بنجاح 🎉':'Your details and photos were saved successfully 🎉','تعذر حفظ البيانات. حاول مرة أخرى':'Could not save your details. Please try again.'
   };
-  function obLanguage(){return String(document.documentElement.lang||'en').toLowerCase().startsWith('ar')?'ar':'en';}
+  function obLanguage(){let selected='';try{selected=localStorage.getItem('azul_app_language')||'';}catch(_){} const lang=selected||document.documentElement.lang||'en';return String(lang).toLowerCase().startsWith('ar')?'ar':'en';}
   function obTranslateValue(value, lang){
     if(lang==='ar') return value;
     const raw=String(value??'');
