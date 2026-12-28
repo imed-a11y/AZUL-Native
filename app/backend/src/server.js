@@ -698,7 +698,7 @@ const AZUL_GEO_DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.ur
 const azulCountryCodes = new Map();
 const normalizeAzulCountry = (value) => String(value || '')
   .normalize('NFKD')
-  .replace(/[\\u0300-\\u036f]/g, '')
+  .replace(/[\u0300-\u036f]/g, '')
   .replace(/[^a-z0-9]+/gi, ' ')
   .trim()
   .toLocaleLowerCase();
@@ -710,9 +710,9 @@ const addAzulCountryAlias = (alias, code) => {
 };
 try {
   const countryInfo = readFileSync(path.join(AZUL_GEO_DATA_DIR, 'countryInfo.txt'), 'utf8');
-  for (const line of countryInfo.split(/\\r?\\n/)) {
+  for (const line of countryInfo.split(/\r?\n/)) {
     if (!line || line.startsWith('#')) continue;
-    const cols = line.split('\\t');
+    const cols = line.split('\t');
     const code = (cols[0] || '').trim().toUpperCase();
     const iso3 = (cols[1] || '').trim().toUpperCase();
     if (!code) continue;
@@ -796,7 +796,6 @@ const azulCountryAliases = [
   ['Anguilla', 'AI'],
   ['Congo', 'CG'],
   ['Palestine', 'PS'],
-  ['Türkiye', 'TR'],
   ['Turkiye', 'TR'],
   ['DR Congo', 'CD'],
   ['Democratic Republic of the Congo', 'CD']
@@ -806,9 +805,9 @@ for (const [alias, code] of azulCountryAliases) addAzulCountryAlias(alias, code)
 const azulCitiesByCountry = new Map();
 try {
   const cityRows = readFileSync(path.join(AZUL_GEO_DATA_DIR, 'cities500.txt'), 'utf8');
-  for (const line of cityRows.split(/\\r?\\n/)) {
+  for (const line of cityRows.split(/\r?\n/)) {
     if (!line) continue;
-    const cols = line.split('\\t');
+    const cols = line.split('\t');
     const code = (cols[8] || '').trim().toUpperCase();
     const name = (cols[1] || '').trim();
     const ascii = (cols[2] || '').trim();
