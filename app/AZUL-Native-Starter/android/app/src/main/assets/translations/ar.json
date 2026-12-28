@@ -3248,7 +3248,6 @@
   "Photo": "الصورة",
   "Guidelines": "المبادئ التوجيهية",
   "photo- .jpg": "صورة",
-  "- سنة": "- سنة",
   "); professionInput.setAttribute(": ")أ( المشتغلون بالمهنة",
   "); professionInput.placeholder =": ")أ( المخرج المهني:",
   "; professionInput.classList.add(": "; professionInput.classList.ad(d)",

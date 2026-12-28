@@ -3224,7 +3224,6 @@
   "Photo": "Photo",
   "Guidelines": "Guidelines",
   "photo- .jpg": "photo- .jpg",
-  "- سنة": "- A year.",
   "); professionInput.setAttribute(": "); professionInput.setAttribute(",
   "); professionInput.placeholder =": "); professionInput.placeholder =",
   "; professionInput.classList.add(": "; professionInput.classList.add(",

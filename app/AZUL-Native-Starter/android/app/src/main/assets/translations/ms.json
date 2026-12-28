@@ -3224,7 +3224,6 @@
   "Photo": "Foto",
   "Guidelines": "Garis Panduan",
   "photo- .jpg": "foto- .jpg",
-  "- سنة": "- Setahun.",
   "); professionInput.setAttribute(": "); profesiInput.setAttribute(",
   "); professionInput.placeholder =": "profesiInput. tempatholder =",
   "; professionInput.classList.add(": "; profesiInput.classList.add(",
