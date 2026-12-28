@@ -1216,7 +1216,24 @@
         select?.id === 'ob-pref-smoking' ? (obLanguage()==='en'?'Select smoking preference':'اختر تفضيل التدخين') :
         select?.id === 'ob-religion' ? (obLanguage()==='en'?'Select religion':'اختر ديانتك') : (obLanguage()==='en'?'Select marital status':'اختر الحالة الاجتماعية');
       searchWrap.hidden = type !== 'profession' && type !== 'country';
-      search.placeholder = type === 'country' ? 'Search countries in English' : 'Search for or enter your occupation';
+      const isEnglish = obLanguage() === 'en';
+      search.placeholder = type === 'country'
+        ? (isEnglish ? 'Search countries in English' : 'ابحث عن دولة')
+        : type === 'profession'
+          ? (isEnglish ? 'Search for or enter your occupation' : 'ابحث عن مهنتك أو اكتبها')
+          : select?.id === 'ob-religion'
+            ? (isEnglish ? 'Search religions' : 'ابحث عن الديانة')
+            : select?.id === 'ob-marital'
+              ? (isEnglish ? 'Search marital statuses' : 'ابحث عن الحالة الاجتماعية')
+              : select?.id === 'ob-pref-edu'
+                ? (isEnglish ? 'Search education levels' : 'ابحث عن المستوى التعليمي')
+                : select?.id === 'ob-pref-marital'
+                  ? (isEnglish ? 'Search marital statuses' : 'ابحث عن الحالة الاجتماعية')
+                  : select?.id === 'ob-pref-work'
+                    ? (isEnglish ? 'Search occupations' : 'ابحث عن المهن')
+                    : select?.id === 'ob-pref-smoking'
+                      ? (isEnglish ? 'Search options' : 'ابحث عن الخيارات')
+                      : (isEnglish ? 'Search options' : 'ابحث عن الخيارات');
       if (obLanguage() === 'en') { modal.querySelector('.azul-ob-picker-close')?.setAttribute('aria-label','Close'); }
       customWrap.hidden = type !== 'profession';
       modal.hidden = false;
