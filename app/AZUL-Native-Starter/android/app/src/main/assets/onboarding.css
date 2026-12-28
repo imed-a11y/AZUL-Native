@@ -3725,3 +3725,103 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 .azul-ob-root.is-step-two .azul-ob-hero {
   margin-top: -5mm !important;
 }
+
+
+/* STEP 5 ONLY — keep the full form reachable on short phone screens.
+   The previous fixed-height/overflow-hidden rule clipped the bottom actions. */
+.azul-ob-root.is-step-five {
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  padding-bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 18px)) !important;
+}
+.azul-ob-root.is-step-five .azul-ob-fixed-header {
+  position: sticky !important;
+  top: 0 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-card {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 12px 12px 14px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-hero {
+  margin-bottom: 9px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-hero h1 {
+  font-size: 20px !important;
+  line-height: 1.25 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-hero p {
+  font-size: 12.5px !important;
+  line-height: 1.4 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-sec-title {
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-box {
+  padding: 11px 10px !important;
+  margin-bottom: 10px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-title {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-desc {
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  overflow-wrap: anywhere !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-verify-btn {
+  min-height: 42px !important;
+  height: auto !important;
+  padding: 9px 12px !important;
+  font-size: 12.5px !important;
+  line-height: 1.25 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-field label {
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-select-wrap {
+  min-height: 44px !important;
+  height: 44px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-select-wrap select,
+.azul-ob-root.is-step-five [data-step="5"] #ob-timeline-label {
+  font-size: 12.5px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-pledge-box {
+  padding: 9px 10px !important;
+  margin-bottom: 9px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-pledge-item {
+  font-size: 12.5px !important;
+  line-height: 1.35 !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-actions-split {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) !important;
+  gap: 9px !important;
+  margin-top: 10px !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] #ob-prev-5,
+.azul-ob-root.is-step-five [data-step="5"] #ob-finish-btn {
+  min-height: 48px !important;
+  height: auto !important;
+  padding: 8px 9px !important;
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+}
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-footnote,
+.azul-ob-root.is-step-five [data-step="5"] .azul-ob-security-bar {
+  display: flex !important;
+  margin-top: 9px !important;
+}
