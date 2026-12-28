@@ -179,6 +179,7 @@ MANUAL_ENGLISH = {
 # Arabic "الفلاتر" with the Flutter framework and "كم" with "how much".
 MANUAL_TRANSLATIONS = {
     "ar": {
+        "OPTION": "خيار",
         "British English": "الإنجليزية البريطانية",
         "Bengali": "البنغالية",
         "Azul में आपका स्वागत है": "مرحبًا بك في أزول",
