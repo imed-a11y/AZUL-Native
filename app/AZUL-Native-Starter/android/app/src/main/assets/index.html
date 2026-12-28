@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v15-empty-state-actions-1';
+      const AZUL_TRANSLATION_VERSION = 'v16-boost-toast-translations-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6262,7 +6262,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 boostExpiresAt = new Date(data.boostUntil).getTime();
                 updateBoostRemaining();
                 startBoostCountdown();
-                openToast('تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀');
+                openToast(azulT('تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀'));
                 // Refresh current discovery results so the boosted profile is prioritized.
                 if (typeof loadMarriageProfiles === 'function') loadMarriageProfiles();
                 else if (typeof loadProfiles === 'function') loadProfiles();
