@@ -4005,11 +4005,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         function countryPickerFlagMarkup(countryCode){
             const code=String(countryCode||'').trim().toUpperCase();
             const emoji=countryPickerFlag(code);
-            // A few Android emoji fonts omit specific national flags; use a small flag image with emoji fallback.
-            if(code==='LB'||code==='LY'){
-                return `<img src="https://flagcdn.com/w40/${code.toLowerCase()}.png" width="24" height="18" alt="${code}" style="width:24px;height:18px;object-fit:cover;border-radius:2px" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span style="display:none">${emoji}</span>`;
-            }
-            return emoji;
+            if(!emoji) return '';
+            // Use image flags for every country: some Android fonts omit many regional flag glyphs.
+            return `<img src="https://flagcdn.com/w40/${code.toLowerCase()}.png" width="24" height="18" alt="${code}" loading="lazy" style="width:24px;height:18px;object-fit:cover;border-radius:2px;flex:none" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span style="display:none">${emoji}</span>`;
         }
         function renderCountryPicker(query=''){
             const select=document.getElementById('filter-city-select');
@@ -4056,7 +4054,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             label.style.setProperty('opacity','1','important');
             label.style.setProperty('color','#334155','important');
             const isAll=option.value==='all';
-            flag.textContent=isAll?'':countryPickerFlag(option.value);
+            flag.innerHTML=isAll?'':countryPickerFlagMarkup(option.value);
             flag.classList.toggle('hidden',isAll);
         }
         function refreshCountryPickerLanguage(){
