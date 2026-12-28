@@ -1122,7 +1122,7 @@
   "], {type:": "]], {jenis:",
   "لا توجد ملفات مطابقة حالياً في Azul": "Tidak ada file saat ini di Azul.",
   "يمكنك إعادة ضبط سجل التمرير لمشاهدة الملفات مرة أخرى أو توسيع فلاتر البحث.": "Anda dapat menetapkan ulang daftar pass untuk melihat file lagi atau memperluas pencarian Flutter.",
-  "إعادة ضبط الملفات 🔄": "Dia akan mengatur ulang berkasnya.",
+  "إعادة ضبط الملفات 🔄": "Tetapkan semula profil 🔄",
   "مسح الفلاتر": "Kosongkan penapis",
   "`).join(": ".join(",
   "متصل الآن": "Panggilan sekarang.",
