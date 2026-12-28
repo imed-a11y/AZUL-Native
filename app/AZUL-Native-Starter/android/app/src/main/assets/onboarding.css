@@ -3649,3 +3649,32 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 .azul-ob-picker-overlay.azul-ob-picker-age .azul-ob-picker-search-wrap {
   display: none !important;
 }
+
+
+/* Step 1 only: age, country, and city/state picker options read left-to-right. */
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-list,
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-option,
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-option span,
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-option small,
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-empty {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-option {
+  padding-left: 42px !important;
+  padding-right: 12px !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-option::before {
+  left: 14px !important;
+  right: auto !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-search {
+  direction: ltr !important;
+  text-align: left !important;
+  padding-left: 42px !important;
+  padding-right: 12px !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left-step1 .azul-ob-picker-search-icon {
+  left: 13px !important;
+  right: auto !important;
+}
