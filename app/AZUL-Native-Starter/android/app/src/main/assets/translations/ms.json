@@ -3841,5 +3841,6 @@
   "✓ Look directly at the camera": "✓ Lihat langsung ke kamera",
   "✓ Remove your sunglasses": "✓ Singkirkan kacamata hitam Anda",
   "Your photo is used only to verify your identity and will never be visible to the public.": "Fotomu hanya digunakan untuk memverifikasi identitasmu dan tidak akan pernah terlihat oleh publik.",
-  "🔒 Your photo is used only to verify your identity and will never be visible to the public.": "🔒 Foto Anda hanya digunakan untuk memverifikasi identitas Anda dan tidak akan pernah terlihat oleh publik."
+  "🔒 Your photo is used only to verify your identity and will never be visible to the public.": "🔒 Foto Anda hanya digunakan untuk memverifikasi identitas Anda dan tidak akan pernah terlihat oleh publik.",
+  "#ob-prev-5 span:first-child": "Anak pertama"
 }

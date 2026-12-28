@@ -3841,5 +3841,6 @@
   "✓ Look directly at the camera": "✓ انظر مباشرة إلى الكاميرا",
   "✓ Remove your sunglasses": "✓ أزل النظارات الشمسية",
   "Your photo is used only to verify your identity and will never be visible to the public.": "صورتك مخصصة للتحقق من الهوية ولا تظهر للعامة.",
-  "🔒 Your photo is used only to verify your identity and will never be visible to the public.": "صورتك تستخدم فقط للتحقق من هويتك ولن تكون مرئية للجمهور"
+  "🔒 Your photo is used only to verify your identity and will never be visible to the public.": "صورتك تستخدم فقط للتحقق من هويتك ولن تكون مرئية للجمهور",
+  "#ob-prev-5 span:first-child": "أول طفل"
 }
