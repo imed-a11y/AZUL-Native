@@ -1201,6 +1201,7 @@
       activeType = type;
       activeSelect = select;
       modal.classList.remove('azul-ob-picker-left');
+      modal.classList.toggle('azul-ob-picker-age', select?.id === 'ob-age');
       modal.classList.toggle('azul-ob-picker-left-step3', ['ob-pref-location','ob-pref-edu','ob-pref-marital'].includes(select?.id));
       modal.classList.toggle('azul-ob-picker-left-step4', ['ob-pref-work','ob-pref-smoking'].includes(select?.id));
       previousFocus = trigger;
