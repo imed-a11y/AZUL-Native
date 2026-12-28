@@ -924,7 +924,7 @@
     state.height = document.getElementById('ob-height')?.value || '';
     state.weight = document.getElementById('ob-weight')?.value || '';
 
-    state.prefLocation = document.getElementById('ob-pref-location')?.value || state.prefLocation;
+    state.prefLocation = document.getElementById('ob-pref-location')?.value || '';
     state.prefEducation = document.getElementById('ob-pref-edu')?.value || state.prefEducation;
     state.prefMarital = document.getElementById('ob-pref-marital')?.value || state.prefMarital;
     state.prefReligion = document.getElementById('ob-pref-religion')?.value || state.prefReligion || 'لا يشترط';
@@ -1390,11 +1390,6 @@
           Number(ageMin.value) >= Number(ageMax.value)) {
         showToast('يرجى تحديد نطاق عمر صحيح للشريك');
         ageMin?.focus();
-        return;
-      }
-      if (!location?.value) {
-        showToast('يرجى اختيار مكان الإقامة المفضل');
-        location?.focus();
         return;
       }
       if (!education?.value) {
