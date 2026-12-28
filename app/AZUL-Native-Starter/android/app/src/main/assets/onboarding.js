@@ -1649,4 +1649,76 @@
     bindNavigation();
     bindKeyboardViewport();
   });
+
+  // Bilingual onboarding: English is the default; Arabic switches the entire
+  // five-step flow to RTL. Stored form values remain unchanged for API compatibility.
+  const OB_EN = {
+    'الخطوة 1 من 5':'Step 1 of 5','الخطوة 2 من 5':'Step 2 of 5','الخطوة 3 من 5':'Step 3 of 5','الخطوة 4 من 5':'Step 4 of 5','الخطوة 5 من 5':'Step 5 of 5',
+    'البيانات الأساسية':'Basic Details','معلوماتك الشخصية':'About You','مواصفات شريك الحياة':'Partner Preferences','نمط الحياة والصفات':'Lifestyle & Values','التحقق والجدية':'Verification',
+    'لنكمل بناء ملفك الشخصي ✨':'Let’s build your profile ✨','أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك':'Tell us about yourself so we can find a compatible partner.',
+    'أضف صورك الشخصية':'Add Your Photos','الصورة الشخصية':'Profile Photo','الصورة الرئيسية':'Main Photo','أضف صورتين على الأقل':'Add at least 2 photos','صورتك الواضحة تزيد من فرص التوافق بنسبة 85%':'A clear photo can improve your chances of a match by 85%.',
+    'ذكر':'Male','أنثى':'Female','العمر':'Age','الدولة والمدينة':'Country & City','اختر الدولة':'Select country','اختر المدينة':'Select city','ابحث عن الدولة أو المدينة':'Search for a country or city',
+    'يمكنك تعديل هذه البيانات لاحقاً من الإعدادات':'You can update these details later in Settings.','حفظ ومتابعة':'Save & Continue','السابق':'Back',
+    'معلوماتك الشخصية':'About You','عرّف بنفسك وباهتماماتك لتسهيل التوافق':'Tell us about yourself and your interests.','الاسم الكامل':'Full Name','المهنة':'Occupation','الحالة الاجتماعية':'Marital Status','الطول':'Height','الوزن':'Weight','نبذة عنك':'About Me','اكتب نبذة قصيرة عن نفسك':'Write a short introduction.',
+    'الاهتمامات والهوايات':'Interests & Hobbies','اختر اهتماماتك':'Choose your interests','السفر':'Travel','القراءة':'Reading','العائلة':'Family','الرياضة':'Sports','الطهي':'Cooking','القهوة المختصة':'Specialty Coffee','التطوير الذاتي':'Personal Growth','العمل التطوعي':'Volunteering','الثقافة والفن':'Arts & Culture',
+    'تفضيلات شريك الحياة':'Partner Preferences','حدّد العمر والموقع والمستوى التعليمي المناسب لك':'Choose your preferred age range, location and education.','العمر المفضل للشريك':'Preferred Partner Age','سنة':'years','مكان الإقامة المفضل':'Preferred Location','المستوى التعليمي':'Education','لا يشترط مستوى محدد':'No preference','جامعي فما فوق':'University or higher','دراسات عليا (ماستر / دكتوراه)':'Postgraduate (Master’s / PhD)','ثانوي أو مهني':'Secondary or vocational','الحالة الاجتماعية المفضلة':'Preferred Marital Status','لا مانع':'No preference','أعزب / لم يسبق لي الزواج':'Single / Never married','أعزب أو مطلق بدون أطفال':'Single or divorced, no children',
+    'عمل الشريك':'Partner’s Employment','لا مانع / شريك عامل':'No preference / Employed','يفضل أن يعمل':'Preferably employed','يفضل التفرغ للأسرة':'Preferably family-focused','التدخين':'Smoking','غير مدخن':'Non-smoker','الصفات الأكثر أهمية (اختر 3 صفات)':'Most Important Qualities (Choose 3)','اختر 3 صفات أهمية على الأقل':'Select at least 3 qualities','الصدق والأمانة':'Honesty & Integrity','الاحترام المتبادل':'Mutual Respect','حب العائلة والترابط':'Family-Oriented','التفاهم الفكري':'Intellectual Compatibility','الطموح والمسؤولية':'Ambition & Responsibility','الالتزام الديني':'Faith & Values','البساطة والمرح':'Simplicity & Joy','الكرم والتقدير':'Kindness & Appreciation',
+    'كلمات إضافية عن شريك حياتك المنشود':'A Few More Words About Your Ideal Partner','صف شريك حياتك بكلماتك الخاصة':'Describe your ideal partner in your own words.','ما هي الصفات أو الأخلاق التي تعتبرها جوهرية في شريك حياتك؟...':'What qualities matter most to you in a life partner?',
+    'التحقق والجدية':'Verification & Commitment','وثّق حسابك وحدد توقعاتك بوضوح':'Verify your account and share your intentions.','التحقق من الهوية':'Identity Verification','التقط صورة سيلفي حية للتوثيق':'Take a live selfie for verification','لمطابقة هويتك والحصول على شارة التوثيق الزرقاء':'To verify your identity and receive the blue verification badge','(لن تُنشر صورتك الشخصية للعامة)':'(Your selfie will never be public)','بدء التحقق السريع ⚡':'Start Verification ⚡','قيد المراجعة':'Under Review',
+    'الجدية وتوقعات الزواج':'Marriage Intentions','متى تأمل في إتمام الزواج؟':'When do you hope to get married?','خلال 6 أشهر إلى سنة':'Within 6–12 months','في أقرب وقت (أقل من 6 أشهر)':'As soon as possible (under 6 months)','خلال سنة إلى سنتين':'Within 1–2 years','بعد التعارف والتوافق الجاد':'After getting to know each other',
+    'اختر موعد الزواج':'Choose Your Timeline','ميثاق Azul للزواج الجاد':'AZUL Commitment','أوافق على ميثاق الجدية':'I agree to AZUL’s commitment guidelines','إتمام وتفعيل الحساب 🎉':'Complete Registration 🎉','بإتمام التسجيل، أنت توافق على شروط الاستخدام وسياسة الخصوصية':'By registering, you agree to the Terms of Use and Privacy Policy','جميع بياناتك مشفرة ومحمية وفق شروط الخصوصية':'Your data is encrypted and protected under our Privacy Policy','جميع معلوماتك مشفرة ومحفوظة وفق شروط الخصوصية':'Your information is encrypted and protected under our Privacy Policy','تفضيلاتك تساعدنا في اقتراح الشريك الأنسب':'Your preferences help us suggest compatible partners.',
+    'إغلاق':'Close','التقط صورة':'Capture Photo','إعادة الالتقاط':'Retake','تأكيد الصورة ومتابعة':'Confirm & Continue','فتح كاميرا الجهاز':'Open Device Camera','ضع وجهك داخل الإطار':'Position your face inside the frame','إضاءة أمامية جيدة':'Use good front lighting','انظر مباشرة إلى الكاميرا':'Look directly at the camera','أزل النظارات الشمسية':'Remove sunglasses','صورتك مخصصة للتحقق من الهوية ولا تظهر للعامة.':'Your selfie is used for verification only and is never public.',
+    'تم اختيار الموقع بنجاح':'Location selected.','لم نعثر على مكان مطابق. جرّب كتابة الاسم بشكل مختلف.':'No matching place found. Try another search.','تعذر البحث الآن. تحقق من اتصال الإنترنت وحاول مجدداً.':'Search unavailable. Check your connection and try again.','جارٍ البحث عن الأماكن…':'Searching places…','اختر المكان الصحيح من النتائج لإضافته.':'Select the correct location from the results.','اكتب حرفاً إضافياً للبحث.':'Enter one more character to search.','اكتب اسم الدولة أو المدينة للبحث.':'Search for a country or city.','تعذر الاتصال بخدمة البحث':'Could not connect to location search.',
+    'يجب إضافة صورتين على الأقل وبحد أقصى 5 صور':'Add at least 2 photos and no more than 5.','يرجى الموافقة على ميثاق الجدية لإتمام التسجيل':'Please accept the commitment guidelines to continue.','تعذر الاتصال بخادم AZUL':'Could not connect to the AZUL server.','يرجى اختيار صورة السيلفي لإتمام التحقق':'Please take a selfie to complete verification.','يرجى حذف الصور المرفوضة وانتظار اكتمال فحص جميع الصور.':'Remove rejected photos and wait for all photo checks to finish.','جارٍ رفع الصور وحفظ معلومات حسابك…':'Uploading photos and saving your account…','يرجى عدم إغلاق التطبيق':'Please keep the app open.','جارٍ حفظ معلومات ملفك الشخصي…':'Saving your profile…','جارٍ إنهاء إعداد حسابك…':'Finalizing your account…','تم حفظ بياناتك وصورك بنجاح 🎉':'Your details and photos were saved successfully 🎉','تعذر حفظ البيانات. حاول مرة أخرى':'Could not save your details. Please try again.'
+  };
+  function obLanguage(){return String(document.documentElement.lang||'en').toLowerCase().startsWith('ar')?'ar':'en';}
+  function obTranslateValue(value, lang){
+    if(lang==='ar') return value;
+    const raw=String(value??'');
+    const trimmed=raw.trim();
+    if(!trimmed) return value;
+    if(OB_EN[trimmed]) return raw.replace(trimmed,OB_EN[trimmed]);
+    return value;
+  }
+  function obApplyLanguage(){
+    const root=document.getElementById('azul-onboarding-overlay');
+    if(!root) return;
+    const lang=obLanguage(), rtl=lang==='ar';
+    root.setAttribute('dir',rtl?'rtl':'ltr');
+    root.setAttribute('lang',lang);
+    root.querySelectorAll('[data-ob-original]').forEach(el=>{
+      const original=el.getAttribute('data-ob-original');
+      if(el.tagName==='OPTION') el.textContent=lang==='ar'?original:(OB_EN[original]||original);
+      else el.textContent=lang==='ar'?original:(OB_EN[original]||original);
+    });
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node=>{
+      if(!node.parentElement || node.parentElement.closest('script,style,svg,[data-ob-no-translate]')) return;
+      if(!node.__obOriginal) node.__obOriginal=node.nodeValue;
+      node.nodeValue=obTranslateValue(node.__obOriginal,lang);
+    });
+    root.querySelectorAll('input[placeholder],textarea[placeholder],[aria-label],[title]').forEach(el=>{
+      ['placeholder','aria-label','title'].forEach(attr=>{
+        if(!el.hasAttribute(attr)) return;
+        const key='data-ob-'+attr;
+        if(!el.hasAttribute(key)) el.setAttribute(key,el.getAttribute(attr));
+        el.setAttribute(attr,obTranslateValue(el.getAttribute(key),lang));
+      });
+    });
+    root.querySelectorAll('select option').forEach(option=>{
+      if(!option.hasAttribute('data-ob-original')) option.setAttribute('data-ob-original',option.textContent.trim());
+      const original=option.getAttribute('data-ob-original');
+      option.textContent=lang==='ar'?original:(OB_EN[original]||original);
+    });
+    const meta=STEP_META[currentStep];
+    const counter=root.querySelector('#azul-ob-step-counter'), tag=root.querySelector('#azul-ob-step-tag');
+    if(counter) counter.textContent=lang==='ar'?meta.counter:OB_EN[meta.counter]||meta.counter;
+    if(tag) tag.textContent=lang==='ar'?meta.tag:OB_EN[meta.tag]||meta.tag;
+  }
+  const obLangObserver=new MutationObserver(()=>obApplyLanguage());
+  obLangObserver.observe(document.documentElement,{attributes:true,attributeFilter:['lang','dir']});
+  document.addEventListener('DOMContentLoaded',()=>{obApplyLanguage();});
+  window.addEventListener('storage',event=>{if(event.key==='azul_app_language') obApplyLanguage();});
+
 })();
