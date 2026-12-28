@@ -1901,6 +1901,9 @@
     // Step 3 age-range suffix is embedded in a dynamic text node, so translate it separately.
     const ageRangeLabel=root.querySelector('#ob-partner-age-label');
     if(ageRangeLabel && !rtl) ageRangeLabel.textContent=ageRangeLabel.textContent.replace(/\s*سنة\s*$/,' years');
+    // Step 5 only: correct the English back label without changing shared labels on other steps.
+    const stepFiveBack=root.querySelector('#ob-prev-5 span:first-child');
+    if(stepFiveBack) stepFiveBack.textContent=lang==='ar'?'السابق':'Back';
     const meta=STEP_META[currentStep];
     const counter=root.querySelector('#azul-ob-step-counter'), tag=root.querySelector('#azul-ob-step-tag');
     if(counter) counter.textContent=lang==='ar'?meta.counter:OB_EN[meta.counter]||meta.counter;
