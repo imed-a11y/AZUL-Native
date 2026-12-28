@@ -1649,8 +1649,16 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       (function azulInitLanguage(){
         const panel=document.getElementById('azul-language-panel');
         if(panel) panel.innerHTML=AZUL_LANGUAGES.map(([code,native,english])=>`<button type="button" role="menuitem" data-lang="${code}" onclick="azulApplyLanguage('${code}')"><span>${native}</span><small style="color:#64748b;font-weight:500">${english}</small></button>`).join('');
-        let saved='ar';try{saved=localStorage.getItem('azul_app_language')||'ar';}catch(e){}
-        if(!AZUL_LANGUAGES.some(x=>x[0]===saved)) saved='ar';
+        let saved='en';try{
+          saved=localStorage.getItem('azul_app_language')||'en';
+          // Migrate the former Arabic-by-default setting once; users can still
+          // switch to Arabic at any time from the language selector.
+          if(!localStorage.getItem('azul_language_default_migrated')){
+            if(saved==='ar'){saved='en';localStorage.setItem('azul_app_language','en');}
+            localStorage.setItem('azul_language_default_migrated','1');
+          }
+        }catch(e){}
+        if(!AZUL_LANGUAGES.some(x=>x[0]===saved)) saved='en';
         azulApplyLanguage(saved);
         // Observe inserted UI only. Watching characterData also catches our own
         // translation writes, causing repeated DOM walks and unnecessary work.
