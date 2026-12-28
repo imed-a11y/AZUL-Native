@@ -1621,11 +1621,14 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       // Profile values may be user-entered or composite data. Translate only
       // exact, reviewed dictionary entries; never replace partial words inside them.
       function azulProfileText(source){
-        const raw=String(source??'');
+        const raw=String(source??'').trim();
         const lang=document.documentElement.lang||'ar';
         if(!raw) return '';
         const dict=AZUL_TEXT[lang]||{};
-        return dict[raw]===undefined ? raw : dict[raw];
+        if(dict[raw]!==undefined) return dict[raw];
+        const normalized=raw.toLocaleLowerCase();
+        const match=Object.keys(dict).find(key=>key.toLocaleLowerCase()===normalized);
+        return match===undefined ? raw : dict[match];
       }
       (function azulInitLanguage(){
         const panel=document.getElementById('azul-language-panel');
@@ -4115,6 +4118,18 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         function azulDisplayCountryName(profile) {
             const raw = String(profile?.country || profile?.countryName || profile?.country_name || '').trim();
             const code = String(profile?.countryCode || profile?.country_code || (/^[A-Za-z]{2}$/.test(raw) ? raw : '')).toUpperCase();
+            const lang = document.documentElement.lang || 'ar';
+            if (lang !== 'ar') {
+                if (code) {
+                    try { return new Intl.DisplayNames([lang], {type:'region'}).of(code) || raw || code; }
+                    catch (_) {}
+                }
+                const dict = AZUL_TEXT[lang] || {};
+                if (dict[raw] !== undefined) return dict[raw];
+                const normalized = raw.toLocaleLowerCase();
+                const match = Object.keys(dict).find(key => key.toLocaleLowerCase() === normalized);
+                return match === undefined ? raw : dict[match];
+            }
             const names = {
                 DZ:'الجزائر', MY:'ماليزيا', BH:'البحرين', SA:'السعودية', AE:'الإمارات',
                 EG:'مصر', TN:'تونس', MA:'المغرب', LY:'ليبيا', JO:'الأردن',
@@ -4243,7 +4258,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                                 </div>
                                 <p class="text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
                                     <span data-no-translate="1"><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1"></i>${window.azulEscapeHtml(azulProfileText(profile.job))}</span>
-                                    <span data-no-translate="1"><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${window.azulEscapeHtml([azulProfileText(azulArabicPlaceName(profile.city)), azulProfileText(azulDisplayCountryName(profile))].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
+                                    <span data-no-translate="1"><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1"></i>${window.azulEscapeHtml([(document.documentElement.lang||'ar')==='ar' ? azulArabicPlaceName(profile.city) : String(profile.city||'').trim(), azulProfileText(azulDisplayCountryName(profile))].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join('، '))}</span>
                                 </p>
                             </div>
 
