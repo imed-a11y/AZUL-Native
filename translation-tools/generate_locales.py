@@ -39,7 +39,8 @@ CODE_FRAGMENT = re.compile(
     r"JSONB\s+NOT\s+NULL|REFERENCES\s+\w+\s*\(|ON\s+DELETE\s+CASCADE|"
     r"function\s*\(|document\.|window\.|localStorage\.|sessionStorage\.|"
     r"Profiles\s+may\s+store\s+a\s+localized\s+Arabic\s+country\s+name|"
-    r"arabicCountryCodes\s*=)",
+    r"arabicCountryCodes\\s*=|professionInput\\.value|obLanguage\\(\\)|"
+    r"obTranslateValue\\(|dispatchEvent\\(new\\s+Event)",
     re.I | re.S,
 )
 
