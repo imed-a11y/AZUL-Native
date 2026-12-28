@@ -39,7 +39,7 @@ CODE_FRAGMENT = re.compile(
     r"JSONB\s+NOT\s+NULL|REFERENCES\s+\w+\s*\(|ON\s+DELETE\s+CASCADE|"
     r"function\s*\(|document\.|window\.|localStorage\.|sessionStorage\.|"
     r"Profiles\s+may\s+store\s+a\s+localized\s+Arabic\s+country\s+name|"
-    r"arabicCountryCodes\s*=)",
+    r"arabicCountryCodes\s*=|\\)\\s*\\|\\|\\s*item\\.ar\\s*===)",
     re.I | re.S,
 )
 
@@ -183,6 +183,11 @@ MANUAL_TRANSLATIONS = {
         "British English": "الإنجليزية البريطانية",
         "Bengali": "البنغالية",
         "Azul में आपका स्वागत है": "مرحبًا بك في أزول",
+        "No matching cities found in this country.": "لم يتم العثور على مدن مطابقة في هذه الدولة.",
+        "No cities are currently listed for this country.": "لا توجد مدن مدرجة حاليًا لهذه الدولة.",
+        "Could not load cities. Check your connection and try again.": "تعذر تحميل المدن. تحقق من اتصالك وحاول مرة أخرى.",
+        "Search countries in English": "ابحث عن الدول باللغة الإنجليزية",
+        "Search for or enter your occupation": "ابحث عن مهنتك أو أدخلها",
     },
     "en": {
         "مسح": "Clear",
@@ -212,6 +217,7 @@ MANUAL_TRANSLATIONS = {
         "مطلق / مطلقة بدون أطفال": "Divorced without children",
         "مهندس برمجيات أول • الجزائر العاصمة 🇩🇿": "Senior software engineer • Algiers 🇩🇿",
         "الكل": "All",
+        "حفظ ومتابعة": "Save & Continue",
     },
     "ms": {
         "مسح": "Kosongkan",
