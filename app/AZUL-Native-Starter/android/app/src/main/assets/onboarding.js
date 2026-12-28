@@ -1045,6 +1045,7 @@
         const cityInput = document.getElementById('ob-city-input');
         if (cityInput) cityInput.value = '';
         activeType = 'city';
+        modal.classList.add('azul-ob-picker-left');
         title.textContent = 'Select Your City';
         searchWrap.hidden = false;
         search.placeholder = 'Search cities in English';
@@ -1200,7 +1201,7 @@
     function openPicker(type, trigger, select = null) {
       activeType = type;
       activeSelect = select;
-      modal.classList.toggle('azul-ob-picker-left', type === 'profession' || select?.id === 'ob-marital' || select?.id === 'ob-religion');
+      modal.classList.toggle('azul-ob-picker-left', type === 'profession' || type === 'country' || type === 'city' || select?.id === 'ob-marital' || select?.id === 'ob-religion');
       previousFocus = trigger;
       title.textContent = type === 'profession' ? 'Select your occupation' :
         type === 'country' ? (select?.id === 'ob-city-country' ? 'Select country' : 'Select preferred location') :
