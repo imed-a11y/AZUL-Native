@@ -1174,8 +1174,7 @@
       };
       function azulCleanProfileName(value){
         return String(value??'')
-          .replace(/(?:[\s\u00A0]*[-‐‑‒–—―﹘﹣－][\s\u00A0]*)?what[\s\u00A0]*\??/gi,' ')
-          .replace(/[\s\u00A0]*[-‐‑‒–—―﹘﹣－][\s\u00A0]*$/g,'')
+          .replace(/\s*[-‐‑‒–—―﹘﹣－]\s*(?:what|apa)\s*\??/gi,' ')
           .replace(/\s+/g,' ')
           .trim();
       }
