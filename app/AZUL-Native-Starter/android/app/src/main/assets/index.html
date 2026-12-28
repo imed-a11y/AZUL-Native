@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v14-filter-toast-bottom-nav-1';
+      const AZUL_TRANSLATION_VERSION = 'v15-empty-state-actions-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -4362,10 +4362,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         <p class="text-xs text-neutral-500 mb-6 leading-relaxed max-w-[260px]">يمكنك إعادة ضبط سجل التمرير لمشاهدة الملفات مرة أخرى أو توسيع فلاتر البحث.</p>
                         <div class="flex gap-2.5">
                             <button onclick="resetDeck()" class="bg-gradient-to-r from-AzulRoyal to-AzulLavender text-white font-black text-xs px-5 py-3.5 rounded-full shadow-4k-violet active:scale-95 transition">
-                                إعادة ضبط الملفات 🔄
+                                ${azulT('إعادة ضبط الملفات 🔄')}
                             </button>
                             <button onclick="resetFilters()" class="bg-white border border-purple-200 text-AzulRoyal font-black text-xs px-5 py-3.5 rounded-full">
-                                مسح الفلاتر
+                                ${azulT('مسح الفلاتر')}
                             </button>
                         </div>
                     </div>
