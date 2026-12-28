@@ -589,7 +589,7 @@ body.auth-register-mode .hero-title {
         <div class="field-block">
           <div class="field-header">
             <label class="field-label" for="passwordInput">كلمة المرور</label>
-            <a href="#" class="forgot-link" id="forgotPassLink" onclick="event.preventDefault(); parent.postMessage({type:'azul-auth-forgot'}, '*')">نسيت كلمة المرور؟</a>
+            <a href="#" class="forgot-link" id="forgotPassLink" onclick="event.preventDefault(); showAuthFeedback(window.azulAuthLanguage === 'ar' ? 'استعادة كلمة المرور غير متاحة حالياً.' : 'Password recovery is not available yet.')">نسيت كلمة المرور؟</a>
           </div>
           <div class="input-pill">
             <span class="icon-slot">
@@ -980,6 +980,16 @@ body.auth-register-mode .hero-title {
         'تعذر إكمال العملية. تحقق من البيانات وحاول مجدداً.': COPY.en.errGeneric,
         'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.': COPY.en.errRate,
         'البريد الإلكتروني أو كلمة المرور غير صحيحة.': COPY.en.errCredentials,
+        'هذا البريد غير مرتبط بحساب AZUL بعد. أنشئ حساباً أولاً بالبريد نفسه ثم استخدم Google للدخول.': 'This email is not linked to an AZUL account yet. Create an account with this email first, then sign in with Google.',
+        'هذا البريد لديه حساب AZUL بالفعل. انتقل إلى تبويب تسجيل الدخول واستخدم Google.': 'An AZUL account already exists for this email. Switch to Sign In and use Google.',
+        'تعذر التحقق من حساب Google. أعد المحاولة.': 'Could not verify your Google account. Please try again.',
+        'يجب استخدام حساب Google ببريد إلكتروني موثّق.': 'Please use a Google account with a verified email address.',
+        'هذا البريد مسجل بالفعل. استخدم تسجيل الدخول أو بريداً آخر.': 'This email is already registered. Sign in or use another email.',
+        'البيانات المدخلة غير صحيحة. تحقق منها وحاول مجدداً.': 'The information entered is invalid. Check it and try again.',
+        'قاعدة البيانات مشغولة مؤقتاً. حاول مجدداً بعد قليل.': 'The database is temporarily busy. Please try again shortly.',
+        'تم التحقق من الحساب لكن تعذر استعادة الملف الشخصي. حاول مجدداً.': 'Your account was verified, but your profile could not be restored. Please try again.',
+        'حدث عطل مؤقت في الخادم. حاول مجدداً بعد قليل.': 'A temporary server error occurred. Please try again shortly.',
+        'تعذر إكمال العملية. تحقق من البيانات واتصال الإنترنت ثم حاول مجدداً.': COPY.en.errGeneric,
         'استعادة كلمة المرور غير متاحة حالياً.': COPY.en.errForgot
       };
       return map[String(message)] || message;
