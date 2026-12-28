@@ -1604,6 +1604,25 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         let node; while((node=walker.nextNode())) azulTranslateTextNode(node,dict,lang);
         if(root.querySelectorAll) root.querySelectorAll('[placeholder],[title],[aria-label],[value]').forEach(el=>azulTranslateElement(el,dict,lang));
       }
+      function azulRefreshBottomNavLanguage(lang=document.documentElement.lang||'en'){
+        const nav=document.getElementById('authenticated-nav');
+        if(!nav) return;
+        const dict=AZUL_TEXT[lang]||{};
+        const labels=[
+          ['nav-menu','القائمة'],
+          ['nav-jamaa','جماعة'],
+          ['nav-chat','المحادثات'],
+          ['nav-explore','استكشف'],
+          ['nav-marriage','الزواج']
+        ];
+        for(const [id,source] of labels){
+          const button=document.getElementById(id);
+          const label=button?.lastElementChild;
+          if(label) label.textContent=azulReplaceText(source,dict,lang);
+        }
+        const avatar=document.getElementById('nav-user-avatar');
+        if(avatar) avatar.alt=azulReplaceText('القائمة',dict,lang);
+      }
       function azulToggleLanguagePanel(){document.getElementById('azul-language-panel').classList.toggle('open');}
       let azulCurrentLanguage=null;
       async function azulApplyLanguage(lang){
@@ -1626,6 +1645,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         // Render country names only after the selected offline dictionary is ready.
         refreshCountryPickerLanguage();
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
+        azulRefreshBottomNavLanguage(lang);
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
       // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
@@ -3370,6 +3390,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 mainEl.classList.remove('hidden');
                 mainEl.classList.add('flex');
                 navEl.classList.remove('hidden');
+                azulRefreshBottomNavLanguage();
                 try {
                     syncAllUIFromState();
                 } catch (uiError) {
@@ -3701,6 +3722,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             saveState();
             const navEl = document.getElementById('authenticated-nav');
             if (navEl) {
+                azulRefreshBottomNavLanguage();
                 navEl.setAttribute('data-nav-mode', tabName === 'marriage' ? 'marriage' : 'light-blue');
             }
             const sections = ['marriage', 'explore', 'chat', 'jamaa', 'menu'];
