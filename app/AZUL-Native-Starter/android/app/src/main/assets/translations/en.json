@@ -982,7 +982,7 @@
   "PATCH": "PATCH",
   "AZUL location sync failed:": "AZUL location sync failed:",
   "مسافة تجريبية: كم": "Experimental distance: km",
-  "فعّل موقعك لعرض المسافة": "Activate your position to offer the distance.",
+  "فعّل موقعك لعرض المسافة": "Enable location to see distance",
   "لم يحدد موقعه": "He didn't locate it.",
   "تعذر حساب المسافة": "Not counting the distance.",
   "يبعد عنك كم": "Get away from you.",
