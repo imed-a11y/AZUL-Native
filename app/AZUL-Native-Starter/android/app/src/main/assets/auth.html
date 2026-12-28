@@ -465,12 +465,12 @@
       flex-wrap: nowrap;
       width: 100%;
       max-width: 100%;
-      gap: 5px;
-      font-size: clamp(9px, 2.65vw, 11px);
-      line-height: 1;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.92);
-      padding: 3px 2px 0;
+      gap: 8px;
+      font-size: clamp(12px, 3.35vw, 15px);
+      line-height: 1.15;
+      font-weight: 650;
+      color: rgba(255, 255, 255, 0.96);
+      padding: 5px 0 0;
       white-space: nowrap;
       direction: ltr;
     }
@@ -479,36 +479,31 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      flex: 0 1 auto;
+      flex: 1 1 0;
       min-width: 0;
-      gap: 4px;
+      gap: 6px;
       white-space: nowrap;
-      line-height: 1;
+      line-height: 1.15;
     }
 
     .badge-item svg {
-      flex: 0 0 13px;
-      width: 13px;
-      height: 13px;
+      flex: 0 0 17px;
+      width: 17px;
+      height: 17px;
     }
 
     .badge-item span {
       display: inline-block;
       white-space: nowrap;
-      line-height: 1;
+      line-height: 1.15;
     }
 
-    .sep-dot {
-      flex: 0 0 auto;
-      opacity: 0.45;
-      line-height: 1;
-    }
+    .sep-dot { display: none !important; }
 
-    /* Keep the three trust points on one clean line on narrow phones. */
     @media (max-width: 380px) {
-      .bottom-badges { gap: 3px; font-size: 9px; }
-      .badge-item { gap: 2px; }
-      .badge-item svg { flex-basis: 11px; width: 11px; height: 11px; }
+      .bottom-badges { gap: 4px; font-size: 11px; }
+      .badge-item { gap: 4px; }
+      .badge-item svg { flex-basis: 15px; width: 15px; height: 15px; }
     }
 
     .hidden {
