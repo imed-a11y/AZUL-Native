@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build all 16 bundled AZUL locale dictionaries from extracted UI strings."""
+"""Build the four bundled AZUL locale dictionaries from extracted UI strings."""
 import json
 import re
 import urllib.request
