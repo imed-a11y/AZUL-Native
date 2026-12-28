@@ -3439,7 +3439,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         let azulGoogleAuthMode = 'login';
 
-        function quickSocialAuth(provider, mode = 'login') {
+        let azulGoogleAuthLanguage = 'en';
+        function quickSocialAuth(provider, mode = 'login', language = 'en') {
+            azulGoogleAuthLanguage = language === 'ar' ? 'ar' : 'en';
             if (String(provider).toLowerCase() !== 'google') {
                 openToast('تسجيل الدخول عبر Apple غير مفعّل حالياً.');
                 return;
@@ -3477,6 +3479,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     appState.isAuthenticated = false;
                     appState.userProfile.name = result.user.full_name || appState.userProfile.name;
                     if (typeof window.openAzulOnboarding !== 'function') throw new Error('ONBOARDING_NOT_AVAILABLE');
+                    await azulApplyLanguage(azulGoogleAuthLanguage);
                     window.openAzulOnboarding();
                     enforceAuthGate();
                     openToast('أهلاً بك في AZUL 💜 أكمل المراحل الخمس لتفعيل حسابك.');
@@ -7375,7 +7378,7 @@ window.addEventListener('message', async function(event) {
   if (!frame || event.source !== frame.contentWindow) return;
   const msg = event.data || {};
   if (msg.type === 'azul-auth-language') { azulToggleLanguagePanel(); return; }
-  if (msg.type === 'azul-auth-social') { quickSocialAuth(msg.provider, msg.mode); return; }
+  if (msg.type === 'azul-auth-social') { quickSocialAuth(msg.provider, msg.mode, msg.language); return; }
   if (msg.type === 'azul-auth-forgot') { openToast('استعادة كلمة المرور غير متاحة حالياً.'); return; }
   if (msg.type !== 'azul-auth-submit' || azulAuthRequestInFlight) return;
   azulAuthRequestInFlight = true;
@@ -7406,6 +7409,7 @@ window.addEventListener('message', async function(event) {
       appState.isAuthenticated = false;
       appState.userProfile.name = result.user.full_name || data.fullName;
       if (typeof window.openAzulOnboarding !== 'function') throw new Error('ONBOARDING_NOT_AVAILABLE');
+      await azulApplyLanguage(data.language === 'ar' ? 'ar' : 'en');
       window.openAzulOnboarding();
       enforceAuthGate();
       openToast('أهلاً بك في AZUL 💜 أكمل المراحل الخمس لتفعيل حسابك.');
