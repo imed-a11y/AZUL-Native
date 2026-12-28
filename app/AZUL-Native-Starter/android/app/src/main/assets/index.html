@@ -4408,11 +4408,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
                     <!-- Status & Intent Pills -->
                     <div class="absolute top-[68px] inset-x-3.5 flex flex-row-reverse justify-between items-center z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px));direction:rtl;flex-direction:row-reverse;">
-                        <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full flex items-center gap-1.5 border border-white/15 shadow-lg">
+                        <button type="button" onclick="enableAzulLocation()" aria-label="Calculate distance from your registered city" class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full flex items-center gap-1.5 border border-white/15 shadow-lg pointer-events-auto cursor-pointer active:scale-[0.98]">
                             <i class="fa-solid fa-location-dot text-AzulSoftLilac" style="display:inline-block;transform:translateX(-2mm)"></i>
                             ${azulT(formatAzulDistance(getProfileDistanceKm(profile), profile))}
                             ${profile.online ? '<span class="w-2 h-2 rounded-full glow-green-dot animate-pulse ms-1" title="متصل الآن"></span>' : ''}
-                        </span>
+                        </button>
                         <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full border border-white/15">
                             <i class="fa-solid fa-ring text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-2mm)"></i> ${azulT(profile.intent || profile.relationshipIntent || profile.onboardingProfile?.intent || profile.onboarding_profile?.intent || 'غير محدد')}
                         </span>
