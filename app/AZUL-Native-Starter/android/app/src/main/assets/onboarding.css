@@ -3719,3 +3719,9 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
   left: 13px !important;
   right: auto !important;
 }
+
+
+/* V47 — Step 2 hero and form start 5mm higher from the marked gap; no other layout changes. */
+.azul-ob-root.is-step-two .azul-ob-hero {
+  margin-top: -5mm !important;
+}
