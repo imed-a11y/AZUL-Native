@@ -1454,15 +1454,14 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
     <div id="azul-language-panel" role="menu" aria-label="Select application language"></div>
     <script>
       const AZUL_LANGUAGES = [
-        ['ar','العربية','Arabic'],['en','English','English'],['en-GB','English (UK)','British English'],
-        ['fr','Français','French'],['de','Deutsch','German'],['es','Español','Spanish'],
-        ['tr','Türkçe','Turkish'],['ru','Русский','Russian'],['ms','Melayu','Malay'],
-        ['id','Indonesia','Indonesian'],['it','Italiano','Italian'],['nl','Nederlands','Dutch'],
-        ['ur','اردو','Urdu'],['fa','فارسی','Persian'],['hi','हिन्दी','Hindi'],['bn','বাংলা','Bengali']
+        ['ar','العربية','Arabic'],
+        ['en','English','English'],
+        ['ms','Melayu','Malay'],
+        ['id','Indonesia','Indonesian']
       ];
-      const AZUL_RTL = ['ar','ur','fa'];
+      const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v11-sixteen-local';
+      const AZUL_TRANSLATION_VERSION = 'v12-four-local';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1632,6 +1631,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const panel=document.getElementById('azul-language-panel');
         if(panel) panel.innerHTML=AZUL_LANGUAGES.map(([code,native,english])=>`<button type="button" role="menuitem" data-lang="${code}" onclick="azulApplyLanguage('${code}')"><span>${native}</span><small style="color:#64748b;font-weight:500">${english}</small></button>`).join('');
         let saved='ar';try{saved=localStorage.getItem('azul_app_language')||'ar';}catch(e){}
+        if(!AZUL_LANGUAGES.some(x=>x[0]===saved)) saved='ar';
         azulApplyLanguage(saved);
         // Observe inserted UI only. Watching characterData also catches our own
         // translation writes, causing repeated DOM walks and unnecessary work.
