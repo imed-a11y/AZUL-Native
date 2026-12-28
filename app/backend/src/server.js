@@ -257,6 +257,7 @@ async function ensureOnboardingTables() {
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS location_source VARCHAR(30);
     CREATE TABLE IF NOT EXISTS user_blocks (
       blocker_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       blocked_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1149,15 +1150,133 @@ app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
   res.json({profile:r.rows[0]});
 }));
 
+
+// Resolve a member's registered city to its city-centre coordinates.
+// Only city + country are sent to the geocoding service; no user/device GPS is used.
+const azulCityGeoCache = new Map();
+function azulLocationText(value) {
+  return String(value ?? '').trim().replace(/\\s+/g, ' ');
+}
+function azulProfileCityCountry(row) {
+  const onboarding = row?.onboarding_profile && typeof row.onboarding_profile === 'object'
+    ? row.onboarding_profile : {};
+  return {
+    city: azulLocationText(row?.city || onboarding.city || onboarding.cityName || onboarding.city_name || onboarding.location),
+    country: azulLocationText(row?.country || onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality)
+  };
+}
+async function azulGeocodeRegisteredCity(city, country) {
+  const cleanCity = azulLocationText(city), cleanCountry = azulLocationText(country);
+  if (!cleanCity || !cleanCountry) return null;
+  const cacheKey = (cleanCity + '|' + cleanCountry).toLocaleLowerCase();
+  const cached = azulCityGeoCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const params = new URLSearchParams({ name: cleanCity, count: '10', language: 'en', format: 'json' });
+  const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
+    headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-city distance)' },
+    signal: AbortSignal.timeout(7000)
+  });
+  if (!response.ok) throw new Error('CITY_GEOCODING_UNAVAILABLE');
+  const payload = await response.json();
+  const results = Array.isArray(payload?.results) ? payload.results : [];
+  const norm = value => String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const wantedCountry = norm(cleanCountry);
+  const wantedCode = /^[a-z]{2}$/i.test(cleanCountry) ? cleanCountry.toUpperCase() : '';
+  const match = results.find(item =>
+    (wantedCode && String(item.country_code || '').toUpperCase() === wantedCode) ||
+    norm(item.country) === wantedCountry ||
+    norm(item.country).includes(wantedCountry) ||
+    wantedCountry.includes(norm(item.country))
+  );
+  const selected = match || (results.length === 1 ? results[0] : null);
+  const value = selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))
+    ? { latitude: Number(selected.latitude), longitude: Number(selected.longitude) } : null;
+  azulCityGeoCache.set(cacheKey, { value, expiresAt: Date.now() + (value ? 7 : 1) * 24 * 60 * 60 * 1000 });
+  return value;
+}
+async function azulEnsureRegisteredCityCoordinates(row) {
+  const { city, country } = azulProfileCityCountry(row);
+  if (!city || !country) {
+    await pool.query(
+      "UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1 AND location_source IS DISTINCT FROM 'registration_city'",
+      [row.id]
+    );
+    return null;
+  }
+  if (row.location_source === 'registration_city' &&
+      Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
+      row.latitude !== null && row.longitude !== null) {
+    return { latitude: Number(row.latitude), longitude: Number(row.longitude) };
+  }
+  const coords = await azulGeocodeRegisteredCity(city, country);
+  if (!coords) {
+    await pool.query(
+      "UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1",
+      [row.id]
+    );
+    return null;
+  }
+  await pool.query(
+    "UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city',location_updated_at=now(),updated_at=now() WHERE user_id=$1",
+    [row.id, coords.latitude, coords.longitude]
+  );
+  return coords;
+}
+
+app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
+  const ownResult = await pool.query(
+    `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
+       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
+     FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
+     WHERE u.id=$1`, [req.user.id]
+  );
+  if (!ownResult.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
+  const own = ownResult.rows[0];
+  const parts = azulProfileCityCountry(own);
+  if (!parts.city || !parts.country) return res.status(422).json({ error: 'REGISTRATION_CITY_REQUIRED' });
+  const coords = await azulEnsureRegisteredCityCoordinates(own);
+  if (!coords) return res.status(422).json({ error: 'REGISTRATION_CITY_NOT_FOUND' });
+  res.json({ location: coords, city: parts.city, country: parts.country, source: 'registration_city' });
+}));
+
 app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   res.set('Cache-Control','no-store, no-cache, must-revalidate');
   res.set('Pragma','no-cache');
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
-  const me = await pool.query('SELECT latitude,longitude FROM profiles WHERE user_id=$1', [req.user.id]);
+  const me = await pool.query(
+    `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
+       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
+     FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
+     WHERE u.id=$1`, [req.user.id]
+  );
   const own = me.rows[0] || {};
-  const hasLocation = Number.isFinite(Number(own.latitude)) && Number.isFinite(Number(own.longitude)) &&
+  const hasLocation = own.location_source === 'registration_city' &&
+    Number.isFinite(Number(own.latitude)) && Number.isFinite(Number(own.longitude)) &&
     own.latitude !== null && own.longitude !== null;
+  if (hasLocation) {
+    const candidateRows = await pool.query(
+      `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
+         COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
+       FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
+       WHERE u.status='active' AND u.registration_completed=TRUE AND u.id<>$1
+         AND p.visibility='public' AND p.account_state='active'
+         AND NOT (LOWER(COALESCE(u.email,'')) = ANY($2::text[]))
+         AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')
+       ORDER BY (p.boost_until IS NOT NULL AND p.boost_until > now()) DESC,p.updated_at DESC
+       LIMIT $3`,
+      [req.user.id, Array.from(azulAdminEmails), Math.min(Math.max(limit * 2, 20), 40)]
+    );
+    let next = 0;
+    const workers = Array.from({ length: Math.min(4, candidateRows.rows.length) }, async () => {
+      while (next < candidateRows.rows.length) {
+        const row = candidateRows.rows[next++];
+        try { await azulEnsureRegisteredCityCoordinates(row); }
+        catch (error) { console.warn('AZUL registered city geocoding failed:', row.id, error?.message || error); }
+      }
+    });
+    await Promise.all(workers);
+  }
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        (COALESCE(us.settings->>'azulVipActive','false') = 'true') AS azul_vip_active,
@@ -1205,7 +1324,7 @@ app.patch('/api/me/location', auth, asyncRoute(async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_LOCATION' });
   const { latitude, longitude } = parsed.data;
   const result = await pool.query(
-    `UPDATE profiles SET latitude=$2,longitude=$3,location_updated_at=now(),updated_at=now()
+    `UPDATE profiles SET latitude=$2,longitude=$3,location_source='device_gps',location_updated_at=now(),updated_at=now()
      WHERE user_id=$1 RETURNING latitude,longitude,location_updated_at`,
     [req.user.id, latitude, longitude]);
   res.json({ location: result.rows[0] });
@@ -1213,7 +1332,7 @@ app.patch('/api/me/location', auth, asyncRoute(async (req, res) => {
 
 app.delete('/api/me/location', auth, asyncRoute(async (req, res) => {
   await pool.query(
-    'UPDATE profiles SET latitude=NULL,longitude=NULL,location_updated_at=NULL,updated_at=now() WHERE user_id=$1',
+    'UPDATE profiles SET latitude=NULL,longitude=NULL,location_source=NULL,location_updated_at=NULL,updated_at=now() WHERE user_id=$1',
     [req.user.id]);
   res.json({ locationRemoved: true });
 }));
