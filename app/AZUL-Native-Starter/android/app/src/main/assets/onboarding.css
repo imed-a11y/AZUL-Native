@@ -3675,3 +3675,39 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
   left: 14px !important;
   right: auto !important;
 }
+
+
+/* STEP 4 — English-only layout, left-to-right controls, and navigation matching Step 3. */
+.azul-ob-root [data-step="4"] {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-root [data-step="4"] .azul-ob-hero,
+.azul-ob-root [data-step="4"] .azul-ob-card,
+.azul-ob-root [data-step="4"] .azul-ob-field,
+.azul-ob-root [data-step="4"] .azul-ob-field > label,
+.azul-ob-root [data-step="4"] .azul-ob-sec-title,
+.azul-ob-root [data-step="4"] .azul-ob-sublabel {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-root [data-step="4"] .azul-ob-select-wrap,
+.azul-ob-root [data-step="4"] .azul-ob-select-wrap select,
+.azul-ob-root [data-step="4"] .azul-ob-picker-trigger,
+.azul-ob-root [data-step="4"] .azul-ob-picker-current,
+.azul-ob-root [data-step="4"] #ob-partner-notes {
+  direction: ltr !important;
+  text-align: left !important;
+}
+.azul-ob-root [data-step="4"] .azul-ob-picker-trigger { justify-content: flex-start !important; }
+.azul-ob-root.is-step-four [data-step="4"] .azul-ob-actions-split {
+  direction: ltr !important;
+  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr) !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option {
+  direction: ltr !important; text-align: left !important;
+  padding-left: 42px !important; padding-right: 12px !important;
+}
+.azul-ob-picker-overlay.azul-ob-picker-left .azul-ob-picker-option::before {
+  left: 14px !important; right: auto !important;
+}
