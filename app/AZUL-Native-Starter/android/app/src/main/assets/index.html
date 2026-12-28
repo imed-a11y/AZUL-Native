@@ -1468,7 +1468,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const cacheKey='azul_translation_'+AZUL_TRANSLATION_VERSION+'_'+lang;
         try{
           const cached=localStorage.getItem(cacheKey);
-          if(cached){const parsed=JSON.parse(cached);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){AZUL_TEXT[lang]=parsed;return parsed;}}
+          if(cached){const parsed=JSON.parse(cached);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){AZUL_TEXT[lang]=parsed;if(AZUL_TRANSLATION_CACHE[lang]) AZUL_TRANSLATION_CACHE[lang].clear();return parsed;}}
         }catch(e){}
         if(AZUL_TRANSLATION_PENDING[lang]) return AZUL_TRANSLATION_PENDING[lang];
         AZUL_TRANSLATION_PENDING[lang]=(async()=>{
@@ -1479,6 +1479,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const parsed=await response.json();
             if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)) throw new Error('Invalid translation file: '+lang);
             AZUL_TEXT[lang]=parsed;
+            // A previous render may have cached source text before this dictionary loaded.
+            // Invalidate that language's cache so newly available translations take effect.
+            if(AZUL_TRANSLATION_CACHE[lang]) AZUL_TRANSLATION_CACHE[lang].clear();
             try{localStorage.setItem(cacheKey,JSON.stringify(parsed));}catch(e){}
             return parsed;
           }catch(error){
@@ -1618,10 +1621,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         for(const [id,source] of labels){
           const button=document.getElementById(id);
           const label=button?.lastElementChild;
-          if(label) label.textContent=azulReplaceText(source,dict,lang);
+          // Use the exact bundled key directly; do not reuse a cached pre-load source string.
+          if(label) label.textContent=typeof dict[source]==='string'?dict[source]:source;
         }
         const avatar=document.getElementById('nav-user-avatar');
-        if(avatar) avatar.alt=azulReplaceText('القائمة',dict,lang);
+        if(avatar) avatar.alt=typeof dict['القائمة']==='string'?dict['القائمة']:'القائمة';
       }
       function azulToggleLanguagePanel(){document.getElementById('azul-language-panel').classList.toggle('open');}
       let azulCurrentLanguage=null;
