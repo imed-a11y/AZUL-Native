@@ -10,11 +10,11 @@ import { z } from 'zod';
 import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, PutObjectAclCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
 
@@ -663,6 +663,37 @@ app.get('/health', asyncRoute(async (_req, res) => {
 }));
 
 // Public country-scoped city directory used during onboarding (no account exists yet).
+// Provision GeoNames data automatically when a fresh server has no local directory files.
+const AZUL_GEO_DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
+async function ensureAzulGeoData() {
+  const countryFile = path.join(AZUL_GEO_DATA_DIR, 'countryInfo.txt');
+  const cityFile = path.join(AZUL_GEO_DATA_DIR, 'cities500.txt');
+  if (existsSync(countryFile) && existsSync(cityFile)) return;
+  try {
+    mkdirSync(AZUL_GEO_DATA_DIR, { recursive: true });
+    const fetchText = async (url) => {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      if (!response.ok) throw new Error('GeoNames download failed: ' + response.status);
+      return Buffer.from(await response.arrayBuffer());
+    };
+    if (!existsSync(countryFile)) {
+      const data = await fetchText('https://download.geonames.org/export/dump/countryInfo.txt');
+      writeFileSync(countryFile, data);
+    }
+    if (!existsSync(cityFile)) {
+      const archivePath = path.join(AZUL_GEO_DATA_DIR, 'cities500.zip');
+      const archive = await fetchText('https://download.geonames.org/export/dump/cities500.zip');
+      writeFileSync(archivePath, archive);
+      execFileSync('python3', ['-c',
+        "import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); z.extract('cities500.txt', sys.argv[2])",
+        archivePath, AZUL_GEO_DATA_DIR
+      ], { stdio: 'pipe' });
+    }
+  } catch (error) {
+    console.error('AZUL city directory auto-provision failed:', error.message);
+  }
+}
+await ensureAzulGeoData();
 const AZUL_GEO_DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
 const azulCountryCodes = new Map();
 try {
