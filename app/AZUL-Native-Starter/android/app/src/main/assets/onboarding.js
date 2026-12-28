@@ -1658,7 +1658,9 @@
   const OB_EN = {
     'الخطوة 1 من 5':'Step 1 of 5','الخطوة 2 من 5':'Step 2 of 5','الخطوة 3 من 5':'Step 3 of 5','الخطوة 4 من 5':'Step 4 of 5','الخطوة 5 من 5':'Step 5 of 5',
     'البيانات الأساسية':'Basic Details','معلوماتك الشخصية':'About You','مواصفات شريك الحياة':'Partner Preferences','نمط الحياة والصفات':'Lifestyle & Values','التحقق والجدية':'Verification',
-    'لنكمل بناء ملفك الشخصي ✨':'Let’s build your profile ✨','أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك':'Tell us about yourself so we can find a compatible partner.',
+    'لنكمل بناء ملفك الشخصي ✨':'Let’s build your profile ✨',
+    'تزيد الصورة الواضحة من فرص التوافق بنسبة %85':'A clear photo can improve your chances of a match by 85%.',
+    'تزيد الصورة الواضحة من فرص التوافق بنسبة 85%':'A clear photo can improve your chances of a match by 85%.','أخبرنا عن نفسك لمساعدتنا في العثور على الشريك الأنسب لك':'Tell us about yourself so we can find a compatible partner.',
     'أضف صورك الشخصية':'Add Your Photos','الصورة الشخصية':'Profile Photo','الصورة الرئيسية':'Main Photo','أضف صورتين على الأقل':'Add at least 2 photos','صورتك الواضحة تزيد من فرص التوافق بنسبة 85%':'A clear photo can improve your chances of a match by 85%.',
     'ذكر':'Male','أنثى':'Female','العمر':'Age','الدولة والمدينة':'Country & City','اختر الدولة':'Select country','اختر المدينة':'Select city','ابحث عن الدولة أو المدينة':'Search for a country or city',
     'يمكنك تعديل هذه البيانات لاحقاً من الإعدادات':'You can update these details later in Settings.','حفظ ومتابعة':'Save & Continue','السابق':'Back',
