@@ -3750,5 +3750,11 @@
   "Initial legacy face scan failed:": "Pemindaian wajah warisan awal gagal:",
   "AZUL database initialization failed:": "Inisialisasi basis data AZUL gagal:",
   "لا توجد نتائج": "Tidak ada hasil",
-  "لم يسبق له الزواج": "Belum pernah menikah"
+  "لم يسبق له الزواج": "Belum pernah menikah",
+  "software engineer": "Insinyur perangkat lunak",
+  "Software Engineer": "Insinyur perangkat lunak",
+  "SOFTWARE ENGINEER": "Insinyur perangkat lunak",
+  "senior software engineer": "Insinyur perangkat lunak senior",
+  "Senior software engineer": "Insinyur perangkat lunak senior",
+  "Senior Software Engineer": "Insinyur perangkat lunak senior"
 }
