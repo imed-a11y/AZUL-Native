@@ -1865,47 +1865,6 @@
     });
     // The selfie camera message is updated dynamically after the modal opens,
     // so translate it explicitly instead of relying only on the initial text-node pass.
-    // Step 5: use carefully edited English copy for this page only.
-    // Keep Arabic labels intact and keep form values/API payloads unchanged.
-    const stepFive=root.querySelector('[data-step="5"]');
-    if(stepFive){
-      const step5Text=[
-        ['.azul-ob-hero h1','التحقق والجدية','Verification & Marriage Intentions'],
-        ['.azul-ob-hero p','وثّق حسابك وحدد توقعاتك بوضوح','Verify your account and clearly set your marriage expectations.'],
-        ['.azul-ob-sec-title','التحقق من الهوية','Identity Verification'],
-        ['.azul-ob-verify-title','التقط صورة سيلفي حية للتوثيق','Take a live selfie for identity verification'],
-        ['.azul-ob-verify-desc','لمطابقة هويتك والحصول على شارة التوثيق الزرقاء (لن تُنشر صورتك الشخصية للعامة)','We’ll match your selfie with your profile photos to verify your identity and award your blue verification badge. Your selfie will never be shown publicly.'],
-        ['.azul-ob-pledge-item span','أوافق على ميثاق الجدية','I agree to AZUL’s commitment guidelines']
-      ];
-      step5Text.forEach(([selector,arText,enText])=>{
-        const el=stepFive.querySelector(selector);
-        if(el) el.textContent=lang==='ar'?arText:enText;
-      });
-      const sectionTitles=stepFive.querySelectorAll('.azul-ob-sec-title');
-      if(sectionTitles[1]) sectionTitles[1].textContent=lang==='ar'?'ميثاق Azul للزواج الجاد':'AZUL Commitment to Serious Marriage';
-      const timeline=stepFive.querySelector('#ob-timeline');
-      const timelineLabel=stepFive.querySelector('#ob-timeline-label');
-      if(timeline&&timelineLabel){
-        const selected=timeline.value;
-        const timelineEn={
-          'خلال 6 أشهر إلى سنة':'Within 6–12 months',
-          'في أقرب وقت (أقل من 6 أشهر)':'As soon as possible (within 6 months)',
-          'خلال سنة إلى سنتين':'Within 1–2 years',
-          'بعد التعارف والتوافق الجاد':'After getting to know each other and confirming compatibility'
-        };
-        timelineLabel.textContent=lang==='ar'?selected:(timelineEn[selected]||selected);
-      }
-      const finish=stepFive.querySelector('#ob-finish-btn span');
-      if(finish) finish.textContent=lang==='ar'?'إتمام وتفعيل الحساب 🎉':'Complete Registration 🎉';
-      const back=stepFive.querySelector('#ob-prev-5 span:first-child');
-      if(back) back.textContent=lang==='ar'?'السابق':'Back';
-      const start=stepFive.querySelector('#ob-start-verify span');
-      if(start) start.textContent=lang==='ar'?'بدء التحقق السريع ⚡':'Start Verification ⚡';
-      const verifyStatus=stepFive.querySelector('#ob-verify-status');
-      if(verifyStatus&&!verifyStatus.hidden){
-        verifyStatus.textContent=lang==='ar'?'قيد المراجعة':'Verification pending';
-      }
-    }
     const selfieCameraMessage=root.querySelector('#ob-selfie-camera-message');
     if(selfieCameraMessage){
       const cameraText=selfieCameraMessage.textContent.trim();
