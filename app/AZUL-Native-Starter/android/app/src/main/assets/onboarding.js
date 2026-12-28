@@ -1047,7 +1047,7 @@
         activeType = 'city';
         title.textContent = 'اختر مدينتك';
         searchWrap.hidden = false;
-        search.placeholder = 'ابحث عن مدينتك';
+        search.placeholder = 'Search cities in English';
         search.value = '';
         renderOptions('');
         search.focus({ preventScroll: true });
@@ -1084,18 +1084,18 @@
     async function renderCityOptions(query = '') {
       list.replaceChildren();
       const q = query.trim();
-      const selectedCountry = countryOptions.find(item => item.ar === (state.country || activeSelect?.value || ''));
+      const selectedCountry = countryOptions.find(item => item.en === (state.country || activeSelect?.value || '') || item.ar === (state.country || activeSelect?.value || ''));
       const countryName = selectedCountry?.en || state.country || activeSelect?.value || '';
       if (!countryName) {
         const empty = document.createElement('div');
         empty.className = 'azul-ob-picker-empty';
-        empty.textContent = 'يرجى اختيار الدولة أولاً';
+        empty.textContent = 'Select a country first.';
         list.appendChild(empty);
         return;
       }
       const loading = document.createElement('div');
       loading.className = 'azul-ob-picker-empty';
-      loading.textContent = q.length >= 2 ? 'جارٍ البحث عن المدن…' : 'جارٍ تحميل مدن الدولة…';
+      loading.textContent = q.length >= 2 ? 'Searching cities…' : 'Loading cities…';
       list.appendChild(loading);
       const requestCountry = countryName;
       try {
@@ -1107,7 +1107,7 @@
         if (!response.ok) throw new Error('city_directory_failed');
         const data = await response.json();
         if (activeType !== 'city' || search.value.trim() !== q ||
-            (countryOptions.find(item => item.ar === (state.country || activeSelect?.value || ''))?.en || state.country) !== requestCountry) return;
+            (countryOptions.find(item => item.en === (state.country || activeSelect?.value || '') || item.ar === (state.country || activeSelect?.value || ''))?.en || state.country) !== requestCountry) return;
         list.replaceChildren();
         const cities = Array.isArray(data.cities) ? data.cities : [];
         cities.forEach(city => {
@@ -1124,7 +1124,7 @@
         if (!cities.length) {
           const empty = document.createElement('div');
           empty.className = 'azul-ob-picker-empty';
-          empty.textContent = q.length >= 2 ? 'لم نعثر على مدينة مطابقة داخل هذه الدولة.' : 'لا توجد مدن مسجلة لهذه الدولة حالياً.';
+          empty.textContent = q.length >= 2 ? 'No matching cities found in this country.' : 'No cities are currently listed for this country.';
           list.appendChild(empty);
         }
       } catch (error) {
@@ -1132,7 +1132,7 @@
         list.replaceChildren();
         const empty = document.createElement('div');
         empty.className = 'azul-ob-picker-empty';
-        empty.textContent = 'تعذر تحميل قائمة المدن. تحقق من الاتصال وحاول مجدداً.';
+        empty.textContent = 'Could not load cities. Check your connection and try again.';
         list.appendChild(empty);
       }
     }
@@ -1149,8 +1149,8 @@
         entries = professionOptions.map((value) => ({ value, label: value, search: value }));
       } else if (activeType === 'country') {
         entries = countryOptions.map((country) => ({
-            value: country.ar, label: country.ar, detail: country.en,
-            search: `${country.ar} ${country.en}`
+            value: country.en, label: country.en, detail: '',
+            search: country.en
           }));
       } else {
         entries = Array.from(activeSelect.options).map((option) => ({
@@ -1201,8 +1201,8 @@
       activeType = type;
       activeSelect = select;
       previousFocus = trigger;
-      title.textContent = type === 'profession' ? 'اختر مهنتك' :
-        type === 'country' ? (select?.id === 'ob-city-country' ? 'اختر الدولة' : 'اختر مكان الإقامة المفضل') :
+      title.textContent = type === 'profession' ? 'Select your occupation' :
+        type === 'country' ? (select?.id === 'ob-city-country' ? 'Select country' : 'Select preferred location') :
         select?.id === 'ob-age' ? 'اختر العمر' :
         select?.id === 'ob-pref-edu' ? 'اختر المستوى التعليمي' :
         select?.id === 'ob-pref-marital' ? 'اختر الحالة الاجتماعية المفضلة' :
@@ -1210,7 +1210,7 @@
         select?.id === 'ob-pref-smoking' ? 'اختر تفضيل التدخين' :
         select?.id === 'ob-religion' ? 'اختر ديانتك' : 'اختر الحالة الاجتماعية';
       searchWrap.hidden = type !== 'profession' && type !== 'country';
-      search.placeholder = type === 'country' ? 'ابحث عن الدولة بالعربية أو الإنجليزية' : 'ابحث عن مهنتك أو اكتبها';
+      search.placeholder = type === 'country' ? 'Search countries in English' : 'Search for or enter your occupation';
       customWrap.hidden = type !== 'profession';
       modal.hidden = false;
       document.body.classList.add('azul-ob-picker-open');
