@@ -2247,7 +2247,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         <!-- Azul VIP GOLD MODAL                                       -->
         <!-- ========================================================== -->
         <div id="gold-modal" class="hidden absolute inset-0 bg-obsidian/75 backdrop-blur-sm z-50 flex items-end justify-center">
-            <div class="w-full bg-white rounded-t-[36px] p-5 pb-7 shadow-2xl animate-sheet-up">
+            <div class="w-full bg-white rounded-t-[36px] p-5 pb-7 shadow-2xl animate-sheet-up" style="max-height:calc(100% - max(env(safe-area-inset-top), 16px));overflow-y:auto;overscroll-behavior:contain;">
                 <div class="flex justify-between items-center mb-2">
                     <span class="text-xs font-black text-AzulViolet bg-AzulTint px-3 py-1 rounded-full">Azul VIP 👑</span>
                     <button onclick="closeModal('gold-modal')" class="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600">
@@ -2603,7 +2603,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                                     <input id="country-picker-search" type="search" oninput="filterCountryPicker(this.value)" class="w-full rounded-xl border border-slate-200 bg-white py-3 ps-11 pe-4 text-sm font-semibold outline-none focus:border-AzulViolet" placeholder="ابحث عن الدولة..." autocomplete="off">
                                 </div>
                             </div>
-                            <div id="country-picker-results" class="max-h-56 overflow-y-auto overscroll-contain"></div>
+                            <div id="country-picker-results" class="max-h-56 overflow-y-auto overscroll-contain" style="max-height:min(32vh, 224px);overscroll-behavior:contain;"></div>
                         </div>
                     </div>
 
