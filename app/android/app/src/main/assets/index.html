@@ -1172,16 +1172,27 @@
         'ليلى':'Layla','آية':'Aya','اية':'Aya','ياسمين':'Yasmine','ريم':'Rim','هبة':'Hiba','هدى':'Huda','زينب':'Zainab','مالك':'Malik',
         'كريم':'Karim','أنس':'Anas','انس':'Anas','رنا':'Rana','جيو':'Gio'
       };
+      function azulCleanProfileName(value){
+        return String(value??'')
+          .replace(/(?:[\s\u00A0]*[-‐‑‒–—―﹘﹣－][\s\u00A0]*)?what[\s\u00A0]*\??/gi,' ')
+          .replace(/[\s\u00A0]*[-‐‑‒–—―﹘﹣－][\s\u00A0]*$/g,'')
+          .replace(/\s+/g,' ')
+          .trim();
+      }
       function azulName(value){
-        const raw=String(value??'');
+        const raw=azulCleanProfileName(value);
         if(!raw || (document.documentElement.lang||'ar')==='ar' || !/[\u0600-\u06FF]/.test(raw)) return raw;
-        const exact=AZUL_NAME_OVERRIDES[raw.trim()]; if(exact) return exact;
-        let prepared=raw; for(const [arName,latinName] of Object.entries(AZUL_NAME_OVERRIDES).sort((a,b)=>b[0].length-a[0].length)){ prepared=prepared.split(arName).join(latinName); }
+        const exact=AZUL_NAME_OVERRIDES[raw]; if(exact) return azulCleanProfileName(exact);
+        let prepared=raw;
+        for(const [arName,latinName] of Object.entries(AZUL_NAME_OVERRIDES).sort((a,b)=>b[0].length-a[0].length)){
+          prepared=prepared.split(arName).join(latinName);
+        }
         const chars={ 'ا':'a','أ':'a','إ':'i','آ':'a','ء':'','ؤ':'u','ئ':'i','ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','و':'w','ي':'y','ى':'a','ة':'a','پ':'p','چ':'ch','ڤ':'v','گ':'g' };
-        let out=prepared.normalize('NFD').replace(/[\u064B-\u065F\u0670ـ]/g,'').split('').map(c=>chars[c]??c).join('');
+        let out=prepared.normalize('NFD').replace(/[\u064B-\u065F\u0670ـ]/g,'').split('').map(ch=>chars[ch]??ch).join('');
         out=out.replace(/(^|\s)ال(?=[a-z])/gi,'$1al-').replace(/(^|\s)عبد(?=[a-z])/gi,'$1Abd ');
         out=out.replace(/\s+/g,' ').replace(/[،؛]/g,',').trim();
-        return out.replace(/(^|[\s(])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+        out=out.replace(/(^|[\s(])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+        return azulCleanProfileName(out);
       }
       function azulRefreshNames(){
         document.querySelectorAll('[data-azul-name-source]').forEach(el=>{
