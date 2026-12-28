@@ -58,13 +58,20 @@ if not phrases:
 # only phrases absent from a locale are sent through machine translation.
 OUT.mkdir(parents=True, exist_ok=True)
 dictionaries = {}
+required_keys = {phrase for phrase, _source in phrases}
 for lang in LANGUAGES:
     path = OUT / f"{lang}.json"
     if path.exists():
         loaded = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(loaded, dict):
             raise RuntimeError(f"Existing locale is not a JSON object: {path}")
-        dictionaries[lang] = {k: v for k, v in loaded.items() if isinstance(k, str) and isinstance(v, str) and not is_code_fragment(k)}
+        # Keep only the exact extracted UI key set so all four locale files
+        # have identical coverage and stale legacy keys cannot accumulate.
+        dictionaries[lang] = {
+            k: v for k, v in loaded.items()
+            if isinstance(k, str) and k in required_keys
+            and isinstance(v, str) and not is_code_fragment(k)
+        }
     else:
         dictionaries[lang] = {}
 
