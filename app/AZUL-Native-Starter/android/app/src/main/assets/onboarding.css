@@ -3549,3 +3549,28 @@ body.azul-ob-timeline-open { overflow: hidden !important; }
 .azul-photo-slot.is-photo-rejected .azul-photo-replace,
 .azul-photo-slot.is-photo-rejected .azul-photo-main-label { display: none !important; }
 .azul-photo-slot.is-photo-checking .azul-photo-checking-mark { display: none !important; }
+
+
+/* Five-step onboarding direction follows the selected app language. */
+#azul-onboarding-overlay[dir="ltr"] { direction:ltr !important; }
+#azul-onboarding-overlay[dir="rtl"] { direction:rtl !important; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-header,
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-verify-row { direction:ltr; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-hero,
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-card,
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-footnote,
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-sec-title,
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-field label { text-align:left; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-field-ico { margin-left:0; margin-right:7px; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-chev { margin-right:0; margin-left:4px; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-char-count { text-align:right; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-security-bar { direction:ltr; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-primary-btn .arrow { transform:scaleX(-1); }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-secondary-btn .arrow { transform:scaleX(-1); }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-select-wrap select,
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-input-wrap input,
+#azul-onboarding-overlay[dir="ltr"] textarea { direction:ltr; text-align:left; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-range-val,
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-dual-range,
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-dual-range input { direction:ltr; }
+#azul-onboarding-overlay[dir="ltr"] .azul-ob-timeline-sheet { direction:ltr; }
