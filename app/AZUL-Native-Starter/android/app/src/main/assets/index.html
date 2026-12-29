@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v45-call-ringing-status-1';
+      const AZUL_TRANSLATION_VERSION = 'v46-call-ended-toast-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7413,7 +7413,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             toast.setAttribute('role', 'status');
             toast.setAttribute('aria-live', 'polite');
             const text = document.createElement('span');
-            text.textContent = String(message || '');
+            const toastLang=document.documentElement.lang||'ar';
+            const toastMessage=String(message||'');
+            text.textContent=toastLang==='ar'?toastMessage:azulReplaceText(toastMessage,AZUL_TEXT[toastLang]||{},toastLang);
             toast.appendChild(text);
             container.appendChild(toast);
 
