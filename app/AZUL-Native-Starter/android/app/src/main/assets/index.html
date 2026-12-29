@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v26-like-skip-labels-localization-1';
+      const AZUL_TRANSLATION_VERSION = 'v27-explore-locked-card-labels-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -5748,7 +5748,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                                 ${cardFlag ? `<span aria-hidden="true">${cardFlag}</span>` : ''}<span>${cardCountry}</span>
                             </div>
                         </div>
-                        ${cardLocked ? `<div class="explore-shelf-lock" style="position:absolute;inset:0;border-radius:inherit;background:rgba(22,12,38,.64);z-index:2"><i class="fa-solid fa-lock"></i><b class="text-[10px]">${section.key === 'recent' ? 'عضو جديد' : 'عضو أعجب بك'}</b>${azulExploreCrownSvg('explore-lock-crown')}</div>` : (person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" style="z-index:4"></span>' : '')}
+                        ${cardLocked ? `<div class="explore-shelf-lock" style="position:absolute;inset:0;border-radius:inherit;background:rgba(22,12,38,.64);z-index:2"><i class="fa-solid fa-lock"></i><b class="text-[10px]">${azulT(({liked:"شخص أعجب بك",secondLook:"شخص لم تبادله الإعجاب",interacted:"شخص تفاعل معك",visitors:"زائر ملفك",recent:"عضو جديد"})[section.key] || "عضو جديد")}</b>${azulExploreCrownSvg('explore-lock-crown')}</div>` : (person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" style="z-index:4"></span>' : '')}
                     </article>`;
                 }).join('') : `<article class="explore-shelf-card explore-shelf-empty">${emptyText}</article>`;
 
