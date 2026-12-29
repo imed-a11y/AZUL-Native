@@ -1627,6 +1627,19 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         let node; while((node=walker.nextNode())) azulTranslateTextNode(node,dict,lang);
         if(root.querySelectorAll) root.querySelectorAll('[placeholder],[title],[aria-label],[value]').forEach(el=>azulTranslateElement(el,dict,lang));
       }
+      function azulRefreshChatOptionsLanguage(lang=document.documentElement.lang||'ar'){
+        const dict=AZUL_TEXT[lang]||{};
+        const labels=[
+          ['azul-chat-options-title','خيارات الأمان والمحادثة'],
+          ['azul-chat-options-block','حظر هذا المستخدم 🚫'],
+          ['azul-chat-options-unmatch','إلغاء التطابق وحذف المحادثة ✕'],
+          ['azul-chat-options-cancel','إلغاء']
+        ];
+        labels.forEach(([id,source])=>{
+          const el=document.getElementById(id);
+          if(el) el.textContent=typeof dict[source]==='string'?dict[source]:source;
+        });
+      }
       function azulRefreshIncomingComplimentsLanguage(lang=document.documentElement.lang||'ar'){
         const title=document.getElementById('azul-incoming-compliments-title');
         if(!title) return;
@@ -1714,6 +1727,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         azulRefreshBottomNavLanguage(lang);
         azulRefreshChatMarriageTabLanguage(lang);
         azulRefreshIncomingComplimentsLanguage(lang);
+        azulRefreshChatOptionsLanguage(lang);
         azulRefreshMarriageCardLanguage();
         azulRefreshSwipeStampsLanguage(lang);
         // Keep the open instant-compliment sheet synchronized with language changes.
@@ -2995,15 +3009,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         <!-- ========================================================== -->
         <div id="chat-options-modal" class="hidden absolute inset-0 bg-obsidian/70 backdrop-blur-sm z-50 flex items-end justify-center">
             <div class="w-full bg-white rounded-t-[32px] p-5 pb-7 space-y-2.5 animate-sheet-up">
-                <h4 class="text-sm font-black text-center text-neutral-400 mb-2">خيارات الأمان والمحادثة</h4>
+                <h4 class="text-sm font-black text-center text-neutral-400 mb-2"><span id="azul-chat-options-title">خيارات الأمان والمحادثة</span></h4>
                 <button onclick="blockCurrentPartner()" class="w-full py-3.5 rounded-2xl bg-red-50 text-red-600 font-extrabold text-xs">
-                    حظر هذا المستخدم 🚫
+                    <span id="azul-chat-options-block">حظر هذا المستخدم 🚫</span>
                 </button>
                 <button onclick="unmatchCurrentPartner()" class="w-full py-3.5 rounded-2xl bg-red-50 text-red-600 font-extrabold text-xs">
-                    إلغاء التطابق وحذف المحادثة ✕
+                    <span id="azul-chat-options-unmatch">إلغاء التطابق وحذف المحادثة ✕</span>
                 </button>
                 <button onclick="closeModal('chat-options-modal')" class="w-full py-2.5 rounded-2xl bg-neutral-100 text-neutral-600 font-bold text-xs">
-                    إلغاء
+                    <span id="azul-chat-options-cancel">إلغاء</span>
                 </button>
             </div>
         </div>
