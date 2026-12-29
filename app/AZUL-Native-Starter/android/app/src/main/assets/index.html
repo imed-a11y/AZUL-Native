@@ -2655,21 +2655,47 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         <!-- TRAVEL MODE MODAL                                          -->
         <!-- ========================================================== -->
         <div id="travel-modal" class="hidden absolute inset-0 bg-obsidian/70 backdrop-blur-sm z-50 flex items-end justify-center">
-            <div class="w-full bg-white rounded-t-[36px] p-5 pb-7 shadow-2xl animate-sheet-up">
-                <div class="flex justify-between items-center mb-3">
-                    <h3 class="text-lg font-black text-obsidian">السفر حول العالم 🌍</h3>
-                    <button onclick="closeModal('travel-modal')" class="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600">
+            <div class="w-full max-h-[88vh] overflow-hidden bg-white rounded-t-[32px] p-5 pb-7 shadow-2xl animate-sheet-up flex flex-col">
+                <div class="w-10 h-1 rounded-full bg-neutral-200 mx-auto mb-4"></div>
+                <div class="flex justify-between items-center mb-2">
+                    <div>
+                        <h3 class="text-lg font-black text-obsidian">السفر حول العالم 🌍</h3>
+                        <p class="text-[11px] text-neutral-500 mt-1">اختر المدينة التي تريد استكشاف الأشخاص فيها</p>
+                    </div>
+                    <button onclick="closeModal('travel-modal')" aria-label="إغلاق" class="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
-                <p class="text-xs text-neutral-500 mb-4">تصفّح الملفات الشخصية وكن مرئياً في أي مدينة تختارها لمدة 24 ساعة:</p>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button onclick="selectCity('الجزائر العاصمة 🇩🇿')" class="p-3 rounded-2xl bg-AzulTint hover:bg-purple-100 text-AzulRoyal font-extrabold text-xs text-right">الجزائر العاصمة 🇩🇿</button>
-                    <button onclick="selectCity('الرياض 🇸🇦')" class="p-3 rounded-2xl bg-neutral-50 hover:bg-AzulTint text-obsidian font-extrabold text-xs text-right">الرياض 🇸🇦</button>
-                    <button onclick="selectCity('دبي 🇦🇪')" class="p-3 rounded-2xl bg-neutral-50 hover:bg-AzulTint text-obsidian font-extrabold text-xs text-right">دبي 🇦🇪</button>
-                    <button onclick="selectCity('القاهرة 🇪🇬')" class="p-3 rounded-2xl bg-neutral-50 hover:bg-AzulTint text-obsidian font-extrabold text-xs text-right">القاهرة 🇪🇬</button>
-                    <button onclick="selectCity('الدار البيضاء 🇲🇦')" class="p-3 rounded-2xl bg-neutral-50 hover:bg-AzulTint text-obsidian font-extrabold text-xs text-right">الدار البيضاء 🇲🇦</button>
-                    <button onclick="selectCity('باريس 🇫🇷')" class="p-3 rounded-2xl bg-neutral-50 hover:bg-AzulTint text-obsidian font-extrabold text-xs text-right">باريس 🇫🇷</button>
+                <div class="mt-4 relative">
+                    <i class="fa-solid fa-magnifying-glass absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+                    <input id="travel-city-search" type="search" oninput="filterTravelCities(this.value)" placeholder="ابحث عن مدينة أو دولة..." class="w-full h-12 pr-11 pl-4 rounded-2xl bg-neutral-50 border border-neutral-100 text-sm font-semibold text-obsidian outline-none focus:border-AzulRoyal">
+                </div>
+                <div class="flex items-center justify-between mt-5 mb-3">
+                    <span class="text-xs font-black text-obsidian">المدن الشائعة</span>
+                    <span class="text-[10px] text-neutral-400">اختر مدينة واحدة</span>
+                </div>
+                <div id="travel-city-list" class="grid grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain pb-3">
+                    <button type="button" data-city="الجزائر العاصمة" data-country="الجزائر" onclick="selectCity('الجزائر العاصمة 🇩🇿')" class="travel-city-option p-3 rounded-2xl bg-AzulTint border border-AzulRoyal/20 text-AzulRoyal font-extrabold text-xs text-right">🇩🇿 الجزائر العاصمة</button>
+                    <button type="button" data-city="الرياض" data-country="السعودية" onclick="selectCity('الرياض 🇸🇦')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇸🇦 الرياض</button>
+                    <button type="button" data-city="دبي" data-country="الإمارات" onclick="selectCity('دبي 🇦🇪')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇦🇪 دبي</button>
+                    <button type="button" data-city="القاهرة" data-country="مصر" onclick="selectCity('القاهرة 🇪🇬')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇪🇬 القاهرة</button>
+                    <button type="button" data-city="الدار البيضاء" data-country="المغرب" onclick="selectCity('الدار البيضاء 🇲🇦')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇲🇦 الدار البيضاء</button>
+                    <button type="button" data-city="باريس" data-country="فرنسا" onclick="selectCity('باريس 🇫🇷')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇫🇷 باريس</button>
+                    <button type="button" data-city="لندن" data-country="المملكة المتحدة" onclick="selectCity('لندن 🇬🇧')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇬🇧 لندن</button>
+                    <button type="button" data-city="إسطنبول" data-country="تركيا" onclick="selectCity('إسطنبول 🇹🇷')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇹🇷 إسطنبول</button>
+                    <button type="button" data-city="كوالالمبور" data-country="ماليزيا" onclick="selectCity('كوالالمبور 🇲🇾')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇲🇾 كوالالمبور</button>
+                    <button type="button" data-city="جاكرتا" data-country="إندونيسيا" onclick="selectCity('جاكرتا 🇮🇩')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇮🇩 جاكرتا</button>
+                    <button type="button" data-city="طوكيو" data-country="اليابان" onclick="selectCity('طوكيو 🇯🇵')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇯🇵 طوكيو</button>
+                    <button type="button" data-city="نيويورك" data-country="الولايات المتحدة" onclick="selectCity('نيويورك 🇺🇸')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇺🇸 نيويورك</button>
+                </div>
+                <div id="travel-no-results" class="hidden text-center text-xs text-neutral-400 py-5">لا توجد مدينة مطابقة لبحثك.</div>
+                <div class="mt-3 pt-3 border-t border-neutral-100">
+                    <div class="flex items-center gap-2 text-[11px] text-neutral-500">
+                        <i class="fa-solid fa-crown text-AzulRoyal"></i>
+                        <span>تتبع مدة السفر مدة باقة VIP: شهر أو 3 أشهر أو 6 أشهر.</span>
+                    </div>
+                    <p id="travel-selection-status" class="text-[11px] font-bold text-AzulRoyal mt-2">اختر مدينة لعرضها هنا.</p>
+                    <p class="text-[10px] text-neutral-400 mt-1">سيتم تفعيل السفر بعد ربط صلاحية الاشتراك.</p>
                 </div>
             </div>
         </div>
@@ -7148,12 +7174,46 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         function openTravelModal() {
-            document.getElementById('travel-modal').classList.remove('hidden');
+            const modal = document.getElementById('travel-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            const search = document.getElementById('travel-city-search');
+            if (search) {
+                search.value = '';
+                filterTravelCities('');
+                setTimeout(() => search.focus({ preventScroll: true }), 80);
+            }
+        }
+
+        function filterTravelCities(query) {
+            const list = document.getElementById('travel-city-list');
+            const empty = document.getElementById('travel-no-results');
+            if (!list) return;
+            const needle = String(query || '').trim().toLocaleLowerCase();
+            let visible = 0;
+            list.querySelectorAll('.travel-city-option').forEach(button => {
+                const haystack = [button.dataset.city, button.dataset.country, button.textContent].join(' ').toLocaleLowerCase();
+                const match = !needle || haystack.includes(needle);
+                button.classList.toggle('hidden', !match);
+                if (match) visible++;
+            });
+            if (empty) empty.classList.toggle('hidden', visible !== 0);
         }
 
         function selectCity(cityName) {
-            closeModal('travel-modal');
-            openToast(`تم تغيير موقعك الجغرافي إلى: ${cityName}`);
+            const status = document.getElementById('travel-selection-status');
+            const options = document.querySelectorAll('#travel-city-list .travel-city-option');
+            options.forEach(button => {
+                const selected = button.textContent.trim() === String(cityName || '').trim();
+                button.classList.toggle('bg-AzulTint', selected);
+                button.classList.toggle('border-AzulRoyal/20', selected);
+                button.classList.toggle('text-AzulRoyal', selected);
+                button.classList.toggle('bg-neutral-50', !selected);
+                button.classList.toggle('border-transparent', !selected);
+                button.classList.toggle('text-obsidian', !selected);
+                button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            });
+            if (status) status.textContent = cityName ? 'المدينة المختارة: ' + cityName : 'اختر مدينة لعرضها هنا.';
         }
 
         function closeModal(id) {
