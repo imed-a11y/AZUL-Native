@@ -1820,6 +1820,44 @@ app.post('/api/chats', auth, asyncRoute(async (req, res) => {
   res.status(201).json({ chat: created.rows[0] });
 }));
 
+// Unmatch a marriage partner and delete only the marriage chat for this pair.
+app.delete('/api/chats/partner/:partnerId', auth, asyncRoute(async (req, res) => {
+  const partnerId = req.params.partnerId;
+  if (!z.string().uuid().safeParse(partnerId).success || partnerId === req.user.id)
+    return res.status(400).json({ error: 'INVALID_PARTNER_ID' });
+
+  const ids = [req.user.id, partnerId].sort();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const chatResult = await client.query(
+      "DELETE FROM chats WHERE user_a=$1 AND user_b=$2 AND chat_kind='marriage' RETURNING id",
+      ids
+    );
+    const matchResult = await client.query(
+      'DELETE FROM matches WHERE user_a=$1 AND user_b=$2 RETURNING id',
+      ids
+    );
+    const likesResult = await client.query(
+      'DELETE FROM likes WHERE (from_user_id=$1 AND to_user_id=$2) OR (from_user_id=$2 AND to_user_id=$1)',
+      [req.user.id, partnerId]
+    );
+    await client.query('COMMIT');
+    res.json({
+      success: true,
+      unmatched: true,
+      chatDeleted: chatResult.rowCount > 0,
+      matchDeleted: matchResult.rowCount > 0,
+      relationshipLikesDeleted: likesResult.rowCount
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}));
+
 app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({partnerId:z.string().uuid()}).strict().safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId===req.user.id) return res.status(400).json({error:'INVALID_INPUT'});
