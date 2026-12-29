@@ -4083,5 +4083,6 @@
   "تم إنهاء المكالمة 📞": "Panggilan telah berakhir 📞",
   "تم انهاء المكالمة 📞": "Panggilan telah berakhir 📞",
   "تم انهاء المكالمة": "Panggilan telah berakhir",
-  "جارٍ تجهيز طلب مكالمة آخر أو يوجد تسجيل/مكالمة نشطة. انتظر لحظة ثم حاول مجدداً.": "Permintaan panggilan lain sedang disiapkan atau perekaman/panggilan sedang aktif. Tunggu sebentar, lalu coba lagi."
+  "جارٍ تجهيز طلب مكالمة آخر أو يوجد تسجيل/مكالمة نشطة. انتظر لحظة ثم حاول مجدداً.": "Permintaan panggilan lain sedang disiapkan atau perekaman/panggilan sedang aktif. Tunggu sebentar, lalu coba lagi.",
+  "تعذر بدء المكالمة: اسمح للميكروفون والكاميرا من إعدادات Android.": "Tidak dapat memulai panggilan: Izinkan akses mikrofon dan kamera di Pengaturan Android."
 }
