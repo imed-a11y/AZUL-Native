@@ -4085,5 +4085,7 @@
   "تم انهاء المكالمة": "Panggilan telah berakhir",
   "جارٍ تجهيز طلب مكالمة آخر أو يوجد تسجيل/مكالمة نشطة. انتظر لحظة ثم حاول مجدداً.": "Permintaan panggilan lain sedang disiapkan atau perekaman/panggilan sedang aktif. Tunggu sebentar, lalu coba lagi.",
   "تعذر بدء المكالمة: اسمح للميكروفون والكاميرا من إعدادات Android.": "Tidak dapat memulai panggilan: Izinkan akses mikrofon dan kamera di Pengaturan Android.",
-  "معجبات وصلت إليك": "Suka yang Anda Terima"
+  "معجبات وصلت إليك": "Suka yang Anda Terima",
+  "تعذر بدء المكالمة: ": "Tidak dapat memulai panggilan: ",
+  "أوقف Android تشغيل الميكروفون أو الكاميرا. أغلق التطبيقات التي تستخدمهما ثم حاول مجدداً.": "Android menghentikan mikrofon atau kamera. Tutup aplikasi yang sedang menggunakannya, lalu coba lagi."
 }
