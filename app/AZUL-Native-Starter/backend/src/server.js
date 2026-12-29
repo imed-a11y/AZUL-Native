@@ -205,7 +205,7 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   // result merely because it is first in the provider response.
   if (!value) {
     try {
-      value = await azulNominatimCityLookup(cleanCity, cleanCountry, countryCode, norm);
+      value = await azulNominatimCityLookup(cleanCity, canonicalCountry(cleanCountry), countryCode, norm);
     } catch (error) {
       console.warn('AZUL fallback city geocoding unavailable:', error?.message || error);
     }
