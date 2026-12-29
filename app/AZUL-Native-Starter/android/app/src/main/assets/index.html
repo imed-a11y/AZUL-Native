@@ -9563,7 +9563,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             const r=await azulApiJson('/api/chats/'+azulActiveChatId+'/calls',{type});azulCurrentCall=r.call;created=true;azulCallEventCursor=0;azulLastHeartbeatAt=0;
             await azulStartPeer(type,preparedStream,lifecycle);preparedStream=null;azulMediaCaptureStarting=false;
             azulShowCall(p,type,true);const offer=await azulPeer.createOffer();await azulPeer.setLocalDescription(offer);await azulPostCallEvent('offer',offer);azulPollCallEvents();
-          }catch(e){azulStopCaptureStream(preparedStream);preparedStream=null;azulFinishCall(created);openToast('تعذر بدء المكالمة: '+(e.message||'خطأ غير معروف'));}
+          }catch(e){console.warn('Outgoing call setup failed',e?.message||e?.name||e);azulStopCaptureStream(preparedStream);preparedStream=null;azulFinishCall(created);}
           finally{azulMediaCaptureStarting=false;azulOutgoingCallStarting=false;azulReleaseMediaOperation('outgoing-call');}
         };
         function azulAskIncomingCall(incoming){
@@ -9625,9 +9625,8 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             console.warn('Incoming call setup failed',e.message,e.code||e.name);
             // A failed background poll is not a failed call; keep it silent and
             // let the next poll recover instead of showing a recurring false alarm.
-            if(incoming&&e?.code!=='NETWORK_ERROR'&&e?.name!=='AbortError'){
-              openToast('تعذر تجهيز المكالمة. تحقق من إذن الميكروفون أو أعد المحاولة.');
-            }
+            // Keep media-permission and device-busy failures silent in the UI.
+            // Preserve diagnostic logging above and the normal call cleanup/reject flow.
           }finally{azulMediaCaptureStarting=false;azulIncomingCheckInFlight=false;azulReleaseMediaOperation('incoming-check');}
         }
         function azulToggleMute(){if(!azulLocalStream&&!azulPeer)return;azulMuted=!azulMuted;const outgoingAudio=new Set([...(azulLocalStream?.getAudioTracks?.()||[]),...(azulPeer?.getSenders?.()||[]).map(s=>s.track).filter(t=>t?.kind==='audio')]);outgoingAudio.forEach(track=>{try{track.enabled=!azulMuted;}catch(e){console.warn('Outgoing microphone mute failed',e);}});const b=document.querySelector('#call-modal button[onclick="azulToggleMute()"] i');if(b)b.className=azulMuted?'fa-solid fa-microphone-slash':'fa-solid fa-microphone';const button=document.querySelector('#call-modal button[onclick="azulToggleMute()"]');if(button)button.setAttribute('aria-label',azulMuted?'تشغيل الميكروفون':'كتم الميكروفون');console.info('AZUL_MIC_MUTE',JSON.stringify({muted:azulMuted,outgoingAudioTracks:outgoingAudio.size,enabled:[...outgoingAudio].map(t=>t.enabled)}));openToast(azulMuted?'تم كتم الميكروفون':'تم تشغيل الميكروفون');}
