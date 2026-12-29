@@ -10822,3 +10822,16 @@ select:-webkit-autofill{
 /* Hide the short descriptive line below the crown/name on the owner's profile header. */
 #profile-display-bio{display:none!important;}
 </style>
+
+<style id="azul-hide-empty-explore-card-copy-final">
+/* Final cascade override: hide only placeholder copy in the seven empty Explore cards. */
+#view-explore .explore-shelf-section[data-explore-section="liked"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="secondLook"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="interacted"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="visitors"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="online"] .explore-shelf > .explore-shelf-empty,
+#view-explore .explore-shelf-section[data-explore-section="nearby"] .explore-shelf > .explore-shelf-empty {
+ color:transparent!important;font-size:0!important;line-height:0!important;text-shadow:none!important;
+}
+</style>
