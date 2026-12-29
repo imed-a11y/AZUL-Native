@@ -11,6 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Download AZUL match celebration video
+        run: |
+          VIDEO_PATH="app/AZUL-Native-Starter/android/app/src/main/assets/match-celebration-lite.mp4"
+          curl --fail --location --retry 3 "https://veltrix-go.com/match-celebration-lite.mp4" --output "$VIDEO_PATH"
+          echo "3d61552a5e1327122c6fe0ea27af724228ce7c0433a2372328109d434b784f00  $VIDEO_PATH" | sha256sum --check --status
+          test -s "$VIDEO_PATH"
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
