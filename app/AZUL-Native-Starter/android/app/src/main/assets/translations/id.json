@@ -4070,5 +4070,11 @@
   "مكالمة فيديو صادرة": "Panggilan video keluar",
   "انتهت المكالمة": "Panggilan berakhir",
   "يرنّ لدى الطرف الآخر…": "Pihak lain sedang berdering…",
-  "تم إنهاء المكالمة": "Panggilan telah berakhir"
+  "تم إنهاء المكالمة": "Panggilan telah berakhir",
+  "واردة": "Masuk",
+  "صادرة": "Keluar",
+  "تم رفض المكالمة": "Panggilan ditolak",
+  "مكالمة متصلة": "Panggilan tersambung",
+  "مكالمة فائتة": "Panggilan tak terjawab",
+  "مكالمة": "Panggilan"
 }
