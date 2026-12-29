@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v42-chat-start-placeholder-translation-1';
+      const AZUL_TRANSLATION_VERSION = 'v43-chat-start-placeholder-dynamic-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -5841,7 +5841,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             let visibleSlotsHtml = '';
             visibleActiveChats.forEach(chat => {
                 const lastMsg = chat.messages[chat.messages.length - 1];
-                const previewText = lastMsg ? (lastMsg.type === 'voice' ? `🎤 رسالة صوتية (${lastMsg.duration || '0:05'})` : lastMsg.text) : azulT('ابدأ المحادثة الآن...');
+                const emptyChatPrompt = azulT('ابدأ المحادثة الآن...');
+                const previewText = lastMsg ? (lastMsg.type === 'voice' ? `🎤 رسالة صوتية (${lastMsg.duration || '0:05'})` : (String(lastMsg.text||'').trim() === 'ابدأ المحادثة الآن...' ? emptyChatPrompt : lastMsg.text)) : emptyChatPrompt;
                 visibleSlotsHtml += `
                     <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card" dir="${chatCardIsLtr?'ltr':'rtl'}" style="${chatCardIsLtr?'direction:ltr':''}">
                         <div class="azul-chat-conversation-avatar relative shrink-0">
@@ -5851,7 +5852,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         <div class="azul-chat-conversation-copy" style="${chatCardIsLtr?'text-align:left':''}">
                             <h4 data-azul-name-source="${encodeURIComponent(chat.name||'')}">${azulName(chat.name)}</h4>
                             <p>${previewText}</p>
-                            <span class="azul-chat-active-pill">${chat.online ? 'نشط الآن' : 'ابدأ المحادثة الآن'}</span>
+                            <span class="azul-chat-active-pill">${chat.online ? azulT('نشط الآن') : azulT('ابدأ المحادثة الآن')}</span>
                         </div>
                         <span class="azul-chat-conversation-time">${lastMsg ? lastMsg.time : 'الآن'}</span>
                         <span class="azul-chat-conversation-open"><i class="fa-solid fa-message"></i></span>
