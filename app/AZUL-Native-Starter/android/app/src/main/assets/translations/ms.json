@@ -790,7 +790,7 @@
   "مكالمة فيديو خاصة": "Video spesial.",
   "معلومات المكالمة": "Informasi Kenalan",
   "جارٍ الاتصال... 00:00": "Kontak.",
-  "مكالمة فيديو حقيقية": "Video nyata.",
+  "مكالمة فيديو حقيقية": "Panggilan video",
   "تبديل الكاميرا": "Kamera switch.",
   "كتم الميكروفون": "Kebisingan mikrofon.",
   "إنهاء المكالمة": "Panggilan off.",
@@ -1125,7 +1125,7 @@
   "إعادة ضبط الملفات 🔄": "Tetapkan semula profil 🔄",
   "مسح الفلاتر": "Kosongkan penapis",
   "`).join(": ".join(",
-  "متصل الآن": "Panggilan sekarang.",
+  "متصل الآن": "Disambungkan",
   "الصورة التالية": "Gambar berikutnya.",
   "الصورة السابقة": "Yang sebelumnya.",
   "إعجاب 💜": "Suka 💜",
@@ -4076,5 +4076,8 @@
   "تم رفض المكالمة": "Panggilan ditolak",
   "مكالمة متصلة": "Panggilan disambungkan",
   "مكالمة فائتة": "Panggilan tidak dijawab",
-  "مكالمة": "Panggilan"
+  "مكالمة": "Panggilan",
+  "جارٍ ربط المكالمة…": "Menyambungkan panggilan…",
+  "مكالمة صوتية حقيقية": "Panggilan suara",
+  "انقطع الاتصال. جارٍ إنهاء المكالمة.": "Sambungan terputus. Panggilan sedang ditamatkan."
 }
