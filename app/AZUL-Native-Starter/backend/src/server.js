@@ -514,59 +514,18 @@ app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
 app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
+  // Use coordinates explicitly saved by each member. No geocoder call is made
+  // during profile loading, so registration city/country fields are untouched.
   const me = await pool.query(
-    `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-       COALESCE(
-       us.settings->'onboardingProfile',
-       us.settings->'onboarding_profile',
-       us.settings->'registration',
-       us.settings->'onboarding',
-       us.settings->'profile'->'onboardingProfile',
-       us.settings->'profile',
-       '{}'::jsonb
-     ) AS onboarding_profile
-     FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
-     WHERE u.id=$1`, [req.user.id]
+    'SELECT latitude,longitude,location_source FROM profiles WHERE user_id=$1',
+    [req.user.id]
   );
   const own = me.rows[0] || {};
-  let ownCityCoords = null;
-  try { ownCityCoords = await azulEnsureRegisteredCityCoordinates(own); }
-  catch (error) { console.warn('AZUL own registered-city geocoding failed:', req.user.id, error?.message || error); }
-  if (ownCityCoords) {
-    own.latitude = ownCityCoords.latitude;
-    own.longitude = ownCityCoords.longitude;
-    own.location_source = 'registration_city';
-  }
-  const hasLocation = own.location_source === 'registration_city' &&
-    Number.isFinite(Number(own.latitude)) && Number.isFinite(Number(own.longitude)) &&
-    own.latitude !== null && own.longitude !== null;
-  if (hasLocation) {
-    const candidateRows = await pool.query(
-      `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-         COALESCE(
-       us.settings->'onboardingProfile',
-       us.settings->'onboarding_profile',
-       us.settings->'registration',
-       us.settings->'onboarding',
-       us.settings->'profile'->'onboardingProfile',
-       us.settings->'profile',
-       '{}'::jsonb
-     ) AS onboarding_profile
-       FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
-       WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
-       ORDER BY p.updated_at DESC LIMIT $2`,
-      [req.user.id, Math.min(Math.max(limit * 2, 20), 40)]
-    );
-    let next = 0;
-    const workers = Array.from({ length: Math.min(4, candidateRows.rows.length) }, async () => {
-      while (next < candidateRows.rows.length) {
-        const row = candidateRows.rows[next++];
-        try { await azulEnsureRegisteredCityCoordinates(row); }
-        catch (error) { console.warn('AZUL member city geocoding failed:', row.id, error?.message || error); }
-      }
-    });
-    await Promise.all(workers);
-  }
+  const ownLat = own.latitude === null || own.latitude === undefined ? null : Number(own.latitude);
+  const ownLon = own.longitude === null || own.longitude === undefined ? null : Number(own.longitude);
+  const hasLocation = own.location_source === 'device_gps' &&
+    Number.isFinite(ownLat) && Number.isFinite(ownLon) &&
+    ownLat >= -90 && ownLat <= 90 && ownLon >= -180 && ownLon <= 180;
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        p.latitude,p.longitude,
@@ -578,7 +537,6 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
          )) ELSE NULL END AS distance_km
      FROM users u JOIN profiles p ON p.user_id=u.id
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
-       AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
          6371 * 2 * ASIN(SQRT(
            POWER(SIN(RADIANS(p.latitude - $3::float8)/2),2) +
@@ -586,7 +544,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) <= $5::float8))
      ORDER BY distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
-    [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0, radiusKm, limit]);
+    [req.user.id, hasLocation, hasLocation ? ownLat : 0, hasLocation ? ownLon : 0, radiusKm, limit]);
   res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm });
 }));
 
@@ -598,7 +556,8 @@ app.patch('/api/me/location', auth, asyncRoute(async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_LOCATION' });
   const { latitude, longitude } = parsed.data;
   const result = await pool.query(
-    `UPDATE profiles SET latitude=$2,longitude=$3,location_updated_at=now(),updated_at=now()
+    `UPDATE profiles SET latitude=$2,longitude=$3,location_source='device_gps',
+       location_updated_at=now(),updated_at=now()
      WHERE user_id=$1 RETURNING latitude,longitude,location_updated_at`,
     [req.user.id, latitude, longitude]);
   res.json({ location: result.rows[0] });
