@@ -5159,13 +5159,42 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             matchModal.classList.remove('hidden');
             if (matchVideo) {
                 const videoUrl = matchVideo.dataset.src;
+                let matchPlaybackStarted = false;
                 const revealAndPlay = () => {
-                    matchModal.classList.remove('azul-match-loading');
-                    try { matchVideo.currentTime = 0; } catch (_) {}
-                    const playAttempt = matchVideo.play();
-                    if (playAttempt && typeof playAttempt.catch === 'function') {
-                        playAttempt.catch(error => console.warn('Match celebration playback unavailable:', error));
+                    if (matchPlaybackStarted) return;
+                    matchPlaybackStarted = true;
+                    const playFromSelectedPoint = () => {
+                        matchModal.classList.remove('azul-match-loading');
+                        const playAttempt = matchVideo.play();
+                        if (playAttempt && typeof playAttempt.catch === 'function') {
+                            playAttempt.catch(error => console.warn('Match celebration playback unavailable:', error));
+                        }
+                    };
+                    const duration = matchVideo.duration;
+                    if (Number.isFinite(duration) && duration > 6) {
+                        const finalSixSecondsStart = Math.max(0, duration - 6);
+                        if (Math.abs(matchVideo.currentTime - finalSixSecondsStart) > 0.15) {
+                            const onFinalSegmentReady = () => {
+                                matchVideo.removeEventListener('error', onFinalSegmentError);
+                                playFromSelectedPoint();
+                            };
+                            const onFinalSegmentError = () => {
+                                matchVideo.removeEventListener('seeked', onFinalSegmentReady);
+                                console.warn('Match celebration could not seek to its final six seconds.');
+                            };
+                            matchVideo.addEventListener('seeked', onFinalSegmentReady, { once: true });
+                            matchVideo.addEventListener('error', onFinalSegmentError, { once: true });
+                            try {
+                                matchVideo.currentTime = finalSixSecondsStart;
+                            } catch (error) {
+                                matchVideo.removeEventListener('seeked', onFinalSegmentReady);
+                                matchVideo.removeEventListener('error', onFinalSegmentError);
+                                console.warn('Match celebration seek unavailable:', error);
+                            }
+                            return;
+                        }
                     }
+                    playFromSelectedPoint();
                 };
                 matchVideo.addEventListener('loadeddata', revealAndPlay, { once: true });
                 if (videoUrl && !matchVideo.getAttribute('src')) {
