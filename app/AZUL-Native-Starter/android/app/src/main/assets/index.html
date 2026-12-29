@@ -1683,8 +1683,22 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
         azulRefreshMarriageCardLanguage();
+        azulRefreshSwipeStampsLanguage(lang);
         // Keep the open instant-compliment sheet synchronized with language changes.
         azulRefreshComplimentModalLanguage();
+      }
+      function azulRefreshSwipeStampsLanguage(lang=document.documentElement.lang||'ar'){
+        const dict=AZUL_TEXT[lang]||{};
+        const labels=[
+          ['stamp-like','إعجاب 💜'],
+          ['stamp-pass','تخطي ✕']
+        ];
+        for(const [id,source] of labels){
+          const translated=typeof dict[source]==='string'?dict[source]:source;
+          document.querySelectorAll('[id="'+id+'"]').forEach(node=>{
+            if(node.textContent!==translated) node.textContent=translated;
+          });
+        }
       }
       function azulRefreshMatchStartButtonLanguage(lang=document.documentElement.lang||'ar'){
         const button=document.getElementById('azul-match-start-chat');
@@ -4613,6 +4627,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 fragment.appendChild(card);
             });
             wrapper.replaceChildren(fragment);
+            // Stamp labels live inside no-translate profile markup; update them explicitly after each card render.
+            azulRefreshSwipeStampsLanguage();
             // Bind horizontal like/pass dragging to the newly rendered top card.
             const activeCard = document.getElementById('active-profile-card');
             if (activeCard) attachPhysicsDrag(activeCard);
