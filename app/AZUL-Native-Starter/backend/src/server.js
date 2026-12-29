@@ -88,13 +88,18 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     'العراق':'iraq','iraq':'iraq','سوريا':'syria','syria':'syria',
     'فلسطين':'palestine','palestine':'palestine','تركيا':'turkey','turkey':'turkey'
   };
-  const countryName = aliases[cleanCountry.toLocaleLowerCase()] || cleanCountry;
-  const wantedCountry = norm(countryName);
+  const canonicalCountry = value => {
+    const lower = String(value || '').toLocaleLowerCase();
+    if (aliases[lower]) return aliases[lower];
+    const reverse = Object.values(aliases).find(name => name === lower);
+    return reverse || value;
+  };
+  const wantedCountry = norm(canonicalCountry(cleanCountry));
   const countryMatches = item => countryCode
     ? String(item.country_code || '').toUpperCase() === countryCode
-    : (norm(item.country) === wantedCountry ||
-       norm(item.country).includes(wantedCountry) ||
-       wantedCountry.includes(norm(item.country)));
+    : (norm(canonicalCountry(item.country)) === wantedCountry ||
+       norm(canonicalCountry(item.country)).includes(wantedCountry) ||
+       wantedCountry.includes(norm(canonicalCountry(item.country))));
   // Never select the first result just because it belongs to the right country:
   // that can silently assign a different city's coordinates and show a false distance.
   const selected = results.find(item => norm(item.name) === wantedCity && countryMatches(item)) ||
