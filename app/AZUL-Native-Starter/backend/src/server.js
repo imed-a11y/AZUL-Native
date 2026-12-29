@@ -34,7 +34,7 @@ const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 
 const azulCityGeoCache = new Map();
 function azulLocationText(value) {
-  return String(value ?? '').trim().replace(/\\s+/g, ' ');
+  return String(value ?? '').trim().replace(/\s+/g, ' ');
 }
 function azulProfileCityCountry(row) {
   const onboarding = row?.onboarding_profile && typeof row.onboarding_profile === 'object'
@@ -61,7 +61,7 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   if (!response.ok) throw new Error('CITY_GEOCODING_UNAVAILABLE');
   const payload = await response.json();
   const results = Array.isArray(payload?.results) ? payload.results : [];
-  const norm = value => String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const norm = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const wantedCountry = norm(cleanCountry);
   const aliases = {
     'الأردن':'jordan','الاردن':'jordan','yordania':'jordan','jordan':'jordan',
