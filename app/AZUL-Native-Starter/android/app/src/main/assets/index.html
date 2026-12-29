@@ -4453,7 +4453,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 let localizedCode = code || arabicCountryCodes[raw] || '';
                 if (!localizedCode && /[\u0600-\u06FF]/.test(raw)) {
                     try {
-                        const normalizeCountry = value => String(value || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670ـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\\s+/g, ' ').trim().toLowerCase();
+                        const normalizeCountry = value => String(value || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670ـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim().toLowerCase();
                         const arabicNames = new Intl.DisplayNames(['ar'], {type:'region'});
                         const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
                         localizedCode = countryCodes.find(candidate => normalizeCountry(arabicNames.of(candidate)) === normalizeCountry(raw)) || '';
@@ -5674,8 +5674,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         const displayName = azulEscape(person.name || person.full_name || 'عضو AZUL');
                         const countryRaw = azulDisplayCountryName(person);
                         const country = azulEscape(countryRaw || azulT('البلد غير محدد'));
-                        const cityRaw = person.city || person.location || '';
-                        const city = azulEscape(cityRaw ? azulProfileText(cityRaw) : azulT('المدينة غير محددة'));
+                        const cityRaw = String(person.city || person.location || '').trim();
+                        const cityCountryName = cityRaw ? azulDisplayCountryName({country: cityRaw, countryCode: ''}) : '';
+                        const cityDisplay = cityRaw
+                            ? (cityCountryName && cityCountryName !== cityRaw ? cityCountryName : azulProfileText(cityRaw))
+                            : azulT('المدينة غير محددة');
+                        const city = azulEscape(cityDisplay);
                         const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
                         const countryValue = String(person.country || person.nationality || person.countryName || '').trim();
                         const countryAliases = {'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','Malaysia':'MY','ماليزيا':'MY','Tunisia':'TN','تونس':'TN','Morocco':'MA','المغرب':'MA','France':'FR','فرنسا':'FR','Egypt':'EG','مصر':'EG','Libya':'LY','ليبيا':'LY','Saudi Arabia':'SA','السعودية':'SA','United Arab Emirates':'AE','الإمارات':'AE'};
