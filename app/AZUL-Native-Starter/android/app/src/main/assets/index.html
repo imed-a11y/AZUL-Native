@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v47-localized-quick-messages-1';
+      const AZUL_TRANSLATION_VERSION = 'v48-no-chat-flash-localized-calls-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1551,7 +1551,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         });
       }
       const AZUL_ATTRS=['placeholder','title','aria-label','value'];
-      const AZUL_SKIP='script,style,textarea,[data-no-translate="1"],[data-azul-name-source],[translate="no"]';
+      const AZUL_SKIP='script,style,textarea,#chat-messages-box,[data-no-translate="1"],[data-azul-name-source],[translate="no"]';
       // Performance-first translation engine: cache results and avoid scanning the whole DOM.
       const AZUL_SORTED_KEYS=Object.create(null);
       const AZUL_TRANSLATION_CACHE=Object.create(null);
@@ -6053,12 +6053,21 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             }, 1100);
         }
 
-        function sendQuickMessage(text) {
+        async function sendQuickMessage(text) {
             const lang=document.documentElement.lang||'ar';
-            const dictionary=AZUL_TEXT[lang]||{};
-            const localizedText=lang==='ar'?String(text||''):azulReplaceText(String(text||''),dictionary,lang);
-            document.getElementById('chat-input-field').value=localizedText;
-            sendChatMessage();
+            const source=String(text||'');
+            const dictionary=await azulLoadLanguage(lang);
+            if(document.documentElement.lang!==lang) return;
+            const localizedText=lang==='ar'?source:(dictionary[source]??azulReplaceText(source,dictionary,lang));
+            if(lang!=='ar' && localizedText===source){
+                console.warn('[AZUL_I18N] Missing quick-message translation:',source,lang);
+                openToast('تعذر تجهيز ترجمة الرسالة. حاول مرة أخرى.');
+                return;
+            }
+            const input=document.getElementById('chat-input-field');
+            if(!input)return;
+            input.value=localizedText;
+            await sendChatMessage();
         }
 
         function openChatMenuModal() {
@@ -9314,9 +9323,13 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           box.innerHTML=(partner.messages||[]).map(m=>{
             if(m.type==='call'){
               const video=m.callType==='video',incoming=m.direction==='incoming';
-              const status=m.callStatus==='rejected'?'تم رفض المكالمة':m.callStatus==='ended'?'انتهت المكالمة':m.callStatus==='active'?'مكالمة متصلة':m.callStatus==='missed'?'مكالمة فائتة':'مكالمة';
+              const lang=document.documentElement.lang||'ar';
+              const callType=azulT(video?'مكالمة فيديو':'مكالمة صوتية');
+              const direction=azulT(incoming?'واردة':'صادرة');
+              const statusKey=m.callStatus==='rejected'?'تم رفض المكالمة':m.callStatus==='ended'?'انتهت المكالمة':m.callStatus==='active'?'مكالمة متصلة':m.callStatus==='missed'?'مكالمة فائتة':'مكالمة';
+              const status=azulT(statusKey);
               const duration=m.duration&&m.duration!=='00:00'?' • '+m.duration:'';
-              return `<div class="flex justify-center my-2"><div class="w-[min(78%,280px)] rounded-xl border border-purple-200 bg-gradient-to-l from-white to-purple-50 px-3 py-2 shadow-sm"><div class="flex items-center gap-2"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-100 text-AzulRoyal"><i class="fa-solid ${video?'fa-video':'fa-phone'} text-base"></i></span><div class="min-w-0 flex-1 text-right"><div class="text-xs font-extrabold text-AzulRoyal">${video?'مكالمة فيديو':'مكالمة صوتية'} ${incoming?'واردة':'صادرة'}</div><div class="mt-0.5 text-[11px] font-bold text-neutral-700">${status}${duration}</div><div class="mt-0.5 text-[9px] text-neutral-400">${m.time||''}</div></div><span class="text-purple-400"><i class="fa-solid ${m.callStatus==='missed'?'fa-phone-slash':m.callStatus==='rejected'?'fa-phone-slash':'fa-check'}"></i></span></div></div></div>`;
+              return `<div class="flex justify-center my-2"><div class="w-[min(78%,280px)] rounded-xl border border-purple-200 bg-gradient-to-l from-white to-purple-50 px-3 py-2 shadow-sm"><div class="flex items-center gap-2"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-100 text-AzulRoyal"><i class="fa-solid ${video?'fa-video':'fa-phone'} text-base"></i></span><div class="min-w-0 flex-1 text-right"><div class="text-xs font-extrabold text-AzulRoyal">${callType} ${direction}</div><div class="mt-0.5 text-[11px] font-bold text-neutral-700">${status}${duration}</div><div class="mt-0.5 text-[9px] text-neutral-400">${m.time||''}</div></div><span class="text-purple-400"><i class="fa-solid ${m.callStatus==='missed'?'fa-phone-slash':m.callStatus==='rejected'?'fa-phone-slash':'fa-check'}"></i></span></div></div></div>`;
             }
             if(m.type==='voice')return `<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[82%] rounded-2xl p-3 ${m.sender==='me'?'bg-gradient-to-r from-AzulRoyal to-AzulLavender text-white':'bg-white border border-purple-100 text-obsidian'}"><audio controls preload="none" src="${m.audioUrl||''}" class="max-w-full"></audio><span class="text-[10px]">${m.duration||''}</span><div class="text-[9px] text-right mt-1">${m.time||''}</div></div></div>`;
             return `<div class="flex ${m.sender==='me'?'justify-start':'justify-end'}"><div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-xs ${m.sender==='me'?'bg-gradient-to-tr from-AzulRoyal to-AzulLavender text-white':'bg-white text-obsidian border border-purple-100'}"><p>${azulEscape(m.text)}</p><div class="text-[9px] text-right mt-1">${m.time||''}</div></div></div>`;
