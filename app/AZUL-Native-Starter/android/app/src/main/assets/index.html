@@ -5678,11 +5678,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         const region = azulEscape(regionRaw);
                         const professionRaw = String(person.job || person.profession || person.occupation || person.onboardingProfile?.profession || person.onboardingProfile?.job || person.onboardingProfile?.occupation || '').trim();
                         const profession = azulEscape(professionRaw);
-                        const cityCountryName = cityRaw ? azulDisplayCountryName({country: cityRaw, countryCode: ''}) : '';
-                        const cityDisplay = cityRaw
-                            ? (cityCountryName && cityCountryName !== cityRaw ? cityCountryName : azulProfileText(cityRaw))
-                            : azulT('المدينة غير محددة');
-                        const city = azulEscape(cityDisplay);
                         const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
                         const countryValue = String(person.country || person.nationality || person.countryName || person.country_name || '').trim();
                         const cityCountryValue = String(cityRaw.split(/[,،]/).pop() || '').trim();
