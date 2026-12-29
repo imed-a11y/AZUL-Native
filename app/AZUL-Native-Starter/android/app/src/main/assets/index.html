@@ -2275,7 +2275,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 @media(max-height:700px){#match-modal .azul-match-content{padding-top:24px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#match-modal .azul-match-title{margin-top:12px;font-size:29px}#match-modal .azul-match-heart-photos{top:32%;height:31%}#match-modal .azul-match-message{height:50px}#match-modal .azul-match-start{min-height:56px}}
 </style>
 <div id="match-modal" class="hidden absolute inset-0 z-50 text-center text-white animate-fade-scale azul-match-v2">
-<video id="azul-match-video" class="azul-match-video" data-src="/assets/match-celebration-lite.mp4" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate noremoteplayback" aria-hidden="true"></video>
+<video id="azul-match-video" class="azul-match-video" data-src="/assets/match-celebration-final-6s.mp4" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate noremoteplayback" aria-hidden="true"></video>
 <div class="azul-match-video-shade" aria-hidden="true"></div>
 <svg class="azul-match-mask-defs" aria-hidden="true" width="0" height="0" viewBox="0 0 100 100"><defs><clipPath id="azul-match-heart-mask" clipPathUnits="objectBoundingBox"><path d="M.5 .91 C.39 .82 .05 .57 .05 .32 C.05 .12 .2 .02 .36 .02 C.44 .02 .49 .07 .5 .14 C.52 .07 .58 .02 .66 .02 C.82 .02 .95 .13 .95 .32 C.95 .57 .61 .82 .5 .91 Z"/></clipPath></defs></svg>
 
@@ -5162,52 +5162,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 let matchPlaybackStarted = false;
                 const revealAndPlay = () => {
                     if (matchPlaybackStarted) return;
-                    const duration = matchVideo.duration;
-                    // Wait for real media metadata; do not accidentally start at 0
-                    // while the browser is still discovering the video duration.
-                    if (!Number.isFinite(duration) || duration <= 0) {
-                        matchVideo.addEventListener('durationchange', revealAndPlay, { once: true });
-                        return;
-                    }
                     matchPlaybackStarted = true;
-                    matchVideo.removeEventListener('durationchange', revealAndPlay);
-                    const playFromSelectedPoint = () => {
-                        matchModal.classList.remove('azul-match-loading');
-                        const playAttempt = matchVideo.play();
-                        if (playAttempt && typeof playAttempt.catch === 'function') {
-                            playAttempt.catch(error => console.warn('Match celebration playback unavailable:', error));
-                        }
-                    };
-                    const onSeekFailure = () => {
-                        matchVideo.removeEventListener('seeked', onFinalSegmentReady);
-                        // Keep the match celebration usable, but never play the
-                        // beginning/full video if the final-segment seek fails.
-                        matchModal.classList.remove('azul-match-loading');
-                        console.warn('Match celebration could not seek to its final six seconds.');
-                    };
-                    const onFinalSegmentReady = () => {
-                        matchVideo.removeEventListener('error', onSeekFailure);
-                        playFromSelectedPoint();
-                    };
-                    if (duration > 6) {
-                        const finalSixSecondsStart = duration - 6;
-                        matchVideo.addEventListener('seeked', onFinalSegmentReady, { once: true });
-                        matchVideo.addEventListener('error', onSeekFailure, { once: true });
-                        try {
-                            matchVideo.currentTime = finalSixSecondsStart;
-                        } catch (error) {
-                            matchVideo.removeEventListener('seeked', onFinalSegmentReady);
-                            matchVideo.removeEventListener('error', onSeekFailure);
-                            matchModal.classList.remove('azul-match-loading');
-                            console.warn('Match celebration seek unavailable:', error);
-                        }
-                        return;
+                    matchModal.classList.remove('azul-match-loading');
+                    const playAttempt = matchVideo.play();
+                    if (playAttempt && typeof playAttempt.catch === 'function') {
+                        playAttempt.catch(error => console.warn('Match celebration playback unavailable:', error));
                     }
-                    // If the source itself is shorter than six seconds, show it
-                    // from its beginning because no six-second tail exists.
-                    playFromSelectedPoint();
                 };
-                matchVideo.addEventListener('loadedmetadata', revealAndPlay, { once: true });
+                matchVideo.addEventListener('loadeddata', revealAndPlay, { once: true });
+
                 
                 if (videoUrl && !matchVideo.getAttribute('src')) {
                     matchVideo.setAttribute('src', videoUrl);
