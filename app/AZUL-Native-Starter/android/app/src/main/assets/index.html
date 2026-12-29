@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v46-call-ended-toast-1';
+      const AZUL_TRANSLATION_VERSION = 'v47-localized-quick-messages-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6054,7 +6054,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         function sendQuickMessage(text) {
-            document.getElementById('chat-input-field').value = text;
+            const lang=document.documentElement.lang||'ar';
+            const dictionary=AZUL_TEXT[lang]||{};
+            const localizedText=lang==='ar'?String(text||''):azulReplaceText(String(text||''),dictionary,lang);
+            document.getElementById('chat-input-field').value=localizedText;
             sendChatMessage();
         }
 
