@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v34-chats-empty-marriage-label-fix-1';
+      const AZUL_TRANSLATION_VERSION = 'v35-friends-empty-message-translation-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6222,7 +6222,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Preserve the Friends panel's hidden state; replacing className here
             // exposed community chats inside the Marriage tab during background refreshes.
             root.classList.add('space-y-2.5','w-full');
-            root.innerHTML=rows||'<div class="py-10 text-center text-neutral-400 text-xs">لا توجد محادثات أصدقاء بعد.</div>';
+            root.innerHTML=rows||'<div class="py-10 text-center text-neutral-400 text-xs">'+azulT('لا توجد محادثات أصدقاء بعد.')+'</div>';
         }
 
         function renderJamaaFeed() {
