@@ -118,13 +118,13 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   const cached = azulCityGeoCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
-  const hasArabic = /[\\u0600-\\u06FF]/.test(cleanCity);
+  const hasArabic = /[\u0600-\u06FF]/.test(cleanCity);
   const params = new URLSearchParams({
     name: cleanCity, count: '10', language: hasArabic ? 'ar' : 'en', format: 'json'
   });
   const norm = value => String(value || '').normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+    .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const aliases = {
     'الأردن':'jordan','الاردن':'jordan','yordania':'jordan','jordan':'jordan',
     'ماليزيا':'malaysia','malaysia':'malaysia',
