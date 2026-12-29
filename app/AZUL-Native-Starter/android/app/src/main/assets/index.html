@@ -4410,10 +4410,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         ${barsHtml}
                     </div>
 
-                    <!-- Relationship intent only; city distance is shown with the profile location below. -->
-                    <div class="absolute top-[68px] inset-x-3.5 flex justify-end items-center z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px));">
-                        <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full border border-white/15">
-                            <i class="fa-solid fa-ring text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-2mm)"></i> ${azulT(profile.intent || profile.relationshipIntent || profile.onboardingProfile?.intent || profile.onboarding_profile?.intent || 'غير محدد')}
+                    <!-- City-distance controls: left action, right live distance. No GPS permission is requested. -->
+                    <div class="absolute top-[68px] inset-x-3.5 flex items-center justify-between gap-2 z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px));">
+                        <button type="button" onclick="event.stopPropagation(); enableAzulLocation()" aria-label="Calculate distance from registered city" class="glass-dark-4k text-white text-[10px] sm:text-[11px] font-extrabold px-3 py-2 rounded-full flex items-center justify-center gap-1.5 border border-white/20 shadow-lg pointer-events-auto cursor-pointer active:scale-[0.98] max-w-[56%]">
+                            <i class="fa-solid fa-location-dot text-AzulSoftLilac"></i>
+                            <span>${azulT('Enable location to see distance')}</span>
+                        </button>
+                        <span class="glass-dark-4k text-white text-[10px] sm:text-[11px] font-extrabold px-3 py-2 rounded-full border border-white/20 shadow-lg pointer-events-auto whitespace-nowrap">
+                            <i class="fa-solid fa-route text-AzulSoftLilac ml-1"></i>
+                            ${window.azulEscapeHtml(formatAzulDistance(getProfileDistanceKm(profile), profile))}
                         </span>
                     </div>
 
@@ -4441,10 +4446,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                                     <span><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-1mm)"></i><span class="azul-card-job-text">${window.azulEscapeHtml(azulProfileText(profile.job))}</span></span>
                                     <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-2mm)"></i><span class="azul-card-city-text">${window.azulEscapeHtml([(document.documentElement.lang||'ar')==='ar' ? azulArabicPlaceName(profile.city) : azulProfileText(profile.city), azulProfileText(azulDisplayCountryName(profile))].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join((document.documentElement.lang||'ar')==='ar'?'، ':', '))}</span></span>
                                 </p>
-                                <p class="azul-card-distance mt-1 text-[11px] font-extrabold text-white/95 drop-shadow flex items-center gap-1" style="text-shadow:0 1px 4px rgba(0,0,0,.8);">
-                                    <i class="fa-solid fa-route text-AzulSoftLilac"></i>
-                                    <span>${window.azulEscapeHtml(formatAzulDistance(getProfileDistanceKm(profile), profile))}</span>
-                                </p>
+
                             </div>
 
                             <button onclick="openFullProfileDetail(event)" title="عرض الملف الكامل" class="w-10 h-10 rounded-full bg-white/25 hover:bg-white/35 backdrop-blur-md border border-white/35 flex items-center justify-center text-white transition active:scale-90">
