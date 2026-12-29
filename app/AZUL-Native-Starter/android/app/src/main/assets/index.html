@@ -5672,8 +5672,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         : `openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', '${section.key}')`;
                     if (section.key === 'compliment') {
                         const displayName = azulEscape(person.name || person.full_name || 'عضو AZUL');
-                        const country = azulEscape(person.country || person.nationality || person.countryName || '');
-                        const city = azulEscape(person.city || person.location || '');
+                        const countryRaw = azulDisplayCountryName(person);
+                        const country = azulEscape(countryRaw || azulT('البلد غير محدد'));
+                        const cityRaw = person.city || person.location || '';
+                        const city = azulEscape(cityRaw ? azulProfileText(cityRaw) : azulT('المدينة غير محددة'));
                         const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
                         const countryValue = String(person.country || person.nationality || person.countryName || '').trim();
                         const countryAliases = {'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','Malaysia':'MY','ماليزيا':'MY','Tunisia':'TN','تونس':'TN','Morocco':'MA','المغرب':'MA','France':'FR','فرنسا':'FR','Egypt':'EG','مصر':'EG','Libya':'LY','ليبيا':'LY','Saudi Arabia':'SA','السعودية':'SA','United Arab Emirates':'AE','الإمارات':'AE'};
@@ -5685,9 +5687,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             <span class="azul-compliment-heart" aria-hidden="true"><i class="fa-regular fa-heart"></i></span>
                             <div class="azul-compliment-profile-info">
                                 <div class="azul-compliment-profile-name">${displayName}${age}</div>
-                                <div class="azul-compliment-country">${flag ? `<span class="azul-compliment-flag">${flag}</span>` : ''}<span>${country || 'البلد غير محدد'}</span></div>
-                                <div class="azul-compliment-city"><i class="fa-solid fa-location-dot"></i><span>${city || 'المدينة غير محددة'}</span></div>
-                                <button type="button" class="azul-compliment-send" onclick="event.stopPropagation();openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', 'compliment')">أرسل مجاملة <i class="fa-solid fa-paper-plane"></i></button>
+                                <div class="azul-compliment-country">${flag ? `<span class="azul-compliment-flag">${flag}</span>` : ''}<span>${country}</span></div>
+                                <div class="azul-compliment-city"><i class="fa-solid fa-location-dot"></i><span>${city}</span></div>
+                                <button type="button" class="azul-compliment-send" onclick="event.stopPropagation();openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', 'compliment')">${azulT('أرسل مجاملة')} <i class="fa-solid fa-paper-plane"></i></button>
                             </div>
                             <div class="azul-compliment-photo">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
                         </article>`;
