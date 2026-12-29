@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v22-travel-residence-label-1';
+      const AZUL_TRANSLATION_VERSION = 'v23-travel-vip-modal-full-i18n-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6261,9 +6261,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             el.classList.remove('bg-white', 'border-neutral-200', 'border');
             el.classList.add('Azul-vip-card', 'border-AzulViolet', 'border-2');
 
-            const label = months === 1 ? 'شهر واحد' : `${months} أشهر`;
+            const label = months === 1 ? azulT('شهر واحد') : `${months} ${azulT('أشهر')}`;
             appState.selectedGoldPlan = { months, price };
-            document.getElementById('gold-cta-btn').innerText = `تفعيل ${label} — ${price}`;
+            document.getElementById('gold-cta-btn').innerText = `${azulT('تفعيل')} ${label} — ${price}`;
         }
 
         function confirmGoldSubscription() {
