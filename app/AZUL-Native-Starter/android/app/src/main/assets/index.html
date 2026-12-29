@@ -5673,17 +5673,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     if (section.key === 'compliment') {
                         const displayName = azulEscape(person.name || person.full_name || 'عضو AZUL');
                         const countryRaw = azulDisplayCountryName(person);
-                        // Show the administrative region beside the flag; never repeat the country name here.
-                        const regionRaw = String(person.region || person.state || person.province || person.stateName || person.state_name || person.regionName || person.region_name || person.provinceName || person.province_name || '').trim();
-                        const region = azulEscape(regionRaw);
-                        const cityRaw = String(person.city || person.location || '').trim();
-                        const cityCountryName = cityRaw ? azulDisplayCountryName({country: cityRaw, countryCode: ''}) : '';
-                        const cityDisplay = cityRaw
-                            ? (cityCountryName && cityCountryName !== cityRaw ? cityCountryName : azulProfileText(cityRaw))
-                            : azulT('المدينة غير محددة');
-                        const city = azulEscape(cityDisplay);
-                        const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
                         const countryValue = String(person.country || person.nationality || person.countryName || person.country_name || '').trim();
+                        const cityRaw = String(person.city || person.location || '').trim();
+                        const normalizePlace = value => String(value || '').normalize('NFKC').replace(/[\\u064B-\\u065F\\u0670ـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\\s+/g, ' ').trim().toLocaleLowerCase();
+                        const regionCandidate = String(person.region || person.state || person.province || person.governorate || person.administrative_area || person.stateName || person.state_name || person.regionName || person.region_name || person.provinceName || person.province_name || person.onboardingProfile?.region || person.onboardingProfile?.state || person.onboardingProfile?.province || person.onboardingProfile?.governorate || person.onboarding_profile?.region || person.onboarding_profile?.state || person.onboarding_profile?.province || person.onboarding_profile?.governorate || cityRaw.split(/[,،]/)[0] || '').trim();
+                        const regionRaw = [countryValue, countryRaw].filter(Boolean).some(value => normalizePlace(value) === normalizePlace(regionCandidate)) ? '' : regionCandidate;
+                        const region = azulEscape(regionRaw);
+                        const professionRaw = String(person.job || person.profession || person.occupation || person.onboardingProfile?.profession || person.onboardingProfile?.job || person.onboardingProfile?.occupation || person.onboarding_profile?.profession || person.onboarding_profile?.job || person.onboarding_profile?.occupation || '').trim();
+                        const profession = azulEscape(professionRaw);
+                        const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
                         const cityCountryValue = String(cityRaw.split(/[,،]/).pop() || '').trim();
                         const countryAliases = {
                             'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','ماليزيا':'MY','Malaysia':'MY',
@@ -5719,7 +5717,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             <div class="azul-compliment-profile-info">
                                 <div class="azul-compliment-profile-name">${displayName}${age}</div>
                                 <div class="azul-compliment-country">${flag ? `<span class="azul-compliment-flag">${flag}</span>` : ''}${region ? `<span>${region}</span>` : ''}</div>
-                                <div class="azul-compliment-city"><i class="fa-solid fa-location-dot"></i><span>${city}</span></div>
+                                ${profession ? `<div class="azul-compliment-city"><i class="fa-solid fa-briefcase"></i><span>${profession}</span></div>` : ''}
                                 <button type="button" class="azul-compliment-send" onclick="event.stopPropagation();openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', 'compliment')">${azulT('أرسل مجاملة')} <i class="fa-solid fa-paper-plane"></i></button>
                             </div>
                             <div class="azul-compliment-photo">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
@@ -8867,7 +8865,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               city_latitude: x.city_latitude ?? null,
               city_longitude: x.city_longitude ?? null,
               distanceKm: x.distance_km == null ? null : Number(x.distance_km),
-              job:registration.profession || registration.job || registration.occupation || '',
+              region: String(x.region || x.state || x.province || x.governorate || x.administrative_area || registration.region || registration.state || registration.province || registration.governorate || registration.administrativeArea || registration.administrative_area || registration.stateName || registration.state_name || registration.regionName || registration.region_name || '').trim(),
+              job:x.profession || x.job || x.occupation || registration.profession || registration.job || registration.occupation || '',
               maritalStatus:registration.maritalStatus || registration.marital_status || '',
               religion:registration.religion || registration.religionName || registration.religion_name || '',
               education:registration.education || registration.educationLevel || '',
