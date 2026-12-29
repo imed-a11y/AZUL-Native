@@ -41,7 +41,7 @@ function azulProfileCityCountry(row) {
     ? row.onboarding_profile : {};
   const rowCountry = azulLocationText(row?.country);
   const onboardingCountry = azulLocationText(
-    onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality
+    onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality || onboarding.residenceCountry || onboarding.residence_country
   );
   const explicitCountryCode = azulLocationText(
     row?.country_code || onboarding.countryCode || onboarding.country_code ||
@@ -61,7 +61,11 @@ function azulProfileCityCountry(row) {
   const profileCity = azulLocationText(row?.city);
   const registrationCity = azulLocationText(
     onboarding.city || onboarding.cityName || onboarding.city_name ||
-    onboarding.registeredCity || onboarding.registered_city || onboarding.location
+    onboarding.registeredCity || onboarding.registered_city ||
+    onboarding.residenceCity || onboarding.residence_city ||
+    onboarding.currentCity || onboarding.current_city ||
+    onboarding.cityOfResidence || onboarding.city_of_residence ||
+    onboarding.locationCity || onboarding.location_city || onboarding.location
   );
   const same = (a, b) => a.normalize('NFKC').toLocaleLowerCase() === b.normalize('NFKC').toLocaleLowerCase();
   const profileCityIsCountry = !!profileCity && !!country && same(profileCity, country);
@@ -108,7 +112,7 @@ function azulCityNameMatches(candidate, wantedNames, norm) {
 }
 
 async function azulPhotonCityLookup(city, country, countryCode, wantedCities, norm) {
-  const params = new URLSearchParams({ q: city + ', ' + (countryCode || country), limit: '10', lang: 'en' });
+  const params = new URLSearchParams({ q: city + ', ' + (country || countryCode), limit: '10', lang: 'en' });
   const response = await fetch('https://photon.komoot.io/api/?' + params.toString(), {
     headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-city-distance/1.0' },
     signal: AbortSignal.timeout(9000)
@@ -138,7 +142,8 @@ async function azulNominatimCityLookup(city, country, countryCode, norm) {
     if (waitMs) await new Promise(resolve => setTimeout(resolve, waitMs));
     azulNominatimLastRequestAt = Date.now();
     const params = new URLSearchParams({
-      q: city + ', ' + (countryCode || country), format: 'jsonv2', addressdetails: '1', limit: '5'
+      city, country: country || '', countrycodes: /^[A-Z]{2}$/.test(countryCode) ? countryCode.toLowerCase() : '',
+      format: 'jsonv2', addressdetails: '1', limit: '10'
     });
     const response = await fetch('https://nominatim.openstreetmap.org/search?' + params.toString(), {
       headers: {
@@ -184,6 +189,7 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   const params = new URLSearchParams({
     name: cleanCity, count: '10', language: hasArabic ? 'ar' : 'en', format: 'json'
   });
+  if (/^[A-Z]{2}$/.test(countryCode)) params.set('countryCode', countryCode);
   const norm = value => String(value || '').normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -295,7 +301,7 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
 
   azulCityGeoCache.set(cacheKey, {
     value,
-    expiresAt: Date.now() + (value ? 30 : 10 / 1440) * 24 * 60 * 60 * 1000
+    expiresAt: Date.now() + (value ? 30 : 30 / 86400) * 24 * 60 * 60 * 1000
   });
   return value;
 }
@@ -483,7 +489,15 @@ app.get('/api/me', auth, asyncRoute(async (req, res) => {
 app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
   const ownResult = await pool.query(
     `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
+       COALESCE(
+       us.settings->'onboardingProfile',
+       us.settings->'onboarding_profile',
+       us.settings->'registration',
+       us.settings->'onboarding',
+       us.settings->'profile'->'onboardingProfile',
+       us.settings->'profile',
+       '{}'::jsonb
+     ) AS onboarding_profile
      FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.id=$1`, [req.user.id]
   );
@@ -502,7 +516,15 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
   const me = await pool.query(
     `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
+       COALESCE(
+       us.settings->'onboardingProfile',
+       us.settings->'onboarding_profile',
+       us.settings->'registration',
+       us.settings->'onboarding',
+       us.settings->'profile'->'onboardingProfile',
+       us.settings->'profile',
+       '{}'::jsonb
+     ) AS onboarding_profile
      FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.id=$1`, [req.user.id]
   );
@@ -521,7 +543,15 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   if (hasLocation) {
     const candidateRows = await pool.query(
       `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-         COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
+         COALESCE(
+       us.settings->'onboardingProfile',
+       us.settings->'onboarding_profile',
+       us.settings->'registration',
+       us.settings->'onboarding',
+       us.settings->'profile'->'onboardingProfile',
+       us.settings->'profile',
+       '{}'::jsonb
+     ) AS onboarding_profile
        FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
        WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
        ORDER BY p.updated_at DESC LIMIT $2`,
