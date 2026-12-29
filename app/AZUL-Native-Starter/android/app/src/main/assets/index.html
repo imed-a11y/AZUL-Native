@@ -4788,15 +4788,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             console.warn('Received likes background refresh failed:', receivedError.message));
                     }
                     refreshExploreIfVisible();
-                    // TEMPORARY DESIGN PREVIEW: show the new match celebration after
-                    // any successfully saved like, without changing server-side match rules.
-                    // Remove this preview flag to restore reciprocal-like-only behavior.
-                    const AZUL_MATCH_PREVIEW_MODE = true;
-                    if (AZUL_MATCH_PREVIEW_MODE || (likeResult && likeResult.match && likeResult.match.id)) {
-                        if (likeResult && likeResult.match && likeResult.match.id) {
-                            await azulLoadCloudChats().catch(chatError =>
-                                console.warn('Matched chats refresh failed:', chatError.message));
-                        }
+                    // The celebration is shown only when the server confirms a
+                    // reciprocal like. A one-sided like must never create a local match.
+                    if (cloudLike && likeResult && likeResult.match && likeResult.match.id) {
+                        await azulLoadCloudChats().catch(chatError =>
+                            console.warn('Matched chats refresh failed:', chatError.message));
                         triggerMatchCelebration(currentProfile, customComplimentText);
                     }
                 } else {
@@ -5383,8 +5379,18 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 try { await azulLoadExploreHistory(); }
                 catch (historyError) { console.warn('Canonical history refresh after targeted like failed:', historyError.message); }
                 refreshExploreIfVisible();
-                if (result && result.match) {
+                if (result && result.match && result.match.id) {
                     try { await azulLoadCloudChats(); } catch (error) { console.warn('Match chat refresh failed:', error.message); }
+                    const matchSource = likedPerson || (appState.profiles || []).find(person => String(person.id) === id);
+                    if (matchSource) {
+                        const matchPhotos = Array.isArray(matchSource.photos) ? matchSource.photos : (matchSource.img ? [matchSource.img] : []);
+                        triggerMatchCelebration({
+                            ...matchSource,
+                            id,
+                            name: matchSource.name || matchSource.full_name || 'عضو AZUL',
+                            photos: matchPhotos
+                        });
+                    }
                     openToast('أصبح بينكما إعجاب متبادل! 💜');
                 } else {
                     openToast('تم إرسال الإعجاب بنجاح 💜');
