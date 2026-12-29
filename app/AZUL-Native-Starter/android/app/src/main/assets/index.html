@@ -5819,7 +5819,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 .map(id => appState.matches.find(m => m.id === id))
                 .filter(Boolean);
             // Marriage-chat partner cards mirror for Malay and Indonesian only.
-            const chatCardIsLtr = ['ms','id'].includes(String(document.documentElement.lang||'ar').toLowerCase().split('-')[0]);
+            const chatCardIsLtr = ['en','ms','id'].includes(String(document.documentElement.lang||'ar').toLowerCase().split('-')[0]);
 
             document.getElementById('active-chat-count').innerText = activeChats.length;
             document.getElementById('max-chat-slots').innerText = maxSlots;
