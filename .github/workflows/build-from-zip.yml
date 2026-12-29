@@ -18,6 +18,30 @@ jobs:
           echo "3d61552a5e1327122c6fe0ea27af724228ce7c0433a2372328109d434b784f00  $VIDEO_PATH" | sha256sum --check --status
           test -s "$VIDEO_PATH"
 
+      - name: Generate exact final six seconds of match video
+        run: |
+          set -euo pipefail
+          SOURCE="app/AZUL-Native-Starter/android/app/src/main/assets/match-celebration-lite.mp4"
+          OUTPUT="app/AZUL-Native-Starter/android/app/src/main/assets/match-celebration-final-6s.mp4"
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          DURATION="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$SOURCE")"
+          START="$(awk -v duration="$DURATION" 'BEGIN { start=duration-6; if (start<0) start=0; printf "%.3f", start }')"
+          echo "Original video duration: $DURATION seconds"
+          echo "Extracting from: $START seconds"
+          ffmpeg -hide_banner -loglevel error -y -ss "$START" -i "$SOURCE" -t 6 \
+            -map 0:v:0 -map '0:a:0?' \
+            -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -movflags +faststart "$OUTPUT"
+          test -s "$OUTPUT"
+          CLIP_DURATION="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$OUTPUT")"
+          echo "Generated final clip duration: $CLIP_DURATION seconds"
+          awk -v duration="$CLIP_DURATION" -v source="$DURATION" 'BEGIN {
+            if (duration <= 0 || duration > 6.10) exit 1;
+            if (source > 6.10 && duration < 5.80) exit 1;
+          }'
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
