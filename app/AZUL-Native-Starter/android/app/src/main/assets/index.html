@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v16-boost-toast-translations-1';
+      const AZUL_TRANSLATION_VERSION = 'v17-world-travel-capitals-i18n-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -2674,20 +2674,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     <span class="text-xs font-black text-obsidian">المدن الشائعة</span>
                     <span class="text-[10px] text-neutral-400">اختر مدينة واحدة</span>
                 </div>
-                <div id="travel-city-list" class="grid grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain pb-3">
-                    <button type="button" data-city="الجزائر العاصمة" data-country="الجزائر" onclick="selectCity('الجزائر العاصمة 🇩🇿')" class="travel-city-option p-3 rounded-2xl bg-AzulTint border border-AzulRoyal/20 text-AzulRoyal font-extrabold text-xs text-right">🇩🇿 الجزائر العاصمة</button>
-                    <button type="button" data-city="الرياض" data-country="السعودية" onclick="selectCity('الرياض 🇸🇦')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇸🇦 الرياض</button>
-                    <button type="button" data-city="دبي" data-country="الإمارات" onclick="selectCity('دبي 🇦🇪')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇦🇪 دبي</button>
-                    <button type="button" data-city="القاهرة" data-country="مصر" onclick="selectCity('القاهرة 🇪🇬')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇪🇬 القاهرة</button>
-                    <button type="button" data-city="الدار البيضاء" data-country="المغرب" onclick="selectCity('الدار البيضاء 🇲🇦')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇲🇦 الدار البيضاء</button>
-                    <button type="button" data-city="باريس" data-country="فرنسا" onclick="selectCity('باريس 🇫🇷')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇫🇷 باريس</button>
-                    <button type="button" data-city="لندن" data-country="المملكة المتحدة" onclick="selectCity('لندن 🇬🇧')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇬🇧 لندن</button>
-                    <button type="button" data-city="إسطنبول" data-country="تركيا" onclick="selectCity('إسطنبول 🇹🇷')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇹🇷 إسطنبول</button>
-                    <button type="button" data-city="كوالالمبور" data-country="ماليزيا" onclick="selectCity('كوالالمبور 🇲🇾')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇲🇾 كوالالمبور</button>
-                    <button type="button" data-city="جاكرتا" data-country="إندونيسيا" onclick="selectCity('جاكرتا 🇮🇩')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇮🇩 جاكرتا</button>
-                    <button type="button" data-city="طوكيو" data-country="اليابان" onclick="selectCity('طوكيو 🇯🇵')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇯🇵 طوكيو</button>
-                    <button type="button" data-city="نيويورك" data-country="الولايات المتحدة" onclick="selectCity('نيويورك 🇺🇸')" class="travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right">🇺🇸 نيويورك</button>
-                </div>
+                <div id="travel-city-list" class="grid grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain pb-3"></div>
                 <div id="travel-no-results" class="hidden text-center text-xs text-neutral-400 py-5">لا توجد مدينة مطابقة لبحثك.</div>
                 <div class="mt-3 pt-3 border-t border-neutral-100">
                     <div class="flex items-center gap-2 text-[11px] text-neutral-500">
@@ -7173,10 +7160,40 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             document.getElementById('filter-modal').classList.remove('hidden');
         }
 
+        const AZUL_WORLD_CAPITALS = [{"code":"AF","capital":"Kabul"},{"code":"AL","capital":"Tirana"},{"code":"DZ","capital":"Algiers"},{"code":"AD","capital":"Andorra la Vella"},{"code":"AO","capital":"Luanda"},{"code":"AG","capital":"Saint John's"},{"code":"AR","capital":"Buenos Aires"},{"code":"AM","capital":"Yerevan"},{"code":"AU","capital":"Canberra"},{"code":"AT","capital":"Vienna"},{"code":"AZ","capital":"Baku"},{"code":"BS","capital":"Nassau"},{"code":"BH","capital":"Manama"},{"code":"BD","capital":"Dhaka"},{"code":"BB","capital":"Bridgetown"},{"code":"BY","capital":"Minsk"},{"code":"BE","capital":"Brussels"},{"code":"BZ","capital":"Belmopan"},{"code":"BJ","capital":"Porto-Novo"},{"code":"BT","capital":"Thimphu"},{"code":"BO","capital":"Sucre"},{"code":"BA","capital":"Sarajevo"},{"code":"BW","capital":"Gaborone"},{"code":"BR","capital":"Brasilia"},{"code":"BN","capital":"Bandar Seri Begawan"},{"code":"BG","capital":"Sofia"},{"code":"BF","capital":"Ouagadougou"},{"code":"BI","capital":"Gitega"},{"code":"CV","capital":"Praia"},{"code":"KH","capital":"Phnom Penh"},{"code":"CM","capital":"Yaounde"},{"code":"CA","capital":"Ottawa"},{"code":"CF","capital":"Bangui"},{"code":"TD","capital":"N'Djamena"},{"code":"CL","capital":"Santiago"},{"code":"CN","capital":"Beijing"},{"code":"CO","capital":"Bogota"},{"code":"KM","capital":"Moroni"},{"code":"CG","capital":"Brazzaville"},{"code":"CD","capital":"Kinshasa"},{"code":"CR","capital":"San Jose"},{"code":"CI","capital":"Yamoussoukro"},{"code":"HR","capital":"Zagreb"},{"code":"CU","capital":"Havana"},{"code":"CY","capital":"Nicosia"},{"code":"CZ","capital":"Prague"},{"code":"DK","capital":"Copenhagen"},{"code":"DJ","capital":"Djibouti"},{"code":"DM","capital":"Roseau"},{"code":"DO","capital":"Santo Domingo"},{"code":"EC","capital":"Quito"},{"code":"EG","capital":"Cairo"},{"code":"SV","capital":"San Salvador"},{"code":"GQ","capital":"Malabo"},{"code":"ER","capital":"Asmara"},{"code":"EE","capital":"Tallinn"},{"code":"SZ","capital":"Mbabane"},{"code":"ET","capital":"Addis Ababa"},{"code":"FJ","capital":"Suva"},{"code":"FI","capital":"Helsinki"},{"code":"FR","capital":"Paris"},{"code":"GA","capital":"Libreville"},{"code":"GM","capital":"Banjul"},{"code":"GE","capital":"Tbilisi"},{"code":"DE","capital":"Berlin"},{"code":"GH","capital":"Accra"},{"code":"GR","capital":"Athens"},{"code":"GD","capital":"Saint George's"},{"code":"GT","capital":"Guatemala City"},{"code":"GN","capital":"Conakry"},{"code":"GW","capital":"Bissau"},{"code":"GY","capital":"Georgetown"},{"code":"HT","capital":"Port-au-Prince"},{"code":"HN","capital":"Tegucigalpa"},{"code":"HU","capital":"Budapest"},{"code":"IS","capital":"Reykjavik"},{"code":"IN","capital":"New Delhi"},{"code":"ID","capital":"Jakarta"},{"code":"IR","capital":"Tehran"},{"code":"IQ","capital":"Baghdad"},{"code":"IE","capital":"Dublin"},{"code":"IT","capital":"Rome"},{"code":"JM","capital":"Kingston"},{"code":"JP","capital":"Tokyo"},{"code":"JO","capital":"Amman"},{"code":"KZ","capital":"Astana"},{"code":"KE","capital":"Nairobi"},{"code":"KI","capital":"South Tarawa"},{"code":"KP","capital":"Pyongyang"},{"code":"KR","capital":"Seoul"},{"code":"KW","capital":"Kuwait City"},{"code":"KG","capital":"Bishkek"},{"code":"LA","capital":"Vientiane"},{"code":"LV","capital":"Riga"},{"code":"LB","capital":"Beirut"},{"code":"LS","capital":"Maseru"},{"code":"LR","capital":"Monrovia"},{"code":"LY","capital":"Tripoli"},{"code":"LI","capital":"Vaduz"},{"code":"LT","capital":"Vilnius"},{"code":"LU","capital":"Luxembourg"},{"code":"MG","capital":"Antananarivo"},{"code":"MW","capital":"Lilongwe"},{"code":"MY","capital":"Kuala Lumpur"},{"code":"MV","capital":"Male"},{"code":"ML","capital":"Bamako"},{"code":"MT","capital":"Valletta"},{"code":"MH","capital":"Majuro"},{"code":"MR","capital":"Nouakchott"},{"code":"MU","capital":"Port Louis"},{"code":"MX","capital":"Mexico City"},{"code":"FM","capital":"Palikir"},{"code":"MD","capital":"Chisinau"},{"code":"MC","capital":"Monaco"},{"code":"MN","capital":"Ulaanbaatar"},{"code":"ME","capital":"Podgorica"},{"code":"MA","capital":"Rabat"},{"code":"MZ","capital":"Maputo"},{"code":"MM","capital":"Naypyidaw"},{"code":"NA","capital":"Windhoek"},{"code":"NR","capital":"Yaren"},{"code":"NP","capital":"Kathmandu"},{"code":"NL","capital":"Amsterdam"},{"code":"NZ","capital":"Wellington"},{"code":"NI","capital":"Managua"},{"code":"NE","capital":"Niamey"},{"code":"NG","capital":"Abuja"},{"code":"MK","capital":"Skopje"},{"code":"NO","capital":"Oslo"},{"code":"OM","capital":"Muscat"},{"code":"PK","capital":"Islamabad"},{"code":"PW","capital":"Ngerulmud"},{"code":"PS","capital":"Ramallah"},{"code":"PA","capital":"Panama City"},{"code":"PG","capital":"Port Moresby"},{"code":"PY","capital":"Asuncion"},{"code":"PE","capital":"Lima"},{"code":"PH","capital":"Manila"},{"code":"PL","capital":"Warsaw"},{"code":"PT","capital":"Lisbon"},{"code":"QA","capital":"Doha"},{"code":"RO","capital":"Bucharest"},{"code":"RU","capital":"Moscow"},{"code":"RW","capital":"Kigali"},{"code":"KN","capital":"Basseterre"},{"code":"LC","capital":"Castries"},{"code":"VC","capital":"Kingstown"},{"code":"WS","capital":"Apia"},{"code":"SM","capital":"San Marino"},{"code":"ST","capital":"Sao Tome"},{"code":"SA","capital":"Riyadh"},{"code":"SN","capital":"Dakar"},{"code":"RS","capital":"Belgrade"},{"code":"SC","capital":"Victoria"},{"code":"SL","capital":"Freetown"},{"code":"SG","capital":"Singapore"},{"code":"SK","capital":"Bratislava"},{"code":"SI","capital":"Ljubljana"},{"code":"SB","capital":"Honiara"},{"code":"SO","capital":"Mogadishu"},{"code":"ZA","capital":"Pretoria"},{"code":"SS","capital":"Juba"},{"code":"ES","capital":"Madrid"},{"code":"LK","capital":"Sri Jayawardenepura Kotte"},{"code":"SD","capital":"Khartoum"},{"code":"SR","capital":"Paramaribo"},{"code":"SE","capital":"Stockholm"},{"code":"CH","capital":"Bern"},{"code":"SY","capital":"Damascus"},{"code":"TJ","capital":"Dushanbe"},{"code":"TZ","capital":"Dodoma"},{"code":"TH","capital":"Bangkok"},{"code":"TL","capital":"Dili"},{"code":"TG","capital":"Lome"},{"code":"TO","capital":"Nuku'alofa"},{"code":"TT","capital":"Port of Spain"},{"code":"TN","capital":"Tunis"},{"code":"TR","capital":"Ankara"},{"code":"TM","capital":"Ashgabat"},{"code":"TV","capital":"Funafuti"},{"code":"UG","capital":"Kampala"},{"code":"UA","capital":"Kyiv"},{"code":"AE","capital":"Abu Dhabi"},{"code":"GB","capital":"London"},{"code":"US","capital":"Washington, D.C."},{"code":"UY","capital":"Montevideo"},{"code":"UZ","capital":"Tashkent"},{"code":"VU","capital":"Port Vila"},{"code":"VA","capital":"Vatican City"},{"code":"VE","capital":"Caracas"},{"code":"VN","capital":"Hanoi"},{"code":"YE","capital":"Sanaa"},{"code":"ZM","capital":"Lusaka"},{"code":"ZW","capital":"Harare"}];
+        function azulTravelCountryName(code, lang) {
+            try { return new Intl.DisplayNames([lang || 'en'], {type:'region'}).of(code) || code; }
+            catch (_) { return code; }
+        }
+        function azulTravelFlag(code) {
+            return code.toUpperCase().replace(/[A-Z]/g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+        }
+        function azulRenderTravelCities() {
+            const list = document.getElementById('travel-city-list');
+            if (!list || list.dataset.ready === '1') return;
+            const lang = document.documentElement.lang || 'en';
+            const frag = document.createDocumentFragment();
+            AZUL_WORLD_CAPITALS.forEach(item => {
+                const country = azulTravelCountryName(item.code, lang);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.city = item.capital;
+                button.dataset.country = country;
+                button.dataset.code = item.code;
+                button.className = 'travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right';
+                button.textContent = azulTravelFlag(item.code) + ' ' + item.capital;
+                button.setAttribute('aria-pressed','false');
+                button.addEventListener('click', () => selectCity(item.capital + ' ' + azulTravelFlag(item.code)));
+                frag.appendChild(button);
+            });
+            list.replaceChildren(frag);
+            list.dataset.ready = '1';
+        }
         function openTravelModal() {
             const modal = document.getElementById('travel-modal');
             if (!modal) return;
             modal.classList.remove('hidden');
+            azulRenderTravelCities();
             const search = document.getElementById('travel-city-search');
             if (search) {
                 search.value = '';
