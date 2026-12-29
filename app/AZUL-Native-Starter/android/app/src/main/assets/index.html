@@ -3854,26 +3854,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 return false;
             }
         }
-        function formatAzulProfileLocation(profile) {
-            const lang = String(document.documentElement.lang || 'en').toLowerCase().split('-')[0];
-            const onboarding = profile?.onboardingProfile || profile?.onboarding_profile || {};
-            const clean = value => {
-                if (value === null || value === undefined) return '';
-                const text = String(value).trim();
-                return !text || /^(null|undefined|n\/a)$/i.test(text) ? '' : text;
-            };
-            const city = clean(profile?.city || profile?.city_name || onboarding?.city || profile?.location?.city);
-            const country = clean(profile?.country || profile?.country_name || profile?.location?.country || onboarding?.country);
-            const parts = [city, country].filter(Boolean);
-            if (parts.length) return parts.join(', ');
-            return ({
-                ar: 'الموقع غير محدد',
-                en: 'Location not provided',
-                ms: 'Lokasi belum diberikan',
-                id: 'Lokasi belum diberikan'
-            })[lang] || 'Location not provided';
-        }
-
         function formatAzulDistance(km, profile) {
             const lang = String(document.documentElement.lang || 'en').toLowerCase().split('-')[0];
             const words = {
@@ -3921,49 +3901,32 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (image) image.src = 'https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/location-designs/location-permission-' + imageLang + '.png';
             overlay.style.display = 'flex';
         }
-        function enableAzulLocation() {
+        async function enableAzulLocation() {
             const status = document.getElementById('location-status');
             const setStatus = message => { if (status) status.textContent = message; };
             if (!azulToken()) { openToast('يرجى تسجيل الدخول أولاً'); return; }
-            if (!navigator.geolocation) {
-                setStatus('خدمة تحديد الموقع غير مدعومة');
-                openToast('خدمة تحديد الموقع غير مدعومة');
-                return;
-            }
-            setStatus('جارٍ تحديد موقعك...');
-            navigator.geolocation.getCurrentPosition(async position => {
-                const location = {
-                    latitude: Number(position.coords.latitude),
-                    longitude: Number(position.coords.longitude)
-                };
-                if (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) {
-                    setStatus('تعذر تحديد الموقع، حاول مجدداً');
-                    return;
+            setStatus('جارٍ حساب المسافة من مدينتك المسجلة...');
+            try {
+                const result = await azulApi('/api/me/location/city', { method: 'POST', body: '{}' });
+                const coords = result?.location;
+                if (!coords || !Number.isFinite(Number(coords.latitude)) || !Number.isFinite(Number(coords.longitude))) {
+                    throw new Error('REGISTRATION_CITY_NOT_FOUND');
                 }
-                window.azulCurrentLocation = location;
+                window.azulCurrentLocation = { latitude: Number(coords.latitude), longitude: Number(coords.longitude) };
                 window.azulLocationGatePassed = true;
-                window.azulRegisteredCityDistanceUserKey = String(appState.userId || '');
                 const permissionOverlay = document.getElementById('azul-location-permission-card');
                 if (permissionOverlay) permissionOverlay.remove();
-                setStatus('تم تحديد موقعك وحساب المسافات بنجاح ✓');
-                const saved = await saveAzulLocationToApi(location);
-                if (!saved) {
-                    setStatus('تم تحديد موقعك، تعذر حفظه على الخادم. أعد المحاولة');
-                    openToast('تعذر حفظ الموقع على الخادم');
-                    return;
-                }
-                if (typeof azulLoadCloudProfiles === 'function') {
-                    await azulLoadCloudProfiles();
-                } else if (typeof renderDiscoveryCards === 'function') {
-                    renderDiscoveryCards();
-                }
-            }, error => {
-                const message = error.code === 1
-                    ? 'يرجى السماح للتطبيق باستخدام الموقع'
-                    : 'تعذر تحديد الموقع، حاول مجدداً';
+                setStatus('تم حساب المسافة من مركز مدينتك بالكيلومتر ✓');
+                if (typeof azulLoadCloudProfiles === 'function') await azulLoadCloudProfiles();
+                if (typeof renderDiscoveryCards === 'function') renderDiscoveryCards();
+            } catch (error) {
+                console.warn('AZUL registered-city distance failed:', error?.message || error);
+                const message = error?.message === 'REGISTRATION_CITY_REQUIRED'
+                    ? 'أكمل تحديد المدينة والدولة في ملف التسجيل أولاً'
+                    : 'تعذر تحديد مدينتك المسجلة. تحقق من اسم المدينة والدولة في ملفك';
                 setStatus(message);
                 openToast(message);
-            }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+            }
         }
 
         // --- DISCOVERY CARDS ---
@@ -4449,9 +4412,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
                     <!-- City-distance controls: left action, right live distance. No GPS permission is requested. -->
                     <div class="absolute top-[68px] inset-x-3.5 flex items-center justify-between gap-2 z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px));">
-                        <button type="button" onclick="event.stopPropagation(); enableAzulLocation()" aria-label="Calculate distance from registered city" title="${window.azulEscapeHtml(formatAzulProfileLocation(profile))}" class="glass-dark-4k text-white text-[10px] sm:text-[11px] font-extrabold px-3 py-2 rounded-full flex items-center justify-center gap-1.5 border border-white/20 shadow-lg pointer-events-auto cursor-pointer active:scale-[0.98] max-w-[56%] min-w-0">
-                            <i class="fa-solid fa-location-dot text-AzulSoftLilac shrink-0"></i>
-                            <span class="truncate min-w-0">${window.azulEscapeHtml(formatAzulProfileLocation(profile))}</span>
+                        <button type="button" onclick="event.stopPropagation(); enableAzulLocation()" aria-label="Calculate distance from registered city" class="glass-dark-4k text-white text-[10px] sm:text-[11px] font-extrabold px-3 py-2 rounded-full flex items-center justify-center gap-1.5 border border-white/20 shadow-lg pointer-events-auto cursor-pointer active:scale-[0.98] max-w-[56%]">
+                            <i class="fa-solid fa-location-dot text-AzulSoftLilac"></i>
+                            <span>${azulT('Enable location to see distance')}</span>
                         </button>
                         <span class="glass-dark-4k text-white text-[10px] sm:text-[11px] font-extrabold px-3 py-2 rounded-full border border-white/20 shadow-lg pointer-events-auto whitespace-nowrap">
                             <i class="fa-solid fa-route text-AzulSoftLilac ml-1"></i>
@@ -8561,15 +8524,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
                 throw new Error('REGISTERED_CITY_COORDINATES_UNAVAILABLE');
               }
               window.azulCurrentLocation={latitude:Number(coords.latitude),longitude:Number(coords.longitude)};
-              window.azulLocationGatePassed=true;
-              const permissionOverlay=document.getElementById('azul-location-permission-card');
-              if(permissionOverlay) permissionOverlay.remove();
               return true;
             }catch(error){
-              // Do not lock a failed city lookup for five minutes. A corrected
-              // profile or a temporary geocoder outage should be retried on refresh.
-              window.azulRegisteredCityDistanceUserKey='';
-              window.azulRegisteredCityDistanceAttemptAt=0;
               console.warn('AZUL registered-city distance initialization unavailable:',error?.message||error);
               return false;
             }finally{
@@ -8584,8 +8540,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
           // Resolve the signed-in member's registered city before requesting profiles.
           // This is city-centre geocoding, not device GPS, and does not alter auth flows.
-          const cityDistanceReady=await azulEnsureRegisteredCityDistanceLocation();
-          if(cityDistanceReady) window.azulLocationGatePassed=true;
+          await azulEnsureRegisteredCityDistanceLocation();
           // Keep the currently rendered cards visible while refreshing from the server.
           // Replace them only after the authoritative response arrives; this avoids
           // a blank/black flash during periodic refreshes or brief network delays.
