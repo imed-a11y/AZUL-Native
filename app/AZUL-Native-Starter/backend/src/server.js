@@ -752,17 +752,57 @@ app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
-  if (req.params.userId === req.user.id) return res.status(400).json({ error: 'CANNOT_LIKE_SELF' });
-  await pool.query('INSERT INTO likes(from_user_id,to_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [req.user.id, req.params.userId]);
-  const reciprocal = await pool.query('SELECT 1 FROM likes WHERE from_user_id=$1 AND to_user_id=$2', [req.params.userId, req.user.id]);
-  let match = null;
-  if (reciprocal.rowCount) {
-    const ids = [req.user.id, req.params.userId].sort();
-    const created = await pool.query('INSERT INTO matches(user_a, user_b) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id', ids);
-    const found = created.rowCount ? created : await pool.query('SELECT id FROM matches WHERE user_a=$1 AND user_b=$2', ids);
-    match = { id: found.rows[0].id };
+  const targetId = req.params.userId;
+  if (!z.string().uuid().safeParse(targetId).success)
+    return res.status(400).json({ error: 'INVALID_INPUT' });
+  if (targetId === req.user.id)
+    return res.status(400).json({ error: 'CANNOT_LIKE_SELF' });
+
+  // Serialize both directions of the same pair. Without this pair lock, two
+  // near-simultaneous likes can each miss the other's uncommitted row and fail
+  // to create the mutual match.
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const pairIds = [req.user.id, targetId].sort();
+    const members = await client.query(
+      'SELECT id FROM users WHERE id = ANY($1::uuid[]) AND status=$2 ORDER BY id FOR UPDATE',
+      [pairIds, 'active']
+    );
+    if (members.rowCount !== 2) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
+    }
+
+    await client.query(
+      'INSERT INTO likes(from_user_id,to_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
+      [req.user.id, targetId]
+    );
+    const reciprocal = await client.query(
+      'SELECT 1 FROM likes WHERE from_user_id=$1 AND to_user_id=$2',
+      [targetId, req.user.id]
+    );
+
+    let match = null;
+    if (reciprocal.rowCount) {
+      const created = await client.query(
+        'INSERT INTO matches(user_a,user_b) VALUES($1,$2) ON CONFLICT(user_a,user_b) DO NOTHING RETURNING id',
+        pairIds
+      );
+      const found = created.rowCount
+        ? created
+        : await client.query('SELECT id FROM matches WHERE user_a=$1 AND user_b=$2', pairIds);
+      match = { id: found.rows[0].id };
+    }
+
+    await client.query('COMMIT');
+    res.status(201).json({ liked: true, match });
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    throw error;
+  } finally {
+    client.release();
   }
-  res.status(201).json({ liked: true, match });
 }));
 
 app.post('/api/chats', auth, asyncRoute(async (req, res) => {
