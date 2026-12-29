@@ -3867,7 +3867,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Location permission modal temporarily disabled; Marriage remains accessible.
             if (tabName === 'marriage') {
                 if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(false);
-            } else if (tabName === 'explore') renderExploreGrid();
+            } else if (tabName === 'explore') {
+                renderExploreGrid();
+                // Refresh the authoritative server profile list whenever Explore opens,
+                // then redraw its shelves so accounts deleted by an admin disappear.
+                if (typeof azulRefreshProfilesAfterResume === 'function') azulRefreshProfilesAfterResume(true);
+            }
             else if (tabName === 'chat') renderChatSection();
             else if (tabName === 'jamaa') { loadJamaaFeed(); }
         }
@@ -8982,6 +8987,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             await azulLoadCloudProfiles();
             azulProfilesLastRefreshAt = Date.now();
             if (appState.activeTab === 'marriage' && typeof renderDiscoveryCards === 'function') renderDiscoveryCards();
+            if (appState.activeTab === 'explore' && typeof renderExploreGrid === 'function') renderExploreGrid();
           } catch (error) {
             console.warn('AZUL server profile synchronization failed:', error?.message || error);
           } finally {
