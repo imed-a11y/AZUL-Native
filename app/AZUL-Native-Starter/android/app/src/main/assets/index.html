@@ -1627,6 +1627,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         let node; while((node=walker.nextNode())) azulTranslateTextNode(node,dict,lang);
         if(root.querySelectorAll) root.querySelectorAll('[placeholder],[title],[aria-label],[value]').forEach(el=>azulTranslateElement(el,dict,lang));
       }
+      function azulRefreshIncomingComplimentsLanguage(lang=document.documentElement.lang||'ar'){
+        const title=document.getElementById('azul-incoming-compliments-title');
+        if(!title) return;
+        const dict=AZUL_TEXT[lang]||{};
+        const source='مجاملات وصلت إليك';
+        title.textContent=typeof dict[source]==='string'?dict[source]:source;
+      }
       function azulRefreshChatMarriageTabLanguage(lang=document.documentElement.lang||'ar'){
         const button=document.getElementById('chat-tab-marriage');
         if(!button) return;
@@ -1706,6 +1713,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
         azulRefreshChatMarriageTabLanguage(lang);
+        azulRefreshIncomingComplimentsLanguage(lang);
         azulRefreshMarriageCardLanguage();
         azulRefreshSwipeStampsLanguage(lang);
         // Keep the open instant-compliment sheet synchronized with language changes.
@@ -1982,7 +1990,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         <!-- Incoming Compliments: horizontal sender-avatar strip -->
                         <div id="azul-incoming-compliments-section" class="hidden">
                             <div class="flex justify-between items-center mb-2">
-                                <h3 class="text-xs font-black text-obsidian"><i class="fa-solid fa-heart text-AzulViolet"></i> مجاملات وصلت إليك</h3>
+                                <h3 class="text-xs font-black text-obsidian"><i class="fa-solid fa-heart text-AzulViolet"></i> <span id="azul-incoming-compliments-title">مجاملات وصلت إليك</span></h3>
                                 <button onclick="azulOpenComplimentInbox()" class="text-[11px] font-extrabold text-AzulRoyal">عرض الكل</button>
                             </div>
                             <div id="azul-incoming-compliments-strip" class="flex gap-4 overflow-x-auto no-scrollbar py-1"></div>
