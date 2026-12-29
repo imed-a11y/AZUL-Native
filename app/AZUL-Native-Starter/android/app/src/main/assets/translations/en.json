@@ -4082,5 +4082,6 @@
   "انقطع الاتصال. جارٍ إنهاء المكالمة.": "Connection lost. Ending call.",
   "تم إنهاء المكالمة 📞": "Call ended 📞",
   "تم انهاء المكالمة 📞": "Call ended 📞",
-  "تم انهاء المكالمة": "Call ended"
+  "تم انهاء المكالمة": "Call ended",
+  "جارٍ تجهيز طلب مكالمة آخر أو يوجد تسجيل/مكالمة نشطة. انتظر لحظة ثم حاول مجدداً.": "Another call request is being prepared, or a recording/call is already active. Please wait a moment and try again."
 }
