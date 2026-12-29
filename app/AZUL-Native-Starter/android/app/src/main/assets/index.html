@@ -3863,7 +3863,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const city = clean(profile?.city || profile?.city_name || onboarding?.city || profile?.location?.city);
             const country = clean(profile?.country || profile?.country_name || profile?.location?.country || onboarding?.country);
             const parts = [city, country].filter(Boolean);
-            if (parts.length) return parts.join(', ');
+            if (parts.length) {
+                return azulDisplayProfileCityName({
+                    ...profile,
+                    city: city || '',
+                    country: country || undefined,
+                    countryName: profile?.countryName || onboarding?.countryName,
+                    countryCode: profile?.countryCode || profile?.country_code || onboarding?.countryCode
+                });
+            }
             return ({
                 ar: 'الموقع غير محدد',
                 en: 'Location not provided',
