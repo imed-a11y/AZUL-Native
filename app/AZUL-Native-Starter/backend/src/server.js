@@ -87,7 +87,7 @@ async function azulNominatimCityLookup(city, country, countryCode, norm) {
     });
     if (!response.ok) throw new Error('CITY_FALLBACK_GEOCODING_UNAVAILABLE');
     const rows = await response.json();
-    const wantedCity = norm(city);
+    const wantedCities = new Set([norm(city), norm(String(city || '').replace(/^al[\\s-]+/i, ''))]);
     const wantedCountry = norm(country);
     const match = (Array.isArray(rows) ? rows : []).find(item => {
       const address = item?.address || {};
@@ -99,7 +99,7 @@ async function azulNominatimCityLookup(city, country, countryCode, norm) {
         item?.name, address.city, address.town, address.village,
         address.municipality, address.hamlet, address.suburb
       ].filter(Boolean).map(norm);
-      return localityNames.includes(wantedCity);
+      return localityNames.some(name => wantedCities.has(name));
     });
     if (!match) return null;
     const latitude = Number(match.lat), longitude = Number(match.lon);
@@ -134,6 +134,16 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     'مصر':'egypt','egypt':'egypt','لبنان':'lebanon','lebanon':'lebanon',
     'العراق':'iraq','iraq':'iraq','سوريا':'syria','syria':'syria',
     'فلسطين':'palestine','palestine':'palestine','تركيا':'turkey','turkey':'turkey',
+    'البحرين':'bahrain','bahrain':'bahrain',
+    'الكويت':'kuwait','kuwait':'kuwait',
+    'قطر':'qatar','qatar':'qatar',
+    'عمان':'oman','سلطنة عمان':'oman','oman':'oman',
+    'الإمارات':'united arab emirates','الامارات':'united arab emirates',
+    'الإمارات العربية المتحدة':'united arab emirates','united arab emirates':'united arab emirates',
+    'السعودية':'saudi arabia','المملكة العربية السعودية':'saudi arabia','saudi arabia':'saudi arabia',
+    'اليمن':'yemen','yemen':'yemen',
+    'لبنان':'lebanon','lebanon':'lebanon',
+    'الأردن':'jordan','الاردن':'jordan','jordan':'jordan',
     'السويد':'sweden','sweden':'sweden',
     'النرويج':'norway','norway':'norway',
     'الدنمارك':'denmark','denmark':'denmark',
@@ -175,7 +185,10 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     'غانا':'ghana','ghana':'ghana'
   };
   const canonicalCountry = value => aliases[String(value || '').toLocaleLowerCase()] || value;
-  const wantedCity = norm(cleanCity);
+  const cityNames = new Set([norm(cleanCity)]);
+  // Many gazetteers omit the article "Al" from Arabic/English locality names.
+  const plainCity = cleanCity.replace(/^al[\\s-]+/i, '').trim();
+  if (plainCity && plainCity !== cleanCity) cityNames.add(norm(plainCity));
   const wantedCountry = norm(canonicalCountry(cleanCountry));
   const countryMatches = item => countryCode
     ? String(item.country_code || '').toUpperCase() === countryCode
@@ -191,7 +204,7 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     if (response.ok) {
       const payload = await response.json();
       const results = Array.isArray(payload?.results) ? payload.results : [];
-      const selected = results.find(item => norm(item.name) === wantedCity && countryMatches(item));
+      const selected = results.find(item => cityNames.has(norm(item.name)) && countryMatches(item));
       if (selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))) {
         value = { latitude: Number(selected.latitude), longitude: Number(selected.longitude) };
       }
