@@ -66,6 +66,51 @@ function azulProfileCityCountry(row) {
     countryCode: /^[A-Z]{2}$/.test(countryCode) ? countryCode : ''
   };
 }
+// City-centre geocoding for registered cities. Open-Meteo is the primary
+// provider; Nominatim is a strict-match fallback for smaller towns/villages.
+let azulNominatimQueue = Promise.resolve();
+let azulNominatimLastRequestAt = 0;
+async function azulNominatimCityLookup(city, country, countryCode, norm) {
+  const run = async () => {
+    const waitMs = Math.max(0, 1100 - (Date.now() - azulNominatimLastRequestAt));
+    if (waitMs) await new Promise(resolve => setTimeout(resolve, waitMs));
+    azulNominatimLastRequestAt = Date.now();
+    const params = new URLSearchParams({
+      q: city + ', ' + country, format: 'jsonv2', addressdetails: '1', limit: '5'
+    });
+    const response = await fetch('https://nominatim.openstreetmap.org/search?' + params.toString(), {
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'AZUL-city-distance/1.0 (https://github.com/imed-a11y/AZUL-Native)'
+      },
+      signal: AbortSignal.timeout(9000)
+    });
+    if (!response.ok) throw new Error('CITY_FALLBACK_GEOCODING_UNAVAILABLE');
+    const rows = await response.json();
+    const wantedCity = norm(city);
+    const wantedCountry = norm(country);
+    const match = (Array.isArray(rows) ? rows : []).find(item => {
+      const address = item?.address || {};
+      const countryOk = countryCode
+        ? String(address.country_code || '').toUpperCase() === countryCode
+        : norm(address.country || '') === wantedCountry;
+      if (!countryOk) return false;
+      const localityNames = [
+        item?.name, address.city, address.town, address.village,
+        address.municipality, address.hamlet, address.suburb
+      ].filter(Boolean).map(norm);
+      return localityNames.includes(wantedCity);
+    });
+    if (!match) return null;
+    const latitude = Number(match.lat), longitude = Number(match.lon);
+    return Number.isFinite(latitude) && Number.isFinite(longitude)
+      ? { latitude, longitude } : null;
+  };
+  const pending = azulNominatimQueue.then(run, run);
+  azulNominatimQueue = pending.then(() => undefined, () => undefined);
+  return pending;
+}
+
 async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   const cleanCity = azulLocationText(city), cleanCountry = azulLocationText(country);
   if (!cleanCity || (!cleanCountry && !countryCode)) return null;
@@ -73,23 +118,13 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   const cached = azulCityGeoCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
-  // Ask the geocoder in the same script as the registered city so Arabic city
-  // names are not compared against an unrelated English transliteration.
-  const hasArabic = /[\u0600-\u06FF]/.test(cleanCity);
+  const hasArabic = /[\\u0600-\\u06FF]/.test(cleanCity);
   const params = new URLSearchParams({
     name: cleanCity, count: '10', language: hasArabic ? 'ar' : 'en', format: 'json'
   });
-  const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
-    headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-city distance)' },
-    signal: AbortSignal.timeout(7000)
-  });
-  if (!response.ok) throw new Error('CITY_GEOCODING_UNAVAILABLE');
-  const payload = await response.json();
-  const results = Array.isArray(payload?.results) ? payload.results : [];
   const norm = value => String(value || '').normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const wantedCity = norm(cleanCity);
+    .replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase()
+    .replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
   const aliases = {
     'الأردن':'jordan','الاردن':'jordan','yordania':'jordan','jordan':'jordan',
     'ماليزيا':'malaysia','malaysia':'malaysia',
@@ -100,26 +135,42 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     'العراق':'iraq','iraq':'iraq','سوريا':'syria','syria':'syria',
     'فلسطين':'palestine','palestine':'palestine','تركيا':'turkey','turkey':'turkey'
   };
-  const canonicalCountry = value => {
-    const lower = String(value || '').toLocaleLowerCase();
-    if (aliases[lower]) return aliases[lower];
-    const reverse = Object.values(aliases).find(name => name === lower);
-    return reverse || value;
-  };
+  const canonicalCountry = value => aliases[String(value || '').toLocaleLowerCase()] || value;
+  const wantedCity = norm(cleanCity);
   const wantedCountry = norm(canonicalCountry(cleanCountry));
   const countryMatches = item => countryCode
     ? String(item.country_code || '').toUpperCase() === countryCode
     : (norm(canonicalCountry(item.country)) === wantedCountry ||
        norm(canonicalCountry(item.country)).includes(wantedCountry) ||
        wantedCountry.includes(norm(canonicalCountry(item.country))));
-  // Never select the first result just because it belongs to the right country:
-  // that can silently assign a different city's coordinates and show a false distance.
-  const selected = results.find(item => norm(item.name) === wantedCity && countryMatches(item)) ||
-    (results.length === 1 && countryMatches(results[0]) ? results[0] : null);
-  const value = selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))
-    ? { latitude: Number(selected.latitude), longitude: Number(selected.longitude) } : null;
-  // Successful city-centre coordinates stay cached for 30 days. A failed lookup
-  // is retried after 10 minutes rather than being hidden for a full day.
+  let value = null;
+  try {
+    const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
+      headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-city distance)' },
+      signal: AbortSignal.timeout(7000)
+    });
+    if (response.ok) {
+      const payload = await response.json();
+      const results = Array.isArray(payload?.results) ? payload.results : [];
+      const selected = results.find(item => norm(item.name) === wantedCity && countryMatches(item));
+      if (selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))) {
+        value = { latitude: Number(selected.latitude), longitude: Number(selected.longitude) };
+      }
+    }
+  } catch (error) {
+    console.warn('AZUL primary city geocoding unavailable:', error?.message || error);
+  }
+
+  // Small towns are sometimes absent from the primary gazetteer. The fallback
+  // accepts only an exact locality-name + country match; it never picks a nearby
+  // result merely because it is first in the provider response.
+  if (!value) {
+    try {
+      value = await azulNominatimCityLookup(cleanCity, cleanCountry, countryCode, norm);
+    } catch (error) {
+      console.warn('AZUL fallback city geocoding unavailable:', error?.message || error);
+    }
+  }
   azulCityGeoCache.set(cacheKey, {
     value,
     expiresAt: Date.now() + (value ? 30 : 10 / 1440) * 24 * 60 * 60 * 1000
