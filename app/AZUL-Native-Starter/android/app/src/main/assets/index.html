@@ -5818,6 +5818,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const activeChats = appState.activeChatIds
                 .map(id => appState.matches.find(m => m.id === id))
                 .filter(Boolean);
+            // Marriage-chat partner cards mirror for Malay and Indonesian only.
+            const chatCardIsLtr = ['ms','id'].includes(String(document.documentElement.lang||'ar').toLowerCase().split('-')[0]);
 
             document.getElementById('active-chat-count').innerText = activeChats.length;
             document.getElementById('max-chat-slots').innerText = maxSlots;
@@ -5841,12 +5843,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const lastMsg = chat.messages[chat.messages.length - 1];
                 const previewText = lastMsg ? (lastMsg.type === 'voice' ? `🎤 رسالة صوتية (${lastMsg.duration || '0:05'})` : lastMsg.text) : 'ابدأ المحادثة الآن...';
                 visibleSlotsHtml += `
-                    <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card" dir="rtl">
+                    <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card" dir="${chatCardIsLtr?'ltr':'rtl'}" style="${chatCardIsLtr?'direction:ltr':''}">
                         <div class="azul-chat-conversation-avatar relative shrink-0">
                             <img src="${chat.img}" loading="lazy" decoding="async" fetchpriority="low" alt="">
-                            ${Number(chat.unreadCount||0)>0 ? `<span class="azul-unread-count">${Number(chat.unreadCount)>99?'99+':Number(chat.unreadCount)}</span>` : (chat.online ? '<span class="glow-green-dot"></span>' : '')}
+                            ${Number(chat.unreadCount||0)>0 ? `<span class="azul-unread-count" style="${chatCardIsLtr?'left:-3px;right:auto':''}">${Number(chat.unreadCount)>99?'99+':Number(chat.unreadCount)}</span>` : (chat.online ? `<span class="glow-green-dot" style="${chatCardIsLtr?'left:0;right:auto':''}"></span>` : '')}
                         </div>
-                        <div class="azul-chat-conversation-copy">
+                        <div class="azul-chat-conversation-copy" style="${chatCardIsLtr?'text-align:left':''}">
                             <h4 data-azul-name-source="${encodeURIComponent(chat.name||'')}">${azulName(chat.name)}</h4>
                             <p>${previewText}</p>
                             <span class="azul-chat-active-pill">${chat.online ? 'نشط الآن' : 'ابدأ المحادثة الآن'}</span>
