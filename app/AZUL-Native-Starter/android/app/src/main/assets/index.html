@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v18-world-capital-localization-1';
+      const AZUL_TRANSLATION_VERSION = 'v19-world-capital-language-render-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7170,10 +7170,21 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         function azulTravelFlag(code) {
             return code.toUpperCase().replace(/[A-Z]/g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
         }
+        function azulTravelActiveLanguage() {
+            return AZUL_LANGUAGES.some(x => x[0] === azulCurrentLanguage) ? azulCurrentLanguage :
+                (AZUL_LANGUAGES.some(x => x[0] === document.documentElement.lang) ? document.documentElement.lang : 'ar');
+        }
+        function azulTravelCapitalLabel(capital) {
+            const lang = azulTravelActiveLanguage();
+            const dict = AZUL_TEXT[lang] || {};
+            return dict[capital] !== undefined ? String(dict[capital]) : String(capital);
+        }
         function azulRenderTravelCities() {
             const list = document.getElementById('travel-city-list');
-            if (!list || list.dataset.ready === '1') return;
-            const lang = document.documentElement.lang || 'en';
+            if (!list) return;
+            const lang = azulTravelActiveLanguage();
+            const readyKey = lang + ':' + AZUL_TRANSLATION_VERSION;
+            if (list.dataset.ready === readyKey) return;
             const frag = document.createDocumentFragment();
             AZUL_WORLD_CAPITALS.forEach(item => {
                 const country = azulTravelCountryName(item.code, lang);
@@ -7183,13 +7194,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 button.dataset.country = country;
                 button.dataset.code = item.code;
                 button.className = 'travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right';
-                button.textContent = azulTravelFlag(item.code) + ' ' + azulT(item.capital);
+                button.textContent = azulTravelFlag(item.code) + ' ' + azulTravelCapitalLabel(item.capital);
                 button.setAttribute('aria-pressed','false');
-                button.addEventListener('click', () => selectCity(item.capital + ' ' + azulTravelFlag(item.code)));
+                button.addEventListener('click', () => selectCity(azulTravelCapitalLabel(item.capital) + ' ' + azulTravelFlag(item.code)));
                 frag.appendChild(button);
             });
             list.replaceChildren(frag);
-            list.dataset.ready = '1';
+            list.dataset.ready = readyKey;
         }
         function openTravelModal() {
             const modal = document.getElementById('travel-modal');
