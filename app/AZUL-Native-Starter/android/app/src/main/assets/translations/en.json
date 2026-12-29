@@ -790,7 +790,7 @@
   "مكالمة فيديو خاصة": "Special video.",
   "معلومات المكالمة": "Contact information",
   "جارٍ الاتصال... 00:00": "Contact.",
-  "مكالمة فيديو حقيقية": "Real video.",
+  "مكالمة فيديو حقيقية": "Video call",
   "تبديل الكاميرا": "Camera switch.",
   "كتم الميكروفون": "Microphone silence.",
   "إنهاء المكالمة": "Call off.",
@@ -1125,7 +1125,7 @@
   "إعادة ضبط الملفات 🔄": "Reset profiles 🔄",
   "مسح الفلاتر": "Clear filters",
   "`).join(": "`).join(",
-  "متصل الآن": "Call now.",
+  "متصل الآن": "Connected",
   "الصورة التالية": "Next picture.",
   "الصورة السابقة": "The previous one.",
   "إعجاب 💜": "Like 💜",
@@ -4076,5 +4076,8 @@
   "تم رفض المكالمة": "Call declined",
   "مكالمة متصلة": "Call connected",
   "مكالمة فائتة": "Missed call",
-  "مكالمة": "Call"
+  "مكالمة": "Call",
+  "جارٍ ربط المكالمة…": "Connecting call…",
+  "مكالمة صوتية حقيقية": "Voice call",
+  "انقطع الاتصال. جارٍ إنهاء المكالمة.": "Connection lost. Ending call."
 }
