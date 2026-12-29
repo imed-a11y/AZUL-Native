@@ -3831,8 +3831,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if (Number.isFinite(serverKm) && serverKm >= 0) return serverKm;
             }
             const here = window.azulCurrentLocation;
-            const rawLat = profile?.latitude ?? profile?.lat;
-            const rawLon = profile?.longitude ?? profile?.lon;
+            const rawLat = profile?.city_latitude;
+            const rawLon = profile?.city_longitude;
             if (!here || rawLat === null || rawLat === undefined || rawLon === null || rawLon === undefined) return null;
             const lat = Number(rawLat), lon = Number(rawLon);
             if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
@@ -8612,8 +8612,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               age:x.age ?? registration.age ?? '',
               gender:x.gender || registration.gender || '',
               country, countryCode, city,
-              latitude: x.latitude ?? null,
-              longitude: x.longitude ?? null,
+              city_latitude: x.city_latitude ?? null,
+              city_longitude: x.city_longitude ?? null,
               distanceKm: x.distance_km == null ? null : Number(x.distance_km),
               job:registration.profession || registration.job || registration.occupation || '',
               maritalStatus:registration.maritalStatus || registration.marital_status || '',
