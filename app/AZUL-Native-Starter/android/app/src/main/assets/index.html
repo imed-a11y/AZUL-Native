@@ -5673,14 +5673,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     if (section.key === 'compliment') {
                         const displayName = azulEscape(person.name || person.full_name || 'عضو AZUL');
                         const countryRaw = azulDisplayCountryName(person);
-                        const countryValue = String(person.country || person.nationality || person.countryName || person.country_name || '').trim();
+                        const country = azulEscape(countryRaw || azulT('البلد غير محدد'));
                         const cityRaw = String(person.city || person.location || '').trim();
-                        const regionRaw = String(person.region || person.regionName || person.region_name || person.state || person.stateName || person.state_name || person.province || person.provinceName || person.province_name || person.administrativeArea || person.administrative_area || cityRaw || '').trim();
-                        const normalizePlace = value => String(value || '').normalize('NFKC').replace(/[\\u064B-\\u065F\\u0670ـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\\s+/g, ' ').trim().toLocaleLowerCase();
-                        const regionIsCountry = [countryValue, countryRaw].filter(Boolean).some(value => normalizePlace(value) === normalizePlace(regionRaw));
-                        const region = regionRaw && !regionIsCountry ? azulEscape(azulProfileText(regionRaw)) : '';
+                        const cityCountryName = cityRaw ? azulDisplayCountryName({country: cityRaw, countryCode: ''}) : '';
+                        const cityDisplay = cityRaw
+                            ? (cityCountryName && cityCountryName !== cityRaw ? cityCountryName : azulProfileText(cityRaw))
+                            : azulT('المدينة غير محددة');
+                        const city = azulEscape(cityDisplay);
                         const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
-                        const cityCountryValue = String(cityRaw.split(/[,،]/).pop() || '').trim();
+                        const countryValue = String(person.country || person.nationality || person.countryName || person.country_name || '').trim();
                         const cityCountryValue = String(cityRaw.split(/[,،]/).pop() || '').trim();
                         const countryAliases = {
                             'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','ماليزيا':'MY','Malaysia':'MY',
@@ -5715,7 +5716,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             <span class="azul-compliment-heart" aria-hidden="true"><i class="fa-regular fa-heart"></i></span>
                             <div class="azul-compliment-profile-info">
                                 <div class="azul-compliment-profile-name">${displayName}${age}</div>
-                                <div class="azul-compliment-country">${flag ? `<span class="azul-compliment-flag">${flag}</span>` : ''}${region ? `<span>${region}</span>` : ''}</div>
+                                <div class="azul-compliment-country">${flag ? `<span class="azul-compliment-flag">${flag}</span>` : ''}<span>${country}</span></div>
+                                <div class="azul-compliment-city"><i class="fa-solid fa-location-dot"></i><span>${city}</span></div>
                                 <button type="button" class="azul-compliment-send" onclick="event.stopPropagation();openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', 'compliment')">${azulT('أرسل مجاملة')} <i class="fa-solid fa-paper-plane"></i></button>
                             </div>
                             <div class="azul-compliment-photo">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
@@ -8852,7 +8854,6 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             const registration = x.onboarding_profile && typeof x.onboarding_profile === 'object' ? x.onboarding_profile : {};
             const country = String(x.country_name || x.countryName || x.country || registration.countryName || registration.country_name || registration.country || registration.nationality || '').trim();
             const city = String(x.city || registration.city || registration.cityName || registration.location || '').trim();
-            const region = String(x.region || x.region_name || x.state || x.state_name || x.province || x.province_name || x.administrative_area || registration.region || registration.regionName || registration.region_name || registration.state || registration.stateName || registration.state_name || registration.province || registration.provinceName || registration.province_name || registration.administrativeArea || city || '').trim();
             const countryAliases = {'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','Malaysia':'MY','ماليزيا':'MY','Tunisia':'TN','تونس':'TN','Morocco':'MA','المغرب':'MA','France':'FR','فرنسا':'FR','Egypt':'EG','مصر':'EG','Libya':'LY','ليبيا':'LY','Saudi Arabia':'SA','السعودية':'SA','United Arab Emirates':'AE','الإمارات':'AE'};
             const countryCode = String(x.country_code || x.countryCode || registration.countryCode || registration.country_code || countryAliases[country] || (/^[A-Za-z]{2}$/.test(country) ? country : '')).trim().toUpperCase();
             return {
@@ -8860,7 +8861,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               name:azulCleanProfileName(x.full_name || registration.fullName || registration.name || 'AZUL member'),
               age:x.age ?? registration.age ?? '',
               gender:x.gender || registration.gender || '',
-              country, countryCode, city, region,
+              country, countryCode, city,
               city_latitude: x.city_latitude ?? null,
               city_longitude: x.city_longitude ?? null,
               distanceKm: x.distance_km == null ? null : Number(x.distance_km),
