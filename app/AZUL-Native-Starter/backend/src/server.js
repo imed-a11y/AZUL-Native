@@ -87,7 +87,7 @@ async function azulNominatimCityLookup(city, country, countryCode, norm) {
     });
     if (!response.ok) throw new Error('CITY_FALLBACK_GEOCODING_UNAVAILABLE');
     const rows = await response.json();
-    const wantedCities = new Set([norm(city), norm(String(city || '').replace(/^al[\\s-]+/i, ''))]);
+    const wantedCities = new Set([norm(city), norm(String(city || '').replace(/^al[\s-]+/i, ''))]);
     const wantedCountry = norm(country);
     const match = (Array.isArray(rows) ? rows : []).find(item => {
       const address = item?.address || {};
@@ -187,7 +187,7 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   const canonicalCountry = value => aliases[String(value || '').toLocaleLowerCase()] || value;
   const cityNames = new Set([norm(cleanCity)]);
   // Many gazetteers omit the article "Al" from Arabic/English locality names.
-  const plainCity = cleanCity.replace(/^al[\\s-]+/i, '').trim();
+  const plainCity = cleanCity.replace(/^al[\s-]+/i, '').trim();
   if (plainCity && plainCity !== cleanCity) cityNames.add(norm(plainCity));
   const wantedCountry = norm(canonicalCountry(cleanCountry));
   const countryMatches = item => countryCode
