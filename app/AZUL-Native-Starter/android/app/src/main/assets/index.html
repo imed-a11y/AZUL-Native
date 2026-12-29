@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v36-inbox-swipe-hint-four-language-1';
+      const AZUL_TRANSLATION_VERSION = 'v37-chat-search-empty-translation-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -5863,7 +5863,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         <span>مقعد محادثة متاح — اختر تطابقاً</span>
                     </div>`;
             }
-            azulSetStableMarkup(activeList, visibleSlotsHtml || '<div class="azul-chat-no-results">لا توجد محادثات تطابق بحثك.</div>');
+            azulSetStableMarkup(activeList, visibleSlotsHtml || '<div class="azul-chat-no-results">' + azulT('لا توجد محادثات تطابق بحثك.') + '</div>');
             azulSetStableMarkup(carousel, visibleMatches.map(m => `
                 <div onclick="openLiveChat('${m.id}')" class="azul-chat-match-card">
                     <div class="azul-chat-match-photo">
