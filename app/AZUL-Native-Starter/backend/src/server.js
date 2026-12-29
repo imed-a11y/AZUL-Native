@@ -330,6 +330,45 @@ async function azulEnsureRegisteredCityCoordinates(row) {
   return coords;
 }
 
+
+function azulCityDistanceKm(a, b) {
+  if (!a || !b) return null;
+  const rad = value => value * Math.PI / 180;
+  const dLat = rad(Number(b.latitude) - Number(a.latitude));
+  const dLon = rad(Number(b.longitude) - Number(a.longitude));
+  const lat1 = rad(Number(a.latitude)), lat2 = rad(Number(b.latitude));
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371.0088 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0, 1 - h)));
+}
+
+// City-centre coordinates are stored separately from device GPS coordinates.
+// This keeps the city-distance feature independent from location permission.
+async function azulEnsureCityCoordinates(row) {
+  const { city, country, countryCode } = azulProfileCityCountry(row);
+  if (!city || (!country && !countryCode)) return null;
+  const norm = value => String(value || '').normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase()
+    .replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+  const locationKey = norm(city) + '|' + (countryCode || norm(country));
+  const savedLat = row.city_latitude === null || row.city_latitude === undefined ? NaN : Number(row.city_latitude);
+  const savedLon = row.city_longitude === null || row.city_longitude === undefined ? NaN : Number(row.city_longitude);
+  if (row.city_location_key === locationKey &&
+      Number.isFinite(savedLat) && Number.isFinite(savedLon) &&
+      savedLat >= -90 && savedLat <= 90 && savedLon >= -180 && savedLon <= 180) {
+    return { latitude: savedLat, longitude: savedLon };
+  }
+  const coords = await azulGeocodeRegisteredCity(city, country, countryCode);
+  if (!coords) return null;
+  await pool.query(
+    'UPDATE profiles SET city_latitude=$2,city_longitude=$3,city_location_key=$4,city_location_updated_at=now() WHERE user_id=$1',
+    [row.id, coords.latitude, coords.longitude, locationKey]
+  );
+  row.city_latitude = coords.latitude;
+  row.city_longitude = coords.longitude;
+  row.city_location_key = locationKey;
+  return coords;
+}
+
 // Create only the storage tables used by the onboarding API. This is safe to run
 // on every deployment and does not modify existing user/profile records.
 async function ensureOnboardingTables() {
@@ -343,6 +382,10 @@ async function ensureOnboardingTables() {
     CREATE INDEX IF NOT EXISTS idx_community_poll_votes_option ON community_poll_votes(option_id);
 
     ALTER TABLE profiles ADD COLUMN IF NOT EXISTS location_source VARCHAR(30);
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS city_latitude DOUBLE PRECISION;
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS city_longitude DOUBLE PRECISION;
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS city_location_key VARCHAR(220);
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS city_location_updated_at TIMESTAMPTZ;
 
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -488,17 +531,18 @@ app.get('/api/me', auth, asyncRoute(async (req, res) => {
 
 app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
   const ownResult = await pool.query(
-    `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
+    `SELECT u.id,u.country,p.city,p.city_latitude,p.city_longitude,p.city_location_key,
        COALESCE(
-       us.settings->'onboardingProfile',
-       us.settings->'onboarding_profile',
-       us.settings->'registration',
-       us.settings->'onboarding',
-       us.settings->'profile'->'onboardingProfile',
-       us.settings->'profile',
-       '{}'::jsonb
-     ) AS onboarding_profile
-     FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
+         us.settings->'onboardingProfile',
+         us.settings->'onboarding_profile',
+         us.settings->'registration',
+         us.settings->'onboarding',
+         us.settings->'profile'->'onboardingProfile',
+         us.settings->'profile',
+         '{}'::jsonb
+       ) AS onboarding_profile
+     FROM users u JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.id=$1`, [req.user.id]
   );
   if (!ownResult.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
@@ -506,7 +550,7 @@ app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
   const parts = azulProfileCityCountry(own);
   if (!parts.city || (!parts.country && !parts.countryCode))
     return res.status(422).json({ error: 'REGISTRATION_CITY_REQUIRED' });
-  const coords = await azulEnsureRegisteredCityCoordinates(own);
+  const coords = await azulEnsureCityCoordinates(own);
   if (!coords) return res.status(422).json({ error: 'REGISTRATION_CITY_NOT_FOUND' });
   res.json({ location: coords, city: parts.city, country: parts.country, source: 'registration_city' });
 }));
@@ -514,38 +558,86 @@ app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
 app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
-  // Use coordinates explicitly saved by each member. No geocoder call is made
-  // during profile loading, so registration city/country fields are untouched.
-  const me = await pool.query(
-    'SELECT latitude,longitude,location_source FROM profiles WHERE user_id=$1',
-    [req.user.id]
+
+  // Resolve the signed-in member's registered city centre, never device GPS.
+  const ownResult = await pool.query(
+    `SELECT u.id,u.country,p.city,p.city_latitude,p.city_longitude,p.city_location_key,
+       COALESCE(
+         us.settings->'onboardingProfile',
+         us.settings->'onboarding_profile',
+         us.settings->'registration',
+         us.settings->'onboarding',
+         us.settings->'profile'->'onboardingProfile',
+         us.settings->'profile',
+         '{}'::jsonb
+       ) AS onboarding_profile
+     FROM users u JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN user_settings us ON us.user_id=u.id
+     WHERE u.id=$1`, [req.user.id]
   );
-  const own = me.rows[0] || {};
-  const ownLat = own.latitude === null || own.latitude === undefined ? null : Number(own.latitude);
-  const ownLon = own.longitude === null || own.longitude === undefined ? null : Number(own.longitude);
-  const hasLocation = own.location_source === 'device_gps' &&
-    Number.isFinite(ownLat) && Number.isFinite(ownLon) &&
-    ownLat >= -90 && ownLat <= 90 && ownLon >= -180 && ownLon <= 180;
+  const own = ownResult.rows[0] || null;
+  let ownCityCoords = null;
+  if (own) {
+    try { ownCityCoords = await azulEnsureCityCoordinates(own); }
+    catch (error) { console.warn('AZUL own registered-city coordinates unavailable:', error?.message || error); }
+  }
+
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
-       p.latitude,p.longitude,
-       CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
-         THEN 6371 * 2 * ASIN(SQRT(
-           POWER(SIN(RADIANS(p.latitude - $3::float8)/2),2) +
-           COS(RADIANS($3::float8))*COS(RADIANS(p.latitude))*
-           POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
-         )) ELSE NULL END AS distance_km
-     FROM users u JOIN profiles p ON p.user_id=u.id
+       p.city_latitude,p.city_longitude,p.city_location_key,p.updated_at,
+       COALESCE(
+         us.settings->'onboardingProfile',
+         us.settings->'onboarding_profile',
+         us.settings->'registration',
+         us.settings->'onboarding',
+         us.settings->'profile'->'onboardingProfile',
+         us.settings->'profile',
+         '{}'::jsonb
+       ) AS onboarding_profile,
+       COALESCE(photo_data.photos, '[]'::jsonb) AS photos
+     FROM users u
+     JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN user_settings us ON us.user_id=u.id
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(jsonb_build_object('url',pp.public_url,'position',pp.position)
+                        ORDER BY pp.position,pp.created_at) AS photos
+       FROM profile_photos pp WHERE pp.user_id=u.id
+     ) photo_data ON TRUE
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
-       AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
-         6371 * 2 * ASIN(SQRT(
-           POWER(SIN(RADIANS(p.latitude - $3::float8)/2),2) +
-           COS(RADIANS($3::float8))*COS(RADIANS(p.latitude))*
-           POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
-         )) <= $5::float8))
-     ORDER BY distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
-    [req.user.id, hasLocation, hasLocation ? ownLat : 0, hasLocation ? ownLon : 0, radiusKm, limit]);
-  res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm });
+     ORDER BY p.updated_at DESC
+     LIMIT $2`,
+    [req.user.id, limit]
+  );
+
+  const withDistances = await Promise.all(result.rows.map(async profile => {
+    let cityCoords = null;
+    try { cityCoords = await azulEnsureCityCoordinates(profile); }
+    catch (error) { console.warn('AZUL member city coordinates unavailable:', profile.id, error?.message || error); }
+    const distanceKm = ownCityCoords && cityCoords
+      ? azulCityDistanceKm(ownCityCoords, cityCoords) : null;
+    return {
+      ...profile,
+      city_latitude: cityCoords?.latitude ?? null,
+      city_longitude: cityCoords?.longitude ?? null,
+      distance_km: Number.isFinite(distanceKm) ? Math.round(distanceKm * 10) / 10 : null
+    };
+  }));
+
+  const filtered = withDistances
+    .filter(profile => radiusKm === 0 || (profile.distance_km !== null && profile.distance_km <= radiusKm))
+    .sort((a, b) => {
+      if (a.distance_km === null && b.distance_km === null) return 0;
+      if (a.distance_km === null) return 1;
+      if (b.distance_km === null) return -1;
+      return a.distance_km - b.distance_km;
+    });
+
+  res.json({
+    profiles: filtered,
+    locationEnabled: !!ownCityCoords,
+    locationSource: 'registration_city',
+    radiusKm
+  });
 }));
 
 app.patch('/api/me/location', auth, asyncRoute(async (req, res) => {
