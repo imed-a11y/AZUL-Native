@@ -4065,5 +4065,8 @@
   "اسحب للأسفل لإغلاق النافذة": "Swipe down to close",
   "لا توجد محادثات تطابق بحثك.": "No conversations match your search.",
   "تم فتح المجاملة — بانتظار الرد": "Compliment opened — awaiting reply",
-  "ابدأ المحادثة الآن...": "Start chatting now..."
+  "ابدأ المحادثة الآن...": "Start chatting now...",
+  "مكالمة صوتية صادرة": "Outgoing voice call",
+  "مكالمة فيديو صادرة": "Outgoing video call",
+  "انتهت المكالمة": "Call ended"
 }
