@@ -39,14 +39,44 @@ function azulLocationText(value) {
 function azulProfileCityCountry(row) {
   const onboarding = row?.onboarding_profile && typeof row.onboarding_profile === 'object'
     ? row.onboarding_profile : {};
-  const country = azulLocationText(row?.country || onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality);
-  const countryCode = azulLocationText(row?.country_code || onboarding.countryCode || onboarding.country_code || onboarding.iso2 || onboarding.iso_code).toUpperCase();
-  const rawCity = azulLocationText(row?.city || onboarding.city || onboarding.cityName || onboarding.city_name || onboarding.location);
-  // Some older registration records stored "City, Country" in the city field.
-  // Remove only a country suffix that matches the separately stored country.
+  const rowCountry = azulLocationText(row?.country);
+  const onboardingCountry = azulLocationText(
+    onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality || onboarding.residenceCountry || onboarding.residence_country
+  );
+  const explicitCountryCode = azulLocationText(
+    row?.country_code || onboarding.countryCode || onboarding.country_code ||
+    onboarding.iso2 || onboarding.iso_code
+  ).toUpperCase();
+  // Some legacy AZUL accounts store users.country as ISO-2 (for example BH),
+  // not as a country name. Treat that value as a country code, and prefer the
+  // full onboarding country name for display/geocoder fallbacks when available.
+  const rowCountryIsCode = /^[A-Z]{2}$/i.test(rowCountry);
+  const country = rowCountryIsCode
+    ? (onboardingCountry && !/^[A-Z]{2}$/i.test(onboardingCountry) ? onboardingCountry : rowCountry)
+    : (rowCountry || onboardingCountry);
+  const countryCode = (explicitCountryCode || (rowCountryIsCode ? rowCountry : '')).toUpperCase();
+
+  // Legacy /api/me/profile writes the selected COUNTRY into profiles.city.
+  // Prefer the actual registration city when that legacy value is just the country.
+  const profileCity = azulLocationText(row?.city);
+  const registrationCity = azulLocationText(
+    onboarding.city || onboarding.cityName || onboarding.city_name ||
+    onboarding.registeredCity || onboarding.registered_city ||
+    onboarding.residenceCity || onboarding.residence_city ||
+    onboarding.currentCity || onboarding.current_city ||
+    onboarding.cityOfResidence || onboarding.city_of_residence ||
+    onboarding.locationCity || onboarding.location_city || onboarding.location
+  );
+  const same = (a, b) => a.normalize('NFKC').toLocaleLowerCase() === b.normalize('NFKC').toLocaleLowerCase();
+  const profileCityIsCountry = !!profileCity && !!country && same(profileCity, country);
+  const rawCity = profileCityIsCountry
+    ? (registrationCity || '')
+    : (profileCity || registrationCity);
+
+  // Some records store "City, Country" as one string.
   const cityParts = rawCity.split(',').map(value => value.trim()).filter(Boolean);
   const city = cityParts.length > 1 && country &&
-    cityParts[cityParts.length - 1].toLocaleLowerCase() === country.toLocaleLowerCase()
+    same(cityParts[cityParts.length - 1], country)
       ? cityParts.slice(0, -1).join(', ') : rawCity;
   return {
     city,
@@ -54,6 +84,100 @@ function azulProfileCityCountry(row) {
     countryCode: /^[A-Z]{2}$/.test(countryCode) ? countryCode : ''
   };
 }
+// City-centre geocoding for registered cities. Open-Meteo is the primary
+// provider; Nominatim is a strict-match fallback for smaller towns/villages.
+let azulNominatimQueue = Promise.resolve();
+let azulNominatimLastRequestAt = 0;
+function azulCityNameMatches(candidate, wantedNames, norm) {
+  const value = norm(candidate);
+  if (!value) return false;
+  if (wantedNames.has(value)) return true;
+  // Allow a single transliteration typo (e.g. "Muharaq" vs "Muharraq"),
+  // but only for locality names and only after the country has matched.
+  if (value.length < 6) return false;
+  for (const wanted of wantedNames) {
+    if (wanted.length < 6 || Math.abs(value.length - wanted.length) > 1) continue;
+    let i = 0, j = 0, edits = 0;
+    while (i < value.length && j < wanted.length) {
+      if (value[i] === wanted[j]) { i++; j++; continue; }
+      if (++edits > 1) break;
+      if (value.length > wanted.length) i++;
+      else if (wanted.length > value.length) j++;
+      else { i++; j++; }
+    }
+    if (i < value.length || j < wanted.length) edits++;
+    if (edits <= 1) return true;
+  }
+  return false;
+}
+
+async function azulPhotonCityLookup(city, country, countryCode, wantedCities, norm) {
+  const params = new URLSearchParams({ q: city + ', ' + (country || countryCode), limit: '10', lang: 'en' });
+  const response = await fetch('https://photon.komoot.io/api/?' + params.toString(), {
+    headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-city-distance/1.0' },
+    signal: AbortSignal.timeout(9000)
+  });
+  if (!response.ok) throw new Error('CITY_PHOTON_GEOCODING_UNAVAILABLE');
+  const payload = await response.json();
+  const wantedCountry = norm(country);
+  const match = (Array.isArray(payload?.features) ? payload.features : []).find(feature => {
+    const properties = feature?.properties || {};
+    const countryOk = countryCode
+      ? String(properties.countrycode || '').toUpperCase() === countryCode
+      : norm(properties.country || '') === wantedCountry;
+    if (!countryOk) return false;
+    const names = [properties.name, properties.city, properties.locality, properties.district, properties.county]
+      .filter(Boolean);
+    return names.some(name => azulCityNameMatches(name, wantedCities, norm));
+  });
+  const coordinates = match?.geometry?.coordinates;
+  if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+  const longitude = Number(coordinates[0]), latitude = Number(coordinates[1]);
+  return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+}
+
+async function azulNominatimCityLookup(city, country, countryCode, norm) {
+  const run = async () => {
+    const waitMs = Math.max(0, 1100 - (Date.now() - azulNominatimLastRequestAt));
+    if (waitMs) await new Promise(resolve => setTimeout(resolve, waitMs));
+    azulNominatimLastRequestAt = Date.now();
+    const params = new URLSearchParams({
+      city, country: country || '', countrycodes: /^[A-Z]{2}$/.test(countryCode) ? countryCode.toLowerCase() : '',
+      format: 'jsonv2', addressdetails: '1', limit: '10'
+    });
+    const response = await fetch('https://nominatim.openstreetmap.org/search?' + params.toString(), {
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'AZUL-city-distance/1.0 (https://github.com/imed-a11y/AZUL-Native)'
+      },
+      signal: AbortSignal.timeout(9000)
+    });
+    if (!response.ok) throw new Error('CITY_FALLBACK_GEOCODING_UNAVAILABLE');
+    const rows = await response.json();
+    const wantedCities = new Set([norm(city), norm(String(city || '').replace(/^al[\s-]+/i, ''))]);
+    const wantedCountry = norm(country);
+    const match = (Array.isArray(rows) ? rows : []).find(item => {
+      const address = item?.address || {};
+      const countryOk = countryCode
+        ? String(address.country_code || '').toUpperCase() === countryCode
+        : norm(address.country || '') === wantedCountry;
+      if (!countryOk) return false;
+      const localityNames = [
+        item?.name, address.city, address.town, address.village,
+        address.municipality, address.hamlet, address.suburb
+      ].filter(Boolean).map(norm);
+      return localityNames.some(name => azulCityNameMatches(name, wantedCities, norm));
+    });
+    if (!match) return null;
+    const latitude = Number(match.lat), longitude = Number(match.lon);
+    return Number.isFinite(latitude) && Number.isFinite(longitude)
+      ? { latitude, longitude } : null;
+  };
+  const pending = azulNominatimQueue.then(run, run);
+  azulNominatimQueue = pending.then(() => undefined, () => undefined);
+  return pending;
+}
+
 async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   const cleanCity = azulLocationText(city), cleanCountry = azulLocationText(country);
   if (!cleanCity || (!cleanCountry && !countryCode)) return null;
@@ -61,23 +185,14 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   const cached = azulCityGeoCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
-  // Ask the geocoder in the same script as the registered city so Arabic city
-  // names are not compared against an unrelated English transliteration.
   const hasArabic = /[\u0600-\u06FF]/.test(cleanCity);
   const params = new URLSearchParams({
     name: cleanCity, count: '10', language: hasArabic ? 'ar' : 'en', format: 'json'
   });
-  const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
-    headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-city distance)' },
-    signal: AbortSignal.timeout(7000)
-  });
-  if (!response.ok) throw new Error('CITY_GEOCODING_UNAVAILABLE');
-  const payload = await response.json();
-  const results = Array.isArray(payload?.results) ? payload.results : [];
+  if (/^[A-Z]{2}$/.test(countryCode)) params.set('countryCode', countryCode);
   const norm = value => String(value || '').normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const wantedCity = norm(cleanCity);
   const aliases = {
     'الأردن':'jordan','الاردن':'jordan','yordania':'jordan','jordan':'jordan',
     'ماليزيا':'malaysia','malaysia':'malaysia',
@@ -86,44 +201,128 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     'تونس':'tunisia','tunisia':'tunisia','المغرب':'morocco','morocco':'morocco',
     'مصر':'egypt','egypt':'egypt','لبنان':'lebanon','lebanon':'lebanon',
     'العراق':'iraq','iraq':'iraq','سوريا':'syria','syria':'syria',
-    'فلسطين':'palestine','palestine':'palestine','تركيا':'turkey','turkey':'turkey'
+    'فلسطين':'palestine','palestine':'palestine','تركيا':'turkey','turkey':'turkey',
+    'البحرين':'bahrain','bahrain':'bahrain',
+    'الكويت':'kuwait','kuwait':'kuwait',
+    'قطر':'qatar','qatar':'qatar',
+    'عمان':'oman','سلطنة عمان':'oman','oman':'oman',
+    'الإمارات':'united arab emirates','الامارات':'united arab emirates',
+    'الإمارات العربية المتحدة':'united arab emirates','united arab emirates':'united arab emirates',
+    'السعودية':'saudi arabia','المملكة العربية السعودية':'saudi arabia','saudi arabia':'saudi arabia',
+    'اليمن':'yemen','yemen':'yemen',
+    'لبنان':'lebanon','lebanon':'lebanon',
+    'الأردن':'jordan','الاردن':'jordan','jordan':'jordan',
+    'السويد':'sweden','sweden':'sweden',
+    'النرويج':'norway','norway':'norway',
+    'الدنمارك':'denmark','denmark':'denmark',
+    'فنلندا':'finland','finland':'finland',
+    'آيسلندا':'iceland','ايسلندا':'iceland','iceland':'iceland',
+    'ألمانيا':'germany','المانيا':'germany','germany':'germany',
+    'فرنسا':'france','france':'france',
+    'بريطانيا':'united kingdom','المملكة المتحدة':'united kingdom','united kingdom':'united kingdom',
+    'هولندا':'netherlands','netherlands':'netherlands',
+    'بلجيكا':'belgium','belgium':'belgium',
+    'سويسرا':'switzerland','switzerland':'switzerland',
+    'النمسا':'austria','austria':'austria',
+    'إيطاليا':'italy','ايطاليا':'italy','italy':'italy',
+    'إسبانيا':'spain','اسبانيا':'spain','spain':'spain',
+    'البرتغال':'portugal','portugal':'portugal',
+    'اليونان':'greece','greece':'greece',
+    'بولندا':'poland','poland':'poland',
+    'أوكرانيا':'ukraine','اوكرانيا':'ukraine','ukraine':'ukraine',
+    'روسيا':'russia','russia':'russia',
+    'الولايات المتحدة':'united states','أمريكا':'united states','امريكا':'united states','united states':'united states',
+    'كندا':'canada','canada':'canada',
+    'أستراليا':'australia','استراليا':'australia','australia':'australia',
+    'نيوزيلندا':'new zealand','new zealand':'new zealand',
+    'اليابان':'japan','japan':'japan',
+    'الصين':'china','china':'china',
+    'كوريا الجنوبية':'south korea','south korea':'south korea',
+    'سنغافورة':'singapore','singapore':'singapore',
+    'تايلاند':'thailand','thailand':'thailand',
+    'فيتنام':'vietnam','vietnam':'vietnam',
+    'الفلبين':'philippines','philippines':'philippines',
+    'باكستان':'pakistan','pakistan':'pakistan',
+    'الهند':'india','india':'india',
+    'بنغلاديش':'bangladesh','بنجلاديش':'bangladesh','bangladesh':'bangladesh',
+    'نيبال':'nepal','nepal':'nepal',
+    'جنوب أفريقيا':'south africa','south africa':'south africa',
+    'نيجيريا':'nigeria','nigeria':'nigeria',
+    'كينيا':'kenya','kenya':'kenya',
+    'إثيوبيا':'ethiopia','اثيوبيا':'ethiopia','ethiopia':'ethiopia',
+    'غانا':'ghana','ghana':'ghana'
   };
-  const canonicalCountry = value => {
-    const lower = String(value || '').toLocaleLowerCase();
-    if (aliases[lower]) return aliases[lower];
-    const reverse = Object.values(aliases).find(name => name === lower);
-    return reverse || value;
-  };
+  const canonicalCountry = value => aliases[String(value || '').toLocaleLowerCase()] || value;
+  const cityNames = new Set([norm(cleanCity)]);
+  // Many gazetteers omit the article "Al" from Arabic/English locality names.
+  const plainCity = cleanCity.replace(/^al[\s-]+/i, '').trim();
+  if (plainCity && plainCity !== cleanCity) cityNames.add(norm(plainCity));
   const wantedCountry = norm(canonicalCountry(cleanCountry));
   const countryMatches = item => countryCode
     ? String(item.country_code || '').toUpperCase() === countryCode
     : (norm(canonicalCountry(item.country)) === wantedCountry ||
        norm(canonicalCountry(item.country)).includes(wantedCountry) ||
        wantedCountry.includes(norm(canonicalCountry(item.country))));
-  // Never select the first result just because it belongs to the right country:
-  // that can silently assign a different city's coordinates and show a false distance.
-  const selected = results.find(item => norm(item.name) === wantedCity && countryMatches(item)) ||
-    (results.length === 1 && countryMatches(results[0]) ? results[0] : null);
-  const value = selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))
-    ? { latitude: Number(selected.latitude), longitude: Number(selected.longitude) } : null;
-  // Successful city-centre coordinates stay cached for 30 days. A failed lookup
-  // is retried after 10 minutes rather than being hidden for a full day.
+  let value = null;
+  try {
+    const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
+      headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-city distance)' },
+      signal: AbortSignal.timeout(7000)
+    });
+    if (response.ok) {
+      const payload = await response.json();
+      const results = Array.isArray(payload?.results) ? payload.results : [];
+      const selected = results.find(item => azulCityNameMatches(item.name, cityNames, norm) && countryMatches(item));
+      if (selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))) {
+        value = { latitude: Number(selected.latitude), longitude: Number(selected.longitude) };
+      }
+    }
+  } catch (error) {
+    console.warn('AZUL primary city geocoding unavailable:', error?.message || error);
+  }
+
+  // Small towns are sometimes absent from the primary gazetteer. The fallback
+  // accepts only an exact locality-name + country match; it never picks a nearby
+  // result merely because it is first in the provider response.
+  if (!value) {
+    try {
+      value = await azulNominatimCityLookup(cleanCity, canonicalCountry(cleanCountry), countryCode, norm);
+    } catch (error) {
+      console.warn('AZUL fallback city geocoding unavailable:', error?.message || error);
+    }
+  }
+  if (!value) {
+    try {
+      value = await azulPhotonCityLookup(cleanCity, canonicalCountry(cleanCountry), countryCode, cityNames, norm);
+    } catch (error) {
+      console.warn('AZUL Photon city geocoding unavailable:', error?.message || error);
+    }
+  }
+
   azulCityGeoCache.set(cacheKey, {
     value,
-    expiresAt: Date.now() + (value ? 30 : 10 / 1440) * 24 * 60 * 60 * 1000
+    expiresAt: Date.now() + (value ? 30 : 30 / 86400) * 24 * 60 * 60 * 1000
   });
   return value;
 }
 async function azulEnsureRegisteredCityCoordinates(row) {
   const { city, country, countryCode } = azulProfileCityCountry(row);
   if (!city || (!country && !countryCode)) return null;
-  if (row.location_source === 'registration_city' &&
-      Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
-      row.latitude !== null && row.longitude !== null) {
-    return { latitude: Number(row.latitude), longitude: Number(row.longitude) };
-  }
+
+  // Re-validate the saved point against the exact registered city/country.
+  // Older builds could persist a same-country but different-city geocoder result;
+  // trusting that point would silently display an incorrect distance.
   const coords = await azulGeocodeRegisteredCity(city, country, countryCode);
   if (!coords) return null;
+  const savedLat = Number(row.latitude), savedLon = Number(row.longitude);
+  const savedIsValid = row.location_source === 'registration_city' &&
+    row.latitude !== null && row.latitude !== undefined &&
+    row.longitude !== null && row.longitude !== undefined &&
+    Number.isFinite(savedLat) && Number.isFinite(savedLon);
+  if (savedIsValid && Math.abs(savedLat - coords.latitude) < 0.00001 &&
+      Math.abs(savedLon - coords.longitude) < 0.00001) {
+    return { latitude: savedLat, longitude: savedLon };
+  }
   await pool.query(
     "UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city',location_updated_at=now(),updated_at=now() WHERE user_id=$1",
     [row.id, coords.latitude, coords.longitude]
@@ -290,7 +489,15 @@ app.get('/api/me', auth, asyncRoute(async (req, res) => {
 app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
   const ownResult = await pool.query(
     `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
+       COALESCE(
+       us.settings->'onboardingProfile',
+       us.settings->'onboarding_profile',
+       us.settings->'registration',
+       us.settings->'onboarding',
+       us.settings->'profile'->'onboardingProfile',
+       us.settings->'profile',
+       '{}'::jsonb
+     ) AS onboarding_profile
      FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.id=$1`, [req.user.id]
   );
@@ -307,43 +514,18 @@ app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
 app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
+  // Use coordinates explicitly saved by each member. No geocoder call is made
+  // during profile loading, so registration city/country fields are untouched.
   const me = await pool.query(
-    `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
-     FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
-     WHERE u.id=$1`, [req.user.id]
+    'SELECT latitude,longitude,location_source FROM profiles WHERE user_id=$1',
+    [req.user.id]
   );
   const own = me.rows[0] || {};
-  let ownCityCoords = null;
-  try { ownCityCoords = await azulEnsureRegisteredCityCoordinates(own); }
-  catch (error) { console.warn('AZUL own registered-city geocoding failed:', req.user.id, error?.message || error); }
-  if (ownCityCoords) {
-    own.latitude = ownCityCoords.latitude;
-    own.longitude = ownCityCoords.longitude;
-    own.location_source = 'registration_city';
-  }
-  const hasLocation = own.location_source === 'registration_city' &&
-    Number.isFinite(Number(own.latitude)) && Number.isFinite(Number(own.longitude)) &&
-    own.latitude !== null && own.longitude !== null;
-  if (hasLocation) {
-    const candidateRows = await pool.query(
-      `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-         COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
-       FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
-       WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
-       ORDER BY p.updated_at DESC LIMIT $2`,
-      [req.user.id, Math.min(Math.max(limit * 2, 20), 40)]
-    );
-    let next = 0;
-    const workers = Array.from({ length: Math.min(4, candidateRows.rows.length) }, async () => {
-      while (next < candidateRows.rows.length) {
-        const row = candidateRows.rows[next++];
-        try { await azulEnsureRegisteredCityCoordinates(row); }
-        catch (error) { console.warn('AZUL member city geocoding failed:', row.id, error?.message || error); }
-      }
-    });
-    await Promise.all(workers);
-  }
+  const ownLat = own.latitude === null || own.latitude === undefined ? null : Number(own.latitude);
+  const ownLon = own.longitude === null || own.longitude === undefined ? null : Number(own.longitude);
+  const hasLocation = own.location_source === 'device_gps' &&
+    Number.isFinite(ownLat) && Number.isFinite(ownLon) &&
+    ownLat >= -90 && ownLat <= 90 && ownLon >= -180 && ownLon <= 180;
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        p.latitude,p.longitude,
@@ -355,7 +537,6 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
          )) ELSE NULL END AS distance_km
      FROM users u JOIN profiles p ON p.user_id=u.id
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
-       AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
          6371 * 2 * ASIN(SQRT(
            POWER(SIN(RADIANS(p.latitude - $3::float8)/2),2) +
@@ -363,7 +544,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) <= $5::float8))
      ORDER BY distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
-    [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0, radiusKm, limit]);
+    [req.user.id, hasLocation, hasLocation ? ownLat : 0, hasLocation ? ownLon : 0, radiusKm, limit]);
   res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm });
 }));
 
@@ -375,7 +556,8 @@ app.patch('/api/me/location', auth, asyncRoute(async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_LOCATION' });
   const { latitude, longitude } = parsed.data;
   const result = await pool.query(
-    `UPDATE profiles SET latitude=$2,longitude=$3,location_updated_at=now(),updated_at=now()
+    `UPDATE profiles SET latitude=$2,longitude=$3,location_source='device_gps',
+       location_updated_at=now(),updated_at=now()
      WHERE user_id=$1 RETURNING latitude,longitude,location_updated_at`,
     [req.user.id, latitude, longitude]);
   res.json({ location: result.rows[0] });
