@@ -3534,7 +3534,7 @@
   ">إرسال الرد وفتح المحادثة": "♪",
   ">رفض": "No.",
   ">اسحب للأسفل لإغلاق النافذة": "Pull down to close the window.",
-  ">تم فتح المجاملة — بانتظار الرد": "The courtesy — pending reply",
+  ">تم فتح المجاملة — بانتظار الرد": "Compliment opened — awaiting reply",
   ", { bubbles: true })); state.country = value; state.city =": ", { bubbles: true })); state.country = value; state.city =",
   "@keyframes azulOnboardingSpin{to{transform:rotate(360deg)}}": "@keyframes azulOnboardingSpin{to{transform:rotate(360deg)}}",
   "Step 1 of 5": "Step 1 of 5",
@@ -4063,5 +4063,6 @@
   "لا توجد نتائج.": "No results.",
   "لا توجد محادثات أصدقاء بعد.": "No friend chats yet.",
   "اسحب للأسفل لإغلاق النافذة": "Swipe down to close",
-  "لا توجد محادثات تطابق بحثك.": "No conversations match your search."
+  "لا توجد محادثات تطابق بحثك.": "No conversations match your search.",
+  "تم فتح المجاملة — بانتظار الرد": "Compliment opened — awaiting reply"
 }
