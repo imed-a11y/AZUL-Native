@@ -2202,9 +2202,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         <!-- MATCH CELEBRATION OVERLAY                                  -->
         <!-- ========================================================== -->
 <style id="azul-match-video-style">
-#match-modal.azul-match-v2{position:absolute;inset:0;overflow:hidden;isolation:isolate;padding:0!important;display:flex;align-items:stretch;justify-content:stretch;text-align:center;color:#fff;background:#170923 url('/match-celebration-lite.mp4') center/cover no-repeat;font-family:inherit}
+#match-modal.azul-match-v2{position:absolute;inset:0;overflow:hidden;isolation:isolate;padding:0!important;display:flex;align-items:stretch;justify-content:stretch;text-align:center;color:#fff;background:#170923;font-family:inherit}
 #match-modal.azul-match-v2.hidden{display:none}
 #match-modal .azul-match-video{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;display:block;background:radial-gradient(ellipse at 50% 45%,#66318a,#170923)}
+#match-modal.azul-match-loading .azul-match-video{visibility:hidden}
 #match-modal .azul-match-video-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(15,5,25,.28),rgba(20,5,35,.08) 40%,rgba(12,3,22,.38))}
 #match-modal .azul-match-mask-defs{position:absolute;width:0;height:0;overflow:hidden}
 #match-modal .azul-match-content{position:relative;z-index:3;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;padding:clamp(38px,6vh,62px) 22px max(18px,env(safe-area-inset-bottom));text-align:center;direction:rtl;background:transparent}
@@ -5105,18 +5106,26 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             document.getElementById('match-instant-msg').value = complimentText || '';
             const matchModal = document.getElementById('match-modal');
             const matchVideo = document.getElementById('azul-match-video');
+            matchModal.classList.add('azul-match-loading');
             matchModal.classList.remove('hidden');
             if (matchVideo) {
                 const videoUrl = matchVideo.dataset.src;
+                const revealAndPlay = () => {
+                    matchModal.classList.remove('azul-match-loading');
+                    try { matchVideo.currentTime = 0; } catch (_) {}
+                    const playAttempt = matchVideo.play();
+                    if (playAttempt && typeof playAttempt.catch === 'function') {
+                        playAttempt.catch(error => console.warn('Match celebration playback unavailable:', error));
+                    }
+                };
+                matchVideo.addEventListener('loadeddata', revealAndPlay, { once: true });
                 if (videoUrl && !matchVideo.getAttribute('src')) {
                     matchVideo.setAttribute('src', videoUrl);
                     matchVideo.load();
                 }
-                try { matchVideo.currentTime = 0; } catch (_) {}
-                const playAttempt = matchVideo.play();
-                if (playAttempt && typeof playAttempt.catch === 'function') {
-                    playAttempt.catch(error => console.warn('Match celebration playback unavailable:', error));
-                }
+                if (matchVideo.readyState >= 2) revealAndPlay();
+            } else {
+                matchModal.classList.remove('azul-match-loading');
             }
 
             let matchObj = appState.matches.find(m => m.id === profile.id || m.name === profile.name);
@@ -7237,6 +7246,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         function closeModal(id) {
             document.getElementById(id).classList.add('hidden');
             if (id === 'match-modal') {
+                document.getElementById('match-modal').classList.remove('azul-match-loading');
                 const matchVideo = document.getElementById('azul-match-video');
                 if (matchVideo) {
                     matchVideo.pause();
