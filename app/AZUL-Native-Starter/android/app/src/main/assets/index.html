@@ -3854,6 +3854,26 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 return false;
             }
         }
+        function formatAzulProfileLocation(profile) {
+            const lang = String(document.documentElement.lang || 'en').toLowerCase().split('-')[0];
+            const onboarding = profile?.onboardingProfile || profile?.onboarding_profile || {};
+            const clean = value => {
+                if (value === null || value === undefined) return '';
+                const text = String(value).trim();
+                return !text || /^(null|undefined|n\/a)$/i.test(text) ? '' : text;
+            };
+            const city = clean(profile?.city || profile?.city_name || onboarding?.city || profile?.location?.city);
+            const country = clean(profile?.country || profile?.country_name || profile?.location?.country || onboarding?.country);
+            const parts = [city, country].filter(Boolean);
+            if (parts.length) return parts.join(', ');
+            return ({
+                ar: 'الموقع غير محدد',
+                en: 'Location not provided',
+                ms: 'Lokasi belum diberikan',
+                id: 'Lokasi belum diberikan'
+            })[lang] || 'Location not provided';
+        }
+
         function formatAzulDistance(km, profile) {
             const lang = String(document.documentElement.lang || 'en').toLowerCase().split('-')[0];
             const words = {
@@ -4412,9 +4432,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
                     <!-- City-distance controls: left action, right live distance. No GPS permission is requested. -->
                     <div class="absolute top-[68px] inset-x-3.5 flex items-center justify-between gap-2 z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px));">
-                        <button type="button" onclick="event.stopPropagation(); enableAzulLocation()" aria-label="Calculate distance from registered city" class="glass-dark-4k text-white text-[10px] sm:text-[11px] font-extrabold px-3 py-2 rounded-full flex items-center justify-center gap-1.5 border border-white/20 shadow-lg pointer-events-auto cursor-pointer active:scale-[0.98] max-w-[56%]">
-                            <i class="fa-solid fa-location-dot text-AzulSoftLilac"></i>
-                            <span>${azulT('Enable location to see distance')}</span>
+                        <button type="button" onclick="event.stopPropagation(); enableAzulLocation()" aria-label="Calculate distance from registered city" title="${window.azulEscapeHtml(formatAzulProfileLocation(profile))}" class="glass-dark-4k text-white text-[10px] sm:text-[11px] font-extrabold px-3 py-2 rounded-full flex items-center justify-center gap-1.5 border border-white/20 shadow-lg pointer-events-auto cursor-pointer active:scale-[0.98] max-w-[56%] min-w-0">
+                            <i class="fa-solid fa-location-dot text-AzulSoftLilac shrink-0"></i>
+                            <span class="truncate min-w-0">${window.azulEscapeHtml(formatAzulProfileLocation(profile))}</span>
                         </button>
                         <span class="glass-dark-4k text-white text-[10px] sm:text-[11px] font-extrabold px-3 py-2 rounded-full border border-white/20 shadow-lg pointer-events-auto whitespace-nowrap">
                             <i class="fa-solid fa-route text-AzulSoftLilac ml-1"></i>
