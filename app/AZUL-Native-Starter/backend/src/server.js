@@ -39,8 +39,22 @@ function azulLocationText(value) {
 function azulProfileCityCountry(row) {
   const onboarding = row?.onboarding_profile && typeof row.onboarding_profile === 'object'
     ? row.onboarding_profile : {};
-  const country = azulLocationText(row?.country || onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality);
-  const countryCode = azulLocationText(row?.country_code || onboarding.countryCode || onboarding.country_code || onboarding.iso2 || onboarding.iso_code).toUpperCase();
+  const rowCountry = azulLocationText(row?.country);
+  const onboardingCountry = azulLocationText(
+    onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality
+  );
+  const explicitCountryCode = azulLocationText(
+    row?.country_code || onboarding.countryCode || onboarding.country_code ||
+    onboarding.iso2 || onboarding.iso_code
+  ).toUpperCase();
+  // Some legacy AZUL accounts store users.country as ISO-2 (for example BH),
+  // not as a country name. Treat that value as a country code, and prefer the
+  // full onboarding country name for display/geocoder fallbacks when available.
+  const rowCountryIsCode = /^[A-Z]{2}$/i.test(rowCountry);
+  const country = rowCountryIsCode
+    ? (onboardingCountry && !/^[A-Z]{2}$/i.test(onboardingCountry) ? onboardingCountry : rowCountry)
+    : (rowCountry || onboardingCountry);
+  const countryCode = (explicitCountryCode || (rowCountryIsCode ? rowCountry : '')).toUpperCase();
 
   // Legacy /api/me/profile writes the selected COUNTRY into profiles.city.
   // Prefer the actual registration city when that legacy value is just the country.
