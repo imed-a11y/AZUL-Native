@@ -4015,8 +4015,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const code=String(countryCode||'').trim().toUpperCase();
             const emoji=countryPickerFlag(code);
             if(!emoji) return '';
-            // Render flags from ISO country codes directly; do not depend on remote image hosts.
-            return `<span role="img" aria-label="${code}" style="display:inline-flex;width:24px;height:18px;min-width:24px;align-items:center;justify-content:center;font-size:18px;line-height:18px;flex:none">${emoji}</span>`;
+            // Use Twemoji flag artwork so every ISO flag renders consistently in Android WebView,
+            // with FlagCDN as a fallback and the native emoji as the final fallback.
+            const regional=Array.from(code,char=>(127397+char.charCodeAt(0)).toString(16)).join('-');
+            const primary=`https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/${regional}.png`;
+            const backup=`https://flagcdn.com/w40/${code.toLowerCase()}.png`;
+            return `<img src="${primary}" width="24" height="18" alt="${code}" loading="eager" decoding="async" referrerpolicy="no-referrer" style="display:block;width:24px;height:18px;min-width:24px;object-fit:contain;border-radius:2px;flex:none" onerror="if(!this.dataset.backup){this.dataset.backup='1';this.src='${backup}';}else{this.replaceWith(document.createTextNode('${emoji}'));}">`;
         }
         function renderCountryPicker(query=''){
             const select=document.getElementById('filter-city-select');
