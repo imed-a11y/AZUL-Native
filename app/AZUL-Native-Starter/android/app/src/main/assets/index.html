@@ -4033,7 +4033,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const names=AZUL_COUNTRY_NAMES[locale]||(AZUL_COUNTRY_NAMES[locale]=new Intl.DisplayNames([locale],{type:'region',fallback:'code'}));
                     const localized=names.of(code);
                     // Never let an Arabic fallback leak into a non-Arabic interface.
-                    if(localized && localized!==code && !/[\\u0600-\\u06FF]/.test(localized)) return localized;
+                    if(localized && localized!==code && !/[\u0600-\u06FF]/.test(localized)) return localized;
                 }catch(_){}
             }
             const reviewed={
@@ -4344,9 +4344,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     'هولندا':'NL','روسيا':'RU','الصين':'CN','اليابان':'JP'
                 };
                 let localizedCode = code || arabicCountryCodes[raw] || '';
-                if (!localizedCode && /[\\u0600-\\u06FF]/.test(raw)) {
+                if (!localizedCode && /[\u0600-\u06FF]/.test(raw)) {
                     try {
-                        const normalizeCountry = value => String(value || '').normalize('NFKC').replace(/[\\u064B-\\u065F\\u0670ـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\\s+/g, ' ').trim().toLowerCase();
+                        const normalizeCountry = value => String(value || '').normalize('NFKC').replace(/[\u064B-\u065F\u0670ـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\\s+/g, ' ').trim().toLowerCase();
                         const arabicNames = new Intl.DisplayNames(['ar'], {type:'region'});
                         const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
                         localizedCode = countryCodes.find(candidate => normalizeCountry(arabicNames.of(candidate)) === normalizeCountry(raw)) || '';
@@ -4395,14 +4395,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const suffix = parts[parts.length - 1].trim();
             const hasExplicitCountry = Boolean(profile?.country || profile?.countryName || profile?.country_name);
             const suffixDisplay = azulDisplayCountryName({...profile, country: suffix, countryCode: ''});
-            if (suffixDisplay !== suffix || hasExplicitCountry) {
-                const cityOnly = parts.slice(0, -1).join(', ').trim();
-                const cityDisplay = (document.documentElement.lang || 'ar') === 'ar' ? azulArabicPlaceName(cityOnly) : azulProfileText(cityOnly);
-                const countryRaw = hasExplicitCountry ? (profile.country || profile.countryName || profile.country_name) : suffix;
-                const countryDisplay = azulProfileText(azulDisplayCountryName({...profile, country: countryRaw}));
-                return [cityDisplay, countryDisplay].filter(Boolean).join((document.documentElement.lang || 'ar') === 'ar' ? '، ' : ', ');
-            }
-            return (document.documentElement.lang || 'ar') === 'ar' ? azulArabicPlaceName(rawCity) : azulProfileText(rawCity);
+            const explicitCountry = String(profile?.country || profile?.countryName || profile?.country_name || '').trim();
+            const suffixIsCountry = suffixDisplay !== suffix || (explicitCountry && suffix.toLowerCase() === explicitCountry.toLowerCase());
+            const countryRaw = explicitCountry || (suffixIsCountry ? suffix : '');
+            const cityValue = suffixIsCountry ? parts.slice(0, -1).join(', ').trim() : rawCity;
+            const cityDisplay = (document.documentElement.lang || 'ar') === 'ar' ? azulArabicPlaceName(cityValue) : azulProfileText(cityValue);
+            const countryDisplay = countryRaw ? azulProfileText(azulDisplayCountryName({...profile, country: countryRaw})) : '';
+            return [cityDisplay, countryDisplay].filter(Boolean).join((document.documentElement.lang || 'ar') === 'ar' ? '، ' : ', ');
         }
 
         // Shared HTML escaping helper exposed on window to every renderer scope.
@@ -4858,7 +4857,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 <div class="p-5 space-y-6 bg-white pb-24">
                     ${section('نبذة عني', `<p class="text-sm text-obsidian leading-relaxed font-medium">${window.azulEscapeHtml(detailText(profile.bio || ob.bio || ob.about))}</p>`)}
                     ${section('معلوماتي الشخصية', `<div class="grid grid-cols-2 gap-2.5">
-                        ${card('الدولة', azulDisplayCountryName({...profile, country: profile.country || profile.countryName || profile.country_name || ob.country || (String(profile.city || ob.city || '').split(/[,،]/).pop() || '')}))}
+                        ${card('الدولة', azulDisplayCountryName({...profile, country: profile.country || profile.countryName || profile.country_name || ob.country || ((String(profile.city || ob.city || '').match(/[,،]\\s*([^,،]+)\\s*$/) || [])[1] || '')}))}
                         ${card('المدينة', profile.city || ob.city)}
                         ${card('العمر', profile.age || ob.age)}
                         ${card('الجنس', profile.gender || ob.gender)}
