@@ -3534,7 +3534,7 @@
   ">إرسال الرد وفتح المحادثة": "♪",
   ">رفض": "Tidak.",
   ">اسحب للأسفل لإغلاق النافذة": "Tarik ke bawah untuk menutup jendela.",
-  ">تم فتح المجاملة — بانتظار الرد": "Sopan santun - menunggu balasan",
+  ">تم فتح المجاملة — بانتظار الرد": "Pujian dibuka — menunggu balasan",
   ", { bubbles: true })); state.country = value; state.city =": ", {bubbles: true}); state. country = value; state.city =",
   "@keyframes azulOnboardingSpin{to{transform:rotate(360deg)}}": "@ keyframe azulOnboardingSpin {ke {transformasi: putar (360deg)}}",
   "Step 1 of 5": "Langkah 1 dari 5",
@@ -4063,5 +4063,6 @@
   "لا توجد نتائج.": "Tidak ada hasil",
   "لا توجد محادثات أصدقاء بعد.": "Belum ada percakapan dengan teman.",
   "اسحب للأسفل لإغلاق النافذة": "Geser ke bawah untuk menutup",
-  "لا توجد محادثات تطابق بحثك.": "Tidak ada percakapan yang cocok dengan pencarian Anda."
+  "لا توجد محادثات تطابق بحثك.": "Tidak ada percakapan yang cocok dengan pencarian Anda.",
+  "تم فتح المجاملة — بانتظار الرد": "Pujian dibuka — menunggu balasan"
 }
