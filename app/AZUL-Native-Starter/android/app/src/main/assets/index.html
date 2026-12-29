@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v41-compliment-open-pending-reply-translation-1';
+      const AZUL_TRANSLATION_VERSION = 'v42-chat-start-placeholder-translation-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -5841,7 +5841,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             let visibleSlotsHtml = '';
             visibleActiveChats.forEach(chat => {
                 const lastMsg = chat.messages[chat.messages.length - 1];
-                const previewText = lastMsg ? (lastMsg.type === 'voice' ? `🎤 رسالة صوتية (${lastMsg.duration || '0:05'})` : lastMsg.text) : 'ابدأ المحادثة الآن...';
+                const previewText = lastMsg ? (lastMsg.type === 'voice' ? `🎤 رسالة صوتية (${lastMsg.duration || '0:05'})` : lastMsg.text) : azulT('ابدأ المحادثة الآن...');
                 visibleSlotsHtml += `
                     <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card" dir="${chatCardIsLtr?'ltr':'rtl'}" style="${chatCardIsLtr?'direction:ltr':''}">
                         <div class="azul-chat-conversation-avatar relative shrink-0">
