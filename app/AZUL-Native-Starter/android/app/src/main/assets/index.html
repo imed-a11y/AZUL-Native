@@ -1439,40 +1439,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 }
 </style>
 <style id="azul-chat-unread-count-v1">#view-chat .azul-unread-count{position:absolute;top:-3px;right:-3px;z-index:5;min-width:22px;height:22px;padding:0 6px;border:2px solid #fff;border-radius:999px;background:#6d28a8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;line-height:1;box-shadow:0 2px 7px rgba(75,35,120,.28)}</style>
-<style id="azul-compliment-action-emphasis">
-#azul-compliment-action-button{
-  z-index:3!important;
-  overflow:visible!important;
-  background:linear-gradient(145deg,#C084FC 0%,#9333EA 48%,#6D28D9 100%)!important;
-  border:2px solid rgba(255,255,255,.96)!important;
-  box-shadow:0 0 0 3px rgba(168,85,247,.24),0 0 22px rgba(168,85,247,.72),0 7px 18px rgba(34,12,62,.38)!important;
-  transform:translateZ(0);
-  animation:azulComplimentButtonGlow 2.2s ease-in-out infinite;
-}
-#azul-compliment-action-button::before{
-  content:"";position:absolute;inset:-7px;border-radius:50%;
-  border:2px solid rgba(192,132,252,.78);pointer-events:none;
-  animation:azulComplimentButtonRing 2.2s ease-out infinite;
-}
-#azul-compliment-action-button>i{
-  position:relative;z-index:1;font-size:19px!important;
-  filter:drop-shadow(0 1px 2px rgba(45,12,75,.42));
-}
-#azul-compliment-action-button #compliment-count-badge{
-  z-index:2!important;box-shadow:0 0 0 2px rgba(124,58,237,.45),0 2px 8px rgba(40,10,70,.35)!important;
-}
-@keyframes azulComplimentButtonGlow{
-  0%,100%{box-shadow:0 0 0 3px rgba(168,85,247,.20),0 0 16px rgba(168,85,247,.55),0 7px 18px rgba(34,12,62,.34)}
-  50%{box-shadow:0 0 0 4px rgba(216,180,254,.34),0 0 25px rgba(192,132,252,.88),0 7px 20px rgba(34,12,62,.4)}
-}
-@keyframes azulComplimentButtonRing{
-  0%{transform:scale(.88);opacity:.82}
-  75%,100%{transform:scale(1.38);opacity:0}
-}
-@media(prefers-reduced-motion:reduce){
-  #azul-compliment-action-button,#azul-compliment-action-button::before{animation:none!important}
-}
-</style>
+
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -1881,7 +1848,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     <button onclick="triggerSwipeAction('left')" title="تخطي" class="pointer-events-auto w-15 h-15 w-[60px] h-[60px] rounded-full bg-white/95 backdrop-blur-md border border-white/60 text-neutral-800 shadow-2xl flex items-center justify-center text-2xl active:scale-90 transition">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
-                    <button id="azul-compliment-action-button" onclick="openComplimentModal()" title="مجاملة فورية" class="pointer-events-auto relative w-12 h-12 rounded-full bg-AzulLavender text-white shadow-4k-lavender border-2 border-white/40 flex items-center justify-center text-base active:scale-90 transition">
+                    <button onclick="openComplimentModal()" title="مجاملة فورية" class="pointer-events-auto relative w-12 h-12 rounded-full bg-AzulLavender text-white shadow-4k-lavender border-2 border-white/40 flex items-center justify-center text-base active:scale-90 transition">
                         <i class="fa-solid fa-paper-plane"></i>
                         <span id="compliment-count-badge" class="w-5 h-5 rounded-full bg-AzulRoyal text-white text-[10px] font-black flex items-center justify-center absolute -top-1 -right-1 border-2 border-white">2</span>
                     </button>
