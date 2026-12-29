@@ -1649,6 +1649,12 @@ app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
         'SELECT id FROM matches WHERE user_a=$1 AND user_b=$2', ids
       );
       match = { id: found.rows[0].id };
+      // Persist a marriage chat at the moment the mutual match is confirmed,
+      // so both users see the match after refresh or a fresh login.
+      await client.query(
+        "INSERT INTO chats(user_a,user_b,chat_kind) VALUES($1,$2,'marriage') ON CONFLICT(user_a,user_b,chat_kind) DO NOTHING",
+        ids
+      );
     }
     await client.query('COMMIT');
     res.status(201).json({ liked: true, match });
@@ -2002,6 +2008,12 @@ app.post('/api/community/posts/:postId/vote', auth, asyncRoute(async (req, res) 
 }));
 
 app.get('/api/chats', auth, asyncRoute(async (req, res) => {
+  // Backfill chat rows for older mutual matches created before chat persistence
+  // was coupled to the mutual-like transaction.
+  await pool.query(
+    "INSERT INTO chats(user_a,user_b,chat_kind) SELECT user_a,user_b,'marriage' FROM matches WHERE user_a=$1 OR user_b=$1 ON CONFLICT(user_a,user_b,chat_kind) DO NOTHING",
+    [req.user.id]
+  );
   const result = await pool.query(
     `SELECT c.id,c.created_at,
       partner.id AS partner_id,
