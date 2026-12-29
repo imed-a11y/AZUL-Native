@@ -41,12 +41,24 @@ function azulProfileCityCountry(row) {
     ? row.onboarding_profile : {};
   const country = azulLocationText(row?.country || onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality);
   const countryCode = azulLocationText(row?.country_code || onboarding.countryCode || onboarding.country_code || onboarding.iso2 || onboarding.iso_code).toUpperCase();
-  const rawCity = azulLocationText(row?.city || onboarding.city || onboarding.cityName || onboarding.city_name || onboarding.location);
-  // Some older registration records stored "City, Country" in the city field.
-  // Remove only a country suffix that matches the separately stored country.
+
+  // Legacy /api/me/profile writes the selected COUNTRY into profiles.city.
+  // Prefer the actual registration city when that legacy value is just the country.
+  const profileCity = azulLocationText(row?.city);
+  const registrationCity = azulLocationText(
+    onboarding.city || onboarding.cityName || onboarding.city_name ||
+    onboarding.registeredCity || onboarding.registered_city || onboarding.location
+  );
+  const same = (a, b) => a.normalize('NFKC').toLocaleLowerCase() === b.normalize('NFKC').toLocaleLowerCase();
+  const profileCityIsCountry = !!profileCity && !!country && same(profileCity, country);
+  const rawCity = profileCityIsCountry
+    ? (registrationCity || '')
+    : (profileCity || registrationCity);
+
+  // Some records store "City, Country" as one string.
   const cityParts = rawCity.split(',').map(value => value.trim()).filter(Boolean);
   const city = cityParts.length > 1 && country &&
-    cityParts[cityParts.length - 1].toLocaleLowerCase() === country.toLocaleLowerCase()
+    same(cityParts[cityParts.length - 1], country)
       ? cityParts.slice(0, -1).join(', ') : rawCity;
   return {
     city,
