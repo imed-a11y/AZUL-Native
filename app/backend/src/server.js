@@ -1251,6 +1251,19 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
      WHERE u.id=$1`, [req.user.id]
   );
   const own = me.rows[0] || {};
+  // Resolve the signed-in member's registered city before calculating distances.
+  // This deliberately uses city-centre coordinates, not device GPS coordinates.
+  let ownCityCoords = null;
+  try {
+    ownCityCoords = await azulEnsureRegisteredCityCoordinates(own);
+  } catch (error) {
+    console.warn('AZUL own registered-city geocoding failed:', req.user.id, error?.message || error);
+  }
+  if (ownCityCoords) {
+    own.latitude = ownCityCoords.latitude;
+    own.longitude = ownCityCoords.longitude;
+    own.location_source = 'registration_city';
+  }
   const hasLocation = own.location_source === 'registration_city' &&
     Number.isFinite(Number(own.latitude)) && Number.isFinite(Number(own.longitude)) &&
     own.latitude !== null && own.longitude !== null;
