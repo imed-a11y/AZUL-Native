@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v33-chats-four-language-labels-1';
+      const AZUL_TRANSLATION_VERSION = 'v34-chats-empty-marriage-label-fix-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1627,6 +1627,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         let node; while((node=walker.nextNode())) azulTranslateTextNode(node,dict,lang);
         if(root.querySelectorAll) root.querySelectorAll('[placeholder],[title],[aria-label],[value]').forEach(el=>azulTranslateElement(el,dict,lang));
       }
+      function azulRefreshChatMarriageTabLanguage(lang=document.documentElement.lang||'ar'){
+        const button=document.getElementById('chat-tab-marriage');
+        if(!button) return;
+        const label=button.firstChild;
+        if(label && label.nodeType===Node.TEXT_NODE) label.nodeValue=azulT('الزواج')+' ';
+      }
       function azulRefreshBottomNavLanguage(lang=document.documentElement.lang||'en'){
         const nav=document.getElementById('authenticated-nav');
         if(!nav) return;
@@ -1699,6 +1705,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         azulRefreshGoldCtaLanguage(lang);
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
+        azulRefreshChatMarriageTabLanguage(lang);
         azulRefreshMarriageCardLanguage();
         azulRefreshSwipeStampsLanguage(lang);
         // Keep the open instant-compliment sheet synchronized with language changes.
@@ -5865,7 +5872,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     </div>
                     <span class="azul-chat-match-name" data-azul-name-source="${encodeURIComponent(m.name||'')}">${azulName(m.name)}</span>
                 </div>
-            `).join('') || '<div class="azul-chat-no-results">لا توجد نتائج.</div>');
+            `).join('') || '<div class="azul-chat-no-results">' + azulT('لا توجد نتائج.') + '</div>');
         }
 
         async function azulMarkConversationRead(chatId, partner) {
