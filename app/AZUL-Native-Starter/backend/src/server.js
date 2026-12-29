@@ -70,6 +70,54 @@ function azulProfileCityCountry(row) {
 // provider; Nominatim is a strict-match fallback for smaller towns/villages.
 let azulNominatimQueue = Promise.resolve();
 let azulNominatimLastRequestAt = 0;
+function azulCityNameMatches(candidate, wantedNames, norm) {
+  const value = norm(candidate);
+  if (!value) return false;
+  if (wantedNames.has(value)) return true;
+  // Allow a single transliteration typo (e.g. "Muharaq" vs "Muharraq"),
+  // but only for locality names and only after the country has matched.
+  if (value.length < 6) return false;
+  for (const wanted of wantedNames) {
+    if (wanted.length < 6 || Math.abs(value.length - wanted.length) > 1) continue;
+    let i = 0, j = 0, edits = 0;
+    while (i < value.length && j < wanted.length) {
+      if (value[i] === wanted[j]) { i++; j++; continue; }
+      if (++edits > 1) break;
+      if (value.length > wanted.length) i++;
+      else if (wanted.length > value.length) j++;
+      else { i++; j++; }
+    }
+    if (i < value.length || j < wanted.length) edits++;
+    if (edits <= 1) return true;
+  }
+  return false;
+}
+
+async function azulPhotonCityLookup(city, country, countryCode, wantedCities, norm) {
+  const params = new URLSearchParams({ q: city + ', ' + (countryCode || country), limit: '10', lang: 'en' });
+  const response = await fetch('https://photon.komoot.io/api/?' + params.toString(), {
+    headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-city-distance/1.0' },
+    signal: AbortSignal.timeout(9000)
+  });
+  if (!response.ok) throw new Error('CITY_PHOTON_GEOCODING_UNAVAILABLE');
+  const payload = await response.json();
+  const wantedCountry = norm(country);
+  const match = (Array.isArray(payload?.features) ? payload.features : []).find(feature => {
+    const properties = feature?.properties || {};
+    const countryOk = countryCode
+      ? String(properties.countrycode || '').toUpperCase() === countryCode
+      : norm(properties.country || '') === wantedCountry;
+    if (!countryOk) return false;
+    const names = [properties.name, properties.city, properties.locality, properties.district, properties.county]
+      .filter(Boolean);
+    return names.some(name => azulCityNameMatches(name, wantedCities, norm));
+  });
+  const coordinates = match?.geometry?.coordinates;
+  if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+  const longitude = Number(coordinates[0]), latitude = Number(coordinates[1]);
+  return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+}
+
 async function azulNominatimCityLookup(city, country, countryCode, norm) {
   const run = async () => {
     const waitMs = Math.max(0, 1100 - (Date.now() - azulNominatimLastRequestAt));
@@ -99,7 +147,7 @@ async function azulNominatimCityLookup(city, country, countryCode, norm) {
         item?.name, address.city, address.town, address.village,
         address.municipality, address.hamlet, address.suburb
       ].filter(Boolean).map(norm);
-      return localityNames.some(name => wantedCities.has(name));
+      return localityNames.some(name => azulCityNameMatches(name, wantedCities, norm));
     });
     if (!match) return null;
     const latitude = Number(match.lat), longitude = Number(match.lon);
@@ -204,7 +252,7 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     if (response.ok) {
       const payload = await response.json();
       const results = Array.isArray(payload?.results) ? payload.results : [];
-      const selected = results.find(item => cityNames.has(norm(item.name)) && countryMatches(item));
+      const selected = results.find(item => azulCityNameMatches(item.name, cityNames, norm) && countryMatches(item));
       if (selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))) {
         value = { latitude: Number(selected.latitude), longitude: Number(selected.longitude) };
       }
@@ -223,6 +271,14 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
       console.warn('AZUL fallback city geocoding unavailable:', error?.message || error);
     }
   }
+  if (!value) {
+    try {
+      value = await azulPhotonCityLookup(cleanCity, canonicalCountry(cleanCountry), countryCode, cityNames, norm);
+    } catch (error) {
+      console.warn('AZUL Photon city geocoding unavailable:', error?.message || error);
+    }
+  }
+
   azulCityGeoCache.set(cacheKey, {
     value,
     expiresAt: Date.now() + (value ? 30 : 10 / 1440) * 24 * 60 * 60 * 1000
