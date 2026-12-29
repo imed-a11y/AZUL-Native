@@ -1444,11 +1444,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
       #azul-language-fab{position:relative;z-index:40;flex:0 0 36px;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.38);background:rgba(0,35,110,.78);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.22);backdrop-filter:blur(12px)}
-      #azul-language-panel{position:fixed;top:58px;right:12px;z-index:100000;width:min(250px,calc(100vw - 28px));max-height:65vh;overflow:auto;background:#fff;color:#111827;border:1px solid #F5F3FF;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.25);padding:10px;display:none}
+      #azul-language-panel{position:fixed;top:0;left:0;right:auto;z-index:100000;width:min(250px,calc(100vw - 28px));max-height:65vh;overflow:auto;background:#fff;color:#111827;border:1px solid #F5F3FF;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.25);padding:10px;display:none;box-sizing:border-box}
       #azul-language-panel.open{display:block}
-      #azul-language-panel button{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:start;padding:10px 12px;border-radius:11px;font-size:13px;font-weight:700}
-      #azul-language-panel button.active{background:#F8F7FF;color:#7C3AED}
-      #azul-language-panel button:active{background:#F5F3FF}
+      #azul-language-panel .azul-language-panel-head{display:flex;align-items:center;justify-content:flex-end;margin:0 0 4px;padding:0 2px}
+      #azul-language-panel .azul-language-close{display:flex;align-items:center;justify-content:center;width:30px;height:30px;min-width:30px;padding:0;border:0;border-radius:50%;background:#F3F0FA;color:#5B21B6;font-size:22px;font-weight:600;line-height:1;cursor:pointer}
+      #azul-language-panel .azul-language-option{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:start;padding:10px 12px;border:0;border-radius:11px;font-size:13px;font-weight:700;background:transparent;cursor:pointer}
+      #azul-language-panel .azul-language-option.active{background:#F8F7FF;color:#7C3AED}
+      #azul-language-panel .azul-language-option:active{background:#F5F3FF}
       #app-language-select{display:none!important}
       #auth-language-select{display:none!important}
     </style>
@@ -1628,7 +1630,31 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const avatar=document.getElementById('nav-user-avatar');
         if(avatar) avatar.alt=typeof dict['القائمة']==='string'?dict['القائمة']:'القائمة';
       }
-      function azulToggleLanguagePanel(){document.getElementById('azul-language-panel').classList.toggle('open');}
+      function azulPositionLanguagePanel(){
+        const panel=document.getElementById('azul-language-panel');
+        const fab=document.getElementById('azul-language-fab');
+        if(!panel||!fab||!panel.classList.contains('open')) return;
+        const anchor=fab.getBoundingClientRect();
+        const panelWidth=panel.getBoundingClientRect().width||Math.min(250,window.innerWidth-28);
+        const left=Math.max(8,Math.min(anchor.left,window.innerWidth-panelWidth-8));
+        const below=anchor.bottom+8;
+        const top=below+panel.offsetHeight<=window.innerHeight-8
+          ? below
+          : Math.max(8,anchor.top-panel.offsetHeight-8);
+        panel.style.left=left+'px';
+        panel.style.top=top+'px';
+      }
+      function azulCloseLanguagePanel(){
+        const panel=document.getElementById('azul-language-panel');
+        if(panel) panel.classList.remove('open');
+      }
+      function azulToggleLanguagePanel(){
+        const panel=document.getElementById('azul-language-panel');
+        if(!panel) return;
+        if(panel.classList.contains('open')){azulCloseLanguagePanel();return;}
+        panel.classList.add('open');
+        azulPositionLanguagePanel();
+      }
       let azulCurrentLanguage=null;
       async function azulApplyLanguage(lang){
         if(!AZUL_LANGUAGES.some(x=>x[0]===lang)) return;
@@ -1642,8 +1668,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const authFrame=document.getElementById('azul-auth-frame');
         if(authFrame?.contentWindow) authFrame.contentWindow.postMessage({type:'azul-set-language',lang},'*');
         ['app-language-select','auth-language-select'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=lang;});
-        document.querySelectorAll('#azul-language-panel button').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
-        const panel=document.getElementById('azul-language-panel'); if(panel)panel.classList.remove('open');
+        document.querySelectorAll('#azul-language-panel button[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
+        azulCloseLanguagePanel();
         const fab=document.getElementById('azul-language-fab'); if(fab)fab.title=AZUL_LANGUAGES.find(x=>x[0]===lang)[1];
         await azulLoadLanguage(lang);
         if(document.documentElement.lang!==lang) return;
@@ -1718,7 +1744,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       }
       (function azulInitLanguage(){
         const panel=document.getElementById('azul-language-panel');
-        if(panel) panel.innerHTML=AZUL_LANGUAGES.map(([code,native,english])=>`<button type="button" role="menuitem" data-lang="${code}" onclick="azulApplyLanguage('${code}')"><span>${native}</span><small style="color:#64748b;font-weight:500">${english}</small></button>`).join('');
+        if(panel) panel.innerHTML='<div class="azul-language-panel-head"><button type="button" class="azul-language-close" aria-label="Close language menu" title="Close" onclick="azulCloseLanguagePanel()">×</button></div>'+AZUL_LANGUAGES.map(([code,native,english])=>`<button type="button" class="azul-language-option" role="menuitem" data-lang="${code}" onclick="azulApplyLanguage('${code}')"><span>${native}</span><small style="color:#64748b;font-weight:500">${english}</small></button>`).join('');
         let saved='en';try{
           saved=localStorage.getItem('azul_app_language')||'en';
           // Migrate the former Arabic-by-default setting once; users can still
