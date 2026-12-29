@@ -6215,7 +6215,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const chats=Array.isArray(appState.friendChats)?appState.friendChats:[];
             const friendChatCardIsLtr = ['en','ms','id'].includes(String(document.documentElement.lang||'ar').toLowerCase().split('-')[0]);
             const friendsTab=document.getElementById('chat-tab-friends');
-            if(friendsTab) friendsTab.textContent=`الأصدقاء (${chats.length})`;
+            if(friendsTab) friendsTab.textContent=`${azulT('الأصدقاء')} (${chats.length})`;
             const root=document.getElementById('chat-friends-content');
             if(!root) return;
             const rows=chats.map(c=>`<button type="button" onclick="openJamaaFriendChat('${c.id}','${c.chatId}')" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-white border border-purple-100 shadow-sm ${friendChatCardIsLtr?'text-left':'text-right'}" dir="${friendChatCardIsLtr?'ltr':'rtl'}" style="${friendChatCardIsLtr?'direction:ltr;text-align:left':''}">
