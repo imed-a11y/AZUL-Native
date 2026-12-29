@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v23-travel-vip-modal-full-i18n-1';
+      const AZUL_TRANSLATION_VERSION = 'v24-match-start-chat-localization-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1651,11 +1651,19 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         // Render country names only after the selected offline dictionary is ready.
         refreshCountryPickerLanguage();
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
+        azulRefreshMatchStartButtonLanguage(lang);
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
         azulRefreshMarriageCardLanguage();
         // Keep the open instant-compliment sheet synchronized with language changes.
         azulRefreshComplimentModalLanguage();
+      }
+      function azulRefreshMatchStartButtonLanguage(lang=document.documentElement.lang||'ar'){
+        const button=document.getElementById('azul-match-start-chat');
+        if(!button) return;
+        const dict=AZUL_TEXT[lang]||{};
+        const label=typeof dict['ابدأ المحادثة الآن']==='string'?dict['ابدأ المحادثة الآن']:'ابدأ المحادثة الآن';
+        button.textContent=label+'　💬';
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
       // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
@@ -2242,7 +2250,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
   
   <div class="azul-match-actions">
     <input id="match-instant-msg" type="text" maxlength="300" placeholder="أرسل رسالة ترحيبية فورية..." class="azul-match-message">
-    <button onclick="startChatFromMatch()" class="azul-match-start">ابدأ المحادثة الآن　💬</button>
+    <button id="azul-match-start-chat" onclick="startChatFromMatch()" class="azul-match-start">ابدأ المحادثة الآن　💬</button>
     <button onclick="closeModal('match-modal')" class="azul-match-continue">متابعة التصفح</button>
   </div>
 </div>
