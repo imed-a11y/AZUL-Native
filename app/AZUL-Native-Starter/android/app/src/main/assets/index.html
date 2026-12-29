@@ -1646,6 +1646,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const fab=document.getElementById('azul-language-fab'); if(fab)fab.title=AZUL_LANGUAGES.find(x=>x[0]===lang)[1];
         await azulLoadLanguage(lang);
         if(document.documentElement.lang!==lang) return;
+        const travelList=document.getElementById('travel-city-list');
+        if(travelList && !document.getElementById('travel-modal')?.classList.contains('hidden')) { travelList.dataset.ready=''; azulRenderTravelCities(); filterTravelCities(document.getElementById('travel-city-search')?.value||''); }
         // Render country names only after the selected offline dictionary is ready.
         refreshCountryPickerLanguage();
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
