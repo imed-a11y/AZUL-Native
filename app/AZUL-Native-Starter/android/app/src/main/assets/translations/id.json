@@ -170,7 +170,7 @@
   "Azul VIP 👑": "Azul VIP 1f",
   "اكشف جميع المعجبين بك، تراجع عن التمرير، وتحدث بلا حدود.": "Jelaskan semua penggemarmu, mundur, bicara tanpa batas.",
   "1,499.00 د.ج": "1.499,00 DJ.",
-  "شهر واحد": "Satu bulan.",
+  "شهر واحد": "Satu bulan",
   "تجربة سريعة": "Percobaan cepat.",
   "3,499.00 د.ج": "DJ 3.499.00.",
   "3 أشهر": "3 bulan",
@@ -4046,6 +4046,11 @@
   "Harare": "Harare",
   "اشتراك VIP للسفر حول العالم": "Langganan perjalanan Azul VIP",
   "اشترك في Azul VIP لتتمكن من السفر إلى المدينة التي اخترتها.": "Berlangganan Azul VIP untuk bepergian ke kota yang Anda pilih.",
-  "الدفع غير متاح حالياً. سيتم تفعيل السفر بعد ربط وسيلة الدفع والتحقق من الاشتراك.": "Pembayaran belum tersedia. Fitur perjalanan akan aktif setelah pembayaran terhubung dan langganan diverifikasi.",
-  "اختر المدينة التي تود أن يرى المستخدمون أنك مقيم فيها": "Pilih kota tempat Anda ingin terlihat tinggal oleh pengguna lain"
+  "الدفع غير متاح حالياً. سيتم تفعيل السفر بعد ربط وسيلة الدفع والتحقق من الاشتراك.": "Pembayaran belum tersedia. Fitur perjalanan akan aktif setelah metode pembayaran terhubung dan langganan diverifikasi.",
+  "اختر المدينة التي تود أن يرى المستخدمون أنك مقيم فيها": "Pilih kota tempat Anda ingin terlihat tinggal oleh pengguna lain",
+  "اشتراك VIP مطلوب": "Langganan VIP diperlukan",
+  "يلزم اشتراك VIP موثّق لتفعيل السفر.": "Langganan VIP terverifikasi diperlukan untuk mengaktifkan perjalanan.",
+  "لن يتغير موقع حسابك إلا بعد تأكيد الاشتراك وتحديد تاريخ انتهائه.": "Lokasi profil Anda hanya akan berubah setelah langganan diverifikasi dan tanggal berakhirnya ditetapkan.",
+  "أشهر": "bulan",
+  "تفعيل": "Aktifkan"
 }
