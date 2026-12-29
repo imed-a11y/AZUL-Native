@@ -170,7 +170,7 @@
   "Azul VIP 👑": "Azul VIP 👑",
   "اكشف جميع المعجبين بك، تراجع عن التمرير، وتحدث بلا حدود.": "Explain all your fans, step back on the pass, speak without limits.",
   "1,499.00 د.ج": "1,499.00 DJ.",
-  "شهر واحد": "One month.",
+  "شهر واحد": "One month",
   "تجربة سريعة": "Quick experiment.",
   "3,499.00 د.ج": "3,499.00 DJ.",
   "3 أشهر": "3 months",
@@ -4046,6 +4046,11 @@
   "Harare": "Harare",
   "اشتراك VIP للسفر حول العالم": "Azul VIP travel subscription",
   "اشترك في Azul VIP لتتمكن من السفر إلى المدينة التي اخترتها.": "Subscribe to Azul VIP to travel to your selected city.",
-  "الدفع غير متاح حالياً. سيتم تفعيل السفر بعد ربط وسيلة الدفع والتحقق من الاشتراك.": "Payments are not available yet. Travel will be enabled after payment is connected and your subscription is verified.",
-  "اختر المدينة التي تود أن يرى المستخدمون أنك مقيم فيها": "Choose the city where you want other users to see you as living"
+  "الدفع غير متاح حالياً. سيتم تفعيل السفر بعد ربط وسيلة الدفع والتحقق من الاشتراك.": "Payments are not available yet. Travel will be enabled after a payment method is connected and your subscription is verified.",
+  "اختر المدينة التي تود أن يرى المستخدمون أنك مقيم فيها": "Choose the city where you want other users to see you as living",
+  "اشتراك VIP مطلوب": "VIP subscription required",
+  "يلزم اشتراك VIP موثّق لتفعيل السفر.": "A verified VIP subscription is required to enable travel.",
+  "لن يتغير موقع حسابك إلا بعد تأكيد الاشتراك وتحديد تاريخ انتهائه.": "Your profile location will change only after your subscription is verified and its expiry date is confirmed.",
+  "أشهر": "months",
+  "تفعيل": "Activate"
 }
