@@ -8524,8 +8524,15 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
                 throw new Error('REGISTERED_CITY_COORDINATES_UNAVAILABLE');
               }
               window.azulCurrentLocation={latitude:Number(coords.latitude),longitude:Number(coords.longitude)};
+              window.azulLocationGatePassed=true;
+              const permissionOverlay=document.getElementById('azul-location-permission-card');
+              if(permissionOverlay) permissionOverlay.remove();
               return true;
             }catch(error){
+              // Do not lock a failed city lookup for five minutes. A corrected
+              // profile or a temporary geocoder outage should be retried on refresh.
+              window.azulRegisteredCityDistanceUserKey='';
+              window.azulRegisteredCityDistanceAttemptAt=0;
               console.warn('AZUL registered-city distance initialization unavailable:',error?.message||error);
               return false;
             }finally{
@@ -8540,7 +8547,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
           // Resolve the signed-in member's registered city before requesting profiles.
           // This is city-centre geocoding, not device GPS, and does not alter auth flows.
-          await azulEnsureRegisteredCityDistanceLocation();
+          const cityDistanceReady=await azulEnsureRegisteredCityDistanceLocation();
+          if(cityDistanceReady) window.azulLocationGatePassed=true;
           // Keep the currently rendered cards visible while refreshing from the server.
           // Replace them only after the authoritative response arrives; this avoids
           // a blank/black flash during periodic refreshes or brief network delays.
