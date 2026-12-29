@@ -7183,7 +7183,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 button.dataset.country = country;
                 button.dataset.code = item.code;
                 button.className = 'travel-city-option p-3 rounded-2xl bg-neutral-50 border border-transparent text-obsidian font-extrabold text-xs text-right';
-                button.textContent = azulTravelFlag(item.code) + ' ' + item.capital;
+                button.textContent = azulTravelFlag(item.code) + ' ' + azulT(item.capital);
                 button.setAttribute('aria-pressed','false');
                 button.addEventListener('click', () => selectCity(item.capital + ' ' + azulTravelFlag(item.code)));
                 frag.appendChild(button);
@@ -7232,7 +7232,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 button.classList.toggle('text-obsidian', !selected);
                 button.setAttribute('aria-pressed', selected ? 'true' : 'false');
             });
-            if (status) status.textContent = cityName ? 'المدينة المختارة: ' + cityName : 'اختر مدينة لعرضها هنا.';
+            if (status) status.textContent = cityName ? azulT('المدينة المختارة: ') + azulT(String(cityName).replace(/\s+[\u{1F1E6}-\u{1F1FF}]{2}$/u,'')) + ' ' + (String(cityName).match(/[\u{1F1E6}-\u{1F1FF}]{2}$/u)?.[0] || '') : azulT('اختر مدينة لعرضها هنا.');
         }
 
         function closeModal(id) {
