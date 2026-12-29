@@ -3921,32 +3921,49 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (image) image.src = 'https://raw.githubusercontent.com/imed-a11y/AZUL-Native/main/location-designs/location-permission-' + imageLang + '.png';
             overlay.style.display = 'flex';
         }
-        async function enableAzulLocation() {
+        function enableAzulLocation() {
             const status = document.getElementById('location-status');
             const setStatus = message => { if (status) status.textContent = message; };
             if (!azulToken()) { openToast('يرجى تسجيل الدخول أولاً'); return; }
-            setStatus('جارٍ حساب المسافة من مدينتك المسجلة...');
-            try {
-                const result = await azulApi('/api/me/location/city', { method: 'POST', body: '{}' });
-                const coords = result?.location;
-                if (!coords || !Number.isFinite(Number(coords.latitude)) || !Number.isFinite(Number(coords.longitude))) {
-                    throw new Error('REGISTRATION_CITY_NOT_FOUND');
+            if (!navigator.geolocation) {
+                setStatus('خدمة تحديد الموقع غير مدعومة');
+                openToast('خدمة تحديد الموقع غير مدعومة');
+                return;
+            }
+            setStatus('جارٍ تحديد موقعك...');
+            navigator.geolocation.getCurrentPosition(async position => {
+                const location = {
+                    latitude: Number(position.coords.latitude),
+                    longitude: Number(position.coords.longitude)
+                };
+                if (!Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) {
+                    setStatus('تعذر تحديد الموقع، حاول مجدداً');
+                    return;
                 }
-                window.azulCurrentLocation = { latitude: Number(coords.latitude), longitude: Number(coords.longitude) };
+                window.azulCurrentLocation = location;
                 window.azulLocationGatePassed = true;
+                window.azulRegisteredCityDistanceUserKey = String(appState.userId || '');
                 const permissionOverlay = document.getElementById('azul-location-permission-card');
                 if (permissionOverlay) permissionOverlay.remove();
-                setStatus('تم حساب المسافة من مركز مدينتك بالكيلومتر ✓');
-                if (typeof azulLoadCloudProfiles === 'function') await azulLoadCloudProfiles();
-                if (typeof renderDiscoveryCards === 'function') renderDiscoveryCards();
-            } catch (error) {
-                console.warn('AZUL registered-city distance failed:', error?.message || error);
-                const message = error?.message === 'REGISTRATION_CITY_REQUIRED'
-                    ? 'أكمل تحديد المدينة والدولة في ملف التسجيل أولاً'
-                    : 'تعذر تحديد مدينتك المسجلة. تحقق من اسم المدينة والدولة في ملفك';
+                setStatus('تم تحديد موقعك وحساب المسافات بنجاح ✓');
+                const saved = await saveAzulLocationToApi(location);
+                if (!saved) {
+                    setStatus('تم تحديد موقعك، تعذر حفظه على الخادم. أعد المحاولة');
+                    openToast('تعذر حفظ الموقع على الخادم');
+                    return;
+                }
+                if (typeof azulLoadCloudProfiles === 'function') {
+                    await azulLoadCloudProfiles();
+                } else if (typeof renderDiscoveryCards === 'function') {
+                    renderDiscoveryCards();
+                }
+            }, error => {
+                const message = error.code === 1
+                    ? 'يرجى السماح للتطبيق باستخدام الموقع'
+                    : 'تعذر تحديد الموقع، حاول مجدداً';
                 setStatus(message);
                 openToast(message);
-            }
+            }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
         }
 
         // --- DISCOVERY CARDS ---
