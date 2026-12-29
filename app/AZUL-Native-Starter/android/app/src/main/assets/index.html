@@ -2232,10 +2232,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 <div class="azul-match-content">
   <div class="azul-match-copy">
     <span class="azul-match-pill">💜 تطابق جديد في Azul</span>
-    <h2 class="azul-match-title">تهانينا! إنه تطابق</h2>
-    <p id="match-subtitle">أنتما أعجبتما ببعضكما البعض في Azul.</p>
+    
   </div>
-  <div class="azul-match-heart-photos" aria-label="صور الشخصين المتطابقين"><img id="azul-match-my-photo" class="azul-match-heart-photo azul-match-heart-photo-left" src="" alt="صورتك"><img id="azul-match-partner-photo" class="azul-match-heart-photo azul-match-heart-photo-right" src="" alt="صورة الشخص المطابق"></div>
+  
   <div class="azul-match-actions">
     <input id="match-instant-msg" type="text" maxlength="300" placeholder="أرسل رسالة ترحيبية فورية..." class="azul-match-message">
     <button onclick="startChatFromMatch()" class="azul-match-start">ابدأ المحادثة الآن　💬</button>
@@ -5102,39 +5101,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         function triggerMatchCelebration(profile, complimentText = null) {
             activeMatchPartner = profile;
-            const myMatchPhoto = document.getElementById('azul-match-my-photo');
-            const partnerMatchPhoto = document.getElementById('azul-match-partner-photo');
-            const photoUrl = value => {
-                if (typeof value === 'string') return value.trim();
-                if (value && typeof value === 'object') return String(
-                    value.original_url || value.full_url || value.large_url || value.url || value.src ||
-                    value.photoUrl || value.photo_url || ''
-                ).trim();
-                return '';
-            };
-            const myAlbumPhotos = Array.isArray(appState.userProfile?.photos) ? appState.userProfile.photos : [];
-            const myPrimaryPhoto = myAlbumPhotos.find(photo => photo && typeof photo === 'object' && photo.isPrimary) || myAlbumPhotos[0];
-            const myPhotoCandidates = [
-                myPrimaryPhoto, appState.userProfile?.avatar, appState.userProfile?.avatar_url,
-                ...myAlbumPhotos,
-                document.getElementById('nav-user-avatar')?.getAttribute('src'),
-                ...Array.from(document.querySelectorAll('[id*="user-avatar"],[data-user-avatar]')).map(el => el.getAttribute('src'))
-            ];
-            const partnerAlbumPhotos = Array.isArray(profile?.photos) ? profile.photos : [];
-            const partnerPrimaryPhoto = partnerAlbumPhotos.find(photo => photo && typeof photo === 'object' && (photo.isPrimary || photo.is_primary || photo.primary)) || partnerAlbumPhotos[0];
-            const partnerPhotoCandidates = [
-                partnerPrimaryPhoto, ...partnerAlbumPhotos,
-                profile?.original_photo_url, profile?.full_photo_url, profile?.avatar_url, profile?.avatar, profile?.img, profile?.photo_url,
-                document.getElementById('active-card-photo')?.currentSrc,
-                document.getElementById('active-card-photo')?.src
-            ];
-            const currentAvatar = myPhotoCandidates.map(photoUrl).find(Boolean) || '';
-            const partnerPhoto = partnerPhotoCandidates.map(photoUrl).find(Boolean) || '';
-            if (myMatchPhoto) { myMatchPhoto.onerror = () => { myMatchPhoto.style.visibility = 'hidden'; }; myMatchPhoto.onload = () => { myMatchPhoto.style.visibility = 'visible'; }; myMatchPhoto.style.visibility = currentAvatar ? 'visible' : 'hidden'; myMatchPhoto.src = currentAvatar; }
-            if (partnerMatchPhoto) { partnerMatchPhoto.onerror = () => { partnerMatchPhoto.style.visibility = 'hidden'; }; partnerMatchPhoto.onload = () => { partnerMatchPhoto.style.visibility = 'visible'; }; partnerMatchPhoto.style.visibility = partnerPhoto ? 'visible' : 'hidden'; partnerMatchPhoto.src = partnerPhoto; }
-            if (!currentAvatar) console.warn('Match celebration: current user photo is missing.');
-            if (!partnerPhoto) console.warn('Match celebration: matched profile photo is missing.', profile?.id);
-            document.getElementById('match-subtitle').innerText = `أنت و${azulName(profile.name)} أعجبتما ببعضكما البعض في Azul.`;
+
             document.getElementById('match-instant-msg').value = complimentText || '';
             const matchModal = document.getElementById('match-modal');
             const matchVideo = document.getElementById('azul-match-video');
