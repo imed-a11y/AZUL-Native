@@ -4750,6 +4750,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const profileKey = String(currentProfile.id);
             if (pending.has(profileKey)) return;
             pending.add(profileKey);
+            // Give instant visual feedback for the explicit heart-button tap,
+            // before any API request or profile-state persistence can await.
+            if (direction === 'right' && showLikeEffect) azulPlayLikeHearts();
             let actionCommitted = false;
             const addedSwipeId = !appState.swipedIds.includes(currentProfile.id);
             try {
@@ -4777,9 +4780,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     appState.likedProfileSnapshots = [currentProfile, ...appState.likedProfileSnapshots.filter(p => String(p.id) !== String(currentProfile.id))].slice(0,100);
                     saveState();
                     actionCommitted = true;
-                    // Play the same floating-hearts effect only for the heart button,
-                    // and only after the like request has been accepted.
-                    if (showLikeEffect) azulPlayLikeHearts();
+                    // Match creation remains controlled only by the authoritative server response.
                     // Keep the swipe lock limited to the authoritative like request.
                     // Secondary history/settings refreshes must never block the next card.
                     void azulPersistExploreHistory();
@@ -8963,11 +8964,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           const previous=document.getElementById('azul-like-hearts-effect');
           if(previous)previous.remove();
 
-          // Anchor the effect to the actual like button, not the center of the screen.
-          // Prefer the localized title when present, then reliably fall back
-          // to the first action-bar button (the heart) in every app language.
+          // The action bar is RTL: the heart is the LAST DOM button,
+          // rendered at the far LEFT of the screen. Do not anchor to rewind.
           const likeButton=document.querySelector('#azul-photo-action-bar > button[title="إعجاب"]')
-            || document.querySelector('#azul-photo-action-bar > button:first-child');
+            || document.querySelector('#azul-photo-action-bar > button:last-child');
           const rect=likeButton?.getBoundingClientRect();
           const originX=rect ? rect.left+rect.width/2 : window.innerWidth/2;
           const originBottom=rect ? window.innerHeight-(rect.top+rect.height/2) : Math.max(24,window.innerHeight*.15);
