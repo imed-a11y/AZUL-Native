@@ -41,8 +41,15 @@ function azulProfileCityCountry(row) {
     ? row.onboarding_profile : {};
   const country = azulLocationText(row?.country || onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality);
   const countryCode = azulLocationText(row?.country_code || onboarding.countryCode || onboarding.country_code || onboarding.iso2 || onboarding.iso_code).toUpperCase();
+  const rawCity = azulLocationText(row?.city || onboarding.city || onboarding.cityName || onboarding.city_name || onboarding.location);
+  // Some older registration records stored "City, Country" in the city field.
+  // Remove only a country suffix that matches the separately stored country.
+  const cityParts = rawCity.split(',').map(value => value.trim()).filter(Boolean);
+  const city = cityParts.length > 1 && country &&
+    cityParts[cityParts.length - 1].toLocaleLowerCase() === country.toLocaleLowerCase()
+      ? cityParts.slice(0, -1).join(', ') : rawCity;
   return {
-    city: azulLocationText(row?.city || onboarding.city || onboarding.cityName || onboarding.city_name || onboarding.location),
+    city,
     country,
     countryCode: /^[A-Z]{2}$/.test(countryCode) ? countryCode : ''
   };
@@ -53,7 +60,13 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   const cacheKey = (cleanCity + '|' + (countryCode || cleanCountry)).toLocaleLowerCase();
   const cached = azulCityGeoCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
-  const params = new URLSearchParams({ name: cleanCity, count: '10', language: 'en', format: 'json' });
+
+  // Ask the geocoder in the same script as the registered city so Arabic city
+  // names are not compared against an unrelated English transliteration.
+  const hasArabic = /[\u0600-\u06FF]/.test(cleanCity);
+  const params = new URLSearchParams({
+    name: cleanCity, count: '10', language: hasArabic ? 'ar' : 'en', format: 'json'
+  });
   const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
     headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-city distance)' },
     signal: AbortSignal.timeout(7000)
@@ -61,8 +74,10 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
   if (!response.ok) throw new Error('CITY_GEOCODING_UNAVAILABLE');
   const payload = await response.json();
   const results = Array.isArray(payload?.results) ? payload.results : [];
-  const norm = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const wantedCountry = norm(cleanCountry);
+  const norm = value => String(value || '').normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const wantedCity = norm(cleanCity);
   const aliases = {
     'الأردن':'jordan','الاردن':'jordan','yordania':'jordan','jordan':'jordan',
     'ماليزيا':'malaysia','malaysia':'malaysia',
@@ -73,16 +88,25 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     'العراق':'iraq','iraq':'iraq','سوريا':'syria','syria':'syria',
     'فلسطين':'palestine','palestine':'palestine','تركيا':'turkey','turkey':'turkey'
   };
-  const countryName = aliases[cleanCountry.toLowerCase()] || cleanCountry;
-  const wanted = norm(countryName);
-  const match = results.find(item =>
-    (countryCode && String(item.country_code || '').toUpperCase() === countryCode) ||
-    (!countryCode && (norm(item.country) === wanted || norm(item.country).includes(wanted) || wanted.includes(norm(item.country))))
-  );
-  const selected = match || (results.length === 1 ? results[0] : null);
+  const countryName = aliases[cleanCountry.toLocaleLowerCase()] || cleanCountry;
+  const wantedCountry = norm(countryName);
+  const countryMatches = item => countryCode
+    ? String(item.country_code || '').toUpperCase() === countryCode
+    : (norm(item.country) === wantedCountry ||
+       norm(item.country).includes(wantedCountry) ||
+       wantedCountry.includes(norm(item.country)));
+  // Never select the first result just because it belongs to the right country:
+  // that can silently assign a different city's coordinates and show a false distance.
+  const selected = results.find(item => norm(item.name) === wantedCity && countryMatches(item)) ||
+    (results.length === 1 && countryMatches(results[0]) ? results[0] : null);
   const value = selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))
     ? { latitude: Number(selected.latitude), longitude: Number(selected.longitude) } : null;
-  azulCityGeoCache.set(cacheKey, { value, expiresAt: Date.now() + (value ? 7 : 1) * 24 * 60 * 60 * 1000 });
+  // Successful city-centre coordinates stay cached for 30 days. A failed lookup
+  // is retried after 10 minutes rather than being hidden for a full day.
+  azulCityGeoCache.set(cacheKey, {
+    value,
+    expiresAt: Date.now() + (value ? 30 : 10 / 1440) * 24 * 60 * 60 * 1000
+  });
   return value;
 }
 async function azulEnsureRegisteredCityCoordinates(row) {
