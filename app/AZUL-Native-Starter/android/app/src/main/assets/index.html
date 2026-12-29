@@ -4033,7 +4033,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const names=AZUL_COUNTRY_NAMES[locale]||(AZUL_COUNTRY_NAMES[locale]=new Intl.DisplayNames([locale],{type:'region',fallback:'code'}));
                     const localized=names.of(code);
                     // Never let an Arabic fallback leak into a non-Arabic interface.
-                    if(localized && localized!==code && !/[\u0600-\u06FF]/.test(localized)) return localized;
+                    if(localized && localized!==code && !/[\\u0600-\\u06FF]/.test(localized)) return localized;
                 }catch(_){}
             }
             const reviewed={
