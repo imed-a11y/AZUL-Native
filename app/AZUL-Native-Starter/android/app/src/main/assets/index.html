@@ -1462,7 +1462,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v24-match-start-chat-localization-1';
+      const AZUL_TRANSLATION_VERSION = 'v25-vip-cta-language-localization-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -1653,6 +1653,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         refreshCountryPickerLanguage();
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
         azulRefreshMatchStartButtonLanguage(lang);
+        azulRefreshGoldCtaLanguage(lang);
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
         azulRefreshMarriageCardLanguage();
@@ -1665,6 +1666,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const dict=AZUL_TEXT[lang]||{};
         const label=typeof dict['ابدأ المحادثة الآن']==='string'?dict['ابدأ المحادثة الآن']:'ابدأ المحادثة الآن';
         button.textContent=label+'　💬';
+      }
+      function azulRefreshGoldCtaLanguage(lang=document.documentElement.lang||'ar'){
+        const button=document.getElementById('gold-cta-btn');
+        if(!button) return;
+        const plan=appState?.selectedGoldPlan||{months:3,price:'3,499.00 د.ج'};
+        const months=Number(plan.months)||3;
+        const price=String(plan.price||'').replace(/د\.ج/g,lang==='ar'?'د.ج':'DZD');
+        const period=months===1?azulT('شهر واحد'):`${months} ${azulT('أشهر')}`;
+        button.textContent=`${azulT('تفعيل')} ${period} — ${price}`;
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
       // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
@@ -6250,9 +6260,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             el.classList.remove('bg-white', 'border-neutral-200', 'border');
             el.classList.add('Azul-vip-card', 'border-AzulViolet', 'border-2');
 
-            const label = months === 1 ? azulT('شهر واحد') : `${months} ${azulT('أشهر')}`;
             appState.selectedGoldPlan = { months, price };
-            document.getElementById('gold-cta-btn').innerText = `${azulT('تفعيل')} ${label} — ${price}`;
+            azulRefreshGoldCtaLanguage();
         }
 
         function confirmGoldSubscription() {
