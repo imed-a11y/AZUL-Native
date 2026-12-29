@@ -8964,7 +8964,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           if(previous)previous.remove();
 
           // Anchor the effect to the actual like button, not the center of the screen.
-          const likeButton=document.querySelector('#azul-photo-action-bar button[title="إعجاب"]');
+          // Prefer the localized title when present, then reliably fall back
+          // to the first action-bar button (the heart) in every app language.
+          const likeButton=document.querySelector('#azul-photo-action-bar > button[title="إعجاب"]')
+            || document.querySelector('#azul-photo-action-bar > button:first-child');
           const rect=likeButton?.getBoundingClientRect();
           const originX=rect ? rect.left+rect.width/2 : window.innerWidth/2;
           const originBottom=rect ? window.innerHeight-(rect.top+rect.height/2) : Math.max(24,window.innerHeight*.15);
@@ -8972,7 +8975,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           const overlay=document.createElement('div');
           overlay.id='azul-like-hearts-effect';
           overlay.setAttribute('aria-hidden','true');
-          overlay.style.cssText=`position:fixed;inset:0;z-index:9998;pointer-events:none;overflow:hidden;contain:layout paint;--origin-x:${originX}px;--origin-bottom:${originBottom}px;`;
+          overlay.style.cssText=`position:fixed;inset:0;z-index:10001;pointer-events:none;overflow:hidden;contain:layout paint;--origin-x:${originX}px;--origin-bottom:${originBottom}px;`;
           const style=document.createElement('style');
           style.textContent=`
             @keyframes azulLikeHeartRise{
