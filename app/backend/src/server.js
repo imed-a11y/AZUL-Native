@@ -695,7 +695,6 @@ async function ensureAzulGeoData() {
   }
 }
 await ensureAzulGeoData();
-const AZUL_GEO_DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
 const azulCountryCodes = new Map();
 const normalizeAzulCountry = (value) => String(value || '')
   .normalize('NFKD')
