@@ -5674,10 +5674,14 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         const displayName = azulEscape(person.name || person.full_name || 'عضو AZUL');
                         const countryRaw = azulDisplayCountryName(person);
                         // Show the administrative region beside the flag; never repeat the country name here.
-                        const regionRaw = String(person.region || person.state || person.province || person.stateName || person.state_name || person.regionName || person.region_name || person.provinceName || person.province_name || person.onboardingProfile?.region || person.onboardingProfile?.state || person.onboardingProfile?.province || person.onboardingProfile?.governorate || person.onboardingProfile?.administrativeArea || person.onboardingProfile?.administrative_area || '').trim();
+                        const regionRaw = String(person.region || person.state || person.province || person.stateName || person.state_name || person.regionName || person.region_name || person.provinceName || person.province_name || '').trim();
                         const region = azulEscape(regionRaw);
-                        const professionRaw = String(person.job || person.profession || person.occupation || person.onboardingProfile?.profession || person.onboardingProfile?.job || person.onboardingProfile?.occupation || '').trim();
-                        const profession = azulEscape(professionRaw);
+                        const cityRaw = String(person.city || person.location || '').trim();
+                        const cityCountryName = cityRaw ? azulDisplayCountryName({country: cityRaw, countryCode: ''}) : '';
+                        const cityDisplay = cityRaw
+                            ? (cityCountryName && cityCountryName !== cityRaw ? cityCountryName : azulProfileText(cityRaw))
+                            : azulT('المدينة غير محددة');
+                        const city = azulEscape(cityDisplay);
                         const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
                         const countryValue = String(person.country || person.nationality || person.countryName || person.country_name || '').trim();
                         const cityCountryValue = String(cityRaw.split(/[,،]/).pop() || '').trim();
@@ -5715,7 +5719,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             <div class="azul-compliment-profile-info">
                                 <div class="azul-compliment-profile-name">${displayName}${age}</div>
                                 <div class="azul-compliment-country">${flag ? `<span class="azul-compliment-flag">${flag}</span>` : ''}${region ? `<span>${region}</span>` : ''}</div>
-                                ${profession ? `<div class="azul-compliment-city"><i class="fa-solid fa-briefcase"></i><span>${profession}</span></div>` : ''}
+                                <div class="azul-compliment-city"><i class="fa-solid fa-location-dot"></i><span>${city}</span></div>
                                 <button type="button" class="azul-compliment-send" onclick="event.stopPropagation();openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', 'compliment')">${azulT('أرسل مجاملة')} <i class="fa-solid fa-paper-plane"></i></button>
                             </div>
                             <div class="azul-compliment-photo">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
@@ -8860,7 +8864,6 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               age:x.age ?? registration.age ?? '',
               gender:x.gender || registration.gender || '',
               country, countryCode, city,
-              region: String(x.region || x.state || x.province || x.governorate || x.administrative_area || registration.region || registration.state || registration.province || registration.governorate || registration.administrativeArea || registration.administrative_area || registration.stateName || registration.state_name || registration.regionName || registration.region_name || '').trim(),
               city_latitude: x.city_latitude ?? null,
               city_longitude: x.city_longitude ?? null,
               distanceKm: x.distance_km == null ? null : Number(x.distance_km),
