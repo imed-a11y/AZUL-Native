@@ -3855,15 +3855,17 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             }
         }
         function formatAzulDistance(km, profile) {
-            if (profile?.demoData && Number.isFinite(km)) return `مسافة تجريبية: ${km < 10 ? km.toFixed(1) : Math.round(km)} كم`;
-            if (km === null || !Number.isFinite(km)) {
-                if (!window.azulCurrentLocation) return 'فعّل موقعك لعرض المسافة';
-                const lat = Number(profile?.latitude ?? profile?.lat);
-                const lon = Number(profile?.longitude ?? profile?.lon);
-                if (!Number.isFinite(lat) || !Number.isFinite(lon)) return 'لم يحدد موقعه';
-                return 'تعذر حساب المسافة';
-            }
-            return `يبعد عنك ${km < 10 ? km.toFixed(1) : Math.round(km)} كم`;
+            const lang = String(document.documentElement.lang || 'en').toLowerCase().split('-')[0];
+            const words = {
+                ar: { unavailable: 'المسافة غير متاحة', away: value => `يبعد ${value} كم`, demo: value => `مسافة تجريبية: ${value} كم` },
+                en: { unavailable: 'Distance unavailable', away: value => `${value} km away`, demo: value => `Demo distance: ${value} km` },
+                ms: { unavailable: 'Jarak tidak tersedia', away: value => `${value} km jauhnya`, demo: value => `Jarak demo: ${value} km` },
+                id: { unavailable: 'Jarak tidak tersedia', away: value => `${value} km jauhnya`, demo: value => `Jarak demo: ${value} km` }
+            };
+            const text = words[lang] || words.en;
+            if (km === null || km === undefined || !Number.isFinite(Number(km)) || Number(km) < 0) return text.unavailable;
+            const value = Number(km) < 10 ? Number(km).toFixed(1) : String(Math.round(Number(km)));
+            return profile?.demoData ? text.demo(value) : text.away(value);
         }
         function showAzulLocationPermissionCard() {
             if (window.azulLocationGatePassed) return;
@@ -4408,13 +4410,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         ${barsHtml}
                     </div>
 
-                    <!-- Status & Intent Pills -->
-                    <div class="absolute top-[68px] inset-x-3.5 flex flex-row-reverse justify-between items-center z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px));direction:rtl;flex-direction:row-reverse;">
-                        <button type="button" onclick="enableAzulLocation()" aria-label="Calculate distance from your registered city" class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full flex items-center gap-1.5 border border-white/15 shadow-lg pointer-events-auto cursor-pointer active:scale-[0.98]">
-                            <i class="fa-solid fa-location-dot text-AzulSoftLilac" style="display:inline-block;transform:translateX(-2mm)"></i>
-                            ${azulT(formatAzulDistance(getProfileDistanceKm(profile), profile))}
-                            ${profile.online ? '<span class="w-2 h-2 rounded-full glow-green-dot animate-pulse ms-1" title="متصل الآن"></span>' : ''}
-                        </button>
+                    <!-- Relationship intent only; city distance is shown with the profile location below. -->
+                    <div class="absolute top-[68px] inset-x-3.5 flex justify-end items-center z-20 pointer-events-none" style="top:calc(4.25rem + var(--azul-native-status-inset, 0px));">
                         <span class="glass-dark-4k text-white text-[11px] font-extrabold px-3 py-1 rounded-full border border-white/15">
                             <i class="fa-solid fa-ring text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-2mm)"></i> ${azulT(profile.intent || profile.relationshipIntent || profile.onboardingProfile?.intent || profile.onboarding_profile?.intent || 'غير محدد')}
                         </span>
@@ -4443,6 +4440,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                                 <p class="text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
                                     <span><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-1mm)"></i><span class="azul-card-job-text">${window.azulEscapeHtml(azulProfileText(profile.job))}</span></span>
                                     <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-2mm)"></i><span class="azul-card-city-text">${window.azulEscapeHtml([(document.documentElement.lang||'ar')==='ar' ? azulArabicPlaceName(profile.city) : azulProfileText(profile.city), azulProfileText(azulDisplayCountryName(profile))].filter(value => typeof value === 'string' && value.trim()).filter((value, index, values) => values.findIndex(item => item.trim().toLowerCase() === value.trim().toLowerCase()) === index).join((document.documentElement.lang||'ar')==='ar'?'، ':', '))}</span></span>
+                                </p>
+                                <p class="azul-card-distance mt-1 text-[11px] font-extrabold text-white/95 drop-shadow flex items-center gap-1" style="text-shadow:0 1px 4px rgba(0,0,0,.8);">
+                                    <i class="fa-solid fa-route text-AzulSoftLilac"></i>
+                                    <span>${window.azulEscapeHtml(formatAzulDistance(getProfileDistanceKm(profile), profile))}</span>
                                 </p>
                             </div>
 
