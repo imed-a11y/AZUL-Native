@@ -4079,5 +4079,8 @@
   "مكالمة": "Call",
   "جارٍ ربط المكالمة…": "Connecting call…",
   "مكالمة صوتية حقيقية": "Voice call",
-  "انقطع الاتصال. جارٍ إنهاء المكالمة.": "Connection lost. Ending call."
+  "انقطع الاتصال. جارٍ إنهاء المكالمة.": "Connection lost. Ending call.",
+  "تم إنهاء المكالمة 📞": "Call ended 📞",
+  "تم انهاء المكالمة 📞": "Call ended 📞",
+  "تم انهاء المكالمة": "Call ended"
 }
