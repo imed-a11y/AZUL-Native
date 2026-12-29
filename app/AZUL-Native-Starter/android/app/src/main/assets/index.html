@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v49-no-chat-flash-localized-live-calls-1';
+      const AZUL_TRANSLATION_VERSION = 'v50-exact-call-ended-toast-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7427,7 +7427,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const text = document.createElement('span');
             const toastLang=document.documentElement.lang||'ar';
             const toastMessage=String(message||'');
-            text.textContent=toastLang==='ar'?toastMessage:azulReplaceText(toastMessage,AZUL_TEXT[toastLang]||{},toastLang);
+            text.textContent=toastLang==='ar'?toastMessage:azulT(toastMessage);
             toast.appendChild(text);
             container.appendChild(toast);
 
