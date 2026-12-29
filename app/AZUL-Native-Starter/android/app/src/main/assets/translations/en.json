@@ -4085,5 +4085,7 @@
   "تم انهاء المكالمة": "Call ended",
   "جارٍ تجهيز طلب مكالمة آخر أو يوجد تسجيل/مكالمة نشطة. انتظر لحظة ثم حاول مجدداً.": "Another call request is being prepared, or a recording/call is already active. Please wait a moment and try again.",
   "تعذر بدء المكالمة: اسمح للميكروفون والكاميرا من إعدادات Android.": "Unable to start the call: Allow microphone and camera access in Android Settings.",
-  "معجبات وصلت إليك": "Likes You’ve Received"
+  "معجبات وصلت إليك": "Likes You’ve Received",
+  "تعذر بدء المكالمة: ": "Unable to start the call: ",
+  "أوقف Android تشغيل الميكروفون أو الكاميرا. أغلق التطبيقات التي تستخدمهما ثم حاول مجدداً.": "Android stopped the microphone or camera. Close any apps using them, then try again."
 }
