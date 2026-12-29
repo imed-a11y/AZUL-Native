@@ -719,7 +719,7 @@
   "الحسابات الموثّقة بالهوية فقط ☑": "الحسابات الموثّقة فقط ☑",
   "تطبيق الفلاتر": "Gunakan penapis",
   "مسح": "Kosongkan",
-  "السفر حول العالم 🌍": "Perjalanan keliling dunia",
+  "السفر حول العالم 🌍": "Jelajah dunia 🌍",
   "تصفّح الملفات الشخصية وكن مرئياً في أي مدينة تختارها لمدة 24 ساعة:": "Memindai berkas-berkas pribadi dan terlihat di kota mana pun yang Anda pilih selama 24 jam:",
   "الجزائر العاصمة 🇩🇿": "Algeria",
   "الرياض 🇸🇦": "Riyadh?",
@@ -785,7 +785,7 @@
   "التقط صورة سيلفي سريعة لمطابقتها مع صور ملفك الشخصي والحصول على شارة التوثيق الرسمية في Azul.": "\\\"Tandi mengambil foto Sylvie cepat untuk mencocokkannya dengan foto profil Anda dan mendapatkan lencana dokumen resmi di Azul.\\\"",
   "ضع وجهك داخل الإطار واضغط على زر التحقق الفوري": "Letakkan wajahmu di bingkai dan tekan tombol segera cek.",
   "التقاط الصورة وتوثيق الحساب ✓": "Ambil gambar dan dokumen POPRC",
-  "إغلاق": "Penutupan.",
+  "إغلاق": "Tutup",
   "إنهاء والعودة": "Akhir dan kembali.",
   "مكالمة فيديو خاصة": "Video spesial.",
   "معلومات المكالمة": "Informasi Kenalan",
@@ -3850,5 +3850,14 @@
   "ملف متطابق": "profil sepadan",
   "18 - 70 سنة": "18 - 70 tahun",
   "التعزيز نشط بالفعل 🚀": "Boost sudah aktif 🚀",
-  "تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀": "Boost profil anda telah diaktifkan selama 30 minit 🚀"
+  "تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀": "Boost profil anda telah diaktifkan selama 30 minit 🚀",
+  "اختر المدينة التي تريد استكشاف الأشخاص فيها": "Pilih bandar untuk meneroka pengguna di sana",
+  "ابحث عن مدينة أو دولة...": "Cari bandar atau negara...",
+  "المدن الشائعة": "Ibu negara dunia",
+  "اختر مدينة واحدة": "Pilih satu bandar",
+  "لا توجد مدينة مطابقة لبحثك.": "Tiada bandar yang sepadan dengan carian anda.",
+  "تتبع مدة السفر مدة باقة VIP: شهر أو 3 أشهر أو 6 أشهر.": "Tempoh perjalanan mengikut pelan VIP anda: 1, 3 atau 6 bulan.",
+  "اختر مدينة لعرضها هنا.": "Pilih bandar untuk pratonton di sini.",
+  "سيتم تفعيل السفر بعد ربط صلاحية الاشتراك.": "Perjalanan akan diaktifkan selepas akses langganan disambungkan.",
+  "المدينة المختارة: ": "Bandar dipilih: "
 }
