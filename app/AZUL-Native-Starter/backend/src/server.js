@@ -180,13 +180,21 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
 async function azulEnsureRegisteredCityCoordinates(row) {
   const { city, country, countryCode } = azulProfileCityCountry(row);
   if (!city || (!country && !countryCode)) return null;
-  if (row.location_source === 'registration_city' &&
-      Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
-      row.latitude !== null && row.longitude !== null) {
-    return { latitude: Number(row.latitude), longitude: Number(row.longitude) };
-  }
+
+  // Re-validate the saved point against the exact registered city/country.
+  // Older builds could persist a same-country but different-city geocoder result;
+  // trusting that point would silently display an incorrect distance.
   const coords = await azulGeocodeRegisteredCity(city, country, countryCode);
   if (!coords) return null;
+  const savedLat = Number(row.latitude), savedLon = Number(row.longitude);
+  const savedIsValid = row.location_source === 'registration_city' &&
+    row.latitude !== null && row.latitude !== undefined &&
+    row.longitude !== null && row.longitude !== undefined &&
+    Number.isFinite(savedLat) && Number.isFinite(savedLon);
+  if (savedIsValid && Math.abs(savedLat - coords.latitude) < 0.00001 &&
+      Math.abs(savedLon - coords.longitude) < 0.00001) {
+    return { latitude: savedLat, longitude: savedLon };
+  }
   await pool.query(
     "UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city',location_updated_at=now(),updated_at=now() WHERE user_id=$1",
     [row.id, coords.latitude, coords.longitude]
