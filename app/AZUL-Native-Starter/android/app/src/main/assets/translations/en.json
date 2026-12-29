@@ -4070,5 +4070,11 @@
   "مكالمة فيديو صادرة": "Outgoing video call",
   "انتهت المكالمة": "Call ended",
   "يرنّ لدى الطرف الآخر…": "Ringing on the other end…",
-  "تم إنهاء المكالمة": "Call ended"
+  "تم إنهاء المكالمة": "Call ended",
+  "واردة": "Incoming",
+  "صادرة": "Outgoing",
+  "تم رفض المكالمة": "Call declined",
+  "مكالمة متصلة": "Call connected",
+  "مكالمة فائتة": "Missed call",
+  "مكالمة": "Call"
 }
