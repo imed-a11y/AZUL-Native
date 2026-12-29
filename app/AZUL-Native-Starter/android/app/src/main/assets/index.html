@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v19-world-capital-language-render-1';
+      const AZUL_TRANSLATION_VERSION = 'v20-travel-search-rtl-vip-gate-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -2669,8 +2669,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     </button>
                 </div>
                 <div class="mt-4 relative">
-                    <i class="fa-solid fa-magnifying-glass absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
-                    <input id="travel-city-search" type="search" oninput="filterTravelCities(this.value)" placeholder="ابحث عن مدينة أو دولة..." class="w-full h-12 pr-11 pl-4 rounded-2xl bg-neutral-50 border border-neutral-100 text-sm font-semibold text-obsidian outline-none focus:border-AzulRoyal">
+                    <i id="travel-city-search-icon" class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 text-sm pointer-events-none"></i>
+                    <input id="travel-city-search" type="search" dir="auto" oninput="filterTravelCities(this.value)" placeholder="ابحث عن مدينة أو دولة..." class="w-full h-12 pl-11 pr-4 rounded-2xl bg-neutral-50 border border-neutral-100 text-sm font-semibold text-obsidian outline-none focus:border-AzulRoyal" style="direction:rtl;text-align:right;padding-left:44px;padding-right:14px;">
                 </div>
                 <div class="flex items-center justify-between mt-5 mb-3">
                     <span class="text-xs font-black text-obsidian">المدن الشائعة</span>
@@ -2684,7 +2684,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         <span>تتبع مدة السفر مدة باقة VIP: شهر أو 3 أشهر أو 6 أشهر.</span>
                     </div>
                     <p id="travel-selection-status" class="text-[11px] font-bold text-AzulRoyal mt-2">اختر مدينة لعرضها هنا.</p>
-                    <p class="text-[10px] text-neutral-400 mt-1">سيتم تفعيل السفر بعد ربط صلاحية الاشتراك.</p>
+                    <div id="travel-subscription-required" class="hidden mt-3 rounded-2xl border border-AzulRoyal/15 bg-AzulTint px-3 py-3">
+                        <div class="flex items-center gap-2 text-AzulRoyal font-black text-xs"><i class="fa-solid fa-crown"></i><span>اشتراك VIP مطلوب</span></div>
+                        <p id="travel-subscription-required-text" class="text-[11px] text-neutral-600 mt-1">يلزم اشتراك VIP موثّق لتفعيل السفر.</p>
+                    </div>
+                    <p class="text-[10px] text-neutral-400 mt-2">لن يتغير موقع حسابك إلا بعد تأكيد الاشتراك وتحديد تاريخ انتهائه.</p>
                 </div>
             </div>
         </div>
@@ -7243,7 +7247,17 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 button.classList.toggle('text-obsidian', !selected);
                 button.setAttribute('aria-pressed', selected ? 'true' : 'false');
             });
-            if (status) status.textContent = cityName ? azulT('المدينة المختارة: ') + azulT(String(cityName).replace(/\s+[\u{1F1E6}-\u{1F1FF}]{2}$/u,'')) + ' ' + (String(cityName).match(/[\u{1F1E6}-\u{1F1FF}]{2}$/u)?.[0] || '') : azulT('اختر مدينة لعرضها هنا.');
+            if (status) {
+                const cityLabel = String(cityName || '').replace(/\s+[\u{1F1E6}-\u{1F1FF}]{2}$/u,'').trim();
+                const flag = String(cityName || '').match(/[\u{1F1E6}-\u{1F1FF}]{2}$/u)?.[0] || '';
+                status.textContent = cityName ? azulT('المدينة المختارة: ') + azulTravelCapitalLabel(cityLabel) + ' ' + flag : azulT('اختر مدينة لعرضها هنا.');
+            }
+            const gate = document.getElementById('travel-subscription-required');
+            if (gate) gate.classList.toggle('hidden', !cityName);
+            if (cityName) {
+                const gateText = document.getElementById('travel-subscription-required-text');
+                if (gateText) gateText.textContent = azulT('لتفعيل السفر إلى هذه المدينة، يلزم اشتراك VIP موثّق.');
+            }
         }
 
         function closeModal(id) {
