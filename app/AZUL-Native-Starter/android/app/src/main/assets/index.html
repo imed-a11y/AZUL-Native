@@ -1461,7 +1461,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v20-travel-search-rtl-vip-gate-1';
+      const AZUL_TRANSLATION_VERSION = 'v21-travel-city-opens-vip-modal-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6267,6 +6267,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         function confirmGoldSubscription() {
+            if (window.azulPendingTravelCity) {
+                openToast(azulT('الدفع غير متاح حالياً. سيتم تفعيل السفر بعد ربط وسيلة الدفع والتحقق من الاشتراك.'));
+                return;
+            }
             appState.isGold = true;
             saveState();
             closeModal('gold-modal');
@@ -7257,6 +7261,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (cityName) {
                 const gateText = document.getElementById('travel-subscription-required-text');
                 if (gateText) gateText.textContent = azulT('لتفعيل السفر إلى هذه المدينة، يلزم اشتراك VIP موثّق.');
+                window.azulPendingTravelCity = String(cityName);
+                closeModal('travel-modal');
+                openGoldModal(azulT('اشتراك VIP للسفر حول العالم'), azulT('اشترك في Azul VIP لتتمكن من السفر إلى المدينة التي اخترتها.'));
             }
         }
 
