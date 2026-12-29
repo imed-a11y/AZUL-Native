@@ -4079,5 +4079,8 @@
   "مكالمة": "Panggilan",
   "جارٍ ربط المكالمة…": "Menyambungkan panggilan…",
   "مكالمة صوتية حقيقية": "Panggilan suara",
-  "انقطع الاتصال. جارٍ إنهاء المكالمة.": "Sambungan terputus. Panggilan sedang ditamatkan."
+  "انقطع الاتصال. جارٍ إنهاء المكالمة.": "Sambungan terputus. Panggilan sedang ditamatkan.",
+  "تم إنهاء المكالمة 📞": "Panggilan telah ditamatkan 📞",
+  "تم انهاء المكالمة 📞": "Panggilan telah ditamatkan 📞",
+  "تم انهاء المكالمة": "Panggilan telah ditamatkan"
 }
