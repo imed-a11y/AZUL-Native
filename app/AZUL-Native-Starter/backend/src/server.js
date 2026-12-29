@@ -347,8 +347,8 @@ async function azulEnsureCityCoordinates(row) {
   const { city, country, countryCode } = azulProfileCityCountry(row);
   if (!city || (!country && !countryCode)) return null;
   const norm = value => String(value || '').normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+    .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const locationKey = norm(city) + '|' + (countryCode || norm(country));
   const savedLat = row.city_latitude === null || row.city_latitude === undefined ? NaN : Number(row.city_latitude);
   const savedLon = row.city_longitude === null || row.city_longitude === undefined ? NaN : Number(row.city_longitude);
