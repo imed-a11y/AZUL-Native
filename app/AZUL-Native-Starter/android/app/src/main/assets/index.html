@@ -5680,8 +5680,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         const regionIsCountry = [countryValue, countryRaw].filter(Boolean).some(value => normalizePlace(value) === normalizePlace(regionRaw));
                         const region = regionRaw && !regionIsCountry ? azulEscape(azulProfileText(regionRaw)) : '';
                         const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
-                        const age = person.age ? '<span class="azul-compliment-age">'+azulEscape(person.age)+'</span>' : '';
-                        const countryValue = String(person.country || person.nationality || person.countryName || person.country_name || '').trim();
+                        const cityCountryValue = String(cityRaw.split(/[,،]/).pop() || '').trim();
                         const cityCountryValue = String(cityRaw.split(/[,،]/).pop() || '').trim();
                         const countryAliases = {
                             'الجزائر':'DZ','الجزاير':'DZ','Algeria':'DZ','ماليزيا':'MY','Malaysia':'MY',
