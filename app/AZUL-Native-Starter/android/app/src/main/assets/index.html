@@ -4391,7 +4391,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const rawCity = String(profile?.city || '').trim();
             if (!rawCity) return '';
             const parts = rawCity.split(/[,،]/);
-            if (parts.length < 2) return (document.documentElement.lang || 'ar') === 'ar' ? azulArabicPlaceName(rawCity) : azulProfileText(rawCity);
+            if (parts.length < 2) {
+                const cityDisplay = (document.documentElement.lang || 'ar') === 'ar' ? azulArabicPlaceName(rawCity) : azulProfileText(rawCity);
+                const hasCountry = Boolean(profile?.country || profile?.countryName || profile?.country_name);
+                const countryDisplay = hasCountry ? azulProfileText(azulDisplayCountryName(profile)) : '';
+                return [cityDisplay, countryDisplay].filter(Boolean).join((document.documentElement.lang || 'ar') === 'ar' ? '، ' : ', ');
+            }
             const suffix = parts[parts.length - 1].trim();
             const hasExplicitCountry = Boolean(profile?.country || profile?.countryName || profile?.country_name);
             const suffixDisplay = azulDisplayCountryName({...profile, country: suffix, countryCode: ''});
