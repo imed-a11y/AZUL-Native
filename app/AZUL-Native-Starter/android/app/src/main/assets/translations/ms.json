@@ -3534,7 +3534,7 @@
   ">إرسال الرد وفتح المحادثة": "♪ ♪ ♪",
   ">رفض": "Tidak.",
   ">اسحب للأسفل لإغلاق النافذة": "Tarik ke bawah untuk menutup jendela.",
-  ">تم فتح المجاملة — بانتظار الرد": "Kesopanan — balasan yang tertunda",
+  ">تم فتح المجاملة — بانتظار الرد": "Pujian dibuka — menunggu balasan",
   ", { bubbles: true })); state.country = value; state.city =": "Negara. Negara = nilai; negara.kota =",
   "@keyframes azulOnboardingSpin{to{transform:rotate(360deg)}}": "@keyframes azulOnboardingSpin{to{transform:rotate(360deg)}",
   "Step 1 of 5": "Step 1 dari 5",
@@ -4063,5 +4063,6 @@
   "لا توجد نتائج.": "Tiada hasil",
   "لا توجد محادثات أصدقاء بعد.": "Belum ada perbualan dengan rakan.",
   "اسحب للأسفل لإغلاق النافذة": "Leret ke bawah untuk menutup",
-  "لا توجد محادثات تطابق بحثك.": "Tiada perbualan sepadan dengan carian anda."
+  "لا توجد محادثات تطابق بحثك.": "Tiada perbualan sepadan dengan carian anda.",
+  "تم فتح المجاملة — بانتظار الرد": "Pujian dibuka — menunggu balasan"
 }
