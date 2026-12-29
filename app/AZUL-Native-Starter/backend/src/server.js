@@ -76,7 +76,7 @@ async function azulNominatimCityLookup(city, country, countryCode, norm) {
     if (waitMs) await new Promise(resolve => setTimeout(resolve, waitMs));
     azulNominatimLastRequestAt = Date.now();
     const params = new URLSearchParams({
-      q: city + ', ' + country, format: 'jsonv2', addressdetails: '1', limit: '5'
+      q: city + ', ' + (countryCode || country), format: 'jsonv2', addressdetails: '1', limit: '5'
     });
     const response = await fetch('https://nominatim.openstreetmap.org/search?' + params.toString(), {
       headers: {
@@ -133,7 +133,46 @@ async function azulGeocodeRegisteredCity(city, country, countryCode = '') {
     'تونس':'tunisia','tunisia':'tunisia','المغرب':'morocco','morocco':'morocco',
     'مصر':'egypt','egypt':'egypt','لبنان':'lebanon','lebanon':'lebanon',
     'العراق':'iraq','iraq':'iraq','سوريا':'syria','syria':'syria',
-    'فلسطين':'palestine','palestine':'palestine','تركيا':'turkey','turkey':'turkey'
+    'فلسطين':'palestine','palestine':'palestine','تركيا':'turkey','turkey':'turkey',
+    'السويد':'sweden','sweden':'sweden',
+    'النرويج':'norway','norway':'norway',
+    'الدنمارك':'denmark','denmark':'denmark',
+    'فنلندا':'finland','finland':'finland',
+    'آيسلندا':'iceland','ايسلندا':'iceland','iceland':'iceland',
+    'ألمانيا':'germany','المانيا':'germany','germany':'germany',
+    'فرنسا':'france','france':'france',
+    'بريطانيا':'united kingdom','المملكة المتحدة':'united kingdom','united kingdom':'united kingdom',
+    'هولندا':'netherlands','netherlands':'netherlands',
+    'بلجيكا':'belgium','belgium':'belgium',
+    'سويسرا':'switzerland','switzerland':'switzerland',
+    'النمسا':'austria','austria':'austria',
+    'إيطاليا':'italy','ايطاليا':'italy','italy':'italy',
+    'إسبانيا':'spain','اسبانيا':'spain','spain':'spain',
+    'البرتغال':'portugal','portugal':'portugal',
+    'اليونان':'greece','greece':'greece',
+    'بولندا':'poland','poland':'poland',
+    'أوكرانيا':'ukraine','اوكرانيا':'ukraine','ukraine':'ukraine',
+    'روسيا':'russia','russia':'russia',
+    'الولايات المتحدة':'united states','أمريكا':'united states','امريكا':'united states','united states':'united states',
+    'كندا':'canada','canada':'canada',
+    'أستراليا':'australia','استراليا':'australia','australia':'australia',
+    'نيوزيلندا':'new zealand','new zealand':'new zealand',
+    'اليابان':'japan','japan':'japan',
+    'الصين':'china','china':'china',
+    'كوريا الجنوبية':'south korea','south korea':'south korea',
+    'سنغافورة':'singapore','singapore':'singapore',
+    'تايلاند':'thailand','thailand':'thailand',
+    'فيتنام':'vietnam','vietnam':'vietnam',
+    'الفلبين':'philippines','philippines':'philippines',
+    'باكستان':'pakistan','pakistan':'pakistan',
+    'الهند':'india','india':'india',
+    'بنغلاديش':'bangladesh','بنجلاديش':'bangladesh','bangladesh':'bangladesh',
+    'نيبال':'nepal','nepal':'nepal',
+    'جنوب أفريقيا':'south africa','south africa':'south africa',
+    'نيجيريا':'nigeria','nigeria':'nigeria',
+    'كينيا':'kenya','kenya':'kenya',
+    'إثيوبيا':'ethiopia','اثيوبيا':'ethiopia','ethiopia':'ethiopia',
+    'غانا':'ghana','ghana':'ghana'
   };
   const canonicalCountry = value => aliases[String(value || '').toLocaleLowerCase()] || value;
   const wantedCity = norm(cleanCity);
