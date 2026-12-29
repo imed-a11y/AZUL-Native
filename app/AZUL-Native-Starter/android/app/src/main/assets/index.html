@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v50-exact-call-ended-toast-1';
+      const AZUL_TRANSLATION_VERSION = 'v51-call-context-match-and-friends-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -9529,7 +9529,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
         }
         startSimulatedCall=async function(requested){
           const type=requested==='voice'||requested==='audio'?'audio':requested==='video'?'video':null;if(!type){openToast('نوع المكالمة غير صالح.');return;}
-          const p=appState.matches.find(m=>String(m.id)===String(activeChatPartnerId));if(!p||!azulActiveChatId){openToast('المكالمة تتطلب محادثة حقيقية مفتوحة.');return;}
+          const activePartnerId=String(activeChatPartnerId||'');const p=appState.matches.find(m=>String(m.id)===activePartnerId)||(appState.friendChats||[]).find(m=>String(m.id)===activePartnerId);const callChatId=String(p?.chatId||azulActiveChatId||'');if(!p||!callChatId){openToast('المكالمة تتطلب محادثة حقيقية مفتوحة.');return;}azulActiveChatId=callChatId;
           if(azulOutgoingCallStarting||azulIncomingCheckInFlight||azulMediaCaptureStarting||azulRecorderStarting||azulCurrentCall||azulVoiceUploadInFlight||(mediaRecorder&&mediaRecorder.state!=='inactive')||!azulClaimMediaOperation('outgoing-call')){openToast('جارٍ تجهيز طلب مكالمة آخر أو يوجد تسجيل/مكالمة نشطة. انتظر لحظة ثم حاول مجدداً.');return;}
           azulReleaseIdleMediaCapture();
           azulOutgoingCallStarting=true;azulMediaCaptureStarting=true;let created=false,preparedStream=null;const lifecycle=azulMediaLifecycleGeneration;
