@@ -719,7 +719,7 @@
   "الحسابات الموثّقة بالهوية فقط ☑": "الحسابات الموثّقة فقط ☑",
   "تطبيق الفلاتر": "Apply filters",
   "مسح": "Clear",
-  "السفر حول العالم 🌍": "Travel around the world",
+  "السفر حول العالم 🌍": "Travel around the world 🌍",
   "تصفّح الملفات الشخصية وكن مرئياً في أي مدينة تختارها لمدة 24 ساعة:": "Scan the personal files and be visible in any city you choose for 24 hours:",
   "الجزائر العاصمة 🇩🇿": "Algeria",
   "الرياض 🇸🇦": "Riyadh?",
@@ -785,7 +785,7 @@
   "التقط صورة سيلفي سريعة لمطابقتها مع صور ملفك الشخصي والحصول على شارة التوثيق الرسمية في Azul.": "Pick up a quick Sylvie photo to match it with your profile photos and get an official document badge in Azul.",
   "ضع وجهك داخل الإطار واضغط على زر التحقق الفوري": "Put your face in the frame and press the immediate check button.",
   "التقاط الصورة وتوثيق الحساب ✓": "Take the picture and document the account POPRC",
-  "إغلاق": "Closure.",
+  "إغلاق": "Close",
   "إنهاء والعودة": "End and return.",
   "مكالمة فيديو خاصة": "Special video.",
   "معلومات المكالمة": "Contact information",
@@ -3850,5 +3850,14 @@
   "ملف متطابق": "matching profiles",
   "18 - 70 سنة": "18 - 70 years",
   "التعزيز نشط بالفعل 🚀": "Boost is already active 🚀",
-  "تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀": "Your profile has been boosted for 30 minutes 🚀"
+  "تم تفعيل تعزيز ملفك لمدة 30 دقيقة 🚀": "Your profile has been boosted for 30 minutes 🚀",
+  "اختر المدينة التي تريد استكشاف الأشخاص فيها": "Choose a city to explore people there",
+  "ابحث عن مدينة أو دولة...": "Search for a city or country...",
+  "المدن الشائعة": "World capitals",
+  "اختر مدينة واحدة": "Select one city",
+  "لا توجد مدينة مطابقة لبحثك.": "No matching city found.",
+  "تتبع مدة السفر مدة باقة VIP: شهر أو 3 أشهر أو 6 أشهر.": "Travel duration follows your VIP plan: 1, 3, or 6 months.",
+  "اختر مدينة لعرضها هنا.": "Choose a city to preview it here.",
+  "سيتم تفعيل السفر بعد ربط صلاحية الاشتراك.": "Travel will be enabled after subscription access is connected.",
+  "المدينة المختارة: ": "Selected city: "
 }
