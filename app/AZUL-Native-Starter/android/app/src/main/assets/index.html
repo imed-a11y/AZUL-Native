@@ -1481,7 +1481,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v40-received-compliments-heading-cache-1';
+      const AZUL_TRANSLATION_VERSION = 'v41-compliment-open-pending-reply-translation-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -9732,7 +9732,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
                   const rejected=['rejected','declined'].includes(c.status);
                   const replied=c.status==='replied';
                   const opened=!!c.opened_at;
-                  const stateLabel=rejected?'تم رفض المجاملة':replied?'تم الرد وفتح المحادثة':opened?'تم فتح المجاملة — بانتظار الرد':'مجاملة جديدة — لم تُفتح بعد';
+                  const stateLabel=rejected?'تم رفض المجاملة':replied?'تم الرد وفتح المحادثة':opened?azulT('تم فتح المجاملة — بانتظار الرد'):'مجاملة جديدة — لم تُفتح بعد';
                   const action=rejected?`<p class="text-xs font-bold text-neutral-500">${stateLabel}</p>`:replied?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`:!opened?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="mt-2 rounded-xl bg-AzulRoyal text-white px-4 py-2 text-xs font-bold">فتح المجاملة</button>`:`<div class="mt-2 text-[11px] text-purple-700 font-bold">${stateLabel}</div><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment('${c.id}')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment('${c.id}')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">رفض</button></div>`;
                   return `<article data-azul-compliment-index="${i}" class="azul-inbox-card"><div class="flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></div><p class="azul-inbox-message">${azulEscape(c.body||'')}</p>${action}</article>`;
                 }).join(''):'<div class="azul-inbox-empty"><img class="azul-inbox-empty-art" src="./compliment-envelope.png" alt="" aria-hidden="true"><strong>لا توجد مجاملات واردة حالياً</strong><p>ستظهر هنا المجاملات التي تصلك.</p></div>'}
@@ -9789,7 +9789,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
             const article=modal?.querySelector('[data-azul-compliment-index="'+index+'"]');
             const action=article?.lastElementChild;
             if(action){
-              action.outerHTML='<div class="mt-2 text-[11px] text-purple-700 font-bold">تم فتح المجاملة — بانتظار الرد</div><textarea id="azul-reply-'+azulEscape(item.id)+'" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment(\''+azulEscape(item.id)+'\')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment(\''+azulEscape(item.id)+'\')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">رفض</button></div>';
+              action.outerHTML='<div class="mt-2 text-[11px] text-purple-700 font-bold">'+azulT('تم فتح المجاملة — بانتظار الرد')+'</div><textarea id="azul-reply-'+azulEscape(item.id)+'" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="اكتب ردك هنا..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment(\''+azulEscape(item.id)+'\')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment(\''+azulEscape(item.id)+'\')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">رفض</button></div>';
             }
             await window.azulRefreshComplimentStrip();
             return true;
