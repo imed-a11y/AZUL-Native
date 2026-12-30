@@ -1388,8 +1388,8 @@
   "تم حفظ جميع معلومات ملفك الشخصي بنجاح ✅": "Semua informasi file pribadi Anda telah berhasil diajukan.",
   "AZUL profile save failed:": "Penyimpanan profil AZUL gagal:",
   "INVALID_INPUT": "INVALID INPUT",
-  "رفض الخادم بعض البيانات": "Server menolak beberapa data.",
-  "تعذر حفظ التعديلات. لم يتم إغلاق الصفحة، حاول مرة أخرى": "Halaman belum ditutup.",
+  "رفض الخادم بعض البيانات": "Pelayan menolak sebahagian data yang dihantar",
+  "تعذر حفظ التعديلات. لم يتم إغلاق الصفحة، حاول مرة أخرى": "Perubahan tidak dapat disimpan. Halaman masih terbuka; sila cuba lagi.",
   "#7C3AED": "#7C3AED",
   "تهانينا! تم توثيق حسابك بالشارة الرسمية ✓": "Tahniah!",
   "تم نسخ رابط ملفك في Azul لمشاركته 🔗": "File linkmu disalin di Azul untuk berbagi.",
@@ -3397,7 +3397,7 @@
   "يجب أن يتكون الاسم من 2 إلى 80 حرفاً": "Nama harus 2 sampai 80 huruf.",
   "العمر يجب أن يكون بين 18 و100": "Umur harus antara 18 dan 100.",
   "رجل": "Man.",
-  "قيمة الجنس غير صحيحة": "Nilai seks tidak benar.",
+  "قيمة الجنس غير صحيحة": "Nilai jantina tidak sah",
   "يرجى اختيار بلد صحيح": "Sila pilih negara yang sah.",
   "النبذة لا يجب أن تتجاوز 500 حرف": "Profil tidak boleh melebihi 500 huruf.",
   "اسم المدينة طويل جداً": "Nama kota ini terlalu panjang.",
@@ -4113,5 +4113,7 @@
   "تعذر حذف الصورة": "Tidak dapat memadam foto",
   "تم حفظ الصور في ألبومك السحابي الأصلي 📸": "Foto disimpan dalam album awan asal anda 📸",
   "تعذر رفع الصورة": "Tidak dapat memuat naik foto",
-  "تعذر تحميل بيانات الملف الشخصي": "Tidak dapat memuatkan maklumat profil"
+  "تعذر تحميل بيانات الملف الشخصي": "Tidak dapat memuatkan maklumat profil",
+  "gender: قيمة الجنس غير صحيحة": "gender: Nilai jantina tidak sah",
+  "تحقق من البيانات وحاول مجدداً.": "Sila semak maklumat dan cuba lagi."
 }
