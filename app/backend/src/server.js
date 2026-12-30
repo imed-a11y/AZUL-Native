@@ -1466,7 +1466,30 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0,
       radiusKm, limit, Array.from(azulAdminEmails), preferredGender, targetCountryCode || null,
       targetCountryNames, onlineOnly]);
-  res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
+  // Apply a final strict country-code check before returning discovery profiles.
+  // The SQL conditions above support legacy country-name records; this guard prevents
+  // mixed-country rows when old onboarding data contains conflicting country fields.
+  const countryFilteredRows = result.rows.filter(row => {
+    const registration = row.onboarding_profile && typeof row.onboarding_profile === 'object'
+      ? row.onboarding_profile : {};
+    const rawCode = String(
+      registration.countryCode || registration.country_code ||
+      registration.country_code_iso2 || ''
+    ).trim().toUpperCase();
+    const rawCountry = String(
+      registration.countryName || registration.country_name || registration.country ||
+      row.country || ''
+    ).trim();
+    const resolvedCode = /^[A-Z]{2}$/.test(rawCode)
+      ? rawCode
+      : (/^[A-Z]{2}$/.test(rawCountry)
+          ? rawCountry.toUpperCase()
+          : (azulCountryCodes.get(rawCountry.toLocaleLowerCase()) ||
+             azulCountryCodes.get(normalizeAzulCountry(rawCountry)) || ''));
+    if (targetCountryCode) return resolvedCode === targetCountryCode;
+    return targetCountryNames.includes(rawCountry.toLocaleLowerCase());
+  });
+  res.json({ profiles: countryFilteredRows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
 }));
 
 app.post('/api/me/activity', auth, asyncRoute(async (req, res) => {
