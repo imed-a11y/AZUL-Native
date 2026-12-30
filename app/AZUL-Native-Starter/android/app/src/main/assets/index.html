@@ -4368,10 +4368,30 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if(panel&&!panel.classList.contains('hidden'))renderCountryPicker(document.getElementById('country-picker-search')?.value||'');
         }
 
+        function azulNormalizeGender(value) {
+            const gender = String(value || '').trim().toLowerCase();
+            if (['male','m','man','ذكر','رجل'].includes(gender)) return 'male';
+            if (['female','f','woman','أنثى','انثى','امرأة','بنت'].includes(gender)) return 'female';
+            return '';
+        }
+
+        function azulIsOppositeGenderProfile(profile) {
+            const myGender = azulNormalizeGender(
+                appState.userProfile?.gender || appState.gender || appState.registration?.gender
+            );
+            const theirGender = azulNormalizeGender(
+                profile?.gender || profile?.onboardingProfile?.gender || profile?.onboarding_profile?.gender
+            );
+            // Fail closed when gender is missing: never show an unverified gender
+            // in either discovery surface.
+            return !!myGender && !!theirGender && theirGender !== myGender;
+        }
+
         function getFilteredProfiles() {
             const f = appState.filters;
             const radius = Number(f.distanceKm || 0);
             return appState.profiles.filter(p => {
+                if (!azulIsOppositeGenderProfile(p)) return false;
                 if (appState.swipedIds.includes(p.id)) return false;
                 if (p.age > Number(f.maxAge)) return false;
                 if (f.city !== 'all') {
@@ -5512,7 +5532,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         function exploreProfileList() {
             if (appState.exploreDemoMode && Array.isArray(appState.exploreDemoPeople)) return appState.exploreDemoPeople;
-            return (appState.profiles || []).map(p => ({...p, img:p.photos?.[0] || p.avatar || p.avatar_url || '', photos:p.photos || [p.avatar || p.avatar_url || '']}));
+            return (appState.profiles || []).filter(azulIsOppositeGenderProfile).map(p => ({...p, img:p.photos?.[0] || p.avatar || p.avatar_url || '', photos:p.photos || [p.avatar || p.avatar_url || '']}));
         }
 
         function exploreCountablePeople(section) {
@@ -5520,17 +5540,17 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const liked = Array.isArray(appState.receivedLikes) ? appState.receivedLikes : [];
             const visitors = Array.isArray(appState.profileVisitors) ? appState.profileVisitors : [];
             const recent = Array.isArray(appState.recentProfiles) ? appState.recentProfiles : [];
-            if (section === 'liked') return liked;
+            if (section === 'liked') return liked.filter(azulIsOppositeGenderProfile);
             if (section === 'secondLook') {
                 const pendingLikes = Array.isArray(appState.pendingReceivedLikes) ? appState.pendingReceivedLikes : [];
                 const passedIds = new Set((Array.isArray(appState.passedProfiles) ? appState.passedProfiles : []).map(id => String(id)));
-                return pendingLikes.filter(person => passedIds.has(String(person.id)));
+                return pendingLikes.filter(person => passedIds.has(String(person.id)) && azulIsOppositeGenderProfile(person));
             }
             if (section === 'interacted') {
                 const matches = appState.exploreDemoMode && Array.isArray(appState.demoExploreMatches) ? appState.demoExploreMatches : (appState.matches || []);
-                return matches.filter(m => (m.messages || []).some(msg => msg.sender === 'them' || (msg.sender_id && msg.sender_id !== appState.userId))).map(m => ({...m, img:m.img || m.avatar_url || '', photos:[m.img || m.avatar_url || '']}));
+                return matches.filter(m => azulIsOppositeGenderProfile(m) && (m.messages || []).some(msg => msg.sender === 'them' || (msg.sender_id && msg.sender_id !== appState.userId))).map(m => ({...m, img:m.img || m.avatar_url || '', photos:[m.img || m.avatar_url || '']}));
             }
-            if (section === 'visitors') return visitors;
+            if (section === 'visitors') return visitors.filter(azulIsOppositeGenderProfile);
             if (section === 'recent') {
                 const cutoff = Date.now() - 15 * 24 * 60 * 60 * 1000;
                 return profiles.filter(p => {
@@ -5538,7 +5558,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     return Number.isFinite(joinedAt) && joinedAt <= Date.now() && joinedAt >= cutoff;
                 }).sort((a,b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
             }
-            if (section === 'online') return (Array.isArray(appState.onlineProfiles) ? appState.onlineProfiles : []).filter(p => p.online === true);
+            if (section === 'online') return (Array.isArray(appState.onlineProfiles) ? appState.onlineProfiles : []).filter(p => p.online === true && azulIsOppositeGenderProfile(p));
             if (section === 'nearby') return profiles.map(p => ({...p, distanceKm:getProfileDistanceKm(p)})).filter(p => p.distanceKm !== null).sort((a,b) => a.distanceKm-b.distanceKm);
             if (section === 'compliment') {
                 // /api/profiles already enforces the registered/selected country and
@@ -5775,6 +5795,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const opened = !!(x.anyComplimentOpened || x.openedAt || x.readAt || x.opened_at || x.read_at || x.isRead || x.is_read || x.opened === true || x.status === 'read' || x.status === 'opened');
                     return person ? {...person, _complimentText:x.text, _complimentSentAt:x.sentAt, _complimentOpened:opened} : null;
                 }).filter(Boolean);
+                entries = entries.filter(azulIsOppositeGenderProfile);
                 const emptyCopy = {
                     liked: 'People you like will appear here.',
                     passed: 'Profiles you pass will appear here.',
