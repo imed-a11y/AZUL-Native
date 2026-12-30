@@ -1501,7 +1501,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v61-profile-validation-notification-localization';
+      const AZUL_TRANSLATION_VERSION = 'v62-edit-profile-remaining-values-localization';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -2971,7 +2971,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         <p class="text-xs font-black text-AzulRoyal">الصورة الشخصية الرئيسية</p>
                         <p class="text-[10px] text-neutral-500 mt-0.5">اختر صورة واضحة من جهازك وسيتم حفظها تلقائياً</p>
                         <label class="inline-flex items-center gap-1.5 mt-2 px-3.5 py-1.5 rounded-full bg-AzulRoyal text-white text-[11px] font-extrabold cursor-pointer">
-                            <i class="fa-solid fa-camera"></i> رفع صورة جديدة
+                            <i class="fa-solid fa-camera"></i> <span id="edit-upload-photo-label">رفع صورة جديدة</span>
                             <input type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="handleAvatarUpload(event)" class="hidden">
                         </label>
                     </div>
@@ -7249,6 +7249,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             azulEditSetValue('edit-pref-edu', saved.prefEducation);
             azulEditSetValue('edit-pref-marital', saved.prefMarital);
             azulEditSetValue('edit-pref-religion', saved.prefReligion);
+            const uploadPhotoLabel = document.getElementById('edit-upload-photo-label');
+            if (uploadPhotoLabel) uploadPhotoLabel.textContent = azulT('رفع صورة جديدة');
+            const religionInput = document.getElementById('edit-pref-religion');
+            if (religionInput && religionInput.value) religionInput.value = azulT(religionInput.value);
             azulEditSetValue('edit-pref-work', saved.prefWork);
             azulEditSetValue('edit-pref-smoking', saved.prefSmoking);
             azulEditSetValue('edit-partner-notes', saved.partnerNotes);
@@ -7401,7 +7405,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const prefLocation = el('edit-pref-location')?.value || '';
             const prefEducation = el('edit-pref-edu')?.value || '';
             const prefMarital = el('edit-pref-marital')?.value || '';
-            const prefReligion = el('edit-pref-religion')?.value.trim() || '';
+            const prefReligionDisplay = el('edit-pref-religion')?.value.trim() || '';
+            const activeDict = AZUL_TEXT[document.documentElement.lang || 'ar'] || {};
+            const prefReligion = Object.keys(activeDict).find(key => activeDict[key] === prefReligionDisplay) || prefReligionDisplay;
             const prefWork = el('edit-pref-work')?.value || '';
             const prefSmoking = el('edit-pref-smoking')?.value || '';
             const partnerNotes = el('edit-partner-notes')?.value.trim() || '';
