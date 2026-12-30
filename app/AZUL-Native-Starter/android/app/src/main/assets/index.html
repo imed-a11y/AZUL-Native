@@ -9041,7 +9041,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           const r=await azulApi('/api/chats');
           appState.friendChats=(r.friendChats||[]).map(c=>{
             const photos=Array.isArray(c.partner_photos)?c.partner_photos:[];
-            return {id:c.partner_id,chatId:c.id,name:c.partner_name||'عضو Azul',img:photos[0]||c.partner_avatar||'',city:c.partner_city||'',messages:[],last_message:c.last_message||'',unreadCount:Number(c.unread_count||0)};
+            return {id:c.partner_id,chatId:c.id,name:c.partner_name||'عضو Azul',img:(typeof c.partner_avatar==='string'&&c.partner_avatar.trim()?c.partner_avatar.trim():(photos[0]||'')),city:c.partner_city||'',messages:[],last_message:c.last_message||'',unreadCount:Number(c.unread_count||0)};
           });
           if(typeof renderFriendsChats==='function') renderFriendsChats();
           appState.matches=(r.chats||[]).map(c=>{
@@ -9053,7 +9053,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             const photos=Array.isArray(profile.photos)?profile.photos:[];
             const chatPhotos=Array.isArray(c.partner_photos)?c.partner_photos:[];
             const photoUrl=value=>typeof value==='string'?value.trim():(value&&typeof value.url==='string'?value.url.trim():'');
-            const photo=photos.map(photoUrl).find(Boolean)||chatPhotos.map(photoUrl).find(Boolean)||photoUrl(profile.img)||photoUrl(profile.avatar_url)||photoUrl(c.partner_avatar)||'';
+            const photo=photoUrl(c.partner_avatar)||photoUrl(profile.avatar_url)||photos.map(photoUrl).find(Boolean)||chatPhotos.map(photoUrl).find(Boolean)||photoUrl(profile.img)||'';
             return {id:c.partner_id,chatId:c.id,name:c.partner_name||profile.name||profile.full_name||'عضو AZUL',img:photo,city:c.partner_city||profile.city||'',online:false,messages:[],unreadCount:Number(c.unread_count||0)};
           });
           appState.activeChatIds=appState.matches.map(x=>x.id);
