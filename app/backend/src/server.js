@@ -2058,6 +2058,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
       p.city AS partner_city,
       COALESCE(photo_data.primary_photo, p.avatar_url, photo_data.first_photo, '') AS partner_avatar,
       COALESCE(photo_data.photos, '[]'::jsonb) AS partner_photos,
+      COALESCE(photo_data.photo_metadata, '[]'::jsonb) AS partner_photo_metadata,
       (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
       (SELECT COUNT(*)::int FROM messages um WHERE um.chat_id=c.id AND um.sender_id<>$1 AND um.body NOT LIKE 'AZUL_CALL:%' AND um.created_at>COALESCE((SELECT rs.last_read_at FROM chat_read_states rs WHERE rs.chat_id=c.id AND rs.user_id=$1),'-infinity'::timestamptz)) AS unread_count
      FROM chats c
@@ -2066,7 +2067,13 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
      LEFT JOIN LATERAL (
        SELECT jsonb_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos,
          (array_agg(pp.public_url ORDER BY pp.position,pp.created_at))[1] AS first_photo,
-         (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo
+         (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo,
+         jsonb_agg(jsonb_build_object(
+           'url',pp.public_url,
+           'face',CASE WHEN pp.face_detection_status='detected' AND pp.face_x IS NOT NULL AND pp.face_y IS NOT NULL
+             THEN jsonb_build_object('x',pp.face_x,'y',pp.face_y,'width',pp.face_width,'height',pp.face_height,'outline',COALESCE(pp.face_outline,'[]'::jsonb))
+             ELSE NULL END
+         ) ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photo_metadata
        FROM profile_photos pp WHERE pp.user_id=partner.id
      ) photo_data ON TRUE
      WHERE partner.status='active' AND partner.registration_completed=TRUE AND c.chat_kind='marriage' AND (c.user_a=$1 OR c.user_b=$1)
@@ -2098,6 +2105,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
        p.city AS partner_city,
        COALESCE(photo_data.primary_photo,p.avatar_url,photo_data.first_photo,'') AS partner_avatar,
        COALESCE(photo_data.photos,'[]'::jsonb) AS partner_photos,
+       COALESCE(photo_data.photo_metadata,'[]'::jsonb) AS partner_photo_metadata,
        (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
       (SELECT COUNT(*)::int FROM messages um WHERE um.chat_id=c.id AND um.sender_id<>$1 AND um.body NOT LIKE 'AZUL_CALL:%' AND um.created_at>COALESCE((SELECT rs.last_read_at FROM chat_read_states rs WHERE rs.chat_id=c.id AND rs.user_id=$1),'-infinity'::timestamptz)) AS unread_count
      FROM chats c
@@ -2106,7 +2114,13 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
      LEFT JOIN LATERAL (
        SELECT jsonb_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos,
          (array_agg(pp.public_url ORDER BY pp.position,pp.created_at))[1] AS first_photo,
-         (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo
+         (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo,
+         jsonb_agg(jsonb_build_object(
+           'url',pp.public_url,
+           'face',CASE WHEN pp.face_detection_status='detected' AND pp.face_x IS NOT NULL AND pp.face_y IS NOT NULL
+             THEN jsonb_build_object('x',pp.face_x,'y',pp.face_y,'width',pp.face_width,'height',pp.face_height,'outline',COALESCE(pp.face_outline,'[]'::jsonb))
+             ELSE NULL END
+         ) ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photo_metadata
        FROM profile_photos pp WHERE pp.user_id=partner.id
      ) photo_data ON TRUE
      WHERE partner.status='active' AND partner.registration_completed=TRUE AND c.chat_kind='friends' AND (c.user_a=$1 OR c.user_b=$1)
