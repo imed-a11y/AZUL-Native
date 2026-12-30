@@ -241,6 +241,11 @@ async function backfillLegacyProfilePhotoFaces() {
 // on every deployment and does not modify existing user/profile records.
 async function ensureOnboardingTables() {
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_activity (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      last_active_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_activity_last_active ON user_activity(last_active_at DESC);
     -- The explore swipe endpoint writes to this table. Keep it in startup
     -- migrations so a fresh/older production database can persist passes.
     CREATE TABLE IF NOT EXISTS profile_actions (
@@ -1322,6 +1327,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   res.set('Pragma','no-cache');
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
+  const onlineOnly = String(req.query.onlineOnly || '') === '1';
   const me = await pool.query(
     `SELECT u.id,u.country,u.gender,p.city,p.latitude,p.longitude,p.location_source,
        COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
@@ -1406,6 +1412,8 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        u.created_at AS profile_created_at,
+       ua.last_active_at,
+       COALESCE(ua.last_active_at >= now() - interval '1 hour', false) AS is_online,
        (COALESCE(us.settings->>'azulVipActive','false') = 'true') AS azul_vip_active,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        p.latitude,p.longitude,
@@ -1418,6 +1426,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
          )) ELSE NULL END AS distance_km
      FROM users u JOIN profiles p ON p.user_id=u.id
      LEFT JOIN user_settings us ON us.user_id=u.id
+     LEFT JOIN user_activity ua ON ua.user_id=u.id
      LEFT JOIN LATERAL (
        SELECT jsonb_agg(jsonb_build_object(
          'url',pp.public_url,'position',pp.position,
@@ -1429,6 +1438,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
      WHERE u.status='active' AND u.registration_completed=TRUE AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
+       AND ($11::boolean = false OR ua.last_active_at >= now() - interval '1 hour')
        AND NOT (LOWER(COALESCE(u.email,'')) = ANY($7::text[]))
        AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')
        AND u.gender=$8
@@ -1451,11 +1461,22 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            COS(RADIANS($3::float8))*COS(RADIANS(p.latitude))*
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) <= $5::float8))
-     ORDER BY (p.boost_until IS NOT NULL AND p.boost_until > now()) DESC, distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
+     ORDER BY CASE WHEN $11::boolean THEN ua.last_active_at END DESC NULLS LAST,
+       (p.boost_until IS NOT NULL AND p.boost_until > now()) DESC, distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
     [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0,
       radiusKm, limit, Array.from(azulAdminEmails), preferredGender, targetCountryCode || null,
-      targetCountryNames]);
+      targetCountryNames, onlineOnly]);
   res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
+}));
+
+app.post('/api/me/activity', auth, asyncRoute(async (req, res) => {
+  await pool.query(
+    `INSERT INTO user_activity(user_id,last_active_at) VALUES($1,now())
+     ON CONFLICT(user_id) DO UPDATE SET last_active_at=EXCLUDED.last_active_at`,
+    [req.user.id]
+  );
+  res.set('Cache-Control','no-store');
+  res.json({ success: true });
 }));
 
 app.patch('/api/me/location', auth, asyncRoute(async (req, res) => {
