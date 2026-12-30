@@ -1501,7 +1501,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v58-edit-profile-country-and-verification-localization';
+      const AZUL_TRANSLATION_VERSION = 'v59-edit-profile-verification-section-localization';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7277,6 +7277,24 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const status = copy[saved.selfieStatus] || String(saved.selfieStatus || '');
                 selfieStatus.textContent = copy.prefix + status;
             }
+
+            // Localize every remaining fixed Arabic label in the verification section.
+            const uiLang = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
+            const verificationCopy = {
+                ar: {pledge:'أوافق على ميثاق Azul للزواج الجاد', blur:'تفعيل تمويه الصور', note:'حالة توثيق الهوية لا يمكن تعديلها يدوياً؛ يمكن تحديثها فقط من خلال إجراء التحقق الآمن.', save:'حفظ التغييرات وتحديث الملف'},
+                en: {pledge:'I agree to the AZUL commitment to serious marriage', blur:'Enable photo blur', note:'Identity verification status cannot be changed manually. It can only be updated through the secure verification process.', save:'Save changes and update profile'},
+                ms: {pledge:'Saya bersetuju dengan ikrar AZUL untuk perkahwinan yang serius', blur:'Aktifkan kabur foto', note:'Status pengesahan identiti tidak boleh diubah secara manual. Status ini hanya boleh dikemas kini melalui proses pengesahan yang selamat.', save:'Simpan perubahan dan kemas kini profil'},
+                id: {pledge:'Saya menyetujui komitmen AZUL untuk pernikahan yang serius', blur:'Aktifkan efek buram foto', note:'Status verifikasi identitas tidak dapat diubah secara manual. Status hanya dapat diperbarui melalui proses verifikasi yang aman.', save:'Simpan perubahan dan perbarui profil'}
+            };
+            const verificationUi = verificationCopy[verificationCopy[uiLang] ? uiLang : 'en'];
+            const pledgeLabel = document.querySelector('#edit-pledge')?.closest('label');
+            const blurLabel = document.querySelector('#edit-blur-photos')?.closest('label');
+            const verificationNote = document.querySelector('#edit-selfie-status')?.parentElement?.querySelector('.azul-edit-note');
+            if (pledgeLabel) pledgeLabel.lastChild.textContent = ' ' + verificationUi.pledge;
+            if (blurLabel) blurLabel.lastChild.textContent = ' ' + verificationUi.blur;
+            if (verificationNote) verificationNote.textContent = verificationUi.note;
+            const saveButton = document.querySelector('#edit-profile-modal button[onclick="saveProfileEdits()"]');
+            if (saveButton && saveButton.dataset.saving !== '1') saveButton.textContent = verificationUi.save;
 
             // Refresh the cloud photo album and primary profile image in the same edit screen.
             await loadPhotoAlbum().catch(error => console.warn('Could not refresh profile photos:', error));
