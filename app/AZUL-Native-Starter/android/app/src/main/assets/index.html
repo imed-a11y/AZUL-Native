@@ -8537,18 +8537,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       img.dataset.azulFaceZoom = '1';
       return;
     }
-    // Chat thumbnails must use one identical neutral crop in every locale.
-    // Face metadata is intentionally not applied to this small fixed circular avatar.
-    if (img && img.closest('.azul-chat-conversation-avatar')) {
-      img.style.setProperty('object-fit','cover','important');
-      img.style.setProperty('object-position','50% 50%','important');
-      img.style.setProperty('transform','none','important');
-      img.style.animation='none';
-      img.style.transition='none';
-      img.dataset.azulFaceZoom='1';
-      delete img.dataset.azulFaceCenter;
-      return;
-    }
+    // Active-chat thumbnails use the same face coordinates as the profile avatar.
     // Explore shelf/history photos must remain in a fixed centered crop.
     // Face metadata is still retained and used by the marriage deck and avatar frames.
     if (isExplorePhotoFrame(img)) return;
@@ -8636,6 +8625,12 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     // recalculating object-fit against the already-shifted box and visibly
     // moving the photo again. Other profile frames may still respond to resize.
     if (faceResizeObserver && !isExploreHero) faceResizeObserver.observe(img);
+    // Legacy avatar CSS pins a neutral crop with !important. Re-apply the
+    // calculated face framing at important priority for chat thumbnails only.
+    if (img.closest('.azul-chat-conversation-avatar')) {
+      img.style.setProperty('object-position', img.style.objectPosition || '50% 50%', 'important');
+      img.style.setProperty('transform', img.style.transform || 'none', 'important');
+    }
   }
 
   async function requestFace(src) {
@@ -8671,8 +8666,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       return;
     }
     const currentSrc = img.currentSrc || img.src || '';
-    // The active marriage hero must always run face protection, including new-profile/CDN URLs whose path is not /users/<id>/<file>.
-    if (!isAzulStoredPhoto(currentSrc) && img.id !== 'active-card-photo') return;
+    // The active marriage hero and active-chat avatars also support CDN image URLs.
+    const isActiveChatAvatar = !!img.closest('.azul-chat-conversation-avatar');
+    if (!isAzulStoredPhoto(currentSrc) && img.id !== 'active-card-photo' && !isActiveChatAvatar) return;
     if (img.dataset.azulFaceSrc !== currentSrc) {
       img.dataset.azulFaceSrc = currentSrc;
       delete img.dataset.azulFaceCheck;
