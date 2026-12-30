@@ -6575,11 +6575,14 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         function confirmGoldSubscription() {
+            if (window.azulPendingTravelCity) {
+                openToast(azulT('الدفع غير متاح حالياً. سيتم تفعيل السفر بعد ربط وسيلة الدفع والتحقق من الاشتراك.'));
+                return;
+            }
             // Selecting a plan or pressing its CTA is not proof of payment.
             // VIP access is enabled only after the server-side payment review
             // sets the authoritative azulVipActive flag.
             openToast(azulT('لا يتم تفعيل العضوية إلا بعد تأكيد الدفع والتحقق من الاشتراك.'));
-            if (window.azulPendingTravelCity) window.azulPendingTravelCity = null;
         }
 
         function toggleGoldStatus() {
