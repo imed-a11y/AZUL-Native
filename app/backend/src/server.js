@@ -252,6 +252,17 @@ async function ensureOnboardingTables() {
       UNIQUE(actor_id,target_id,action),
       CHECK(actor_id <> target_id)
     );
+    -- One row per visitor/profile pair; repeat visits update the last-seen time.
+    CREATE TABLE IF NOT EXISTS profile_visits (
+      visitor_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      profile_owner_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      last_visited_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      visit_count INTEGER NOT NULL DEFAULT 1 CHECK (visit_count > 0),
+      PRIMARY KEY(visitor_id,profile_owner_id),
+      CHECK(visitor_id <> profile_owner_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_profile_visits_owner_recent
+      ON profile_visits(profile_owner_id,last_visited_at DESC);
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -1127,6 +1138,74 @@ app.post('/api/me/boost', auth, asyncRoute(async (req, res) => {
   );
   if (!r.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
   res.status(201).json({ success: true, boostUntil: r.rows[0].boost_until, durationSeconds: 1800 });
+}));
+
+app.post('/api/me/profile-visits/:profileId', auth, asyncRoute(async (req, res) => {
+  const visitorId = req.user.id;
+  const profileId = String(req.params.profileId || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(profileId)) {
+    return res.status(400).json({ error: 'INVALID_PROFILE_ID' });
+  }
+  if (profileId === visitorId) return res.status(204).end();
+  const target = await pool.query(
+    `SELECT u.id
+       FROM users u JOIN profiles p ON p.user_id=u.id
+      WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE
+        AND p.visibility='public' AND p.account_state='active'
+        AND NOT (LOWER(COALESCE(u.email,'')) = ANY($2::text[]))
+        AND NOT EXISTS (
+          SELECT 1 FROM user_blocks b
+          WHERE (b.blocker_id=$3 AND b.blocked_id=u.id)
+             OR (b.blocker_id=u.id AND b.blocked_id=$3)
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM verification_submissions pending_v
+          WHERE pending_v.user_id=u.id AND pending_v.status='pending'
+        )`,
+    [profileId, Array.from(azulAdminEmails), visitorId]
+  );
+  if (!target.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
+  await pool.query(
+    `INSERT INTO profile_visits(visitor_id,profile_owner_id,last_visited_at,visit_count)
+     VALUES($1,$2,now(),1)
+     ON CONFLICT(visitor_id,profile_owner_id) DO UPDATE
+       SET last_visited_at=now(),visit_count=profile_visits.visit_count+1`,
+    [visitorId, profileId]
+  );
+  res.status(201).json({ success: true });
+}));
+
+app.get('/api/me/profile-visitors', auth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT u.id,u.full_name,u.age,u.gender,u.country,
+            p.bio,p.city,p.avatar_url,p.verified,
+            v.last_visited_at AS visited_at,v.visit_count,
+            COALESCE(photo_data.photos,'[]'::jsonb) AS photos
+       FROM profile_visits v
+       JOIN users u ON u.id=v.visitor_id
+       JOIN profiles p ON p.user_id=u.id
+       LEFT JOIN LATERAL (
+         SELECT jsonb_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos
+           FROM profile_photos pp WHERE pp.user_id=u.id
+       ) photo_data ON TRUE
+      WHERE v.profile_owner_id=$1
+        AND u.status='active' AND u.registration_completed=TRUE
+        AND p.visibility='public' AND p.account_state='active'
+        AND NOT EXISTS (
+          SELECT 1 FROM user_blocks b
+          WHERE (b.blocker_id=$1 AND b.blocked_id=u.id)
+             OR (b.blocker_id=u.id AND b.blocked_id=$1)
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM verification_submissions pending_v
+          WHERE pending_v.user_id=u.id AND pending_v.status='pending'
+        )
+      ORDER BY v.last_visited_at DESC
+      LIMIT 100`,
+    [req.user.id]
+  );
+  res.set('Cache-Control','no-store, no-cache, must-revalidate');
+  res.json({ visitors: result.rows });
 }));
 
 app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
