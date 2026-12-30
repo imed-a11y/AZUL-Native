@@ -1472,22 +1472,24 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const countryFilteredRows = result.rows.filter(row => {
     const registration = row.onboarding_profile && typeof row.onboarding_profile === 'object'
       ? row.onboarding_profile : {};
-    const rawCode = String(
-      registration.countryCode || registration.country_code ||
-      registration.country_code_iso2 || ''
-    ).trim().toUpperCase();
-    const rawCountry = String(
-      registration.countryName || registration.country_name || registration.country ||
-      row.country || ''
-    ).trim();
-    const resolvedCode = /^[A-Z]{2}$/.test(rawCode)
-      ? rawCode
-      : (/^[A-Z]{2}$/.test(rawCountry)
-          ? rawCountry.toUpperCase()
-          : (azulCountryCodes.get(rawCountry.toLocaleLowerCase()) ||
-             azulCountryCodes.get(normalizeAzulCountry(rawCountry)) || ''));
-    if (targetCountryCode) return resolvedCode === targetCountryCode;
-    return targetCountryNames.includes(rawCountry.toLocaleLowerCase());
+    const countryValues = [
+      registration.countryCode, registration.country_code, registration.country_code_iso2,
+      registration.countryName, registration.country_name, registration.country,
+      row.country
+    ].map(value => String(value || '').trim()).filter(Boolean);
+    const resolvedCodes = countryValues.map(value => {
+      const upper = value.toUpperCase();
+      if (/^[A-Z]{2}$/.test(upper)) return upper;
+      return azulCountryCodes.get(value.toLocaleLowerCase()) ||
+        azulCountryCodes.get(normalizeAzulCountry(value)) || '';
+    }).filter(Boolean);
+    if (targetCountryCode) {
+      // If legacy registration fields disagree, exclude the profile rather than
+      // accidentally exposing a person from another country.
+      return resolvedCodes.length > 0 && resolvedCodes.every(code => code === targetCountryCode);
+    }
+    const normalizedValues = countryValues.map(value => value.toLocaleLowerCase());
+    return normalizedValues.length > 0 && normalizedValues.every(value => targetCountryNames.includes(value));
   });
   res.json({ profiles: countryFilteredRows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
 }));
