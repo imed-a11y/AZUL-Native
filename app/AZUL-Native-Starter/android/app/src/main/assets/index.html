@@ -7581,7 +7581,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         function selectCity(cityName) {
             const selectedOption = Array.from(document.querySelectorAll('#travel-city-list .travel-city-option'))
-                .find(button => button.textContent.trim() === String(cityName || '').trim());
+                .find(button => String(cityName || '').includes(azulTravelFlag(button.dataset.code)));
             const selectedCountryCode = String(selectedOption?.dataset.code || '').trim().toUpperCase();
             const status = document.getElementById('travel-selection-status');
             const options = document.querySelectorAll('#travel-city-list .travel-city-option');
