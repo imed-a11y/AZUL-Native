@@ -6939,7 +6939,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if (activeType === 'country') {
                     return AZUL_EDIT_COUNTRY_OPTIONS.map(item => ({
                         value: item.ar,
-                        label: lang === 'ar' ? item.ar : item.en,
+                        label: lang === 'ar' ? item.ar : (lang === 'en' ? item.en : ((typeof azulT === 'function' ? azulT(item.ar) : '') || item.en)),
                         detail: lang === 'ar' ? item.en : '',
                         search: `${item.ar} ${item.en}`
                     }));
