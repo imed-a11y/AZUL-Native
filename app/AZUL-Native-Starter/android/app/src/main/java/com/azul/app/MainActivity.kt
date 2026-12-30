@@ -622,6 +622,16 @@ class MainActivity : ComponentActivity() {
                 .onSuccess { android.util.Log.i("AZUL_AUDIO", "Legacy speaker route fallback speaker=" + speaker) }
                 .onFailure { android.util.Log.e("AZUL_AUDIO", "Audio route fallback failed", it) }
         }
+        if (speaker) {
+            // Video calls use the loudspeaker by default; raise only the in-call
+            // voice volume, without changing media, alarm, or ringtone volume.
+            @Suppress("DEPRECATION")
+            runCatching {
+                val maxVolume = callAudioManager.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL)
+                callAudioManager.setStreamVolume(AudioManager.STREAM_VOICE_CALL, maxVolume, 0)
+                android.util.Log.i("AZUL_AUDIO", "Speaker call volume set to maximum=" + maxVolume)
+            }.onFailure { android.util.Log.w("AZUL_AUDIO", "Could not raise in-call speaker volume", it) }
+        }
     }
 
     private fun releaseCallAudioFocus() {
