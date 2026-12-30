@@ -7844,11 +7844,23 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
           document.body.appendChild(page);
           const accountLang=String(document.documentElement.lang||'en').toLowerCase().split('-')[0];
           const accountCopy={
+            ar:{back:'رجوع',title:'إدارة الحساب',heading:'كيف تريد إدارة حسابك؟',restart:'البدء من جديد بملف زواج جديد',hide:'إخفاء ملف زواجي عن الجميع',break:'أريد أخذ استراحة قصيرة من استخدام AZUL',partner:'وجدت شريك حياتي وأريد مغادرة AZUL',delete:'حذف ملفي الشخصي في AZUL',continue:'متابعة',wait:'يرجى الانتظار...'},
             en:{back:'Back',title:'Manage account',heading:'How would you like to manage your account?',restart:'Start again with a new marriage profile',hide:'Hide my marriage profile from everyone',break:'Take a short break from using AZUL',partner:'I met my partner and want to leave AZUL',delete:'Delete my AZUL profile',continue:'Continue',wait:'Please wait...'},
             ms:{back:'Kembali',title:'Urus akaun',heading:'Bagaimanakah anda mahu mengurus akaun anda?',restart:'Mulakan semula dengan profil perkahwinan baharu',hide:'Sembunyikan profil perkahwinan saya daripada semua orang',break:'Berehat sebentar daripada menggunakan AZUL',partner:'Saya telah menemui pasangan dan ingin meninggalkan AZUL',delete:'Padam profil AZUL saya',continue:'Teruskan',wait:'Sila tunggu...'},
             id:{back:'Kembali',title:'Kelola akun',heading:'Bagaimana Anda ingin mengelola akun Anda?',restart:'Mulai kembali dengan profil pernikahan baru',hide:'Sembunyikan profil pernikahan saya dari semua orang',break:'Beristirahat sejenak dari menggunakan AZUL',partner:'Saya telah menemukan pasangan dan ingin keluar dari AZUL',delete:'Hapus profil AZUL saya',continue:'Lanjutkan',wait:'Mohon tunggu...'}
           };
           const accountText=accountCopy[accountLang]||accountCopy.en;
+          if(accountLang==='ar'){
+            page.style.direction='rtl';
+            page.setAttribute('aria-label','إدارة الحساب');
+            const header=page.querySelector('header');
+            const main=page.querySelector('main');
+            const footer=page.querySelector('footer');
+            if(header){header.style.direction='rtl';header.style.justifyContent='flex-start';}
+            if(main){main.style.direction='rtl';main.style.textAlign='right';}
+            if(footer)footer.style.direction='rtl';
+            page.querySelectorAll('[data-choice]').forEach(item=>{item.style.direction='rtl';item.style.textAlign='right';});
+          }
           page.querySelector('[data-back]')?.setAttribute('aria-label',accountText.back);
           const headerTitle=page.querySelector('header span');
           if(headerTitle)headerTitle.textContent=accountText.title;
