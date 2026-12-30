@@ -7066,6 +7066,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 activeType = type;
                 activeTrigger = trigger;
                 title.textContent = pickerText(label);
+                const lang = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
                 const closeButton = overlay.querySelector('.azul-edit-picker-close');
                 if (closeButton) closeButton.setAttribute('aria-label', pickerText('إغلاق'));
                 const dialog = overlay.querySelector('.azul-edit-picker-sheet');
@@ -7074,7 +7075,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     dialog.dir = lang === 'ar' ? 'rtl' : 'ltr';
                 }
                 search.value = '';
-                const lang = String(document.documentElement.lang || 'ar').split('-')[0];
                 const placeholders = {
                     ar: {country:'ابحث عن البلد بالعربية أو الإنجليزية',profession:'ابحث عن مهنتك أو اكتبها',default:'ابحث في القائمة...'},
                     en: {country:'Search for a country in Arabic or English',profession:'Search for or enter your profession',default:'Search the list...'},
