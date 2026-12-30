@@ -1751,6 +1751,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         azulRefreshMatchStartButtonLanguage(lang);
         azulRefreshGoldCtaLanguage(lang);
         azulRefreshMembershipCardLanguage(lang);
+        azulRefreshPrivacyLogoutLanguage(lang);
         azulRefreshMenuTabsLanguage(lang);
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
@@ -1833,6 +1834,20 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const selected=copy[lang]||copy.en;
         if(likeLabel) likeLabel.textContent=selected.like;
         if(likeCopy) likeCopy.textContent=selected.description;
+      }
+      function azulRefreshPrivacyLogoutLanguage(lang=document.documentElement.lang||'ar'){
+        const button=document.querySelector('#azul-privacy-settings .azul-logout-btn');
+        if(!button) return;
+        const labels={
+          ar:'تسجيل الخروج والعودة لشاشة التسجيل',
+          en:'Log out and return to sign-up',
+          ms:'Log keluar dan kembali ke pendaftaran',
+          id:'Keluar dan kembali ke pendaftaran'
+        };
+        const icon=button.querySelector('i');
+        button.textContent='';
+        if(icon) button.appendChild(icon);
+        button.appendChild(document.createTextNode(' '+(labels[lang]||labels.en)));
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
       // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
