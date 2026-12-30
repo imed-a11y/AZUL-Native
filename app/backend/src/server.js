@@ -1574,6 +1574,12 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
       errors.country = ['يرجى اختيار بلد صحيح'];
   }
 
+  const onboardingProfile = body.onboardingProfile;
+  if (onboardingProfile !== undefined &&
+      (!onboardingProfile || typeof onboardingProfile !== 'object' || Array.isArray(onboardingProfile))) {
+    return res.status(400).json({ error: 'INVALID_ONBOARDING_PROFILE' });
+  }
+
   const bioProvided = has('bio', 'about', 'marriageBio', 'introduction');
   const cityProvided = has('city');
   const bio = bioProvided ? asText(value('bio', 'about', 'marriageBio', 'introduction')) : null;
@@ -1617,8 +1623,26 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
       [req.user.id, bioProvided, bio, cityProvided, city]
     );
 
+    if (onboardingProfile) {
+      // Persist edit-form preferences in the same transaction as the core profile.
+      await client.query(
+        `INSERT INTO user_settings(user_id, settings, updated_at)
+         VALUES($1, jsonb_build_object('onboardingProfile', $2::jsonb), now())
+         ON CONFLICT(user_id) DO UPDATE SET
+           settings=jsonb_set(
+             COALESCE(user_settings.settings, '{}'::jsonb),
+             '{onboardingProfile}',
+             COALESCE(user_settings.settings->'onboardingProfile', '{}'::jsonb)
+               || EXCLUDED.settings->'onboardingProfile',
+             true
+           ),
+           updated_at=now()`,
+        [req.user.id, JSON.stringify(onboardingProfile)]
+      );
+    }
+
     await client.query('COMMIT');
-    res.json({ user: userResult.rows[0], profile: profileResult.rows[0] });
+    res.json({ user: userResult.rows[0], profile: profileResult.rows[0], settingsSaved: !!onboardingProfile });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
