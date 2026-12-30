@@ -5035,6 +5035,27 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (event) event.stopPropagation();
             const profile = specificProfile || getFilteredProfiles()[0];
             if (!profile) return;
+            // Record genuine full-profile opens from the Marriage discovery page only.
+            // Demo IDs, the signed-in user's own profile and non-marriage surfaces are excluded.
+            if (appState.activeTab === 'marriage' && azulToken() && azulRealUUID(profile.id) &&
+                String(profile.id) !== String(azulCurrentUserId())) {
+                window.__azulProfileVisitSentAt = window.__azulProfileVisitSentAt || new Map();
+                const visitKey = String(profile.id);
+                const lastSent = Number(window.__azulProfileVisitSentAt.get(visitKey) || 0);
+                if (Date.now() - lastSent > 300000) {
+                    window.__azulProfileVisitSentAt.set(visitKey, Date.now());
+                    azulApiJson('/api/me/profile-visits/' + encodeURIComponent(visitKey), {})
+                        .then(() => {
+                            if (appState.activeTab === 'explore' && typeof azulLoadCloudProfileVisitors === 'function') {
+                                azulLoadCloudProfileVisitors().then(() => renderExploreGrid()).catch(() => {});
+                            }
+                        })
+                        .catch(error => {
+                            window.__azulProfileVisitSentAt.delete(visitKey);
+                            console.warn('AZUL profile visit could not be saved:', error?.message || error);
+                        });
+                }
+            }
             const container = document.getElementById('profile-detail-content');
             const ob = profile.onboardingProfile || profile.onboarding_profile || {};
             const lang = document.documentElement.lang || 'ar';
@@ -9177,6 +9198,35 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           appState.exploreDemoMode=false;
           if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
           if(appState.activeTab==='marriage' && typeof renderDiscoveryCards==='function') renderDiscoveryCards();
+          // Visitor history is independent of discovery profiles; failures must not
+          // interrupt profile loading, navigation, or authentication.
+          if (typeof azulLoadCloudProfileVisitors === 'function') {
+              azulLoadCloudProfileVisitors().then(() => {
+                  if (appState.activeTab === 'explore') renderExploreGrid();
+              }).catch(error => console.warn('AZUL profile visitors unavailable:', error?.message || error));
+          }
+        }
+        async function azulLoadCloudProfileVisitors() {
+          if (!azulToken()) return [];
+          const response = await azulApi('/api/me/profile-visitors?_azul_refresh=' + Date.now());
+          const rows = Array.isArray(response.visitors) ? response.visitors : [];
+          appState.profileVisitors = rows.map(row => {
+            const photoRows = Array.isArray(row.photos) ? row.photos : [];
+            const photos = photoRows.filter(value => typeof value === 'string' && value.trim());
+            const avatar = typeof row.avatar_url === 'string' ? row.avatar_url.trim() : '';
+            return {
+              ...row,
+              id: String(row.id || ''),
+              name: row.full_name || row.name || 'AZUL member',
+              img: photos[0] || avatar,
+              avatar_url: avatar,
+              photos,
+              city: row.city || '',
+              visitedAt: row.visited_at || row.last_visited_at || null
+            };
+          }).filter(person => azulRealUUID(person.id));
+          if (appState.activeTab === 'explore') renderExploreGrid();
+          return appState.profileVisitors;
         }
         async function azulLoadCloudReceivedLikes(){
           if(!azulToken()) return;
