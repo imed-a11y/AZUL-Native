@@ -8592,6 +8592,22 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
+    // Active-chat thumbnails must never enter the server face-framing pipeline.
+    // The chat list and match carousel use the same original photo URL; keep
+    // this thumbnail on the neutral centered cover crop in every locale.
+    if (img.closest && img.closest('#view-chat .azul-chat-conversation-avatar')) {
+      img.style.position = 'absolute';
+      img.style.inset = '0';
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.objectFit = 'cover';
+      img.style.objectPosition = '50% 50%';
+      img.style.transform = 'none';
+      img.style.transformOrigin = '50% 50%';
+      img.style.animation = 'none';
+      img.style.transition = 'none';
+      return;
+    }
     if (isExplorePhotoFrame(img)) {
       img.style.objectPosition = '50% 50%';
       img.style.transform = 'none';
