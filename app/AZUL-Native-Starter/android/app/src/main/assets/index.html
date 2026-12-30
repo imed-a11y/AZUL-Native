@@ -1429,7 +1429,14 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 #view-chat #active-chats-list .azul-chat-conversation-avatar>img{position:absolute!important;inset:3px!important;width:calc(100% - 6px)!important;height:calc(100% - 6px)!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:50% 50%!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
 #view-chat #active-chats-list .azul-chat-conversation-avatar>.azul-unread-count{position:absolute!important;top:-4px!important;left:-4px!important;right:auto!important;z-index:30!important;box-sizing:border-box!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:26px!important;min-height:26px!important;max-height:26px!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;aspect-ratio:1/1;flex:0 0 26px!important;background:#6d28a8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;line-height:1;white-space:nowrap;box-shadow:0 2px 7px rgba(75,35,120,.28);pointer-events:none}
 </style>
-
+<style id="azul-chat-avatar-badge-independent-wrap-v1">
+/* Keep the unread badge outside the clipped image circle as a sibling overlay. */
+#view-chat #active-chats-list .azul-chat-avatar-wrap{position:relative!important;display:block!important;width:76px!important;height:76px!important;min-width:76px!important;max-width:76px!important;flex:0 0 76px!important;overflow:visible!important;isolation:isolate}
+#view-chat #active-chats-list .azul-chat-avatar-wrap>.azul-chat-conversation-avatar{position:absolute!important;inset:0!important;width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;max-width:76px!important;max-height:76px!important;overflow:hidden!important;border:3px solid #8b45c7!important;border-radius:50%!important;box-sizing:border-box!important}
+#view-chat #active-chats-list .azul-chat-avatar-wrap>.azul-chat-conversation-avatar>img{position:absolute!important;inset:3px!important;width:calc(100% - 6px)!important;height:calc(100% - 6px)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:50% 50%!important;transform:none!important;border:0!important;border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important}
+#view-chat #active-chats-list .azul-chat-avatar-wrap>.azul-unread-count{position:absolute!important;top:-3px!important;left:-3px!important;right:auto!important;z-index:50!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;min-height:26px!important;max-height:26px!important;padding:0!important;border:2px solid #fff!important;border-radius:50%!important;background:#6d28a8!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:1!important;white-space:nowrap!important;pointer-events:none!important}
+#view-chat #active-chats-list .azul-chat-avatar-wrap>.glow-green-dot{position:absolute!important;right:0!important;bottom:2px!important;z-index:10!important}
+</style>
 
 <style id="azul-hide-empty-explore-card-copy-v1">
 /* Remove only the white placeholder sentences inside the seven Explore empty-state cards.
@@ -5883,9 +5890,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const previewText = lastMsg ? (lastMsg.type === 'voice' ? `🎤 رسالة صوتية (${lastMsg.duration || '0:05'})` : (String(lastMsg.text||'').trim() === 'ابدأ المحادثة الآن...' ? emptyChatPrompt : lastMsg.text)) : emptyChatPrompt;
                 visibleSlotsHtml += `
                     <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card" dir="${chatCardIsLtr?'ltr':'rtl'}" style="${chatCardIsLtr?'direction:ltr':''}">
-                        <div class="azul-chat-conversation-avatar relative shrink-0">
-                            <img src="${chat.img}" loading="lazy" decoding="async" fetchpriority="low" alt="">
-                            ${Number(chat.unreadCount||0)>0 ? `<span class="azul-unread-count" style="${chatCardIsLtr?'left:-3px;right:auto':''}">${Number(chat.unreadCount)>99?'99+':Number(chat.unreadCount)}</span>` : (chat.online ? `<span class="glow-green-dot" style="${chatCardIsLtr?'left:0;right:auto':''}"></span>` : '')}
+                        <div class="azul-chat-avatar-wrap">
+                            <div class="azul-chat-conversation-avatar relative shrink-0">
+                                <img src="${chat.img}" loading="lazy" decoding="async" fetchpriority="low" alt="">
+                            </div>
+                            ${Number(chat.unreadCount||0)>0 ? `<span class="azul-unread-count" style="${chatCardIsLtr?'left:-4px;right:auto':''}">${Number(chat.unreadCount)>99?'99+':Number(chat.unreadCount)}</span>` : (chat.online ? `<span class="glow-green-dot" style="${chatCardIsLtr?'left:auto;right:0':''}"></span>` : '')}
                         </div>
                         <div class="azul-chat-conversation-copy" style="${chatCardIsLtr?'text-align:left':''}">
                             <h4 data-azul-name-source="${encodeURIComponent(chat.name||'')}">${azulName(chat.name)}</h4>
