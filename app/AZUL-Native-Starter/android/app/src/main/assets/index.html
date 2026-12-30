@@ -5537,7 +5537,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         ];
 
         function exploreProfileList() {
-            if (appState.exploreDemoMode && Array.isArray(appState.exploreDemoPeople)) return appState.exploreDemoPeople.filter(azulIsOppositeGenderProfile);
+            if (appState.exploreDemoMode && Array.isArray(appState.exploreDemoPeople)) return appState.exploreDemoPeople.filter(p => azulIsOppositeGenderProfile(p) && azulIsTargetCountryProfile(p));
             return (appState.profiles || []).filter(p => azulIsOppositeGenderProfile(p) && azulIsTargetCountryProfile(p)).map(p => ({...p, img:p.photos?.[0] || p.avatar || p.avatar_url || '', photos:p.photos || [p.avatar || p.avatar_url || '']}));
         }
 
@@ -5567,10 +5567,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (section === 'online') return (Array.isArray(appState.onlineProfiles) ? appState.onlineProfiles : []).filter(p => p.online === true && azulIsOppositeGenderProfile(p));
             if (section === 'nearby') return profiles.map(p => ({...p, distanceKm:getProfileDistanceKm(p)})).filter(p => p.distanceKm !== null).sort((a,b) => a.distanceKm-b.distanceKm);
             if (section === 'compliment') {
-                // /api/profiles already enforces the registered/selected country and
-                // opposite-gender rules server-side. Do not re-filter by city text here:
-                // that incorrectly hides valid same-country profiles (especially travel codes).
-                return profiles.slice().sort(() => Math.random() - 0.5);
+                // Fail closed on both server and client: never display mixed-country
+                // or same-gender accounts if stale/demo data is present in memory.
+                return profiles.filter(p => azulIsOppositeGenderProfile(p) && azulIsTargetCountryProfile(p))
+                    .slice().sort(() => Math.random() - 0.5);
             }
             return [];
         }
