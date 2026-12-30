@@ -9175,7 +9175,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           // Keep the currently rendered cards visible while refreshing from the server.
           // Replace them only after the authoritative response arrives; this avoids
           // a blank/black flash during periodic refreshes or brief network delays.
-          const profileParams=new URLSearchParams({limit:onlineOnly?'50':'20',_azul_refresh:String(Date.now())});
+          // Explore needs a wider server-ranked pool so Nearby can show the closest
+          // registered-city matches within the selected country, not only 20 profiles.
+          const profileLimit = onlineOnly || appState.activeTab === 'explore' ? '50' : '20';
+          const profileParams=new URLSearchParams({limit:profileLimit,_azul_refresh:String(Date.now())});
           if(onlineOnly) profileParams.set('onlineOnly','1');
           const travelCode=String(appState.travelCountryCode||'').trim().toUpperCase();
           const filterCode=String(appState.filters?.city||'').trim().toUpperCase();
