@@ -1501,7 +1501,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v54-compliment-empty-state-translation-1';
+      const AZUL_TRANSLATION_VERSION = 'v55-edit-profile-picker-localization-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6933,25 +6933,51 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 trigger.querySelector('.azul-edit-picker-value').textContent = value;
                 trigger.setAttribute('aria-label', value);
             }
+            function pickerLanguage() {
+                const raw = String(document.documentElement.lang || 'ar').toLowerCase();
+                return raw.startsWith('ms') ? 'ms' : raw.startsWith('id') ? 'id' : raw.startsWith('en') ? 'en' : 'ar';
+            }
+            function pickerText(source) {
+                const lang = pickerLanguage();
+                return lang === 'ar' ? source : azulReplaceText(source, AZUL_TEXT[lang] || {}, lang);
+            }
+            const AZUL_EDIT_COUNTRY_CODE_BY_EN = new Map();
+            function localizedEditCountry(item) {
+                const lang = pickerLanguage();
+                if (lang === 'ar') return item.ar;
+                const locale = lang === 'ms' ? 'ms-MY' : lang === 'id' ? 'id-ID' : 'en';
+                try {
+                    const namesEn = AZUL_COUNTRY_NAMES.en || (AZUL_COUNTRY_NAMES.en = new Intl.DisplayNames(['en'], {type:'region',fallback:'code'}));
+                    const namesLocal = AZUL_COUNTRY_NAMES[locale] || (AZUL_COUNTRY_NAMES[locale] = new Intl.DisplayNames([locale], {type:'region',fallback:'code'}));
+                    let code = AZUL_EDIT_COUNTRY_CODE_BY_EN.get(item.en);
+                    if (!code) {
+                        outer: for (let a=65;a<=90;a++) for (let b=65;b<=90;b++) {
+                            const candidate=String.fromCharCode(a,b);
+                            if (namesEn.of(candidate)?.toLowerCase() === String(item.en).toLowerCase()) {
+                                code=candidate; break outer;
+                            }
+                        }
+                        if (code) AZUL_EDIT_COUNTRY_CODE_BY_EN.set(item.en,code);
+                    }
+                    if (code) {
+                        const localized=namesLocal.of(code);
+                        if (localized && localized !== code && !/[\\u0600-\\u06FF]/.test(localized)) return localized;
+                    }
+                } catch (_) {}
+                return pickerText(item.ar) || item.en;
+            }
             function getEntries() {
                 if (!activeSelect) return [];
-                const lang = String(document.documentElement.lang || 'ar').split('-')[0];
                 if (activeType === 'country') {
-                    return AZUL_EDIT_COUNTRY_OPTIONS.map(item => ({
-                        value: item.ar,
-                        label: lang === 'ar' ? item.ar : (lang === 'en' ? item.en : ((typeof azulT === 'function' ? azulT(item.ar) : '') || item.en)),
-                        detail: lang === 'ar' ? item.en : '',
-                        search: `${item.ar} ${item.en}`
-                    }));
+                    return AZUL_EDIT_COUNTRY_OPTIONS.map(item => {
+                        const localized=localizedEditCountry(item);
+                        return {value:item.ar,label:localized,detail:pickerLanguage()==='ar'?item.en:'',search:`${item.ar} ${item.en} ${localized}`};
+                    });
                 }
-                return Array.from(activeSelect.options).map(option => {
-                    const original = option.textContent.trim();
-                    const translated = typeof azulT === 'function' ? azulT(original) : original;
-                    return {
-                        value: option.value, label: translated,
-                        search: `${option.value} ${original} ${translated}`
-                    };
-                });
+                return Array.from(activeSelect.options).map(option => ({
+                    value: option.value, label: pickerText(option.textContent.trim()),
+                    search: `${option.value} ${option.textContent} ${pickerText(option.textContent.trim())}`
+                }));
             }
             function render(query = '') {
                 const q = query.trim().toLocaleLowerCase();
@@ -6983,25 +7009,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if (!entries.length) {
                     const empty = document.createElement('div');
                     empty.className = 'azul-edit-picker-empty';
-                    empty.textContent = ({
-                        ar:'لا توجد نتائج مطابقة',
-                        en:'No matching results',
-                        ms:'Tiada hasil yang sepadan',
-                        id:'Tidak ada hasil yang cocok'
-                    })[String(document.documentElement.lang || 'ar').split('-')[0]] || 'No matching results';
+                    empty.textContent = pickerText('لا توجد نتائج مطابقة');
                     list.appendChild(empty);
                 }
                 const customText = search.value.trim();
                 customWrap.hidden = activeType !== 'profession' || !customText ||
                     AZUL_EDIT_PROFESSION_OPTIONS.some(value => value.toLocaleLowerCase() === customText.toLocaleLowerCase());
-                const customLabels = {
-                    ar:{use:'استخدام',typed:'استخدام القيمة المكتوبة'},
-                    en:{use:'Use',typed:'Use entered value'},
-                    ms:{use:'Gunakan',typed:'Gunakan nilai yang dimasukkan'},
-                    id:{use:'Gunakan',typed:'Gunakan nilai yang dimasukkan'}
-                };
-                const customSet = customLabels[String(document.documentElement.lang || 'ar').split('-')[0]] || customLabels.en;
-                customButton.textContent = customText ? `${customSet.use} «${customText}»` : customSet.typed;
+                customButton.textContent = customText ? pickerText('استخدام') + ` «${customText}»` : pickerText('استخدام القيمة المكتوبة');
             }
             function close() {
                 overlay.hidden = true;
