@@ -11215,3 +11215,23 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
   border-radius:50%!important;
 }
 </style>
+
+<!-- AZUL chat avatar parity: match the English card's fixed circular crop in every locale. -->
+<style id="azul-chat-avatar-english-parity-final">
+/* Isolated to active conversation thumbnails. Preserve the English 76px circle and crop. */
+#view-chat .azul-chat-conversation-card .azul-chat-conversation-avatar{
+  position:relative!important;display:block!important;box-sizing:border-box!important;
+  width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;
+  max-width:76px!important;max-height:76px!important;flex:0 0 76px!important;
+  padding:0!important;overflow:hidden!important;border-radius:50%!important;aspect-ratio:1/1!important;
+}
+#view-chat .azul-chat-conversation-card .azul-chat-conversation-avatar>img{
+  position:absolute!important;top:0!important;right:auto!important;bottom:auto!important;left:0!important;
+  display:block!important;box-sizing:border-box!important;
+  width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;
+  max-width:76px!important;max-height:76px!important;margin:0!important;padding:0!important;
+  object-fit:cover!important;object-position:50% 50%!important;transform:none!important;
+  scale:1!important;zoom:1!important;animation:none!important;transition:none!important;
+  border-radius:50%!important;aspect-ratio:1/1!important;
+}
+</style>
