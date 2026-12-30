@@ -1751,6 +1751,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         azulRefreshMatchStartButtonLanguage(lang);
         azulRefreshGoldCtaLanguage(lang);
         azulRefreshMembershipCardLanguage(lang);
+        azulRefreshMenuTabsLanguage(lang);
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
         azulRefreshNewPostButtonLanguage(lang);
@@ -1807,6 +1808,31 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         title.textContent=selected.title;
         desc.textContent=selected.desc;
         button.textContent=selected.button;
+      }
+      function azulRefreshMenuTabsLanguage(lang=document.documentElement.lang||'ar'){
+        const labels={
+          ar:['العضوية','صانع المطابقات','دعوة'],
+          en:['Membership','Matchmaker','Invite'],
+          ms:['Keahlian','Pencari Jodoh','Jemput'],
+          id:['Keanggotaan','Pencari Jodoh','Undang']
+        };
+        const buttons=document.querySelectorAll('#view-menu .azul-menu-tabs > button');
+        const words=labels[lang]||labels.en;
+        buttons.forEach((button,index)=>{
+          const node=Array.from(button.childNodes).find(child=>child.nodeType===Node.TEXT_NODE&&child.textContent.trim());
+          if(node&&words[index]) node.textContent=' '+words[index];
+        });
+        const likeLabel=document.querySelector('#view-menu .azul-likes-count span');
+        const likeCopy=document.querySelector('#view-menu .azul-likes-copy p');
+        const copy={
+          ar:{like:'إعجاب بك',description:'احصل على إعجابات أكثر بثلاث مرات مع العضوية المميزة.'},
+          en:{like:'Likes for you',description:'Get 3 times more likes with Premium Membership.'},
+          ms:{like:'Menyukai anda',description:'Dapatkan 3 kali lebih banyak suka dengan Keahlian Premium.'},
+          id:{like:'Menyukai Anda',description:'Dapatkan 3 kali lebih banyak suka dengan Keanggotaan Premium.'}
+        };
+        const selected=copy[lang]||copy.en;
+        if(likeLabel) likeLabel.textContent=selected.like;
+        if(likeCopy) likeCopy.textContent=selected.description;
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
       // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
