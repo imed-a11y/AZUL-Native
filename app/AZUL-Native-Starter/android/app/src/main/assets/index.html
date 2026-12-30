@@ -7358,8 +7358,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const pickerSheet = document.querySelector('#azul-edit-picker-overlay .azul-edit-picker-sheet');
             if (pickerSheet) pickerSheet.dir = editDir;
             editModal.classList.remove('hidden');
-            // Keep the Android display awake only while the profile editor is open.
-            try { if (window.AzulNative && typeof window.AzulNative.setScreenAwake === 'function') window.AzulNative.setScreenAwake(true); } catch (screenWakeError) { console.warn('AZUL edit screen wake control unavailable:', screenWakeError); }
             // Re-translate the freshly opened edit sheet using the active bundled locale.
             azulTranslateTree(editModal, editLang);
             loadPhotoAlbum().catch(e => console.warn('Photo album unavailable:', e.message));
@@ -7757,9 +7755,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         function closeModal(id) {
             document.getElementById(id).classList.add('hidden');
-            if (id === 'edit-profile-modal') {
-                try { if (window.AzulNative && typeof window.AzulNative.setScreenAwake === 'function') window.AzulNative.setScreenAwake(false); } catch (screenWakeError) { console.warn('AZUL edit screen wake release unavailable:', screenWakeError); }
-            }
             if (id === 'match-modal') {
                 document.getElementById('match-modal').classList.remove('azul-match-loading');
                 const matchVideo = document.getElementById('azul-match-video');
