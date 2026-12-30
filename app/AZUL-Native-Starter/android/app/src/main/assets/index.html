@@ -7161,11 +7161,17 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Registration payloads from older app builds used both camelCase and
             // snake_case keys. Merge cloud, in-memory and device recovery copies so
             // opening Edit Profile never replaces registered answers with blank fields.
-            const profile = settings?.onboardingProfile || settings?.onboarding_profile ||
-                settings?.profile?.onboardingProfile || settings?.profile?.onboarding_profile ||
-                user?.onboarding_profile || user?.onboardingProfile ||
-                appState.userProfile?.onboardingProfile || legacyOnboarding || {};
             const stateProfile = appState.userProfile?.onboardingProfile || {};
+            const profile = {
+                ...legacyOnboarding,
+                ...stateProfile,
+                ...(user?.onboarding_profile || {}),
+                ...(user?.onboardingProfile || {}),
+                ...(settings?.profile?.onboarding_profile || {}),
+                ...(settings?.profile?.onboardingProfile || {}),
+                ...(settings?.onboarding_profile || {}),
+                ...(settings?.onboardingProfile || {})
+            };
             const pickSaved = (...values) => values.find(value =>
                 value !== undefined && value !== null && !(typeof value === 'string' && !value.trim())
             );
