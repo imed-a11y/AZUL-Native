@@ -1310,7 +1310,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            AND pp.face_y IS NOT NULL AND pp.face_width IS NOT NULL AND pp.face_height IS NOT NULL
            THEN jsonb_build_object('x',pp.face_x,'y',pp.face_y,'width',pp.face_width,'height',pp.face_height,'outline',pp.face_outline) ELSE NULL END,
          'faceStatus',pp.face_detection_status
-       ) ORDER BY pp.position,pp.created_at) AS photos
+       ) ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
      WHERE u.status='active' AND u.registration_completed=TRUE AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
