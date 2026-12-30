@@ -682,6 +682,11 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
   const country = String(body.country ?? body.city ?? body.location ?? currentUser.country ?? '').trim();
   const bioValue = body.bio ?? body.about ?? body.marriageBio ?? body.introduction;
   const bio = bioValue == null ? null : String(bioValue).trim();
+  const onboardingProfile = body.onboardingProfile;
+  if (onboardingProfile !== undefined &&
+      (!onboardingProfile || typeof onboardingProfile !== 'object' || Array.isArray(onboardingProfile))) {
+    return res.status(400).json({ error: 'INVALID_ONBOARDING_PROFILE' });
+  }
 
   const errors = {};
   if (fullName.length < 2 || fullName.length > 80) errors.fullName = ['يجب أن يتكون الاسم من 2 إلى 80 حرفاً'];
@@ -712,8 +717,26 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
        RETURNING user_id,bio,city,avatar_url,verified`,
       [req.user.id, bio, country]
     );
+    if (onboardingProfile) {
+      // Merge only supplied onboarding fields, preserving unrelated settings and
+      // existing verification/gallery metadata without a client-side read-before-write.
+      await client.query(
+        `INSERT INTO user_settings(user_id, settings, updated_at)
+         VALUES($1, jsonb_build_object('onboardingProfile', $2::jsonb), now())
+         ON CONFLICT(user_id) DO UPDATE SET
+           settings=jsonb_set(
+             COALESCE(user_settings.settings, '{}'::jsonb),
+             '{onboardingProfile}',
+             COALESCE(user_settings.settings->'onboardingProfile', '{}'::jsonb)
+               || EXCLUDED.settings->'onboardingProfile',
+             true
+           ),
+           updated_at=now()`,
+        [req.user.id, JSON.stringify(onboardingProfile)]
+      );
+    }
     await client.query('COMMIT');
-    res.json({ user: userResult.rows[0], profile: profileResult.rows[0] });
+    res.json({ user: userResult.rows[0], profile: profileResult.rows[0], settingsSaved: !!onboardingProfile });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
