@@ -1035,6 +1035,30 @@
   }
 </style>
 
+<style id="azul-edit-profile-locale-direction">
+  #edit-profile-modal[dir="ltr"] { direction:ltr !important; }
+  #edit-profile-modal[dir="ltr"] .azul-edit-sheet,
+  #edit-profile-modal[dir="ltr"] .azul-edit-scroll-content,
+  #edit-profile-modal[dir="ltr"] .azul-edit-five-sections,
+  #edit-profile-modal[dir="ltr"] .azul-edit-section { direction:ltr !important; }
+  #edit-profile-modal[dir="ltr"] .azul-edit-section h4,
+  #edit-profile-modal[dir="ltr"] .azul-edit-grid label,
+  #edit-profile-modal[dir="ltr"] .azul-edit-field,
+  #edit-profile-modal[dir="ltr"] .azul-edit-note,
+  #edit-profile-modal[dir="ltr"] .azul-edit-readonly { text-align:left !important; }
+  #edit-profile-modal[dir="ltr"] .azul-edit-grid input,
+  #edit-profile-modal[dir="ltr"] .azul-edit-grid select,
+  #edit-profile-modal[dir="ltr"] .azul-edit-grid textarea,
+  #edit-profile-modal[dir="ltr"] .azul-edit-picker-trigger,
+  #edit-profile-modal[dir="ltr"] #edit-name-input { direction:ltr !important; text-align:left !important; }
+  #edit-profile-modal[dir="ltr"] .azul-edit-picker-trigger { flex-direction:row !important; }
+  #edit-profile-modal[dir="ltr"] .azul-edit-pledge { direction:ltr !important; text-align:left !important; }
+  #edit-profile-modal[dir="ltr"] .azul-edit-chips { justify-content:flex-start !important; }
+  .azul-edit-picker-sheet[dir="ltr"] { direction:ltr !important; text-align:left !important; }
+  .azul-edit-picker-sheet[dir="ltr"] .azul-edit-picker-heading,
+  .azul-edit-picker-sheet[dir="ltr"] .azul-edit-picker-search-wrap,
+  .azul-edit-picker-sheet[dir="ltr"] .azul-edit-picker-options { direction:ltr !important; text-align:left !important; }
+</style>
 
 <style id="azul-edit-profile-single-scroll-layout">
   #edit-profile-modal { overflow:hidden !important; }
@@ -1501,7 +1525,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v62-edit-profile-remaining-values-localization';
+      const AZUL_TRANSLATION_VERSION = 'v63-edit-profile-locale-direction';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7045,7 +7069,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const closeButton = overlay.querySelector('.azul-edit-picker-close');
                 if (closeButton) closeButton.setAttribute('aria-label', pickerText('إغلاق'));
                 const dialog = overlay.querySelector('.azul-edit-picker-sheet');
-                if (dialog) dialog.setAttribute('aria-label', pickerText('اختر'));
+                if (dialog) {
+                    dialog.setAttribute('aria-label', pickerText('اختر'));
+                    dialog.dir = lang === 'ar' ? 'rtl' : 'ltr';
+                }
                 search.value = '';
                 const lang = String(document.documentElement.lang || 'ar').split('-')[0];
                 const placeholders = {
@@ -7306,9 +7333,16 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         function openEditProfileModal() {
             const editModal = document.getElementById('edit-profile-modal');
+            const editLang = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
+            const editDir = editLang === 'ar' ? 'rtl' : 'ltr';
+            editModal.dir = editDir;
+            editModal.querySelector('.azul-edit-sheet')?.setAttribute('dir', editDir);
+            editModal.querySelector('#edit-profile-five-sections')?.setAttribute('dir', editDir);
+            const pickerSheet = document.querySelector('#azul-edit-picker-overlay .azul-edit-picker-sheet');
+            if (pickerSheet) pickerSheet.dir = editDir;
             editModal.classList.remove('hidden');
             // Re-translate the freshly opened edit sheet using the active bundled locale.
-            azulTranslateTree(editModal, document.documentElement.lang || 'ar');
+            azulTranslateTree(editModal, editLang);
             loadPhotoAlbum().catch(e => console.warn('Photo album unavailable:', e.message));
             loadEditProfileFiveSections().catch(e => openToast(e.message || 'تعذر تحميل بيانات الملف الشخصي'));
         }
