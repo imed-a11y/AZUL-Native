@@ -9067,16 +9067,22 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           // are already started by the original loader but must not block login.
           await azulOriginalLoadCloudMe({...options,waitForSettings:false,waitForAlbum:false});
           if(!azulInitialCloudSyncPromise){
-            const jobs=[
-              ['Cloud profiles',()=>azulLoadCloudProfiles()],
-              ['Explore history',()=>azulLoadExploreHistory()],
-              ['Cloud chats',()=>azulLoadCloudChats()],
-              ['Sent compliments',()=>window.azulLoadSentCompliments()]
-            ];
-            azulInitialCloudSyncPromise=Promise.allSettled(jobs.map(async([label,run])=>{
-              try{return await run();}
-              catch(e){console.warn(label+' unavailable',e?.message||e);return null;}
-            })).finally(()=>{azulInitialCloudSyncPromise=null;});
+            // Load authoritative profile photos before building marriage-chat cards.
+            // Running both requests concurrently allowed /api/chats to render first
+            // with fallback avatars, producing inconsistent crops/sources by timing.
+            azulInitialCloudSyncPromise=(async()=>{
+              try{await azulLoadCloudProfiles();}
+              catch(e){console.warn('Cloud profiles unavailable',e?.message||e);}
+              const jobs=[
+                ['Explore history',()=>azulLoadExploreHistory()],
+                ['Cloud chats',()=>azulLoadCloudChats()],
+                ['Sent compliments',()=>window.azulLoadSentCompliments()]
+              ];
+              await Promise.allSettled(jobs.map(async([label,run])=>{
+                try{return await run();}
+                catch(e){console.warn(label+' unavailable',e?.message||e);return null;}
+              }));
+            })().finally(()=>{azulInitialCloudSyncPromise=null;});
           }
           // Do not await secondary lists: the authenticated shell can render now.
           if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(()=>{if(document.visibilityState==='visible'&&azulToken()) azulCheckIncomingCalls();},15000);
