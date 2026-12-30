@@ -8464,22 +8464,33 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       img.dataset.azulFaceZoom = '1';
       return;
     }
-    // Chat thumbnails use one stable centered crop in every locale.
-    // Small/abstract avatars can produce false face detections; applying those
-    // coordinates shifts the image sideways. Keep face-aware positioning for
-    // the large profile display only, and never move or zoom chat thumbnails.
+    // Chat thumbnails use the same detected-face crop calculation in every locale.
+    // Solve object-position from the detected face center and the actual cover overflow,
+    // so the face stays centered without scaling or modifying the source image.
     if (img && img.closest('.azul-chat-conversation-avatar')) {
+      const box = img.getBoundingClientRect();
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      if (!box.width || !box.height || !iw || !ih) return;
+      const scale = Math.max(box.width / iw, box.height / ih);
+      const renderedW = iw * scale, renderedH = ih * scale;
+      const overflowX = Math.max(0, renderedW - box.width);
+      const overflowY = Math.max(0, renderedH - box.height);
+      const fx = Math.max(0, Math.min(1, Number(face.x)));
+      const fy = Math.max(0, Math.min(1, Number(face.y)));
+      const posX = overflowX ? Math.max(0, Math.min(1, (fx * renderedW - box.width / 2) / overflowX)) : 0.5;
+      const posY = overflowY ? Math.max(0, Math.min(1, (fy * renderedH - box.height / 2) / overflowY)) : 0.5;
       img.style.top = '0';
       img.style.left = '0';
       img.style.width = '100%';
       img.style.height = '100%';
       img.style.objectFit = 'cover';
-      img.style.objectPosition = '50% 50%';
-      img.style.transform = 'none';
+      img.style.setProperty('object-position', (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%', 'important');
+      img.style.setProperty('transform', 'none', 'important');
       img.style.transformOrigin = '50% 50%';
       img.style.animation = 'none';
       img.style.transition = 'none';
       img.dataset.azulFaceZoom = '1';
+      img.dataset.azulFaceCenter = JSON.stringify(face);
       return;
     }
     // Explore shelf/history photos must remain in a fixed centered crop.
