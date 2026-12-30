@@ -1284,8 +1284,8 @@
   "; overlay.className =": "); overlay.className",
   "; overlay.hidden = true; overlay.innerHTML = `": "); overlay. tersembunyi tersembunyi tersembunyi = benar; overlay.innerHTML = `",
   "اختر": "Pilih",
-  "ابحث هنا...": "Lihat di sini...",
-  "استخدام القيمة المكتوبة": "Gunakan nilai yang dimasukkan",
+  "ابحث هنا...": "Cari di sini...",
+  "استخدام القيمة المكتوبة": "Gunakan nilai yang ditaip",
   ").textContent = value; trigger.setAttribute(": ").textContent = nilai; pemicu.setAttribute(",
   "); button.type =": "Tombol. type=",
   "; button.className =": "; button.className =",
@@ -3820,7 +3820,7 @@
   "Turkiye": "Turkiye",
   "Democratic Republic of the Congo": "Republik Demokratik Rakyat Demokratik Kongo",
   "ابحث عن دولة": "Cari sebuah negara.",
-  "ابحث عن مهنتك أو اكتبها": "Cari pekerjaan anda atau masukkannya",
+  "ابحث عن مهنتك أو اكتبها": "Cari atau masukkan pekerjaan anda",
   "Search religions": "Agama pencarian",
   "ابحث عن الديانة": "Cari agamanya.",
   "Search marital statuses": "Cari status perkawinan",
@@ -4090,7 +4090,7 @@
   "أوقف Android تشغيل الميكروفون أو الكاميرا. أغلق التطبيقات التي تستخدمهما ثم حاول مجدداً.": "Android telah menghentikan mikrofon atau kamera. Tutup aplikasi yang menggunakannya, kemudian cuba lagi.",
   "اختر الجنس": "Pilih jantina",
   "اختر البلد": "Pilih negara",
-  "اختر العمل أو المهنة": "Pilih bidang kerja atau pekerjaan",
+  "اختر العمل أو المهنة": "Pilih pekerjaan",
   "اختر مكان الإقامة المفضل": "Pilih tempat tinggal pilihan",
   "اختر موعد الزواج المتوقع": "Pilih tarikh perkahwinan yang dijangka",
   "لا توجد اقتراحات متاحة في هذا المكان حالياً.": "Tiada cadangan tersedia di sini buat masa ini.",
@@ -4104,5 +4104,6 @@
   "ألمانيا": "Jerman",
   "ابحث عن البلد بالعربية أو الإنجليزية": "Cari negara dalam bahasa Arab atau Inggeris",
   "ابحث في القائمة...": "Cari dalam senarai...",
-  "استخدام": "Gunakan"
+  "استخدام": "Gunakan",
+  "تم": "Selesai"
 }
