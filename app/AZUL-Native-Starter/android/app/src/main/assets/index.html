@@ -5541,11 +5541,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (section === 'online') return (Array.isArray(appState.onlineProfiles) ? appState.onlineProfiles : []).filter(p => p.online === true);
             if (section === 'nearby') return profiles.map(p => ({...p, distanceKm:getProfileDistanceKm(p)})).filter(p => p.distanceKm !== null).sort((a,b) => a.distanceKm-b.distanceKm);
             if (section === 'compliment') {
-                const chosenCity = appState.lastSearchCity || (appState.filters?.city && appState.filters.city !== 'all' ? appState.filters.city : null);
-                if (chosenCity) {
-                    const needle = String(chosenCity).toLocaleLowerCase();
-                    return profiles.filter(p => [p.city,p.country,p.location].filter(Boolean).join(' ').toLocaleLowerCase().includes(needle));
-                }
+                // /api/profiles already enforces the registered/selected country and
+                // opposite-gender rules server-side. Do not re-filter by city text here:
+                // that incorrectly hides valid same-country profiles (especially travel codes).
                 return profiles.slice().sort(() => Math.random() - 0.5);
             }
             return [];
