@@ -8464,11 +8464,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       img.dataset.azulFaceZoom = '1';
       return;
     }
-    // English keeps its established centered crop. Malay and Indonesian chat
-    // avatars use the existing server face coordinates so the subject stays
-    // naturally framed inside the same circular thumbnail.
-    if (img && img.closest('.azul-chat-conversation-avatar') &&
-        !['ms','id'].includes(String(document.documentElement.lang||'ar').toLowerCase().split('-')[0])) {
+    // Active-chat avatars must always use the same neutral centered crop as English.
+    // Do not apply face-metadata zoom or translation to these small circular thumbnails.
+    if (img && img.closest('.azul-chat-conversation-avatar')) {
       img.style.top = '0';
       img.style.left = '0';
       img.style.width = '100%';
@@ -8594,11 +8592,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
-    // Keep the English chat thumbnail behavior unchanged. For Malay and
-    // Indonesian, continue through the existing server face-framing pipeline
-    // so faces are positioned cleanly inside the circular chat thumbnail.
-    if (img.closest && img.closest('#view-chat .azul-chat-conversation-avatar') &&
-        !['ms','id'].includes(String(document.documentElement.lang||'ar').toLowerCase().split('-')[0])) {
+    // All chat languages use the same centered cover crop. Face metadata zoom
+    // is reserved for the large profile display and must never enlarge chat faces.
+    if (img.closest && img.closest('#view-chat .azul-chat-conversation-avatar')) {
       img.style.position = 'absolute';
       img.style.inset = '0';
       img.style.width = '100%';
