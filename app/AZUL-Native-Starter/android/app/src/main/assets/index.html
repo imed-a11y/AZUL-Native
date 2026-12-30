@@ -1753,6 +1753,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         azulRefreshMembershipCardLanguage(lang);
         azulRefreshPrivacyLogoutLanguage(lang);
         azulRefreshMenuTabsLanguage(lang);
+        azulRefreshProfileActionLabels(lang);
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
         azulRefreshNewPostButtonLanguage(lang);
@@ -1848,6 +1849,31 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         button.textContent='';
         if(icon) button.appendChild(icon);
         button.appendChild(document.createTextNode(' '+(labels[lang]||labels.en)));
+      }
+      function azulRefreshProfileActionLabels(lang=document.documentElement.lang||'ar'){
+        const labels={
+          ar:{share:'مشاركة',edit:'تعديل الملف'},
+          en:{share:'Share',edit:'Edit Profile'},
+          ms:{share:'Kongsi',edit:'Edit Profil'},
+          id:{share:'Bagikan',edit:'Edit Profil'}
+        };
+        const selected=labels[lang]||labels.en;
+        const share=document.querySelector('#view-menu .azul-profile-actions .azul-share-btn');
+        const edit=document.querySelector('#view-menu .azul-profile-actions .azul-edit-btn');
+        const setLabel=(button,value)=>{
+          if(!button) return;
+          const nodes=Array.from(button.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE);
+          if(nodes.length){
+            nodes[0].textContent=' '+value+' ';
+            nodes.slice(1).forEach(node=>node.remove());
+          } else {
+            const icon=button.querySelector('i');
+            if(icon) button.insertBefore(document.createTextNode(value+' '),icon);
+            else button.textContent=value;
+          }
+        };
+        setLabel(share,selected.share);
+        setLabel(edit,selected.edit);
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
       // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
