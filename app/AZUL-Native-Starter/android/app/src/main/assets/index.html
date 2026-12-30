@@ -11099,3 +11099,49 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
 #view-chat .azul-chat-shield,
 #view-chat .azul-chat-header-actions{position:relative!important;z-index:2!important}
 </style>
+
+
+<style id="azul-chat-active-avatar-fixed-cross-language-v1">
+/* Keep active-chat avatar geometry identical in Arabic, English, and Malay. */
+#view-chat .azul-chat-conversation-card{
+  min-width:0!important;
+}
+#view-chat .azul-chat-conversation-card .azul-chat-conversation-avatar{
+  position:relative!important;
+  display:block!important;
+  box-sizing:border-box!important;
+  width:76px!important;
+  height:76px!important;
+  min-width:76px!important;
+  min-height:76px!important;
+  max-width:76px!important;
+  max-height:76px!important;
+  flex:0 0 76px!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+}
+#view-chat .azul-chat-conversation-card .azul-chat-conversation-avatar>img{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  border-radius:50%!important;
+}
+#view-chat .azul-chat-conversation-card .azul-chat-conversation-copy{
+  min-width:0!important;
+  flex:1 1 0%!important;
+  overflow:hidden!important;
+}
+#view-chat .azul-chat-conversation-card .azul-chat-conversation-time,
+#view-chat .azul-chat-conversation-card .azul-chat-conversation-open{
+  flex-shrink:0!important;
+}
+</style>
