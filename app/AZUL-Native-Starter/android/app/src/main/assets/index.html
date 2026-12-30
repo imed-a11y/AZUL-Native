@@ -1501,7 +1501,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v59-edit-profile-verification-section-localization';
+      const AZUL_TRANSLATION_VERSION = 'v60-edit-profile-photo-album-localization';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7332,8 +7332,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     });
                 }
                 await loadPhotoAlbum();
-                openToast('تم حفظ الصور في ألبومك السحابي الأصلي 📸');
-            } catch (error) { openToast(error.message || 'تعذر رفع الصورة'); }
+                openToast(azulT('تم حفظ الصور في ألبومك السحابي الأصلي 📸'));
+            } catch (error) { openToast(error.message || azulT('تعذر رفع الصورة')); }
             finally { event.target.value = ''; }
         }
 
@@ -7347,9 +7347,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (count) count.textContent = `${photos.length} / 5`;
             if (grid) grid.innerHTML = photos.map(photo => `
                 <div class="relative aspect-square rounded-xl overflow-hidden bg-white border ${photo.isPrimary ? 'border-AzulRoyal ring-2 ring-purple-300' : 'border-purple-100'}">
-                    <img src="${photo.url}" alt="صورة من ألبومك" loading="lazy" class="w-full h-full object-cover">
-                    ${photo.isPrimary ? '<span class="absolute bottom-0 inset-x-0 text-center bg-AzulRoyal/90 text-white text-[9px] py-1">رئيسية</span>' : `<button type="button" onclick="setPrimaryPhoto('${photo.id}')" class="absolute bottom-1 inset-x-1 rounded-lg bg-white/90 text-AzulRoyal text-[9px] font-bold py-1">اجعلها رئيسية</button>`}
-                    <button type="button" onclick="deleteAlbumPhoto('${photo.id}')" aria-label="حذف الصورة" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/65 text-white text-xs">×</button>
+                    <img src="${photo.url}" alt="${azulT('صورة من ألبومك')}" loading="lazy" class="w-full h-full object-cover">
+                    ${photo.isPrimary ? `<span class="absolute bottom-0 inset-x-0 text-center bg-AzulRoyal/90 text-white text-[9px] py-1">${azulT('رئيسية')}</span>` : `<button type="button" onclick="setPrimaryPhoto('${photo.id}')" class="absolute bottom-1 inset-x-1 rounded-lg bg-white/90 text-AzulRoyal text-[9px] font-bold py-1">${azulT('اجعلها رئيسية')}</button>`}
+                    <button type="button" onclick="deleteAlbumPhoto('${photo.id}')" aria-label="${azulT('حذف الصورة')}" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/65 text-white text-xs">×</button>
                 </div>`).join('');
             if (photos.length) {
                 const primary = photos.find(x => x.isPrimary) || photos[0];
@@ -7366,20 +7366,20 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const me = await azulApi('/api/me');
                 appState.userProfile.avatar = me?.user?.avatar_url || appState.userProfile.avatar;
                 syncUserProfileUI();
-                openToast('تم تعيين الصورة الرئيسية 💜');
-            } catch (e) { openToast(e.message || 'تعذر تغيير الصورة الرئيسية'); }
+                openToast(azulT('تم تعيين الصورة الرئيسية 💜'));
+            } catch (e) { openToast(e.message || azulT('تعذر تغيير الصورة الرئيسية')); }
         }
 
         async function deleteAlbumPhoto(photoId) {
-            if (!confirm('هل تريد حذف هذه الصورة نهائياً؟')) return;
+            if (!confirm(azulT('هل تريد حذف هذه الصورة نهائياً؟'))) return;
             try {
                 await azulApi(`/api/me/photos/${photoId}`, {method:'DELETE'});
                 await loadPhotoAlbum();
                 const me = await azulApi('/api/me');
                 appState.userProfile.avatar = me?.user?.avatar_url || '';
                 syncUserProfileUI();
-                openToast('تم حذف الصورة');
-            } catch (e) { openToast(e.message || 'تعذر حذف الصورة'); }
+                openToast(azulT('تم حذف الصورة'));
+            } catch (e) { openToast(e.message || azulT('تعذر حذف الصورة')); }
         }
 
         async function saveProfileEdits() {
