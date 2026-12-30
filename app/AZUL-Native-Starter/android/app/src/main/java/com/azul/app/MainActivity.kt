@@ -704,6 +704,8 @@ class MainActivity : ComponentActivity() {
     // AZUL has no background-call mode; retaining capture here can lock Android's mic.
     override fun onPause() {
         isAppForeground = false
+        // Release the display keep-awake flag whenever AZUL leaves the foreground.
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (::webView.isInitialized) {
             // Android can pause the Activity while its camera/microphone
             // permission dialog is visible. Keep WebView active until that
@@ -728,6 +730,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isAppForeground = true
+        // Keep the display awake throughout the foreground AZUL app session.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (::webView.isInitialized) {
             webView.onResume()
             webView.postDelayed({ if (::webView.isInitialized) webView.evaluateJavascript("window.AzulNative && window.AzulNative.requestPushToken()", null) }, 800)
