@@ -1469,27 +1469,27 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   // Apply a final strict country-code check before returning discovery profiles.
   // The SQL conditions above support legacy country-name records; this guard prevents
   // mixed-country rows when old onboarding data contains conflicting country fields.
-  const countryFilteredRows = result.rows.filter(row => {
+  const countryFilteredRows = result.rows.flatMap(row => {
     const registration = row.onboarding_profile && typeof row.onboarding_profile === 'object'
       ? row.onboarding_profile : {};
-    const countryValues = [
+    const nested = registration.profile && typeof registration.profile === 'object'
+      ? registration.profile : {};
+    const values = [
       registration.countryCode, registration.country_code, registration.country_code_iso2,
+      nested.countryCode, nested.country_code, nested.country_code_iso2,
       registration.countryName, registration.country_name, registration.country,
-      row.country
+      registration.nationality, nested.countryName, nested.country_name, nested.country,
+      nested.nationality, row.country
     ].map(value => String(value || '').trim()).filter(Boolean);
-    const resolvedCodes = countryValues.map(value => {
-      const upper = value.toUpperCase();
-      if (/^[A-Z]{2}$/.test(upper)) return upper;
-      return azulCountryCodes.get(value.toLocaleLowerCase()) ||
-        azulCountryCodes.get(normalizeAzulCountry(value)) || '';
-    }).filter(Boolean);
-    if (targetCountryCode) {
-      // If legacy registration fields disagree, exclude the profile rather than
-      // accidentally exposing a person from another country.
-      return resolvedCodes.length > 0 && resolvedCodes.every(code => code === targetCountryCode);
-    }
-    const normalizedValues = countryValues.map(value => value.toLocaleLowerCase());
-    return normalizedValues.length > 0 && normalizedValues.every(value => targetCountryNames.includes(value));
+    // Prefer an explicitly stored ISO country code. If none exists, resolve the
+    // first populated registered-country field through the complete country directory.
+    const explicitCode = values.map(value => value.toUpperCase()).find(value => /^[A-Z]{2}$/.test(value));
+    const resolvedCode = explicitCode || values.map(value =>
+      azulCountryCodes.get(value.toLocaleLowerCase()) ||
+      azulCountryCodes.get(normalizeAzulCountry(value)) || ''
+    ).find(Boolean) || '';
+    if (!targetCountryCode || resolvedCode !== targetCountryCode) return [];
+    return [{ ...row, country_code: resolvedCode }];
   });
   res.json({ profiles: countryFilteredRows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
 }));
