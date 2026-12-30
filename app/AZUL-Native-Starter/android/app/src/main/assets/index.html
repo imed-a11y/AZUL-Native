@@ -8464,6 +8464,22 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       img.dataset.azulFaceZoom = '1';
       return;
     }
+    // Active-chat avatars must use the same fixed centered crop in every
+    // language. Do not apply face-metadata positioning to these small circles.
+    if (img && img.closest('.azul-chat-conversation-avatar')) {
+      img.style.top = '0';
+      img.style.left = '0';
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.objectFit = 'cover';
+      img.style.objectPosition = '50% 50%';
+      img.style.transform = 'none';
+      img.style.transformOrigin = '50% 50%';
+      img.style.animation = 'none';
+      img.style.transition = 'none';
+      img.dataset.azulFaceZoom = '1';
+      return;
+    }
     // Explore shelf/history photos must remain in a fixed centered crop.
     // Face metadata is still retained and used by the marriage deck and avatar frames.
     if (isExplorePhotoFrame(img)) return;
