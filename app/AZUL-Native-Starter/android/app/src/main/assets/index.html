@@ -9449,7 +9449,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               catch(error){lastCompleteError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));}
             }
             if(!completed)throw lastCompleteError||new Error('AUDIO_COMPLETE_FAILED');
-            if(chatId===azulActiveChatId)await azulRefreshMessages();openToast('تم إرسال التسجيل الصوتي الحقيقي 🎤');
+            if(chatId===azulActiveChatId)await azulRefreshMessages();
           }catch(e){openToast('تعذر إرسال التسجيل: '+(e.message||'خطأ غير معروف'));}
           finally{azulRecorderStream?.getTracks().forEach(t=>t.stop());azulRecorderStream=null;mediaRecorder=null;azulRecorderChunks=[];azulVoiceUploadInFlight=false;}
         };
