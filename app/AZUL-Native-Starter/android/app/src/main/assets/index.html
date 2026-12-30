@@ -6320,6 +6320,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 feed.innerHTML = '<div class="p-6 text-center text-neutral-400 text-sm">لا توجد منشورات هنا بعد. كن أول من يشارك 💜</div>';
                 return;
             }
+            const communityUi = ({
+                en: { like: 'Like', comments: 'Comments', share: 'Share', comment: 'Comment', placeholder: 'Write your comment here...', votes: 'votes cast' },
+                ms: { like: 'Suka', comments: 'Komen', share: 'Kongsi', comment: 'Komen', placeholder: 'Tulis komen anda di sini...', votes: 'undi diterima' },
+                id: { like: 'Suka', comments: 'Komentar', share: 'Bagikan', comment: 'Komentar', placeholder: 'Tulis komentar Anda di sini...', votes: 'suara masuk' }
+            })[document.documentElement.lang] || { like: 'إعجاب', comments: 'تعليقات', share: 'مشاركة', comment: 'تعليق', placeholder: 'اكتب تعليقك هنا...', votes: 'صوت مشارك' };
             feed.innerHTML = posts.map(post => {
                 const isLiked = !!post.liked;
                 const votedOptId = post.myVote || appState.votedPolls?.[post.id];
@@ -6333,7 +6338,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             ${votedOptId ? `<div class="absolute inset-y-0 right-0 bg-AzulLavender/15" style="width:${pct}%"></div>` : ''}
                             <div class="relative z-10 flex justify-between items-center text-xs font-extrabold"><span class="text-obsidian">${azulT(opt.label)} ${chosen?'💜':''}</span>${votedOptId?`<span class="text-AzulRoyal">${pct}%</span>`:''}</div>
                         </button>`;
-                    }).join('')}<p class="text-[10px] text-neutral-400 font-bold">${total} صوت مشارك</p></div>`;
+                    }).join('')}<p class="text-[10px] text-neutral-400 font-bold">${total} ${communityUi.votes}</p></div>`;
                 }
                 const comments = (post.replies||[]).map(r=>`<div class="text-xs"><span class="font-black text-AzulRoyal">${azulName(r.author)}: </span><span class="text-neutral-700">${azulT(r.text)}</span></div>`).join('');
                 return `<article class="p-4 rounded-3xl bg-white border border-purple-100/80 shadow-4k-soft">
@@ -6342,12 +6347,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     <p class="text-xs text-obsidian mt-3 leading-relaxed font-semibold whitespace-pre-wrap">${azulT(post.content)}</p>
                     ${pollHtml}
                     ${comments ? `<div class="mt-3 p-3 rounded-2xl bg-AzulTint/50 border border-purple-100/70 space-y-2">${comments}</div>`:''}
-                    <div class="mt-3 flex items-center gap-2"><input id="comment-input-${post.id}" type="text" maxlength="1000" placeholder="اكتب تعليقك هنا..." onkeypress="if(event.key==='Enter') submitPostComment('${post.id}')" class="flex-1 bg-neutral-50 border border-purple-100 rounded-full px-3.5 py-1.5 text-xs focus:outline-none focus:border-AzulViolet">
-                    <button onclick="submitPostComment('${post.id}')" class="px-3.5 py-1.5 rounded-full bg-AzulTint text-AzulRoyal text-xs font-black">تعليق</button></div>
+                    <div class="mt-3 flex items-center gap-2"><input id="comment-input-${post.id}" type="text" maxlength="1000" placeholder="${communityUi.placeholder}" onkeypress="if(event.key==='Enter') submitPostComment('${post.id}')" class="flex-1 bg-neutral-50 border border-purple-100 rounded-full px-3.5 py-1.5 text-xs focus:outline-none focus:border-AzulViolet">
+                    <button onclick="submitPostComment('${post.id}')" class="px-3.5 py-1.5 rounded-full bg-AzulTint text-AzulRoyal text-xs font-black">${communityUi.comment}</button></div>
                     <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-purple-100/60 text-xs font-extrabold text-neutral-500">
-                    <button onclick="toggleJamaaLike('${post.id}')" class="flex items-center gap-1.5 transition ${isLiked?'text-AzulViolet':'hover:text-obsidian'}"><i class="${isLiked?'fa-solid':'fa-regular'} fa-heart text-sm"></i><span>${post.likes} إعجاب</span></button>
-                    <span class="text-[11px] text-neutral-400">${post.replies.length} تعليقات</span>
-                    <button onclick="shareJamaaPost('${post.id}')" class="flex items-center gap-1.5 hover:text-obsidian"><i class="fa-solid fa-share text-sm"></i> مشاركة</button></div>
+                    <button onclick="toggleJamaaLike('${post.id}')" class="flex items-center gap-1.5 transition ${isLiked?'text-AzulViolet':'hover:text-obsidian'}"><i class="${isLiked?'fa-solid':'fa-regular'} fa-heart text-sm"></i><span>${post.likes} ${communityUi.like}</span></button>
+                    <span class="text-[11px] text-neutral-400">${post.replies.length} ${communityUi.comments}</span>
+                    <button onclick="shareJamaaPost('${post.id}')" class="flex items-center gap-1.5 hover:text-obsidian"><i class="fa-solid fa-share text-sm"></i> ${communityUi.share}</button></div>
                 </article>`;
             }).join('');
         }
