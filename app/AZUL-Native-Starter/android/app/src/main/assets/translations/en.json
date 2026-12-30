@@ -1388,8 +1388,8 @@
   "تم حفظ جميع معلومات ملفك الشخصي بنجاح ✅": "All your personal file information has been successfully filed.",
   "AZUL profile save failed:": "AZUL profile save failed:",
   "INVALID_INPUT": "INVALID_INPUT",
-  "رفض الخادم بعض البيانات": "The server turned down some data.",
-  "تعذر حفظ التعديلات. لم يتم إغلاق الصفحة، حاول مرة أخرى": "The page hasn't been closed.",
+  "رفض الخادم بعض البيانات": "The server rejected some of the submitted data",
+  "تعذر حفظ التعديلات. لم يتم إغلاق الصفحة، حاول مرة أخرى": "Could not save changes. The page remains open; please try again.",
   "#7C3AED": "#7C3AED",
   "تهانينا! تم توثيق حسابك بالشارة الرسمية ✓": "Congratulations!",
   "تم نسخ رابط ملفك في Azul لمشاركته 🔗": "Your file link was copied in Azul to share it.",
@@ -3397,7 +3397,7 @@
   "يجب أن يتكون الاسم من 2 إلى 80 حرفاً": "The name must be 2 to 80 letters.",
   "العمر يجب أن يكون بين 18 و100": "Age must be between 18 and 100.",
   "رجل": "Man.",
-  "قيمة الجنس غير صحيحة": "The value of sex isn't right.",
+  "قيمة الجنس غير صحيحة": "Invalid gender value",
   "يرجى اختيار بلد صحيح": "Please choose a valid country.",
   "النبذة لا يجب أن تتجاوز 500 حرف": "The profile should not exceed 500 letters.",
   "اسم المدينة طويل جداً": "The city's name is too long.",
@@ -4105,5 +4105,7 @@
   "تعذر حذف الصورة": "Could not delete the photo",
   "تم حفظ الصور في ألبومك السحابي الأصلي 📸": "Photos saved to your original cloud album 📸",
   "تعذر رفع الصورة": "Could not upload the photo",
-  "تعذر تحميل بيانات الملف الشخصي": "Could not load profile information"
+  "تعذر تحميل بيانات الملف الشخصي": "Could not load profile information",
+  "gender: قيمة الجنس غير صحيحة": "gender: Invalid gender value",
+  "تحقق من البيانات وحاول مجدداً.": "Please check the information and try again."
 }
