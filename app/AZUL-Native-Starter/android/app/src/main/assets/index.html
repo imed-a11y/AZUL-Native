@@ -1198,42 +1198,27 @@
 </style>
 
 <style id="azul-membership-black-haze-edges">
-  /* Wider, slightly stronger soft black haze around the crown and white copy. */
+  /* Keep the membership crown and white copy clean, with no black haze. */
   .azul-basic-membership-name .azul-membership-crown {
-    filter:
-      drop-shadow(0 2px 4px rgba(0,0,0,.62))
-      drop-shadow(0 0 10px rgba(0,0,0,.48))
-      drop-shadow(0 0 19px rgba(0,0,0,.28)) !important;
+    filter: none !important;
   }
   .azul-basic-membership-name #current-plan-title,
   .azul-basic-membership p {
-    text-shadow:
-      0 2px 4px rgba(0,0,0,.68),
-      0 0 9px rgba(0,0,0,.52),
-      0 0 17px rgba(0,0,0,.32) !important;
+    text-shadow: none !important;
   }
 </style>
 
 
 <style id="azul-membership-black-haze-strong-final">
-  /* Stronger dark contour and broad black haze for clear contrast on the artwork. */
+  /* Remove black shadow and outline only from the membership white copy and crown. */
   #view-menu .azul-basic-membership-name #current-plan-title,
   #view-menu .azul-basic-membership p {
-    -webkit-text-stroke: .55px rgba(0,0,0,.72) !important;
-    paint-order: stroke fill !important;
-    text-shadow:
-      0 1px 1px rgba(0,0,0,.98),
-      0 2px 3px rgba(0,0,0,.95),
-      0 0 6px rgba(0,0,0,.88),
-      0 0 12px rgba(0,0,0,.72),
-      0 0 21px rgba(0,0,0,.52) !important;
+    -webkit-text-stroke: 0 transparent !important;
+    paint-order: normal !important;
+    text-shadow: none !important;
   }
   #view-menu .azul-basic-membership-name .azul-membership-crown {
-    filter:
-      drop-shadow(0 2px 2px rgba(0,0,0,.98))
-      drop-shadow(0 0 5px rgba(0,0,0,.92))
-      drop-shadow(0 0 11px rgba(0,0,0,.78))
-      drop-shadow(0 0 20px rgba(0,0,0,.58)) !important;
+    filter: none !important;
   }
 </style>
 
