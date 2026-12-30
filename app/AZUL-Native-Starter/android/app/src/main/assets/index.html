@@ -11205,3 +11205,42 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
 
 
 <!-- AZUL chat avatar parity: match the English card's fixed circular crop in every locale. -->
+
+
+<style id="azul-chat-avatar-layout-rebuild-v1">
+/* Rebuilt active-chat avatar layout: image frame and unread badge are independent.
+   Keep this final rule after legacy locale and image styles. */
+#view-chat #active-chats-list .azul-chat-avatar-wrap{
+ position:relative!important;display:block!important;
+ width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;
+ max-width:76px!important;max-height:76px!important;flex:0 0 76px!important;
+ align-self:center!important;overflow:visible!important;box-sizing:border-box!important;isolation:isolate!important;
+}
+#view-chat #active-chats-list .azul-chat-avatar-wrap>.azul-chat-conversation-avatar{
+ position:relative!important;inset:auto!important;display:block!important;
+ width:76px!important;height:76px!important;min-width:76px!important;min-height:76px!important;
+ max-width:76px!important;max-height:76px!important;flex:0 0 76px!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+ border:3px solid #8b45c7!important;border-radius:50%!important;background:#fff!important;
+}
+#view-chat #active-chats-list .azul-chat-avatar-wrap>.azul-chat-conversation-avatar>img{
+ position:absolute!important;inset:0!important;display:block!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:50%!important;object-fit:cover!important;object-position:50% 50%!important;
+ transform:none!important;scale:1!important;zoom:1!important;clip-path:circle(50% at 50% 50%)!important;
+ animation:none!important;transition:none!important;
+}
+#view-chat #active-chats-list .azul-chat-avatar-wrap>.azul-unread-count{
+ position:absolute!important;top:-4px!important;left:-4px!important;right:auto!important;bottom:auto!important;z-index:5!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;
+ max-width:26px!important;max-height:26px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;
+ border:2px solid #fff!important;border-radius:50%!important;background:#6d28a8!important;color:#fff!important;
+ font-size:10px!important;font-weight:900!important;line-height:1!important;white-space:nowrap!important;pointer-events:none!important;
+}
+#view-chat #active-chats-list .azul-chat-avatar-wrap>.glow-green-dot{
+ position:absolute!important;right:0!important;bottom:2px!important;z-index:5!important;
+}
+</style>
+
