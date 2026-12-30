@@ -5326,6 +5326,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             appState.filters.distanceKm = Number(document.getElementById('filter-distance-km').value || 0);
             saveState();
             closeModal('filter-modal');
+            azulLoadCloudProfiles().then(() => renderDiscoveryCards())
+                .catch(error => console.warn('AZUL country filter refresh failed:', error));
             renderDiscoveryCards();
             openToast(`${azulT('تم تطبيق الفلاتر')} (${getFilteredProfiles().length} ${azulT('ملف متطابق')}) 🎯`);
         }
@@ -5343,6 +5345,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             document.getElementById('filter-verified-only').checked = false;
             saveState();
             closeModal('filter-modal');
+            azulLoadCloudProfiles().then(() => renderDiscoveryCards())
+                .catch(error => console.warn('AZUL default-country refresh failed:', error));
             renderDiscoveryCards();
             openToast('تم مسح جميع الفلاتر ✨');
         }
@@ -9173,8 +9177,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           const profileParams=new URLSearchParams({limit:'20',_azul_refresh:String(Date.now())});
           const travelCode=String(appState.travelCountryCode||'').trim().toUpperCase();
           const filterCode=String(appState.filters?.city||'').trim().toUpperCase();
-          if(appState.isGold&&/^[A-Z]{2}$/.test(travelCode)) profileParams.set('travelCountryCode',travelCode);
-          else if(/^[A-Z]{2}$/.test(filterCode)) profileParams.set('countryCode',filterCode);
+          if(/^[A-Z]{2}$/.test(filterCode)) profileParams.set('countryCode',filterCode);
+          else if(appState.isGold&&/^[A-Z]{2}$/.test(travelCode)) profileParams.set('travelCountryCode',travelCode);
           const r=await azulApi('/api/profiles?'+profileParams.toString());
           const rows=(r.profiles||[]).filter(x=>azulRealUUID(x.id));
           // A signed-in production session must only use server profiles. Normalize
