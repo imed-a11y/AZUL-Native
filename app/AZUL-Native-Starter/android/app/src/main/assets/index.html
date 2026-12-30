@@ -1625,6 +1625,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
           if(el) el.textContent=typeof dict[source]==='string'?dict[source]:source;
         });
       }
+      function azulRefreshNewPostButtonLanguage(lang=document.documentElement.lang||'ar'){
+        const label=document.getElementById('azul-new-post-label');
+        if(!label)return;
+        const dict=AZUL_TEXT[lang]||{};
+        const source='منشور جديد';
+        label.textContent=lang==='ar'?source:(typeof dict[source]==='string'?dict[source]:source);
+      }
       function azulRefreshIncomingComplimentsLanguage(lang=document.documentElement.lang||'ar'){
         const title=document.getElementById('azul-incoming-compliments-title');
         if(!title) return;
@@ -1711,6 +1718,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         azulRefreshMembershipCardLanguage(lang);
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
+        azulRefreshNewPostButtonLanguage(lang);
         azulRefreshChatMarriageTabLanguage(lang);
         azulRefreshIncomingComplimentsLanguage(lang);
         azulRefreshChatOptionsLanguage(lang);
@@ -2049,8 +2057,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button onclick="openNewPostModal()" class="px-3.5 py-2 rounded-full bg-AzulRoyal text-white text-xs font-black flex items-center gap-1.5 shadow-4k-violet active:scale-95 transition">
-                                <i class="fa-solid fa-plus"></i> منشور جديد
+                            <button id="azul-new-post-button" onclick="openNewPostModal()" class="px-3.5 py-2 rounded-full bg-AzulRoyal text-white text-xs font-black flex items-center gap-1.5 shadow-4k-violet active:scale-95 transition">
+                                <i class="fa-solid fa-plus"></i> <span id="azul-new-post-label">منشور جديد</span>
                             </button>
                         </div>
                     </div>
