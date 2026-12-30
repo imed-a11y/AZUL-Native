@@ -7423,7 +7423,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if (saveButton.dataset.saving === '1') return;
                 saveButton.dataset.saving = '1';
                 saveButton.disabled = true;
-                saveButton.textContent = 'جارٍ حفظ التغييرات...';
+                const saveLang = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
+                saveButton.textContent = ({
+                    ar:'جارٍ حفظ التغييرات...',
+                    en:'Saving changes...',
+                    ms:'Menyimpan perubahan...',
+                    id:'Menyimpan perubahan...'
+                })[saveLang] || 'Saving changes...';
             }
 
             try {
@@ -7483,7 +7489,13 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if (saveButton) {
                     saveButton.disabled = false;
                     saveButton.dataset.saving = '0';
-                    saveButton.textContent = 'حفظ التغييرات وتحديث الملف';
+                    const saveLang = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
+                    saveButton.textContent = ({
+                        ar:'حفظ التغييرات وتحديث الملف',
+                        en:'Save changes and update profile',
+                        ms:'Simpan perubahan dan kemas kini profil',
+                        id:'Simpan perubahan dan perbarui profil'
+                    })[saveLang] || 'Save changes and update profile';
                 }
             }
         }
