@@ -5531,7 +5531,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         ];
 
         function exploreProfileList() {
-            if (appState.exploreDemoMode && Array.isArray(appState.exploreDemoPeople)) return appState.exploreDemoPeople;
+            if (appState.exploreDemoMode && Array.isArray(appState.exploreDemoPeople)) return appState.exploreDemoPeople.filter(azulIsOppositeGenderProfile);
             return (appState.profiles || []).filter(azulIsOppositeGenderProfile).map(p => ({...p, img:p.photos?.[0] || p.avatar || p.avatar_url || '', photos:p.photos || [p.avatar || p.avatar_url || '']}));
         }
 
