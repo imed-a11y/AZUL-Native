@@ -6726,7 +6726,16 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             saveState();
             syncUserProfileUI();
             switchChatMode(appState.settings.mode);
-            openToast(`تم التبديل إلى: ${document.getElementById('menu-mode-label').innerText}`);
+            const lang=String(document.documentElement.lang||'ar').toLowerCase().split('-')[0];
+            const modeLabels={
+                ar:{marriage:'وضع الزواج',friends:'وضع الأصدقاء',prefix:'تم التبديل إلى: '},
+                en:{marriage:'Marriage Mode',friends:'Friends Mode',prefix:'Switched to: '},
+                ms:{marriage:'Mod Perkahwinan',friends:'Mod Rakan',prefix:'Ditukar kepada: '},
+                id:{marriage:'Mode Pernikahan',friends:'Mode Teman',prefix:'Beralih ke: '}
+            };
+            const copy=modeLabels[lang]||modeLabels.en;
+            const selectedMode=appState.settings.mode==='marriage'?copy.marriage:copy.friends;
+            openToast(copy.prefix+selectedMode);
         }
 
 
