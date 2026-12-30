@@ -10984,3 +10984,32 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
   border-radius: 50% !important;
 }
 </style>
+
+
+<script id="azul-accepted-compliment-circular-photo-fix">
+(function(){
+  const acceptedTitles=['Pujian diterima','Compliment received','تم استلام المجاملة','تم قبول المجاملة','مجاملة مقبولة'];
+  function applyAcceptedComplimentPhotoShape(){
+    const roots=document.querySelectorAll('[role="dialog"],[aria-modal="true"],[class*="modal"],[id*="modal"],[class*="sheet"],[id*="sheet"]');
+    roots.forEach(root=>{
+      const content=(root.innerText||root.textContent||'').replace(/\\s+/g,' ').trim();
+      if(!acceptedTitles.some(title=>content.includes(title))) return;
+      root.querySelectorAll('img').forEach(img=>{
+        img.style.setProperty('width','min(160px, 42vw)','important');
+        img.style.setProperty('height','min(160px, 42vw)','important');
+        img.style.setProperty('min-width','0','important');
+        img.style.setProperty('min-height','0','important');
+        img.style.setProperty('max-width','min(160px, 42vw)','important');
+        img.style.setProperty('max-height','min(160px, 42vw)','important');
+        img.style.setProperty('aspect-ratio','1 / 1','important');
+        img.style.setProperty('object-fit','cover','important');
+        img.style.setProperty('border-radius','50%','important');
+      });
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',applyAcceptedComplimentPhotoShape,{once:true});
+  else applyAcceptedComplimentPhotoShape();
+  const observer=new MutationObserver(applyAcceptedComplimentPhotoShape);
+  observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+})();
+</script>
