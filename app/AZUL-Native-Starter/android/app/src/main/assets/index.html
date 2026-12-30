@@ -1752,9 +1752,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const title=document.getElementById('current-plan-title');
         const desc=document.getElementById('current-plan-desc');
         const button=document.getElementById('menu-upgrade-btn');
-        if(!title||!desc||!button||lang==='ar') return;
+        if(!title||!desc||!button) return;
         const active=!!appState?.isGold;
         const copy={
+          ar:{title:active?'عضوية VIP مفعّلة':'العضوية المميزة',desc:active?'جميع مزايا VIP متاحة لك.':'مزايا حصرية وتواصل بلا حدود.',button:active?'مفعّلة ✓':'ترقية الآن'},
           en:{title:active?'VIP Member':'Premium',desc:active?'All VIP perks are active.':'Exclusive perks. Unlimited connections.',button:active?'Active ✓':'Upgrade'},
           ms:{title:active?'Ahli VIP':'Premium',desc:active?'Semua manfaat VIP aktif.':'Akses eksklusif. Kenalan tanpa had.',button:active?'Aktif ✓':'Naik taraf'},
           id:{title:active?'Anggota VIP':'Premium',desc:active?'Semua fitur VIP aktif.':'Fitur eksklusif. Koneksi tanpa batas.',button:active?'Aktif ✓':'Upgrade'}
