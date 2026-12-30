@@ -250,6 +250,16 @@ class MainActivity : ComponentActivity() {
             fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
             @JavascriptInterface
             fun setCallActive(active: Boolean) { runOnUiThread { setCallWakeLock(active) } }
+            @JavascriptInterface
+            fun setScreenAwake(active: Boolean) {
+                runOnUiThread {
+                    if (active) {
+                        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+            }
         }, "AzulNative")
 
         if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
