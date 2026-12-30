@@ -6935,16 +6935,23 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             }
             function getEntries() {
                 if (!activeSelect) return [];
+                const lang = String(document.documentElement.lang || 'ar').split('-')[0];
                 if (activeType === 'country') {
                     return AZUL_EDIT_COUNTRY_OPTIONS.map(item => ({
-                        value: item.ar, label: item.ar, detail: item.en,
+                        value: item.ar,
+                        label: lang === 'ar' ? item.ar : item.en,
+                        detail: lang === 'ar' ? item.en : '',
                         search: `${item.ar} ${item.en}`
                     }));
                 }
-                return Array.from(activeSelect.options).map(option => ({
-                    value: option.value, label: option.textContent.trim(),
-                    search: `${option.value} ${option.textContent}`
-                }));
+                return Array.from(activeSelect.options).map(option => {
+                    const original = option.textContent.trim();
+                    const translated = typeof azulT === 'function' ? azulT(original) : original;
+                    return {
+                        value: option.value, label: translated,
+                        search: `${option.value} ${original} ${translated}`
+                    };
+                });
             }
             function render(query = '') {
                 const q = query.trim().toLocaleLowerCase();
@@ -6976,13 +6983,25 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if (!entries.length) {
                     const empty = document.createElement('div');
                     empty.className = 'azul-edit-picker-empty';
-                    empty.textContent = 'لا توجد نتائج مطابقة';
+                    empty.textContent = ({
+                        ar:'لا توجد نتائج مطابقة',
+                        en:'No matching results',
+                        ms:'Tiada hasil yang sepadan',
+                        id:'Tidak ada hasil yang cocok'
+                    })[String(document.documentElement.lang || 'ar').split('-')[0]] || 'No matching results';
                     list.appendChild(empty);
                 }
                 const customText = search.value.trim();
                 customWrap.hidden = activeType !== 'profession' || !customText ||
                     AZUL_EDIT_PROFESSION_OPTIONS.some(value => value.toLocaleLowerCase() === customText.toLocaleLowerCase());
-                customButton.textContent = customText ? `استخدام «${customText}»` : 'استخدام القيمة المكتوبة';
+                const customLabels = {
+                    ar:{use:'استخدام',typed:'استخدام القيمة المكتوبة'},
+                    en:{use:'Use',typed:'Use entered value'},
+                    ms:{use:'Gunakan',typed:'Gunakan nilai yang dimasukkan'},
+                    id:{use:'Gunakan',typed:'Gunakan nilai yang dimasukkan'}
+                };
+                const customSet = customLabels[String(document.documentElement.lang || 'ar').split('-')[0]] || customLabels.en;
+                customButton.textContent = customText ? `${customSet.use} «${customText}»` : customSet.typed;
             }
             function close() {
                 overlay.hidden = true;
@@ -7007,10 +7026,18 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 activeSelect = select;
                 activeType = type;
                 activeTrigger = trigger;
-                title.textContent = label;
+                title.textContent = typeof azulT === 'function' ? azulT(label) : label;
                 search.value = '';
-                search.placeholder = type === 'country' ? 'ابحث عن البلد بالعربية أو الإنجليزية' :
-                    type === 'profession' ? 'ابحث عن مهنتك أو اكتبها' : 'ابحث في القائمة...';
+                const lang = String(document.documentElement.lang || 'ar').split('-')[0];
+                const placeholders = {
+                    ar: {country:'ابحث عن البلد بالعربية أو الإنجليزية',profession:'ابحث عن مهنتك أو اكتبها',default:'ابحث في القائمة...'},
+                    en: {country:'Search for a country in Arabic or English',profession:'Search for or enter your profession',default:'Search the list...'},
+                    ms: {country:'Cari negara dalam bahasa Arab atau Inggeris',profession:'Cari atau masukkan pekerjaan anda',default:'Cari dalam senarai...'},
+                    id: {country:'Cari negara dalam bahasa Arab atau Inggris',profession:'Cari atau masukkan pekerjaan Anda',default:'Cari dalam daftar...'}
+                };
+                const placeholderSet = placeholders[lang] || placeholders.en;
+                search.placeholder = type === 'country' ? placeholderSet.country :
+                    type === 'profession' ? placeholderSet.profession : placeholderSet.default;
                 customWrap.hidden = type !== 'profession';
                 overlay.hidden = false;
                 document.body.classList.add('azul-edit-picker-open');
