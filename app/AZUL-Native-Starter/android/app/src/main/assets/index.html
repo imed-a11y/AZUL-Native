@@ -11079,3 +11079,23 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
   new MutationObserver(apply).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
 })();
 </script>
+
+
+<style id="azul-chat-title-viewport-center-v2">
+/* Center only the Chats heading against the full screen width, not the remaining grid cell. */
+#view-chat .azul-chat-header{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important}
+#view-chat .azul-chat-header > h2{
+  position:absolute!important;
+  left:50%!important;
+  top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  width:max-content!important;
+  max-width:calc(100% - 150px)!important;
+  margin:0!important;
+  text-align:center!important;
+  z-index:1!important;
+  pointer-events:none!important;
+}
+#view-chat .azul-chat-shield,
+#view-chat .azul-chat-header-actions{position:relative!important;z-index:2!important}
+</style>
