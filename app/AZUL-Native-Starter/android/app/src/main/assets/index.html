@@ -7622,6 +7622,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
           const panel = document.getElementById('azul-settings-screen');
           if (!panel) return;
           const data = azulSettingsData();
+          const isArabicSettings=(document.documentElement.lang||'en').toLowerCase().startsWith('ar');
+          panel.dir=isArabicSettings?'rtl':'ltr';
+          panel.querySelectorAll('.azul-settings-header,.azul-settings-content').forEach(el=>{el.dir=isArabicSettings?'rtl':'ltr';});
+          panel.querySelectorAll('.azul-settings-row').forEach(el=>{el.style.textAlign=isArabicSettings?'right':'left';});
+          panel.querySelectorAll('.azul-settings-header button').forEach(el=>{el.style.textAlign=isArabicSettings?'right':'left';});
           const profile = appState.userProfile || {};
           const set = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=value || ''; };
           set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
