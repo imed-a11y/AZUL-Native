@@ -8464,20 +8464,31 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       img.dataset.azulFaceZoom = '1';
       return;
     }
-    // Active-chat avatars must always use the same neutral centered crop as English.
-    // Do not apply face-metadata zoom or translation to these small circular thumbnails.
+    // Chat avatars use the same detected-face positioning in every locale.
+    // Keep the circular frame fixed and move only the visible cover crop; never zoom
+    // or alter the stored image. The detected face is centered within the avatar.
     if (img && img.closest('.azul-chat-conversation-avatar')) {
+      const box = img.getBoundingClientRect();
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      if (!box.width || !box.height || !iw || !ih) return;
+      const scale = Math.max(box.width / iw, box.height / ih);
+      const renderedW = iw * scale, renderedH = ih * scale;
+      const overflowX = Math.max(0, renderedW - box.width);
+      const overflowY = Math.max(0, renderedH - box.height);
+      const posX = overflowX ? Math.max(0, Math.min(1, (face.x * renderedW - box.width / 2) / overflowX)) : 0.5;
+      const posY = overflowY ? Math.max(0, Math.min(1, (face.y * renderedH - box.height / 2) / overflowY)) : 0.5;
       img.style.top = '0';
       img.style.left = '0';
       img.style.width = '100%';
       img.style.height = '100%';
       img.style.objectFit = 'cover';
-      img.style.objectPosition = '50% 50%';
-      img.style.transform = 'none';
+      img.style.setProperty('object-position', (posX * 100).toFixed(1) + '% ' + (posY * 100).toFixed(1) + '%', 'important');
+      img.style.setProperty('transform', 'none', 'important');
       img.style.transformOrigin = '50% 50%';
       img.style.animation = 'none';
       img.style.transition = 'none';
       img.dataset.azulFaceZoom = '1';
+      img.dataset.azulFaceCenter = JSON.stringify(face);
       return;
     }
     // Explore shelf/history photos must remain in a fixed centered crop.
@@ -8592,21 +8603,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
-    // All chat languages use the same centered cover crop. Face metadata zoom
-    // is reserved for the large profile display and must never enlarge chat faces.
-    if (img.closest && img.closest('#view-chat .azul-chat-conversation-avatar')) {
-      img.style.position = 'absolute';
-      img.style.inset = '0';
-      img.style.width = '100%';
-      img.style.height = '100%';
-      img.style.objectFit = 'cover';
-      img.style.objectPosition = '50% 50%';
-      img.style.transform = 'none';
-      img.style.transformOrigin = '50% 50%';
-      img.style.animation = 'none';
-      img.style.transition = 'none';
-      return;
-    }
+    // Chat avatars continue through the shared face-metadata pipeline so the
+    // detected face crop is consistent in English, Malay, and Indonesian.
     if (isExplorePhotoFrame(img)) {
       img.style.objectPosition = '50% 50%';
       img.style.transform = 'none';
