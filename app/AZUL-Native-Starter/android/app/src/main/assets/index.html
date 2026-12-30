@@ -1525,7 +1525,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v63-edit-profile-locale-direction';
+      const AZUL_TRANSLATION_VERSION = 'v64-edit-profile-registration-data-sync';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7135,8 +7135,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
             const user = meResult?.user || {};
             const settings = settingsResult?.settings || settingsResult?.data?.settings || {};
-            const profile = settings?.onboardingProfile || settings?.profile?.onboardingProfile || {};
             let legacyOnboarding = {};
+
             try {
                 const rawLegacy = localStorage.getItem('azul_onboarding_profile');
                 if (rawLegacy) legacyOnboarding = JSON.parse(rawLegacy) || {};
@@ -7158,15 +7158,25 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 return '';
             };
             const legacyBio = findLegacyText(legacyOnboarding, ['bio','about','marriagebio','introduction','obbio','description']);
+            // Registration payloads from older app builds used both camelCase and
+            // snake_case keys. Merge cloud, in-memory and device recovery copies so
+            // opening Edit Profile never replaces registered answers with blank fields.
+            const profile = settings?.onboardingProfile || settings?.onboarding_profile ||
+                settings?.profile?.onboardingProfile || settings?.profile?.onboarding_profile ||
+                user?.onboarding_profile || user?.onboardingProfile ||
+                appState.userProfile?.onboardingProfile || legacyOnboarding || {};
+            const stateProfile = appState.userProfile?.onboardingProfile || {};
+            const pickSaved = (...values) => values.find(value =>
+                value !== undefined && value !== null && !(typeof value === 'string' && !value.trim())
+            );
 
-            // Prefer the server profile bio; recover the original registration text from
-            // the legacy device onboarding record if the server never received it.
+            // Prefer server values, then registration/state recovery values.
             const saved = {
-                gender: profile.gender ?? user.gender ?? 'male',
-                city: profile.city ?? user.city ?? user.country ?? '',
-                age: profile.age ?? user.age ?? '',
-                profession: profile.profession ?? '',
-                maritalStatus: profile.maritalStatus ?? '',
+                gender: pickSaved(profile.gender, profile.sex, stateProfile.gender, user.gender, 'male'),
+                city: pickSaved(profile.city, profile.country, profile.country_name, profile.countryName, profile.city_name, stateProfile.city, user.city, user.country, legacyOnboarding.country, legacyOnboarding.city, ''),
+                age: pickSaved(profile.age, profile.age_years, stateProfile.age, user.age, ''),
+                profession: pickSaved(profile.profession, profile.occupation, profile.job, profile.work, stateProfile.profession, ''),
+                maritalStatus: pickSaved(profile.maritalStatus, profile.marital_status, stateProfile.maritalStatus, ''),
                 bio: [
                     user.bio,
                     profile.bio,
@@ -7180,25 +7190,25 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     appState.userProfile?.bio,
                     appState.userProfile?.about
                 ].find(value => typeof value === 'string' && value.trim()) || '',
-                height: profile.height ?? '',
-                weight: profile.weight ?? '',
-                interests: Array.isArray(profile.interests) ? profile.interests : [],
-                partnerAgeMin: profile.partnerAgeMin ?? 18,
-                partnerAgeMax: profile.partnerAgeMax ?? 70,
-                prefLocation: profile.prefLocation ?? '',
-                prefEducation: profile.prefEducation ?? '',
-                prefMarital: profile.prefMarital ?? '',
-                prefReligion: profile.prefReligion ?? '',
-                prefWork: profile.prefWork ?? '',
-                prefSmoking: profile.prefSmoking ?? '',
-                partnerQualities: Array.isArray(profile.partnerQualities) ? profile.partnerQualities : [],
-                partnerNotes: profile.partnerNotes ?? '',
+                height: pickSaved(profile.height, stateProfile.height, ''),
+                weight: pickSaved(profile.weight, stateProfile.weight, ''),
+                interests: Array.isArray(pickSaved(profile.interests, stateProfile.interests)) ? pickSaved(profile.interests, stateProfile.interests) : [],
+                partnerAgeMin: pickSaved(profile.partnerAgeMin, profile.partner_age_min, stateProfile.partnerAgeMin, 18),
+                partnerAgeMax: pickSaved(profile.partnerAgeMax, profile.partner_age_max, stateProfile.partnerAgeMax, 70),
+                prefLocation: pickSaved(profile.prefLocation, profile.pref_location, stateProfile.prefLocation, ''),
+                prefEducation: pickSaved(profile.prefEducation, profile.pref_education, stateProfile.prefEducation, ''),
+                prefMarital: pickSaved(profile.prefMarital, profile.pref_marital, stateProfile.prefMarital, ''),
+                prefReligion: pickSaved(profile.prefReligion, profile.pref_religion, stateProfile.prefReligion, ''),
+                prefWork: pickSaved(profile.prefWork, profile.pref_work, stateProfile.prefWork, ''),
+                prefSmoking: pickSaved(profile.prefSmoking, profile.pref_smoking, stateProfile.prefSmoking, ''),
+                partnerQualities: Array.isArray(pickSaved(profile.partnerQualities, profile.partner_qualities, stateProfile.partnerQualities)) ? pickSaved(profile.partnerQualities, profile.partner_qualities, stateProfile.partnerQualities) : [],
+                partnerNotes: pickSaved(profile.partnerNotes, profile.partner_notes, stateProfile.partnerNotes, ''),
                 selfieStatus: profile.selfieStatus ?? 'not_started',
-                photoPrivacy: profile.photoPrivacy ?? '',
-                blurPhotos: Boolean(profile.blurPhotos),
-                marriageTimeline: profile.marriageTimeline ?? '',
-                contactPreference: profile.contactPreference ?? '',
-                pledgeAccepted: profile.pledgeAccepted === true,
+                photoPrivacy: pickSaved(profile.photoPrivacy, profile.photo_privacy, stateProfile.photoPrivacy, ''),
+                blurPhotos: Boolean(pickSaved(profile.blurPhotos, profile.blur_photos, stateProfile.blurPhotos, false)), 
+                marriageTimeline: pickSaved(profile.marriageTimeline, profile.marriage_timeline, stateProfile.marriageTimeline, ''),
+                contactPreference: pickSaved(profile.contactPreference, profile.contact_preference, stateProfile.contactPreference, ''),
+                pledgeAccepted: profile.pledgeAccepted === true || profile.pledge_accepted === true || stateProfile.pledgeAccepted === true,
                 galleryPhotoUrls: Array.isArray(profile.galleryPhotoUrls) ? profile.galleryPhotoUrls : []
             };
 
@@ -7287,6 +7297,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             azulEditSetValue('edit-contact-preference', saved.contactPreference);
             azulEditSetValue('edit-photo-privacy', saved.photoPrivacy);
 
+            appState.userProfile.onboardingProfile = { ...profile, ...saved };
             const pledge = document.getElementById('edit-pledge');
             if (pledge) pledge.checked = saved.pledgeAccepted;
             const blur = document.getElementById('edit-blur-photos');
@@ -7481,7 +7492,9 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 // One authenticated request persists core profile fields and all edit-form
                 // preferences together. The server merges onboardingProfile atomically.
                 const bioToSave = bio || appState.userProfile?.bio || appState.userProfile?.about || '';
+                const previousProfile = appState.userProfile?.onboardingProfile || {};
                 const onboardingProfile = {
+                    ...previousProfile,
                     gender, city, age, profession, maritalStatus, bio: bioToSave,
                     height, weight, interests, partnerAgeMin, partnerAgeMax,
                     prefLocation, prefEducation, prefMarital, prefReligion, prefWork,
@@ -7515,6 +7528,12 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 appState.userProfile.city = profileResult?.profile?.city || city;
                 appState.userProfile.age = age;
                 appState.userProfile.gender = gender;
+                appState.userProfile.onboardingProfile = { ...onboardingProfile };
+                // Reflect the confirmed server values in the same edit view state.
+                azulEditSetValue('edit-name-input', appState.userProfile.name);
+                azulEditSetValue('edit-age-input', age);
+                azulEditSetValue('edit-gender-select', gender);
+                azulEditSetValue('edit-country-select', city);
                 syncUserProfileUI();
                 closeModal('edit-profile-modal');
                 openToast('تم حفظ جميع معلومات ملفك الشخصي بنجاح ✅');
