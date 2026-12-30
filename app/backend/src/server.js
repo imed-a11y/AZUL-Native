@@ -2056,7 +2056,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
       partner.id AS partner_id,
       partner.full_name AS partner_name,
       p.city AS partner_city,
-      COALESCE(p.avatar_url, photo_data.primary_photo, photo_data.first_photo, '') AS partner_avatar,
+      COALESCE(photo_data.primary_photo, p.avatar_url, photo_data.first_photo, '') AS partner_avatar,
       COALESCE(photo_data.photos, '[]'::jsonb) AS partner_photos,
       (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
       (SELECT COUNT(*)::int FROM messages um WHERE um.chat_id=c.id AND um.sender_id<>$1 AND um.body NOT LIKE 'AZUL_CALL:%' AND um.created_at>COALESCE((SELECT rs.last_read_at FROM chat_read_states rs WHERE rs.chat_id=c.id AND rs.user_id=$1),'-infinity'::timestamptz)) AS unread_count
@@ -2064,7 +2064,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
      JOIN users partner ON partner.id = CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
      LEFT JOIN profiles p ON p.user_id=partner.id
      LEFT JOIN LATERAL (
-       SELECT jsonb_agg(pp.public_url ORDER BY pp.position,pp.created_at) AS photos,
+       SELECT jsonb_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos,
          (array_agg(pp.public_url ORDER BY pp.position,pp.created_at))[1] AS first_photo,
          (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo
        FROM profile_photos pp WHERE pp.user_id=partner.id
@@ -2096,7 +2096,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   const friends = await pool.query(
     `SELECT c.id,c.created_at,partner.id AS partner_id,partner.full_name AS partner_name,
        p.city AS partner_city,
-       COALESCE(p.avatar_url,photo_data.primary_photo,photo_data.first_photo,'') AS partner_avatar,
+       COALESCE(photo_data.primary_photo,p.avatar_url,photo_data.first_photo,'') AS partner_avatar,
        COALESCE(photo_data.photos,'[]'::jsonb) AS partner_photos,
        (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
       (SELECT COUNT(*)::int FROM messages um WHERE um.chat_id=c.id AND um.sender_id<>$1 AND um.body NOT LIKE 'AZUL_CALL:%' AND um.created_at>COALESCE((SELECT rs.last_read_at FROM chat_read_states rs WHERE rs.chat_id=c.id AND rs.user_id=$1),'-infinity'::timestamptz)) AS unread_count
@@ -2104,7 +2104,7 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
      JOIN users partner ON partner.id=CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
      LEFT JOIN profiles p ON p.user_id=partner.id
      LEFT JOIN LATERAL (
-       SELECT jsonb_agg(pp.public_url ORDER BY pp.position,pp.created_at) AS photos,
+       SELECT jsonb_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at) AS photos,
          (array_agg(pp.public_url ORDER BY pp.position,pp.created_at))[1] AS first_photo,
          (array_agg(pp.public_url ORDER BY pp.is_primary DESC,pp.position,pp.created_at))[1] AS primary_photo
        FROM profile_photos pp WHERE pp.user_id=partner.id
