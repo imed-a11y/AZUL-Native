@@ -1323,12 +1323,34 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
   const me = await pool.query(
-    `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
-       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
+    `SELECT u.id,u.country,u.gender,p.city,p.latitude,p.longitude,p.location_source,
+       COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
+       COALESCE(us.settings->>'azulVipActive','false') AS azul_vip_active
      FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.id=$1`, [req.user.id]
   );
   const own = me.rows[0] || {};
+  const ownRegistration = own.onboarding_profile && typeof own.onboarding_profile === 'object' ? own.onboarding_profile : {};
+  const ownCountryCodeRaw = String(ownRegistration.countryCode || ownRegistration.country_code || '').trim().toUpperCase();
+  const ownCountryCode = /^[A-Z]{2}$/.test(ownCountryCodeRaw)
+    ? ownCountryCodeRaw
+    : (azulCountryCodes.get(String(own.country || '').trim().toLocaleLowerCase()) ||
+       azulCountryCodes.get(normalizeAzulCountry(own.country)) || '');
+  const ownCountry = String(own.country || ownRegistration.countryName || ownRegistration.country_name || ownRegistration.country || '').trim();
+  const isVip = String(own.azul_vip_active || '').toLowerCase() === 'true';
+  const requestedTravelCode = String(req.query.travelCountryCode || '').trim().toUpperCase();
+  const requestedFilterCode = String(req.query.countryCode || '').trim().toUpperCase();
+  const targetCountryCode = (isVip && /^[A-Z]{2}$/.test(requestedTravelCode))
+    ? requestedTravelCode
+    : (/^[A-Z]{2}$/.test(requestedFilterCode) ? requestedFilterCode : ownCountryCode);
+  const targetCountryNames = targetCountryCode
+    ? [...new Set([...azulCountryCodes.entries()].filter(([, code]) => code === targetCountryCode).map(([name]) => String(name).toLocaleLowerCase()))]
+    : (ownCountry ? [ownCountry.toLocaleLowerCase()] : []);
+  const preferredGender = String(own.gender || '').toLowerCase() === 'male' ? 'female'
+    : String(own.gender || '').toLowerCase() === 'female' ? 'male' : '';
+  if (!preferredGender || (!targetCountryCode && !targetCountryNames.length)) {
+    return res.json({ profiles: [], locationEnabled: false, radiusKm, reason: 'PROFILE_PREFERENCES_INCOMPLETE' });
+  }
   // Resolve the signed-in member's registered city before calculating distances.
   // This deliberately uses city-centre coordinates, not device GPS coordinates.
   let ownCityCoords = null;
@@ -1370,6 +1392,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   }
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+       p.created_at AS profile_created_at,
        (COALESCE(us.settings->>'azulVipActive','false') = 'true') AS azul_vip_active,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        p.latitude,p.longitude,
@@ -1395,6 +1418,19 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
      WHERE u.status='active' AND u.registration_completed=TRUE AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
        AND NOT (LOWER(COALESCE(u.email,'')) = ANY($7::text[]))
        AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')
+       AND u.gender=$8
+       AND (
+         ($9::text IS NOT NULL AND UPPER(COALESCE(
+           NULLIF(us.settings->'onboardingProfile'->>'countryCode',''),
+           NULLIF(us.settings->'onboardingProfile'->>'country_code',''),
+           NULLIF(us.settings->'profile'->'onboardingProfile'->>'countryCode',''),
+           NULLIF(us.settings->'profile'->'onboardingProfile'->>'country_code',''),
+           CASE WHEN u.country ~ '^[A-Za-z]{2}$' THEN u.country END
+         ))=$9)
+         OR LOWER(COALESCE(u.country,''))=ANY($11::text[])
+         OR LOWER(COALESCE(us.settings->'onboardingProfile'->>'country',''))=ANY($11::text[])
+         OR LOWER(COALESCE(us.settings->'onboardingProfile'->>'countryName',''))=ANY($11::text[])
+       )
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
          6371 * 2 * ASIN(SQRT(
@@ -1403,8 +1439,10 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            POWER(SIN(RADIANS(p.longitude - $4::float8)/2),2)
          )) <= $5::float8))
      ORDER BY (p.boost_until IS NOT NULL AND p.boost_until > now()) DESC, distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
-    [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0, radiusKm, limit, Array.from(azulAdminEmails)]);
-  res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm });
+    [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0,
+      radiusKm, limit, Array.from(azulAdminEmails), preferredGender, targetCountryCode || null, ownCountry,
+      targetCountryNames]);
+  res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
 }));
 
 app.patch('/api/me/location', auth, asyncRoute(async (req, res) => {
