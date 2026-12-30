@@ -1501,7 +1501,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v55-edit-profile-picker-localization-1';
+      const AZUL_TRANSLATION_VERSION = 'v56-edit-profile-picker-localization-2';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6930,7 +6930,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const trigger = document.querySelector(`[data-edit-picker-for="${select.id}"]`);
                 if (!trigger) return;
                 const value = currentLabel(select);
-                trigger.querySelector('.azul-edit-picker-value').textContent = value;
+                trigger.querySelector('.azul-edit-picker-value').textContent = pickerText(value);
                 trigger.setAttribute('aria-label', value);
             }
             function pickerLanguage() {
