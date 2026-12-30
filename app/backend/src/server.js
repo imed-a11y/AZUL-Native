@@ -2422,9 +2422,6 @@ app.put('/api/me/settings', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({ settings: z.record(z.string(), z.unknown()) }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_SETTINGS' });
   const settings = { ...parsed.data.settings };
-  // VIP entitlement is a payment-verified server flag. Never accept it
-  // from the user's general settings payload.
-  delete settings.azulVipActive;
   delete settings.passcode;
   const result = await pool.query(
     `INSERT INTO user_settings(user_id, settings, updated_at)
