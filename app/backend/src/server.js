@@ -1427,9 +1427,9 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
            NULLIF(us.settings->'profile'->'onboardingProfile'->>'country_code',''),
            CASE WHEN u.country ~ '^[A-Za-z]{2}$' THEN u.country END
          ))=$9)
-         OR LOWER(COALESCE(u.country,''))=ANY($11::text[])
-         OR LOWER(COALESCE(us.settings->'onboardingProfile'->>'country',''))=ANY($11::text[])
-         OR LOWER(COALESCE(us.settings->'onboardingProfile'->>'countryName',''))=ANY($11::text[])
+         OR LOWER(COALESCE(u.country,''))=ANY($10::text[])
+         OR LOWER(COALESCE(us.settings->'onboardingProfile'->>'country',''))=ANY($10::text[])
+         OR LOWER(COALESCE(us.settings->'onboardingProfile'->>'countryName',''))=ANY($10::text[])
        )
        AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
@@ -1440,7 +1440,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
          )) <= $5::float8))
      ORDER BY (p.boost_until IS NOT NULL AND p.boost_until > now()) DESC, distance_km ASC NULLS LAST, p.updated_at DESC LIMIT $6`,
     [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0,
-      radiusKm, limit, Array.from(azulAdminEmails), preferredGender, targetCountryCode || null, ownCountry,
+      radiusKm, limit, Array.from(azulAdminEmails), preferredGender, targetCountryCode || null,
       targetCountryNames]);
   res.json({ profiles: result.rows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
 }));
