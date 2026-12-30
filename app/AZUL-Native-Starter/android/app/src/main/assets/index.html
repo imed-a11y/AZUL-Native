@@ -9741,7 +9741,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
           const photo=azulComplimentPhoto(c);
           const initial=azulEscape(displayName.trim().charAt(0)||'A');
           return photo
-            ? `<img src="${azulEscape(photo)}" alt="${name}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="${size} rounded-full object-cover border-2 border-purple-500 bg-white" onerror="this.style.display='none';this.nextElementSibling?.classList.remove('hidden')"><span class="hidden ${size} rounded-full bg-purple-50 text-purple-700 items-center justify-center font-black border-2 border-purple-500">${initial}</span>`
+            ? `<img src="${azulEscape(photo)}" alt="${name}" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="${size} rounded-full object-cover border-2 border-purple-500 bg-white" style="display:block!important;box-sizing:border-box!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;max-width:56px!important;max-height:56px!important;aspect-ratio:1/1!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important;overflow:hidden!important;flex:0 0 56px!important" onerror="this.style.display='none';this.nextElementSibling?.classList.remove('hidden')"><span class="hidden ${size} rounded-full bg-purple-50 text-purple-700 items-center justify-center font-black border-2 border-purple-500">${initial}</span>`
             : `<span class="${size} rounded-full bg-purple-50 text-purple-700 flex items-center justify-center font-black border-2 border-purple-500">${initial}</span>`;
         }
         window.azulRefreshComplimentStrip=async function(){
