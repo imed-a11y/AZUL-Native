@@ -11161,3 +11161,35 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
   flex-shrink:0!important;
 }
 </style>
+
+
+<style id="azul-chat-avatar-centered-crop-hard-override-v2">
+/* Hard-lock only active conversation thumbnails to the same neutral crop as English. */
+#view-chat .azul-chat-conversation-avatar{
+  position:relative!important;
+  width:76px!important;
+  height:76px!important;
+  min-width:76px!important;
+  min-height:76px!important;
+  max-width:76px!important;
+  max-height:76px!important;
+  flex:0 0 76px!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+}
+#view-chat .azul-chat-conversation-avatar>img{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:cover!important;
+  object-position:50% 50%!important;
+  transform:none!important;
+  transform-origin:50% 50%!important;
+  border-radius:50%!important;
+}
+</style>
