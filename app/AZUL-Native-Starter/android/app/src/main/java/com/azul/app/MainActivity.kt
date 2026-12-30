@@ -221,9 +221,31 @@ class MainActivity : ComponentActivity() {
                 }
             }
             @JavascriptInterface
-            fun startCallAudio(speaker: Boolean) { runOnUiThread { acquireCallAudioFocus(); routeCallAudio(speaker) } }
+            fun startCallAudio(speaker: Boolean) {
+                runOnUiThread {
+                    acquireCallAudioFocus()
+                    routeCallAudio(speaker)
+                    // Android devices may finish switching into communication mode
+                    // just after WebRTC starts. Re-apply the selected route once the
+                    // audio policy has settled, without touching other audio streams.
+                    if (speaker) {
+                        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                        handler.postDelayed({ if (callActive || callAudioFocusRequest != null) routeCallAudio(true) }, 350)
+                        handler.postDelayed({ if (callActive || callAudioFocusRequest != null) routeCallAudio(true) }, 900)
+                    }
+                }
+            }
             @JavascriptInterface
-            fun setCallSpeaker(enabled: Boolean) { runOnUiThread { routeCallAudio(enabled) } }
+            fun setCallSpeaker(enabled: Boolean) {
+                runOnUiThread {
+                    routeCallAudio(enabled)
+                    if (enabled) {
+                        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                        handler.postDelayed({ if (callActive || callAudioFocusRequest != null) routeCallAudio(true) }, 350)
+                        handler.postDelayed({ if (callActive || callAudioFocusRequest != null) routeCallAudio(true) }, 900)
+                    }
+                }
+            }
             @JavascriptInterface
             fun stopCallAudio() { runOnUiThread { releaseCallAudioFocus() } }
             @JavascriptInterface
