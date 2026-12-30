@@ -1525,7 +1525,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v64-edit-profile-registration-data-sync';
+      const AZUL_TRANSLATION_VERSION = 'v65-edit-profile-country-persistence';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7179,7 +7179,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Prefer server values, then registration/state recovery values.
             const saved = {
                 gender: pickSaved(profile.gender, profile.sex, stateProfile.gender, user.gender, 'male'),
-                city: pickSaved(profile.city, profile.country, profile.country_name, profile.countryName, profile.city_name, stateProfile.city, user.city, user.country, legacyOnboarding.country, legacyOnboarding.city, ''),
+                city: pickSaved(profile.country, profile.country_name, profile.countryName, profile.city, profile.city_name, stateProfile.country, stateProfile.countryName, stateProfile.city, user.country, user.city, legacyOnboarding.country, legacyOnboarding.countryName, legacyOnboarding.city, ''),
                 age: pickSaved(profile.age, profile.age_years, stateProfile.age, user.age, ''),
                 profession: pickSaved(profile.profession, profile.occupation, profile.job, profile.work, stateProfile.profession, ''),
                 maritalStatus: pickSaved(profile.maritalStatus, profile.marital_status, stateProfile.maritalStatus, ''),
@@ -7501,7 +7501,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const previousProfile = appState.userProfile?.onboardingProfile || {};
                 const onboardingProfile = {
                     ...previousProfile,
-                    gender, city, age, profession, maritalStatus, bio: bioToSave,
+                    gender, city, country: city, countryName: city, age, profession, maritalStatus, bio: bioToSave,
                     height, weight, interests, partnerAgeMin, partnerAgeMax,
                     prefLocation, prefEducation, prefMarital, prefReligion, prefWork,
                     prefSmoking, partnerQualities, partnerNotes, photoPrivacy,
@@ -7511,7 +7511,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const profileResult = await azulApi('/api/me/profile', {
                     method: 'PATCH',
                     body: JSON.stringify({
-                        fullName, age, gender, country: city,
+                        fullName, age, gender, country: city, city,
                         ...(bioToSave ? { bio: bioToSave } : {}),
                         onboardingProfile
                     })
