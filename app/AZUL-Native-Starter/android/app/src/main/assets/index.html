@@ -7301,7 +7301,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         function openEditProfileModal() {
-            document.getElementById('edit-profile-modal').classList.remove('hidden');
+            const editModal = document.getElementById('edit-profile-modal');
+            editModal.classList.remove('hidden');
+            // Re-translate the freshly opened edit sheet using the active bundled locale.
+            azulTranslateTree(editModal, document.documentElement.lang || 'ar');
             loadPhotoAlbum().catch(e => console.warn('Photo album unavailable:', e.message));
             loadEditProfileFiveSections().catch(e => openToast(e.message || 'تعذر تحميل بيانات الملف الشخصي'));
         }
