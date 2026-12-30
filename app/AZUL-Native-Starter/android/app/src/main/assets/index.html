@@ -9038,6 +9038,17 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
         async function azulLoadCloudChats(){
           if(!azulToken()) return;
           const r=await azulApi('/api/chats');
+          // The chat API must carry the same per-photo face metadata as the
+          // profile API. Register it by exact photo URL before rendering avatars.
+          window.azulFaceMetadataByUrl=window.azulFaceMetadataByUrl||new Map();
+          [...(r.chats||[]),...(r.friendChats||[])].forEach(chat=>{
+            (Array.isArray(chat.partner_photo_metadata)?chat.partner_photo_metadata:[]).forEach(photo=>{
+              if(photo&&typeof photo.url==='string'&&photo.url.trim()&&photo.face&&
+                 Number.isFinite(Number(photo.face.x))&&Number.isFinite(Number(photo.face.y))){
+                window.azulFaceMetadataByUrl.set(photo.url.trim(),{detected:true,status:'detected',face:photo.face});
+              }
+            });
+          });
           appState.friendChats=(r.friendChats||[]).map(c=>{
             const photos=Array.isArray(c.partner_photos)?c.partner_photos:[];
             return {id:c.partner_id,chatId:c.id,name:c.partner_name||'عضو Azul',img:(typeof c.partner_avatar==='string'&&c.partner_avatar.trim()?c.partner_avatar.trim():(photos[0]||'')),city:c.partner_city||'',messages:[],last_message:c.last_message||'',unreadCount:Number(c.unread_count||0)};
