@@ -1481,15 +1481,18 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
       registration.nationality, nested.countryName, nested.country_name, nested.country,
       nested.nationality, row.country
     ].map(value => String(value || '').trim()).filter(Boolean);
-    // Prefer an explicitly stored ISO country code. If none exists, resolve the
-    // first populated registered-country field through the complete country directory.
-    const explicitCode = values.map(value => value.toUpperCase()).find(value => /^[A-Z]{2}$/.test(value));
-    const resolvedCode = explicitCode || values.map(value =>
-      azulCountryCodes.get(value.toLocaleLowerCase()) ||
-      azulCountryCodes.get(normalizeAzulCountry(value)) || ''
-    ).find(Boolean) || '';
-    if (!targetCountryCode || resolvedCode !== targetCountryCode) return [];
-    return [{ ...row, country_code: resolvedCode }];
+    // Resolve every populated country field, not just the first one. Older
+    // accounts can contain conflicting countryCode/countryName values; choosing
+    // only one of them is what allowed cross-country profiles into the feed.
+    const resolvedCodes = values.map(value => {
+      const upper = value.toUpperCase();
+      if (/^[A-Z]{2}$/.test(upper)) return upper;
+      return azulCountryCodes.get(value.toLocaleLowerCase()) ||
+        azulCountryCodes.get(normalizeAzulCountry(value)) || '';
+    }).filter(Boolean);
+    if (!targetCountryCode || !resolvedCodes.length ||
+        resolvedCodes.some(code => code !== targetCountryCode)) return [];
+    return [{ ...row, country_code: targetCountryCode }];
   });
   res.json({ profiles: countryFilteredRows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
 }));
