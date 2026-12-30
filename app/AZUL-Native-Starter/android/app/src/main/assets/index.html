@@ -11013,3 +11013,40 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
   observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 })();
 </script>
+
+
+<script id="azul-accepted-compliment-title-ancestor-photo-fix">
+(function(){
+  const titles=['Pujian diterima','Compliment received','تم استلام المجاملة','تم قبول المجاملة','مجاملة مقبولة'];
+  function circle(img){
+    img.style.setProperty('width','112px','important');
+    img.style.setProperty('height','112px','important');
+    img.style.setProperty('min-width','112px','important');
+    img.style.setProperty('min-height','112px','important');
+    img.style.setProperty('max-width','112px','important');
+    img.style.setProperty('max-height','112px','important');
+    img.style.setProperty('aspect-ratio','1 / 1','important');
+    img.style.setProperty('object-fit','cover','important');
+    img.style.setProperty('border-radius','50%','important');
+    img.style.setProperty('overflow','hidden','important');
+  }
+  function apply(){
+    const nodes=document.querySelectorAll('body *');
+    for(const node of nodes){
+      if(node.children.length && [...node.children].some(child=>titles.some(t=>(child.textContent||'').trim()===t))) continue;
+      const value=(node.textContent||'').trim();
+      if(!titles.some(t=>value===t)) continue;
+      let parent=node;
+      for(let depth=0;depth<10 && parent;depth++,parent=parent.parentElement){
+        const imgs=parent.querySelectorAll?.('img');
+        if(imgs&&imgs.length){
+          imgs.forEach(circle);
+          break;
+        }
+      }
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();
+  new MutationObserver(apply).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+})();
+</script>
