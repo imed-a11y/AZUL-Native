@@ -1501,7 +1501,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v57-edit-profile-picker-localization-3';
+      const AZUL_TRANSLATION_VERSION = 'v58-edit-profile-country-and-verification-localization';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6964,7 +6964,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                         if (localized && localized !== code && !/[\\u0600-\\u06FF]/.test(localized)) return localized;
                     }
                 } catch (_) {}
-                return pickerText(item.ar) || item.en;
+                // Never expose Arabic country names in non-Arabic picker languages when locale lookup is unavailable.
+                return item.en || pickerText(item.ar);
             }
             function getEntries() {
                 if (!activeSelect) return [];
@@ -7265,13 +7266,16 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
             const selfieStatus = document.getElementById('edit-selfie-status');
             if (selfieStatus) {
+                const lang = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
                 const labels = {
-                    verified: 'موثّق ✓',
-                    pending: 'قيد المراجعة',
-                    rejected: 'يحتاج إلى إعادة التحقق',
-                    not_started: 'لم يبدأ التحقق بعد'
+                    ar: {prefix:'حالة التحقق: ',verified:'موثّق ✓',pending:'قيد المراجعة',rejected:'يحتاج إلى إعادة التحقق',not_started:'لم يبدأ التحقق بعد'},
+                    en: {prefix:'Verification status: ',verified:'Verified ✓',pending:'Under review',rejected:'Re-verification required',not_started:'Verification has not started yet'},
+                    ms: {prefix:'Status pengesahan: ',verified:'Disahkan ✓',pending:'Sedang disemak',rejected:'Pengesahan semula diperlukan',not_started:'Pengesahan belum dimulakan'},
+                    id: {prefix:'Status verifikasi: ',verified:'Terverifikasi ✓',pending:'Sedang ditinjau',rejected:'Perlu verifikasi ulang',not_started:'Verifikasi belum dimulai'}
                 };
-                selfieStatus.textContent = 'حالة التحقق: ' + (labels[saved.selfieStatus] || saved.selfieStatus);
+                const copy = labels[labels[lang] ? lang : 'en'];
+                const status = copy[saved.selfieStatus] || String(saved.selfieStatus || '');
+                selfieStatus.textContent = copy.prefix + status;
             }
 
             // Refresh the cloud photo album and primary profile image in the same edit screen.
