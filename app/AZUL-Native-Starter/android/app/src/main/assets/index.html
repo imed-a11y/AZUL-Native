@@ -1501,7 +1501,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v60-edit-profile-photo-album-localization';
+      const AZUL_TRANSLATION_VERSION = 'v61-profile-validation-notification-localization';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -4214,7 +4214,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     ? 'يرجى السماح للتطبيق باستخدام الموقع'
                     : 'تعذر تحديد الموقع، حاول مجدداً';
                 setStatus(message);
-                openToast(message);
+                openToast(azulT(message));
             }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
         }
 
