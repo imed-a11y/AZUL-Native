@@ -6407,12 +6407,39 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         async function shareJamaaPost(postId) {
-            const url=window.location.origin+'/?communityPost='+encodeURIComponent(postId);
+            const id=String(postId??'').trim();
+            if(!id){openToast('تعذر تحديد المنشور لمشاركته.');return;}
+            // Never share the Android WebView's appassets.androidplatform.net origin.
+            // Use AZUL's public HTTPS entry point so recipients receive a usable link.
+            const url='https://veltrix-go.com/?communityPost='+encodeURIComponent(id);
+            const title='منشور في مجتمع AZUL 💜';
+            const message='شاهد هذا المنشور في مجتمع AZUL';
+            const payload=message+'\n'+url;
             try{
-                if(navigator.share) await navigator.share({title:'منشور في Azul',text:'شاهد هذا المنشور في مجتمع Azul',url});
-                else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);openToast('تم نسخ رابط المنشور 🔗');}
-                else{const el=document.createElement('textarea');el.value=url;document.body.appendChild(el);el.select();document.execCommand('copy');el.remove();openToast('تم نسخ رابط المنشور 🔗');}
-            }catch(error){if(error.name!=='AbortError')openToast('تعذرت مشاركة المنشور');}
+                if(window.AzulNative&&typeof window.AzulNative.shareText==='function'){
+                    window.AzulNative.shareText(payload);
+                    return;
+                }
+                if(navigator.share){
+                    await navigator.share({title,text:message,url});
+                    return;
+                }
+                if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+                    await navigator.clipboard.writeText(payload);
+                }else{
+                    const field=document.createElement('textarea');
+                    field.value=payload;field.setAttribute('readonly','');
+                    field.style.position='fixed';field.style.opacity='0';
+                    document.body.appendChild(field);field.select();
+                    const copied=document.execCommand('copy');field.remove();
+                    if(!copied)throw new Error('Clipboard copy was rejected');
+                }
+                openToast('تم نسخ رابط المنشور. يمكنك إرساله الآن 💜');
+            }catch(error){
+                if(error&&error.name==='AbortError')return;
+                console.error('AZUL community post sharing failed:',error);
+                openToast('تعذرت مشاركة المنشور. حاول مرة أخرى.');
+            }
         }
 
         // --- VIP, BOOST, PROFILE & MODALS ---
