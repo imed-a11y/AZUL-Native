@@ -1466,7 +1466,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v52-refresh-received-likes-heading-translation-1';
+      const AZUL_TRANSLATION_VERSION = 'v53-community-post-placeholder-translation-1';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6369,7 +6369,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         function openNewPostModal() {
             selectedNewPostCategory='نقاش الزواج';
-            document.getElementById('new-post-content').value='';
+            const postContent=document.getElementById('new-post-content');
+            if(postContent){postContent.placeholder=azulT('شارك سؤالك، نصيحتك، أو تجربتك مع مجتمع Azul...');postContent.value='';}
             ['poll-opt-1','poll-opt-2','poll-opt-3'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
             document.getElementById('poll-builder-fields')?.classList.add('hidden');
             document.querySelectorAll('.post-cat-btn').forEach((b,i)=>{b.classList.toggle('bg-AzulRoyal',i===0);b.classList.toggle('text-white',i===0);b.classList.toggle('bg-neutral-100',i!==0);b.classList.toggle('text-neutral-700',i!==0);});
