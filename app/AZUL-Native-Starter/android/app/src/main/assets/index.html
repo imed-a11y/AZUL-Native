@@ -5538,7 +5538,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     return Number.isFinite(joinedAt) && joinedAt <= Date.now() && joinedAt >= cutoff;
                 }).sort((a,b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
             }
-            if (section === 'online') return profiles.filter(p => p.online === true);
+            if (section === 'online') return (Array.isArray(appState.onlineProfiles) ? appState.onlineProfiles : []).filter(p => p.online === true);
             if (section === 'nearby') return profiles.map(p => ({...p, distanceKm:getProfileDistanceKm(p)})).filter(p => p.distanceKm !== null).sort((a,b) => a.distanceKm-b.distanceKm);
             if (section === 'compliment') {
                 const chosenCity = appState.lastSearchCity || (appState.filters?.city && appState.filters.city !== 'all' ? appState.filters.city : null);
@@ -9164,7 +9164,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           return window.azulRegisteredCityDistancePromise;
         }
 
-        async function azulLoadCloudProfiles(){
+        async function azulLoadCloudProfiles(options={}){
+          const onlineOnly = options.onlineOnly === true;
           // Mark the request immediately so tab switches/focus events do not start a duplicate fetch.
           if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
           // Resolve the signed-in member's registered city before requesting profiles.
@@ -9174,7 +9175,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           // Keep the currently rendered cards visible while refreshing from the server.
           // Replace them only after the authoritative response arrives; this avoids
           // a blank/black flash during periodic refreshes or brief network delays.
-          const profileParams=new URLSearchParams({limit:'20',_azul_refresh:String(Date.now())});
+          const profileParams=new URLSearchParams({limit:onlineOnly?'50':'20',_azul_refresh:String(Date.now())});
+          if(onlineOnly) profileParams.set('onlineOnly','1');
           const travelCode=String(appState.travelCountryCode||'').trim().toUpperCase();
           const filterCode=String(appState.filters?.city||'').trim().toUpperCase();
           if(/^[A-Z]{2}$/.test(filterCode)) profileParams.set('countryCode',filterCode);
@@ -9183,7 +9185,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           const rows=(r.profiles||[]).filter(x=>azulRealUUID(x.id));
           // A signed-in production session must only use server profiles. Normalize
           // each account's photo list independently and never retain demo/stale rows.
-          appState.profiles=rows.map(x=>{
+          const normalizedRows=rows.map(x=>{
             const photoRows=Array.isArray(x.photos)?x.photos:[];
             const photoMetadata=photoRows.filter(row=>row&&typeof row.url==='string'&&row.url.trim());
             const listed=photoMetadata.map(row=>row.url.trim());
@@ -9220,10 +9222,13 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               intent:registration.intent || registration.relationshipIntent || '',
               azulVipActive: x.azul_vip_active === true || x.azul_vip_active === 'true' || x.azulVipActive === true || x.azulVipActive === 'true',
               bio:x.bio || registration.bio || registration.about || '',
-              verified:!!x.verified, online:false,
+              verified:!!x.verified, online:x.is_online===true || x.is_online==='true',
+              lastActiveAt:x.last_active_at || null,
               img:photos[0]||'', avatar_url:fallback, photos, photoMetadata, messages:[]
             };
           });
+          if(onlineOnly) appState.onlineProfiles=normalizedRows;
+          else appState.profiles=normalizedRows;
           appState.exploreDemoMode=false;
           if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
           if(appState.activeTab==='marriage' && typeof renderDiscoveryCards==='function') renderDiscoveryCards();
@@ -9342,12 +9347,25 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             })().finally(()=>{azulInitialCloudSyncPromise=null;});
           }
           // Do not await secondary lists: the authenticated shell can render now.
+          azulSendActivityHeartbeat();
           if(!azulIncomingPollTimer) azulIncomingPollTimer=setInterval(()=>{if(document.visibilityState==='visible'&&azulToken()) azulCheckIncomingCalls();},15000);
           if(!azulSentComplimentsPollTimer) azulSentComplimentsPollTimer=setInterval(()=>{
             if(document.visibilityState==='visible'&&azulToken()) window.azulLoadSentCompliments().catch(e=>console.warn('Sent compliment polling failed:',e.message));
           },60000);
         };
 
+         // Record authenticated foreground activity; no last-seen timestamp is exposed in the UI.
+         let azulActivityHeartbeatInFlight=false;
+         async function azulSendActivityHeartbeat(){
+           if(!azulToken() || document.visibilityState==='hidden' || azulActivityHeartbeatInFlight) return;
+           azulActivityHeartbeatInFlight=true;
+           try{await azulApi('/api/me/activity',{method:'POST',body:'{}'});}
+           catch(error){console.warn('AZUL activity heartbeat unavailable:',error?.message||error);}
+           finally{azulActivityHeartbeatInFlight=false;}
+         }
+         document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') azulSendActivityHeartbeat();});
+         window.addEventListener('focus',()=>azulSendActivityHeartbeat());
+         setInterval(()=>{if(document.visibilityState==='visible') azulSendActivityHeartbeat();},5*60*1000);
         // Keep Explore/Marriage cards synchronized with server-side admin deletions.
         // The server is authoritative; never keep a cached profile after it disappears from /api/profiles.
         let azulProfilesRefreshInFlight = false;
@@ -9360,6 +9378,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           azulProfilesRefreshInFlight = true;
           try {
             await azulLoadCloudProfiles();
+            if (appState.activeTab === 'explore') await azulLoadCloudProfiles({onlineOnly:true});
             azulProfilesLastRefreshAt = Date.now();
             if (appState.activeTab === 'marriage' && typeof renderDiscoveryCards === 'function') renderDiscoveryCards();
             if (appState.activeTab === 'explore' && typeof renderExploreGrid === 'function') renderExploreGrid();
