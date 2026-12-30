@@ -979,16 +979,16 @@
 
 
 <style id="azul-premium-black-edge-shadows">
-  /* Subtle dark edge definition for white banner lettering and the gold crown. */
+  /* Keep the membership copy and crown completely free of dark shadows. */
   #view-menu .azul-basic-membership-name #current-plan-title,
   #view-menu .azul-basic-membership p {
-    text-shadow:
-      0 1px 1px rgba(0,0,0,.88),
-      0 0 3px rgba(0,0,0,.42) !important;
+    -webkit-text-stroke: 0 transparent !important;
+    text-shadow: none !important;
+    filter: none !important;
   }
   #view-menu .azul-basic-membership-name .azul-membership-crown {
-    filter: drop-shadow(0 1px 1px rgba(0,0,0,.92))
-            drop-shadow(0 0 2px rgba(0,0,0,.48)) !important;
+    filter: none !important;
+    box-shadow: none !important;
   }
 </style>
 
@@ -1708,6 +1708,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
         azulRefreshMatchStartButtonLanguage(lang);
         azulRefreshGoldCtaLanguage(lang);
+        azulRefreshMembershipCardLanguage(lang);
         azulRefreshFilterModalLanguage();
         azulRefreshBottomNavLanguage(lang);
         azulRefreshChatMarriageTabLanguage(lang);
@@ -1746,6 +1747,22 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const price=String(plan.price||'').replace(/د\.ج/g,lang==='ar'?'د.ج':'DZD');
         const period=months===1?azulT('شهر واحد'):`${months} ${azulT('أشهر')}`;
         button.textContent=`${azulT('تفعيل')} ${period} — ${price}`;
+      }
+      function azulRefreshMembershipCardLanguage(lang=document.documentElement.lang||'ar'){
+        const title=document.getElementById('current-plan-title');
+        const desc=document.getElementById('current-plan-desc');
+        const button=document.getElementById('menu-upgrade-btn');
+        if(!title||!desc||!button||lang==='ar') return;
+        const active=!!appState?.isGold;
+        const copy={
+          en:{title:active?'VIP Member':'Premium',desc:active?'All VIP perks are active.':'Exclusive perks. Unlimited connections.',button:active?'Active ✓':'Upgrade'},
+          ms:{title:active?'Ahli VIP':'Premium',desc:active?'Semua manfaat VIP aktif.':'Akses eksklusif. Kenalan tanpa had.',button:active?'Aktif ✓':'Naik taraf'},
+          id:{title:active?'Anggota VIP':'Premium',desc:active?'Semua fitur VIP aktif.':'Fitur eksklusif. Koneksi tanpa batas.',button:active?'Aktif ✓':'Upgrade'}
+        };
+        const selected=copy[lang]||copy.en;
+        title.textContent=selected.title;
+        desc.textContent=selected.desc;
+        button.textContent=selected.button;
       }
       function changeAppLanguage(lang){azulApplyLanguage(lang);}
       // Synchronous template helper; all supported UI phrases come from bundled dictionaries.
@@ -6449,6 +6466,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 planDesc.innerText = 'احصل على مزايا حصرية وتجربة تواصل بلا حدود.';
                 upgradeBtn.innerText = 'ترقية الآن';
             }
+            azulRefreshMembershipCardLanguage();
             renderExploreGrid();
             renderChatSection();
         }
