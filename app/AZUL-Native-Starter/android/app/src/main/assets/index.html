@@ -8666,12 +8666,22 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const panel = document.getElementById('azul-settings-screen');
           if (!panel) return;
           try {
-            const cloud = await azulApi('/api/me/settings');
+            const [meResult, cloud] = await Promise.all([
+              azulApi('/api/me'),
+              azulApi('/api/me/settings')
+            ]);
+            const registeredUser = meResult?.user || {};
+            appState.userProfile = appState.userProfile || {};
+            if (registeredUser.gender === 'male' || registeredUser.gender === 'female') {
+              appState.userProfile.gender = registeredUser.gender;
+            }
+            if (registeredUser.email) appState.userProfile.email = registeredUser.email;
+            if (registeredUser.full_name) appState.userProfile.name = registeredUser.full_name;
             const settings = cloud?.settings || cloud?.data?.settings || {};
             appState.settings = appState.settings || {};
             appState.settings.azulAccount = { ...(appState.settings.azulAccount || {}), ...settings };
           } catch (error) {
-            console.warn('Could not refresh AZUL settings from cloud:', error);
+            console.warn('Could not refresh AZUL account settings from cloud:', error);
             openToast('تعذر تحديث الإعدادات من الخادم. يتم عرض آخر بيانات محفوظة.');
           }
           const data = azulSettingsData();
