@@ -559,9 +559,10 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 0, 0), 20000);
 
-  // Resolve the signed-in member's registered city centre, never device GPS.
+  // Resolve the signed-in member's registered country and city. Discovery defaults
+  // to that country; an explicitly selected country (VIP travel/search) overrides it.
   const ownResult = await pool.query(
-    `SELECT u.id,u.country,p.city,p.city_latitude,p.city_longitude,p.city_location_key,
+    `SELECT u.id,u.country,u.gender,p.city,p.city_latitude,p.city_longitude,p.city_location_key,
        COALESCE(
          us.settings->'onboardingProfile',
          us.settings->'onboarding_profile',
@@ -576,12 +577,42 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
      WHERE u.id=$1`, [req.user.id]
   );
   const own = ownResult.rows[0] || null;
+  const ownLocation = azulProfileCityCountry(own || {});
+  const normalizeCountry = value => String(value || '').normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '').replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim().toLocaleLowerCase();
+  const countryNameForCode = code => {
+    const value = String(code || '').trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(value)) return '';
+    try { return new Intl.DisplayNames(['en'], {type:'region', fallback:'code'}).of(value); }
+    catch (_) { return ''; }
+  };
+  const countryCodeForName = name => {
+    const value = String(name || '').trim();
+    if (/^[A-Za-z]{2}$/.test(value)) return value.toUpperCase();
+    if (!value) return '';
+    try {
+      const names = new Intl.DisplayNames(['en'], {type:'region', fallback:'code'});
+      for (let first=65; first<=90; first++) for (let second=65; second<=90; second++) {
+        const code = String.fromCharCode(first,second);
+        if (normalizeCountry(names.of(code)) === normalizeCountry(value)) return code;
+      }
+    } catch (_) {}
+    return '';
+  };
+  const requestedCountryCode = String(req.query.countryCode || req.query.travelCountryCode || '').trim().toUpperCase();
+  const targetCountryCode = /^[A-Z]{2}$/.test(requestedCountryCode)
+    ? requestedCountryCode
+    : (ownLocation.countryCode || countryCodeForName(ownLocation.country));
+  const targetCountryName = countryNameForCode(targetCountryCode) || ownLocation.country;
   let ownCityCoords = null;
   if (own) {
     try { ownCityCoords = await azulEnsureCityCoordinates(own); }
     catch (error) { console.warn('AZUL own registered-city coordinates unavailable:', error?.message || error); }
   }
 
+  // Filter by country and opposite gender in SQL BEFORE LIMIT. The previous
+  // implementation fetched a small mixed-country pool and filtered it on-device,
+  // which could return an empty Marriage page even when matching members existed.
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        p.city_latitude,p.city_longitude,p.city_location_key,p.updated_at,
@@ -604,9 +635,23 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
+       AND lower(u.gender) <> lower($2)
+       AND (
+         upper(trim(COALESCE(u.country,'')))=$3
+         OR normalize(COALESCE(u.country,''))=normalize($4)
+         OR upper(trim(COALESCE(us.settings->'onboardingProfile'->>'countryCode',
+             us.settings->'onboarding_profile'->>'countryCode',
+             us.settings->'registration'->>'countryCode','')))= $3
+         OR normalize(COALESCE(us.settings->'onboardingProfile'->>'countryName',
+             us.settings->'onboardingProfile'->>'country',
+             us.settings->'onboarding_profile'->>'countryName',
+             us.settings->'onboarding_profile'->>'country',
+             us.settings->'registration'->>'country',''))=normalize($4)
+       )
      ORDER BY p.updated_at DESC
-     LIMIT $2`,
-    [req.user.id, limit]
+     LIMIT $5`,
+    [req.user.id, String(own?.gender || '').toLowerCase() === 'female' ? 'female' : 'male',
+      targetCountryCode || '__NO_COUNTRY__', targetCountryName || '__NO_COUNTRY__', limit]
   );
 
   const withDistances = await Promise.all(result.rows.map(async profile => {
@@ -615,8 +660,12 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     catch (error) { console.warn('AZUL member city coordinates unavailable:', profile.id, error?.message || error); }
     const distanceKm = ownCityCoords && cityCoords
       ? azulCityDistanceKm(ownCityCoords, cityCoords) : null;
+    const location = azulProfileCityCountry(profile);
+    const profileCountryCode = location.countryCode || countryCodeForName(location.country);
     return {
       ...profile,
+      country_code: profileCountryCode,
+      country_name: location.country,
       city_latitude: cityCoords?.latitude ?? null,
       city_longitude: cityCoords?.longitude ?? null,
       distance_km: Number.isFinite(distanceKm) ? Math.round(distanceKm * 10) / 10 : null
@@ -634,6 +683,8 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
 
   res.json({
     profiles: filtered,
+    countryCode: targetCountryCode,
+    country: targetCountryName,
     locationEnabled: !!ownCityCoords,
     locationSource: 'registration_city',
     radiusKm
