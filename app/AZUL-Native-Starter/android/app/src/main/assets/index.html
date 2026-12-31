@@ -1525,7 +1525,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v65-edit-profile-country-persistence';
+      const AZUL_TRANSLATION_VERSION = 'v66-no-default-partner-country';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -7201,7 +7201,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 interests: Array.isArray(pickSaved(profile.interests, stateProfile.interests)) ? pickSaved(profile.interests, stateProfile.interests) : [],
                 partnerAgeMin: pickSaved(profile.partnerAgeMin, profile.partner_age_min, stateProfile.partnerAgeMin, 18),
                 partnerAgeMax: pickSaved(profile.partnerAgeMax, profile.partner_age_max, stateProfile.partnerAgeMax, 70),
-                prefLocation: pickSaved(profile.prefLocation, profile.pref_location, stateProfile.prefLocation, ''),
+                // Do not treat the legacy Algeria default as a user choice.
+                // A country is considered selected only after the user explicitly saves it.
+                prefLocation: (profile.prefLocationChosen === true || profile.pref_location_chosen === true || stateProfile.prefLocationChosen === true)
+                    ? pickSaved(profile.prefLocation, profile.pref_location, stateProfile.prefLocation, '')
+                    : (['الجزائر','algeria'].includes(String(pickSaved(profile.prefLocation, profile.pref_location, stateProfile.prefLocation, '')).trim().toLowerCase()) ? '' : pickSaved(profile.prefLocation, profile.pref_location, stateProfile.prefLocation, '')),
                 prefEducation: pickSaved(profile.prefEducation, profile.pref_education, stateProfile.prefEducation, ''),
                 prefMarital: pickSaved(profile.prefMarital, profile.pref_marital, stateProfile.prefMarital, ''),
                 prefReligion: pickSaved(profile.prefReligion, profile.pref_religion, stateProfile.prefReligion, ''),
@@ -7503,7 +7507,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     ...previousProfile,
                     gender, city, country: city, countryName: city, age, profession, maritalStatus, bio: bioToSave,
                     height, weight, interests, partnerAgeMin, partnerAgeMax,
-                    prefLocation, prefEducation, prefMarital, prefReligion, prefWork,
+                    prefLocation, prefLocationChosen: Boolean(prefLocation), prefEducation, prefMarital, prefReligion, prefWork,
                     prefSmoking, partnerQualities, partnerNotes, photoPrivacy,
                     blurPhotos, marriageTimeline, contactPreference,
                     ...(pledgeChecked ? { pledgeAccepted: true } : {})
