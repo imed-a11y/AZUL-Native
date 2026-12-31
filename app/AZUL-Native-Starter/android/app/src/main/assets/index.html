@@ -4069,19 +4069,39 @@ html[lang^="ar"] .azul-card-meta > span > i{
             setText('verify-quick-label', appState.isVerified ? 'حساب موثّق ✓' : 'توثيق الحساب');
         }
 
-        // Reset only the destination page scroll. Resetting every hidden tab and
-        // issuing several window scroll operations on each tap causes avoidable
-        // layout work on mobile WebViews.
+        // Reset the page and any nested scrollable content when leaving or
+        // entering a main tab. Several AZUL screens scroll inside their own
+        // overflow containers rather than the document itself.
         function azulResetMainPageScroll(tabName) {
             const page = document.getElementById('view-' + tabName);
-            if (page && page.scrollTop > 0) page.scrollTop = 0;
+            if (page) {
+                page.scrollTop = 0;
+                page.scrollLeft = 0;
+                page.querySelectorAll('*').forEach(node => {
+                    if (node.scrollTop || node.scrollLeft) {
+                        node.scrollTop = 0;
+                        node.scrollLeft = 0;
+                    }
+                });
+            }
             const root = document.scrollingElement || document.documentElement;
-            if (root && root.scrollTop > 0) root.scrollTop = 0;
+            if (root) {
+                root.scrollTop = 0;
+                root.scrollLeft = 0;
+            }
+            if (document.body) {
+                document.body.scrollTop = 0;
+                document.body.scrollLeft = 0;
+            }
         }
 
         // --- TAB SWITCHING ---
         function switchMainTab(tabName) {
             if (!['marriage', 'explore', 'chat', 'jamaa', 'menu'].includes(tabName)) return;
+            // Reset the tab being left as well as the destination. Returning to
+            // any page therefore always starts at its normal top position.
+            const previousTab = appState.activeTab;
+            if (previousTab && previousTab !== tabName) azulResetMainPageScroll(previousTab);
             // Location permission is optional for navigation; do not trap users on Marriage.
             appState.activeTab = tabName;
             azulResetMainPageScroll(tabName);
