@@ -3921,6 +3921,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         async function loadCloudMe(options = {}) {
             const result = await azulApi('/api/me', {timeoutMs: 12000});
             const u = result.user || {};
+            appState.userProfile.email = String(u.email || '').trim().toLowerCase();
             appState.userProfile.name = u.full_name || '';
             appState.userProfile.bio = u.bio || '';
             appState.userProfile.about = u.bio || '';
@@ -8684,7 +8685,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
           set('setting-dob', data.dob || 'May 26, 1993');
           set('setting-gender', data.gender || 'Male');
-          set('setting-email', data.email || 'Add your email address');
+          set('setting-email', profile.email || data.email || 'Add your email address');
           set('setting-phone', data.phone && typeof data.phone==='object' ? (data.phone.dialCode+' '+data.phone.number) : (data.phone || 'Add your phone number'));
           set('setting-language', data.language || 'English');
           set('setting-passcode', data.passcodeEnabled ? 'Passcode is enabled' : 'For additional privacy, require a passcode every time you open the Azul app');
@@ -8749,7 +8750,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const data=azulSettingsData();
           const profile=appState.userProfile||{};
           const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:'1993-05-26',gender:'Male',email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
-          const current=data[key] !== undefined ? data[key] : defaults[key];
+          const current=key==='email' ? (profile.email || data.email || defaults.email) : (data[key] !== undefined ? data[key] : defaults[key]);
           const title=document.getElementById('azul-editor-title'); title.textContent=azulSettingLabels[key]||'Edit setting';
           const host=document.getElementById('azul-editor-fields');
           if(!host){console.error('AZUL editor fields element is missing');return;}
@@ -8818,6 +8819,15 @@ html[lang^="ar"] .azul-card-meta > span > i{
             const lang = azulPendingSettingsLanguage || localStorage.getItem('azul_app_language') || 'ar';
             patch.language = AZUL_LANGUAGES.find(item => item[0] === lang)?.[1] || 'العربية';
             patch.languageCode = lang;
+          } else if (key === 'email') {
+            const field = document.getElementById('azul-editor-value');
+            const email = String(field?.value || '').trim().toLowerCase();
+            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+              openToast('يرجى إدخال بريد إلكتروني صحيح.');
+              field?.focus();
+              return;
+            }
+            patch.email = email;
           } else if (key === 'phone') {
             const input = document.getElementById('azul-phone-number');
             if (!input) return;
@@ -8835,7 +8845,17 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const saveButton = document.querySelector('#azul-settings-editor [data-save-setting], #azul-settings-editor button[onclick="saveAzulSettingEditor()"]');
           if (saveButton) { if (saveButton.dataset.saving === '1') return; saveButton.dataset.saving = '1'; saveButton.disabled = true; }
           try {
-            await azulPersistAccountSettings(patch);
+            if (key === 'email') {
+              const result = await azulApi('/api/me/email', {
+                method: 'PATCH',
+                body: JSON.stringify({ email: patch.email })
+              });
+              if (result?.token) localStorage.setItem(AZUL_TOKEN_KEY, result.token);
+              appState.userProfile.email = result?.user?.email || patch.email;
+              data.email = appState.userProfile.email;
+            } else {
+              await azulPersistAccountSettings(patch);
+            }
             if (key === 'language') {
               try { localStorage.setItem('azul_app_language', patch.languageCode); } catch (_) {}
               azulApplyLanguage(patch.languageCode);
