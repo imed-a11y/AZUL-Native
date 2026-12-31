@@ -7,6 +7,7 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, PutObjectAclCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
@@ -241,6 +242,13 @@ async function backfillLegacyProfilePhotoFaces() {
 // on every deployment and does not modify existing user/profile records.
 async function ensureOnboardingTables() {
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_phone_numbers (
+      user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      phone_e164 VARCHAR(16) NOT NULL UNIQUE,
+      country_iso CHAR(2),
+      national_number VARCHAR(15) NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
     CREATE TABLE IF NOT EXISTS user_activity (
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       last_active_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -875,6 +883,7 @@ app.get('/api/public/cities', (req, res) => {
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254).transform(v => v.toLowerCase()),
+  phoneNumber: z.string().trim().min(8).max(18),
   password: z.string().min(10).max(72),
   age: z.number().int().min(18).max(100).nullable().optional(),
   gender: z.enum(['male', 'female']).nullable().optional(),
@@ -884,7 +893,12 @@ const registerSchema = z.object({
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
-  const { fullName, email, password, age, gender, country, city } = parsed.data;
+  const { fullName, email, phoneNumber, password, age, gender, country, city } = parsed.data;
+  const parsedPhone = parsePhoneNumberFromString(phoneNumber);
+  if (!parsedPhone || !parsedPhone.isValid() || !parsedPhone.number.startsWith('+')) {
+    return res.status(400).json({ error: 'INVALID_PHONE_NUMBER' });
+  }
+  const phoneE164 = parsedPhone.number;
   const hash = await bcrypt.hash(password, 12);
   const client = await pool.connect();
   try {
@@ -898,12 +912,12 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
         await client.query('ROLLBACK');
         return res.status(409).json({ error: 'EMAIL_ALREADY_REGISTERED' });
       }
-      // A pending registration is not an account. Discard it and start clean
-      // so an abandoned email is never treated as already registered.
-      await client.query(
-        'DELETE FROM users WHERE id=$1 AND registration_completed=FALSE',
-        [existing.rows[0].id]
-      );
+      await client.query('DELETE FROM users WHERE id=$1 AND registration_completed=FALSE', [existing.rows[0].id]);
+    }
+    const phoneExisting = await client.query('SELECT user_id FROM user_phone_numbers WHERE phone_e164=$1 FOR UPDATE', [phoneE164]);
+    if (phoneExisting.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'PHONE_ALREADY_REGISTERED' });
     }
     const result = await client.query(
       `INSERT INTO users(full_name,email,password_hash,age,gender,country,registration_completed,registration_started_at)
@@ -912,12 +926,15 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
       [fullName, email, hash, age, gender, country || null]
     );
     const user = result.rows[0];
+    await client.query('INSERT INTO user_phone_numbers(user_id,phone_e164,country_iso,national_number) VALUES($1,$2,$3,$4)', [
+      user.id, phoneE164, parsedPhone.country || null, parsedPhone.nationalNumber
+    ]);
     await client.query('INSERT INTO profiles(user_id,city) VALUES($1,$2)', [user.id, city || null]);
     await client.query('COMMIT');
-    res.status(201).json({ token: tokenFor(user), user, isNewUser: true, registrationCompleted: false });
+    res.status(201).json({ token: tokenFor(user), user: { ...user, phone_number: phoneE164 }, isNewUser: true, registrationCompleted: false });
   } catch (e) {
     try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('AZUL registration rollback failed:', rollbackError.message); }
-    if (e.code === '23505') return res.status(409).json({ error: 'EMAIL_ALREADY_REGISTERED' });
+    if (e.code === '23505') return res.status(409).json({ error: e.constraint?.includes('phone') ? 'PHONE_ALREADY_REGISTERED' : 'EMAIL_ALREADY_REGISTERED' });
     throw e;
   } finally {
     client.release();
@@ -976,6 +993,61 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   delete user.password_hash;
   delete user.status;
   delete user.deletion_requested_at;
+  res.json({ token: tokenFor(user), user });
+}));
+
+const loginSchema = z.object({ identifier: z.string().trim().min(3).max(254), password: z.string().min(1).max(72) });
+app.post('/api/auth/login', asyncRoute(async (req, res) => {
+  const rawIdentifier = String(req.body?.identifier || req.body?.email || '').trim();
+  const isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(rawIdentifier);
+  let lookup = rawIdentifier.toLowerCase();
+  if (!isEmail) {
+    const parsedPhone = parsePhoneNumberFromString(rawIdentifier);
+    if (!parsedPhone || !parsedPhone.isValid() || !parsedPhone.number.startsWith('+')) {
+      return res.status(400).json({ error: 'INVALID_INPUT' });
+    }
+    lookup = parsedPhone.number;
+  }
+  const parsed = loginSchema.safeParse({ identifier: lookup, password: req.body?.password });
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
+  const result = isEmail
+    ? await pool.query("SELECT id,full_name,email,password_hash,age,gender,country,created_at,status,deletion_requested_at,registration_completed,(status='deleted' AND deletion_requested_at > now()-interval '14 days') AS deletion_reversible FROM users WHERE email=$1", [lookup])
+    : await pool.query("SELECT u.id,u.full_name,u.email,u.password_hash,u.age,u.gender,u.country,u.created_at,u.status,u.deletion_requested_at,u.registration_completed,(u.status='deleted' AND u.deletion_requested_at > now()-interval '14 days') AS deletion_reversible FROM users u JOIN user_phone_numbers p ON p.user_id=u.id WHERE p.phone_e164=$1", [lookup]);
+  const user = result.rows[0];
+  if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
+  if (!user.registration_completed) return res.status(403).json({ error: 'REGISTRATION_INCOMPLETE' });
+  if (user.status === 'deleted') {
+    if (!user.deletion_reversible) return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
+    const restoreClient = await pool.connect();
+    try {
+      await restoreClient.query('BEGIN');
+      const restored = await restoreClient.query(
+        "UPDATE users SET status='active',deletion_requested_at=NULL WHERE id=$1 AND status='deleted' AND deletion_requested_at > now()-interval '14 days' RETURNING id",
+        [user.id]
+      );
+      if (!restored.rowCount) { await restoreClient.query('ROLLBACK'); return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' }); }
+      await restoreClient.query("UPDATE profiles SET visibility='public',account_state='active',updated_at=now() WHERE user_id=$1", [user.id]);
+      await restoreClient.query('COMMIT');
+      user.status='active'; user.deletion_requested_at=null;
+    } catch (e) {
+      await restoreClient.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally { restoreClient.release(); }
+  }
+  if (user.status !== 'active') return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('INSERT INTO profiles(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING', [user.id]);
+    const profileCheck = await client.query('SELECT user_id FROM profiles WHERE user_id=$1', [user.id]);
+    if (!profileCheck.rowCount) throw new Error('PROFILE_RESTORE_FAILED');
+    await client.query('COMMIT');
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('AZUL login profile rollback failed:', rollbackError.message); }
+    throw e;
+  } finally { client.release(); }
+  await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
+  delete user.password_hash; delete user.status; delete user.deletion_requested_at;
   res.json({ token: tokenFor(user), user });
 }));
 
