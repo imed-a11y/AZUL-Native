@@ -9224,24 +9224,38 @@ window.addEventListener('message', async function(event) {
   if (msg.type !== 'azul-auth-submit' || azulAuthRequestInFlight) return;
   azulAuthRequestInFlight = true;
   const data = msg.payload || {};
-  const email = String(data.identifier || '').trim();
+  const identifier = String(data.identifier || '').trim();
+  const email = identifier;
   const password = String(data.password || '');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const registering = data.mode === 'register';
+  const isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier);
+  if (registering && !isEmail) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال بريد إلكتروني صحيح.'); return;
   }
-  if (data.mode === 'register' && String(data.fullName || '').trim().length < 2) {
+  if (!registering && !isEmail && !/^\\+[1-9][0-9]{7,14}$/.test(identifier.replace(/[\\s()-]/g,''))) {
+    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'أدخل البريد الإلكتروني أو رقم الهاتف الدولي مع رمز الدولة.'); return;
+  }
+  if (registering && String(data.fullName || '').trim().length < 2) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال الاسم الكامل.'); return;
   }
-  if (data.mode === 'register' && password.length < 10) {
+  if (registering && (!/^\\d{4,14}$/.test(String(data.phoneNational || '')) || !/^[A-Z]{2}$/.test(String(data.phoneCountry || '')))) {
+    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'تحقق من رقم الهاتف ورمز الدولة.'); return;
+  }
+  if (registering && password.length < 10) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.'); return;
   }
   try {
-    const registering = data.mode === 'register';
+    let phoneNumber = '';
+    if (registering) {
+      const phoneCountry = AZUL_PHONE_COUNTRIES.find(item => item.i === data.phoneCountry);
+      if (!phoneCountry?.c?.[0]) throw Object.assign(new Error('INVALID_PHONE_NUMBER'), {code:'INVALID_PHONE_NUMBER'});
+      phoneNumber = phoneCountry.c[0] + String(data.phoneNational).replace(/^0+/, '');
+    }
     const result = await azulApi(registering ? '/api/auth/register' : '/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(registering
-        ? {fullName: data.fullName.trim(), email, password, age: null, gender: null}
-        : {email, password})
+        ? {fullName: data.fullName.trim(), email, phoneNumber, age: null, gender: null}
+        : {identifier, password})
     });
     if (!result?.token || !result?.user?.id) throw Object.assign(new Error('INVALID_SERVER_RESPONSE'), {code:'INVALID_SERVER_RESPONSE'});
     localStorage.setItem(AZUL_TOKEN_KEY, result.token);
