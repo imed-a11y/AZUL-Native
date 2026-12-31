@@ -4523,14 +4523,9 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 onboarding.countryCode,onboarding.country_code,
                 registration.countryName,registration.country,registration.countryCode,registration.country_code
             ].map(clean).filter(Boolean);
-            try{
-                const raw=localStorage.getItem('azul_onboarding_profile');
-                if(raw){
-                    const saved=JSON.parse(raw)||{};
-                    [saved.country,saved.countryName,saved.country_name,saved.countryCode,saved.country_code]
-                        .map(clean).filter(Boolean).forEach(value=>fallbackCandidates.push(value));
-                }
-            }catch(error){console.warn('AZUL registered country recovery failed:',error);}
+            // Do not use azul_onboarding_profile from localStorage here:
+            // it is device-wide legacy state, not account-scoped, so another
+            // account on the same phone can inherit the previous account's country.
             const normalize=value=>clean(value).toLocaleLowerCase().normalize('NFKD')
                 .replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z\\u0600-\\u06ff]/g,'');
             const options=Array.from(select.options).filter(option=>option.value!=='all');
