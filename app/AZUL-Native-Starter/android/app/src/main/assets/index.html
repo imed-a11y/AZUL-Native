@@ -1135,6 +1135,13 @@
     outline:none; border-color:#8B43E8; box-shadow:0 0 0 3px rgba(139,67,232,.13);
   }
   #edit-profile-modal .azul-edit-picker-value { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+  #edit-profile-modal .azul-edit-picker-trigger.azul-location-vip-locked,
+  #edit-profile-modal .azul-edit-picker-trigger:disabled.azul-location-vip-locked {
+    background:#F1F1F3 !important; border-color:#D8D8DE !important;
+    color:#92929A !important; box-shadow:none !important; cursor:not-allowed !important;
+    opacity:1 !important;
+  }
+  #edit-profile-modal .azul-edit-picker-trigger.azul-location-vip-locked .azul-edit-picker-chevron { color:#A3A3AA !important; }
   #edit-profile-modal .azul-edit-picker-chevron { color:#6F35C5;font-size:22px;line-height:1;flex:0 0 auto; }
   .azul-edit-picker-overlay { position:fixed;inset:0;z-index:10050;display:flex;align-items:flex-end;justify-content:center; }
   .azul-edit-picker-overlay[hidden] { display:none !important; }
@@ -6935,8 +6942,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             select.dataset.countryCode = code;
             const trigger = document.querySelector('[data-edit-picker-for="edit-state-select"]');
             if (trigger) {
-                trigger.disabled = !rows.length;
-                trigger.setAttribute('aria-disabled', rows.length ? 'false' : 'true');
+                trigger.disabled = !rows.length || !appState.isGold;
+                trigger.setAttribute('aria-disabled', rows.length && appState.isGold ? 'false' : 'true');
                 trigger.classList.toggle('opacity-50', !rows.length);
             }
             select.dispatchEvent(new Event('change', {bubbles:true}));
@@ -7273,8 +7280,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Prefer server values, then registration/state recovery values.
             const saved = {
                 gender: pickSaved(profile.gender, profile.sex, stateProfile.gender, user.gender, 'male'),
-                city: pickSaved(profile.country, profile.country_name, profile.countryName, profile.city, profile.city_name, stateProfile.country, stateProfile.countryName, stateProfile.city, user.country, user.city, legacyOnboarding.country, legacyOnboarding.countryName, legacyOnboarding.city, ''),
-                state: pickSaved(profile.state, profile.province, profile.wilaya, stateProfile.state, stateProfile.province, user.state, legacyOnboarding.state, ''),
+                // Registration stores the selected country in users.country and
+                // the selected state/province in profiles.city + onboardingProfile.city.
+                // Keep the two values separate when restoring the edit form.
+                country: pickSaved(profile.country, profile.country_name, profile.countryName, stateProfile.country, stateProfile.countryName, user.country, legacyOnboarding.country, legacyOnboarding.countryName, ''),
+                state: pickSaved(profile.state, profile.province, profile.wilaya, profile.city, profile.city_name, stateProfile.state, stateProfile.province, stateProfile.city, user.state, user.city, legacyOnboarding.state, legacyOnboarding.city, ''),
                 age: pickSaved(profile.age, profile.age_years, stateProfile.age, user.age, ''),
                 profession: pickSaved(profile.profession, profile.occupation, profile.job, profile.work, stateProfile.profession, ''),
                 maritalStatus: pickSaved(profile.maritalStatus, profile.marital_status, stateProfile.maritalStatus, ''),
@@ -7356,6 +7366,20 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             ]);
             azulEditInitPickers();
 
+            // Country and state are fixed from registration for free accounts.
+            // Only the server-confirmed active VIP entitlement unlocks these fields.
+            appState.isGold = settings.azulVipActive === true || settings.azulVipActive === 'true';
+            ['edit-country-select', 'edit-state-select'].forEach(id => {
+                const trigger = document.querySelector('[data-edit-picker-for="' + id + '"]');
+                if (!trigger) return;
+                const locked = !appState.isGold;
+                trigger.disabled = locked;
+                trigger.classList.toggle('azul-location-vip-locked', locked);
+                trigger.setAttribute('aria-disabled', locked ? 'true' : 'false');
+                if (locked) trigger.title = 'VIP subscription required to change your country or state';
+                else trigger.removeAttribute('title');
+            });
+
             // Ensure a saved option remains selectable even if its registration option list changed.
             [
                 ['edit-marital-select', saved.maritalStatus],
@@ -7379,8 +7403,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             azulEditSetValue('edit-name-input', user.full_name ?? appState.userProfile?.name ?? '');
             azulEditSetValue('edit-age-input', saved.age);
             azulEditSetValue('edit-gender-select', saved.gender);
-            azulEditSetValue('edit-country-select', saved.city);
-            await azulEditPopulateStates(saved.city, saved.state);
+            azulEditSetValue('edit-country-select', saved.country);
+            await azulEditPopulateStates(saved.country, saved.state);
             azulEditSetValue('edit-state-select', saved.state);
             azulEditSetValue('edit-profession-input', saved.profession);
             azulEditSetValue('edit-marital-select', saved.maritalStatus);
@@ -7603,7 +7627,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const previousProfile = appState.userProfile?.onboardingProfile || {};
                 const onboardingProfile = {
                     ...previousProfile,
-                    gender, city, country: city, countryName: city, state, age, profession, maritalStatus, bio: bioToSave,
+                    gender, country: city, countryName: city, city: state, state, age, profession, maritalStatus, bio: bioToSave,
                     height, weight, interests, partnerAgeMin, partnerAgeMax,
                     prefLocation, prefLocationChosen: Boolean(prefLocation), prefEducation, prefMarital, prefReligion, prefWork,
                     prefSmoking, partnerQualities, partnerNotes, photoPrivacy,
@@ -7613,7 +7637,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const profileResult = await azulApi('/api/me/profile', {
                     method: 'PATCH',
                     body: JSON.stringify({
-                        fullName, age, gender, country: city, city, state,
+                        fullName, age, gender, country: city, city: state, state,
                         ...(bioToSave ? { bio: bioToSave } : {}),
                         onboardingProfile
                     })
@@ -7624,7 +7648,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const localExisting = JSON.parse(localStorage.getItem('azul_onboarding_profile') || '{}');
                     localStorage.setItem('azul_onboarding_profile', JSON.stringify({
                         ...(localExisting && typeof localExisting === 'object' ? localExisting : {}),
-                        ...onboardingProfile, fullName, country: city, bio: bioToSave
+                        ...onboardingProfile, fullName, country: city, city: state, bio: bioToSave
                     }));
                 } catch (localSaveError) {
                     console.warn('AZUL local onboarding backup failed:', localSaveError);
@@ -7633,7 +7657,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 appState.userProfile.name = profileResult?.user?.full_name || fullName;
                 appState.userProfile.bio = profileResult?.profile?.bio ?? bioToSave;
                 appState.userProfile.about = profileResult?.profile?.bio ?? bioToSave;
-                appState.userProfile.city = profileResult?.profile?.city || city;
+                appState.userProfile.city = profileResult?.profile?.city || state;
                 appState.userProfile.age = age;
                 appState.userProfile.gender = gender;
                 appState.userProfile.onboardingProfile = { ...onboardingProfile };
