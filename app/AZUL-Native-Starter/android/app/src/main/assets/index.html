@@ -7813,10 +7813,33 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     method: 'PATCH',
                     body: JSON.stringify({
                         fullName, age, gender, country: city, city: state, state,
-                        ...(bioToSave ? { bio: bioToSave } : {}),
+                        bio: bioToSave,
                         onboardingProfile
                     })
                 });
+
+                // Persist the complete edit form through the dedicated settings API as
+                // well. This makes the saved form independent from older backend builds
+                // that may update core profile columns but omit onboardingProfile.
+                const settingsBefore = await azulApi('/api/me/settings');
+                const mergedSettings = {
+                    ...(settingsBefore?.settings || settingsBefore?.data?.settings || {}),
+                    onboardingProfile: {
+                        ...((settingsBefore?.settings || settingsBefore?.data?.settings || {}).onboardingProfile || {}),
+                        ...onboardingProfile
+                    }
+                };
+                await azulApi('/api/me/settings', {
+                    method: 'PUT',
+                    body: JSON.stringify({ settings: mergedSettings })
+                });
+                const settingsVerified = await azulApi('/api/me/settings');
+                const verifiedProfile = settingsVerified?.settings?.onboardingProfile || settingsVerified?.data?.settings?.onboardingProfile || {};
+                const requiredKeys = Object.keys(onboardingProfile);
+                const persisted = requiredKeys.every(key =>
+                    JSON.stringify(verifiedProfile[key] ?? null) === JSON.stringify(onboardingProfile[key] ?? null)
+                );
+                if (!persisted) throw new Error('لم يؤكد الخادم حفظ جميع معلومات الملف الشخصي. حاول مرة أخرى.');
 
                 // Local storage is only a recovery cache after the server confirms the save.
                 try {
