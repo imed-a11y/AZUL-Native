@@ -2154,7 +2154,7 @@ app.delete('/api/me/blocks/:blockedId', auth, asyncRoute(async (req, res) => {
 
 app.get('/api/community/posts', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT p.id,p.author_id,u.full_name AS author,
+    `SELECT p.id,p.author_id,p.body,COALESCE(meta.category,'نقاش الزواج') AS category,u.full_name AS author,
       COALESCE(pr.avatar_url, photos.avatar, '') AS avatar,
       (SELECT count(*)::int FROM post_likes l WHERE l.post_id=p.id) AS likes_count,
       EXISTS(SELECT 1 FROM post_likes mine WHERE mine.post_id=p.id AND mine.user_id=$1) AS liked_by_me,
