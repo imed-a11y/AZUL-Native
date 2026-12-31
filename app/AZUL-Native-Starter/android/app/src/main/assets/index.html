@@ -1781,6 +1781,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         if(languageChanged){ azulRefreshNames(); azulTranslateTree(document.body,lang); }
         azulRefreshMatchStartButtonLanguage(lang);
         azulRefreshGoldCtaLanguage(lang);
+        azulRefreshGoldModalLanguage(lang);
         azulRefreshMembershipCardLanguage(lang);
         azulRefreshPrivacyLogoutLanguage(lang);
         azulRefreshMenuTabsLanguage(lang);
@@ -1822,8 +1823,15 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         const plan=appState?.selectedGoldPlan||{months:3,price:'3,499.00 د.ج'};
         const months=Number(plan.months)||3;
         const price=String(plan.price||'').replace(/د\.ج/g,lang==='ar'?'د.ج':'DZD');
-        const period=months===1?azulT('شهر واحد'):`${months} ${azulT('أشهر')}`;
-        button.textContent=`${azulT('تفعيل')} ${period} — ${price}`;
+        const words={
+          ar:{activate:'تفعيل',one:'شهر واحد',many:'أشهر'},
+          en:{activate:'Activate',one:'One month',many:'months'},
+          ms:{activate:'Aktifkan',one:'1 bulan',many:'bulan'},
+          id:{activate:'Aktifkan',one:'1 bulan',many:'bulan'}
+        };
+        const t=words[lang]||words.en;
+        const period=months===1?t.one:`${months} ${t.many}`;
+        button.textContent=`${t.activate} ${period} — ${price}`;
       }
       function azulRefreshMembershipCardLanguage(lang=document.documentElement.lang||'ar'){
         const title=document.getElementById('current-plan-title');
@@ -6640,10 +6648,59 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         // --- VIP, BOOST, PROFILE & MODALS ---
+        function azulRefreshGoldModalLanguage(lang=document.documentElement.lang||'ar') {
+            const modal=document.getElementById('gold-modal');
+            if(!modal) return;
+            const titleNode=document.getElementById('gold-modal-title');
+            const subtitleNode=document.getElementById('gold-modal-subtitle');
+            const rawTitle=String(window.azulGoldModalRawTitle||'عضوية Azul VIP');
+            const rawSubtitle=String(window.azulGoldModalRawSubtitle||'');
+            const countryPrompt=rawTitle.includes('تغيير الدولة والولاية');
+            const copy={
+                ar:{countryTitle:'تغيير الدولة والولاية ميزة حصرية لعضوية Azul VIP 👑',countrySubtitle:'اشترك في Azul VIP لتتمكن من تغيير الدولة والولاية في ملفك الشخصي.',one:'شهر واحد',oneHint:'تجربة سريعة',three:'3 أشهر',popular:'الأكثر طلباً',save:'وفّر 25% شهرياً',six:'6 أشهر',sixHint:'أفضل قيمة للزواج الجاد',activate:'تفعيل',month:'شهر',months:'أشهر'},
+                en:{countryTitle:'Changing your country and state is an exclusive Azul VIP benefit 👑',countrySubtitle:'Subscribe to Azul VIP to change the country and state on your profile.',one:'One month',oneHint:'Quick start',three:'3 months',popular:'Most popular',save:'Save 25% per month',six:'6 months',sixHint:'Best value for serious marriage',activate:'Activate',month:'month',months:'months'},
+                ms:{countryTitle:'Menukar negara dan negeri ialah manfaat eksklusif Azul VIP 👑',countrySubtitle:'Langgan Azul VIP untuk menukar negara dan negeri pada profil anda.',one:'1 bulan',oneHint:'Permulaan pantas',three:'3 bulan',popular:'Paling popular',save:'Jimat 25% sebulan',six:'6 bulan',sixHint:'Nilai terbaik untuk perkahwinan serius',activate:'Aktifkan',month:'bulan',months:'bulan'},
+                id:{countryTitle:'Mengubah negara dan provinsi adalah manfaat eksklusif Azul VIP 👑',countrySubtitle:'Berlangganan Azul VIP untuk mengubah negara dan provinsi di profil Anda.',one:'1 bulan',oneHint:'Mulai dengan cepat',three:'3 bulan',popular:'Paling populer',save:'Hemat 25% per bulan',six:'6 bulan',sixHint:'Nilai terbaik untuk pernikahan serius',activate:'Aktifkan',month:'bulan',months:'bulan'}
+            };
+            const t=copy[lang]||copy.en;
+            if(titleNode) titleNode.textContent=countryPrompt?t.countryTitle:(typeof azulT==='function'?azulT(rawTitle):rawTitle);
+            if(subtitleNode) subtitleNode.textContent=countryPrompt?t.countrySubtitle:(typeof azulT==='function'?azulT(rawSubtitle):rawSubtitle);
+            const plans=modal.querySelectorAll('.gold-plan-option');
+            if(plans[0]){
+                const a=plans[0].querySelector('div > span:first-child');
+                const b=plans[0].querySelector('div > span:nth-child(2)');
+                if(a)a.textContent=t.one;
+                if(b)b.textContent=t.oneHint;
+            }
+            if(plans[1]){
+                const a=plans[1].querySelector('div > div > span:first-child');
+                const b=plans[1].querySelector('div > div > span:nth-child(2)');
+                const c=plans[1].querySelector('div > span');
+                if(a)a.textContent=t.three;
+                if(b)b.textContent=t.popular;
+                if(c)c.textContent=t.save;
+            }
+            if(plans[2]){
+                const a=plans[2].querySelector('div > span:first-child');
+                const b=plans[2].querySelector('div > span:nth-child(2)');
+                if(a)a.textContent=t.six;
+                if(b)b.textContent=t.sixHint;
+            }
+        }
         function openGoldModal(title, subtitle) {
-            document.getElementById('gold-modal-title').innerText = title;
-            document.getElementById('gold-modal-subtitle').innerText = subtitle;
-            document.getElementById('gold-modal').classList.remove('hidden');
+            const modal=document.getElementById('gold-modal');
+            if(!modal) return;
+            window.azulGoldModalRawTitle=String(title||'عضوية Azul VIP');
+            window.azulGoldModalRawSubtitle=String(subtitle||'');
+            // Move the VIP sheet out of the profile editor's stacking context.
+            if(modal.parentElement!==document.body) document.body.appendChild(modal);
+            ['position','top','right','bottom','left','width','height','z-index','overscroll-behavior'].forEach((prop,index)=>{
+                const values=['fixed','0','0','0','0','100vw','100dvh','2147483000','contain'];
+                modal.style.setProperty(prop,values[index],'important');
+            });
+            azulRefreshGoldModalLanguage();
+            azulRefreshGoldCtaLanguage();
+            modal.classList.remove('hidden');
         }
 
         function selectGoldPlan(months, price, el) {
