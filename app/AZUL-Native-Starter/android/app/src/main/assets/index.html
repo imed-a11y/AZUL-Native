@@ -10881,7 +10881,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
           strip.innerHTML=azulIncomingComplimentsCache.map((c,i)=>{
             const name=azulEscape(azulComplimentName(c));
             return `<button type="button" class="azul-chat-compliment-card" onclick="azulOpenComplimentChat(${i})" aria-label="قبول مجاملة من ${name}">
-              <span class="azul-chat-compliment-avatar">${azulComplimentAvatar(c,'w-14 h-14')}${c.status==='pending'?'<i class="azul-chat-compliment-pending"></i>':''}<i class="azul-chat-compliment-heart fa-solid fa-heart"></i></span>
+              <span class="azul-chat-compliment-avatar">${azulComplimentAvatar(c,'w-14 h-14')}${c.status==='pending'?'<i class="azul-chat-compliment-pending"></i>':''}<i class="azul-chat-compliment-heart fa-solid fa-paper-plane"></i></span>
               <span class="azul-chat-compliment-name">${name}</span>
             </button>`;
           }).join('');
