@@ -973,7 +973,11 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.created_at,
       CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END AS partner_id,
-      (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
+      (SELECT body FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+      EXISTS (
+        SELECT 1 FROM messages incoming
+        WHERE incoming.chat_id=c.id AND incoming.sender_id<>$1
+      ) AS has_incoming_message
      FROM chats c WHERE c.user_a=$1 OR c.user_b=$1 ORDER BY c.created_at DESC`, [req.user.id]);
   res.json({ chats: result.rows });
 }));
