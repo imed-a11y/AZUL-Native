@@ -7284,6 +7284,9 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                         return {value:item.ar,label:localized,detail:pickerLanguage()==='ar'?item.en:'',search:`${item.ar} ${item.en} ${localized}`};
                     });
                 }
+                // Saved values can be restored as extra <option> nodes. Deduplicate
+                // by normalized value and label before rendering the picker.
+                const seen = new Set();
                 return Array.from(activeSelect.options).map(option => {
                     const sourceLabel = option.textContent.trim();
                     const label = pickerLanguage() === 'ar' ? azulEditArabicValue(sourceLabel) : pickerText(sourceLabel);
@@ -7291,6 +7294,12 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                         value: option.value, label,
                         search: `${option.value} ${sourceLabel} ${label}`
                     };
+                }).filter(item => {
+                    const normalize = value => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+                    const key = normalize(item.value) + '|' + normalize(item.label);
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
                 });
             }
             function render(query = '') {
@@ -7592,10 +7601,17 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             ].forEach(([id, value]) => {
                 const select = document.getElementById(id);
                 if (!select || !value) return;
-                if (![...select.options].some(option => option.value === String(value))) {
+                const savedValue = String(value).trim();
+                const normalizeSavedOption = text => String(text || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+                const savedKey = normalizeSavedOption(savedValue);
+                const existing = [...select.options].find(option =>
+                    normalizeSavedOption(option.value) === savedKey ||
+                    normalizeSavedOption(option.textContent) === savedKey
+                );
+                if (!existing) {
                     const option = document.createElement('option');
-                    option.value = String(value);
-                    option.textContent = String(value);
+                    option.value = savedValue;
+                    option.textContent = savedValue;
                     select.appendChild(option);
                 }
             });
