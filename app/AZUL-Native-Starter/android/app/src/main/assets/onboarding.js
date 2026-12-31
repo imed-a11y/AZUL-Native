@@ -1671,6 +1671,18 @@
     updateKeyboardState();
   }
 
+  window.setAzulOnboardingGender = function (gender) {
+    const normalized = String(gender || '').trim().toLowerCase();
+    if (!['male', 'female'].includes(normalized)) return;
+    state.gender = normalized;
+    document.querySelectorAll('[data-gender]').forEach((btn) => {
+      const selected = btn.dataset.gender === normalized;
+      btn.classList.toggle('is-selected', selected);
+      const dot = btn.querySelector('.azul-ob-radio-dot');
+      if (dot) dot.textContent = selected ? '✓' : '';
+    });
+  };
+
   window.openAzulOnboarding = function () {
     const root = document.getElementById('azul-onboarding-overlay');
     if (root) root.classList.remove('is-hidden');
