@@ -635,22 +635,22 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
      WHERE u.status='active' AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
-       AND lower(u.gender) <> lower($2)
+       AND lower(trim(u.gender)) = lower($2)
        AND (
          upper(trim(COALESCE(u.country,'')))=$3
-         OR normalize(COALESCE(u.country,''))=normalize($4)
+         OR lower(trim(COALESCE(u.country,'')))=lower(trim($4))
          OR upper(trim(COALESCE(us.settings->'onboardingProfile'->>'countryCode',
              us.settings->'onboarding_profile'->>'countryCode',
              us.settings->'registration'->>'countryCode','')))= $3
-         OR normalize(COALESCE(us.settings->'onboardingProfile'->>'countryName',
+         OR lower(trim(COALESCE(us.settings->'onboardingProfile'->>'countryName',
              us.settings->'onboardingProfile'->>'country',
              us.settings->'onboarding_profile'->>'countryName',
              us.settings->'onboarding_profile'->>'country',
-             us.settings->'registration'->>'country',''))=normalize($4)
+             us.settings->'registration'->>'country','')))=lower(trim($4))
        )
      ORDER BY p.updated_at DESC
      LIMIT $5`,
-    [req.user.id, String(own?.gender || '').toLowerCase() === 'female' ? 'female' : 'male',
+    [req.user.id, String(own?.gender || '').toLowerCase() === 'female' ? 'male' : (String(own?.gender || '').toLowerCase() === 'male' ? 'female' : '__NO_GENDER__'),
       targetCountryCode || '__NO_COUNTRY__', targetCountryName || '__NO_COUNTRY__', limit]
   );
 
