@@ -6406,7 +6406,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
 
             activeChatPartnerId = partner.id;
             const backIcon=document.getElementById('live-chat-back-icon');
-            if(backIcon){const backDirection=document.documentElement.dir==='rtl'?'fa-arrow-right':'fa-arrow-left';backIcon.classList.remove('fa-arrow-left','fa-arrow-right');backIcon.classList.add(backDirection);}
+            if(backIcon){const backDirection=document.documentElement.dir==='rtl'?'fa-arrow-left':'fa-arrow-left';backIcon.classList.remove('fa-arrow-left','fa-arrow-right');backIcon.classList.add(backDirection);}
             document.getElementById('chat-partner-avatar').src = partner.img;
             document.getElementById('chat-partner-name').setAttribute('data-azul-name-source',encodeURIComponent(partner.name||'')); document.getElementById('chat-partner-name').innerText = azulName(partner.name);
             renderChatMessages();
@@ -6729,7 +6729,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
             partner.chatId=chatId; partner.messages=Array.isArray(partner.messages)?partner.messages:[];
             activeChatPartnerId=String(partnerId); azulActiveChatId=chatId; azulChatMessagesFingerprint='';
             const backIcon=document.getElementById('live-chat-back-icon');
-            if(backIcon){const backDirection=document.documentElement.dir==='rtl'?'fa-arrow-right':'fa-arrow-left';backIcon.classList.remove('fa-arrow-left','fa-arrow-right');backIcon.classList.add(backDirection);}
+            if(backIcon){const backDirection=document.documentElement.dir==='rtl'?'fa-arrow-left':'fa-arrow-left';backIcon.classList.remove('fa-arrow-left','fa-arrow-right');backIcon.classList.add(backDirection);}
             const avatar=document.getElementById('chat-partner-avatar'),name=document.getElementById('chat-partner-name');
             if(avatar) avatar.src=partner.img||'';
             if(name) name.innerText=azulName(partner.name||'عضو Azul');
