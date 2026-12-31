@@ -1546,8 +1546,9 @@ html[lang="id"] #view-menu #menu-user-avatar {
   width:calc(100% - 6px)!important;height:calc(100% - 6px)!important;
   min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
   margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
-  object-fit:cover!important;object-position:center center!important;
-  transform:none!important;scale:1!important;zoom:1!important;
+  object-fit:cover!important;
+  /* Let the face-positioning engine set object-position/transform when metadata exists. */
+  scale:1!important;zoom:1!important;
   clip-path:circle(50% at 50% 50%)!important;filter:none!important;
 }
 html[lang="ms"] #view-chat #active-chats-list .azul-chat-avatar-wrap,
@@ -1570,7 +1571,8 @@ html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img
   width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
   max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
   border:0!important;border-radius:50%!important;object-fit:cover!important;
-  object-position:center center!important;transform:none!important;scale:1!important;zoom:1!important;
+  /* Face engine may set a per-photo position; keep the original image untouched. */
+  scale:1!important;zoom:1!important;
   clip-path:circle(50% at 50% 50%)!important;filter:none!important;
 }
 html[lang="ms"] #view-chat #active-chats-list .azul-unread-count,
@@ -7748,7 +7750,7 @@ html[lang="id"] #view-chat #active-chats-list .glow-green-dot {z-index:5!importa
                 }
             });
             const menuAvatar = document.getElementById('menu-user-avatar');
-            if (menuAvatar && !['ms','id'].includes(document.documentElement.lang)) {
+            if (menuAvatar) {
                 const runMenuFaceFraming = () => {
                     if (menuAvatar.isConnected && menuAvatar.complete && menuAvatar.naturalWidth &&
                         typeof window.azulRunFaceAI === 'function') {
