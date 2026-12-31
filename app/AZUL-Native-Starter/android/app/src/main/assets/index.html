@@ -12022,3 +12022,79 @@ select:-webkit-autofill{
 }
 </style>
 
+
+
+<!-- AZUL: isolated Malay/Indonesian avatar framing v2 -->
+<style id="azul-ms-id-avatar-framing-v2">
+html[lang="ms"] #view-menu #menu-user-avatar,
+html[lang="id"] #view-menu #menu-user-avatar,
+html[lang="ms"] #view-chat #active-chats-list .azul-chat-conversation-avatar img,
+html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img{
+  width:100%!important;height:100%!important;object-fit:cover!important;
+  object-position:var(--azul-face-x,50%) var(--azul-face-y,25%)!important;
+  transform:translate3d(0,0,0) scale(var(--azul-face-scale,1))!important;
+  transform-origin:var(--azul-face-x,50%) var(--azul-face-y,25%)!important;
+  will-change:object-position,transform;
+}
+</style>
+<script id="azul-ms-id-avatar-framer-v2">
+(function(){
+  'use strict';
+  const LANGS=new Set(['ms','id']);
+  const SELECTOR='#view-menu #menu-user-avatar,#view-chat #active-chats-list .azul-chat-conversation-avatar img';
+  const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+  const lang=()=>String(document.documentElement.getAttribute('lang')||'').toLowerCase().split('-')[0];
+  function faceBox(img){
+    const raw=img.dataset.faceBox||img.closest('[data-face-box]')?.dataset.faceBox;
+    if(raw){try{const b=JSON.parse(raw);if([b.x,b.y,b.w,b.h].every(v=>typeof v==='number'))return b;}catch(_){}}
+    // Reuse the server-prefetched face metadata already consumed by AZUL.
+    try{
+      const f=JSON.parse(img.dataset.azulFaceCenter||'null');
+      if(f&&[f.x,f.y].every(v=>typeof v==='number')){
+        const w=Number(f.width)||0.18,h=Number(f.height)||w;
+        return {x:clamp(f.x-w/2,0,1),y:clamp(f.y-h/2,0,1),w,h};
+      }
+    }catch(_){}
+    return null;
+  }
+  function apply(img){
+    if(!LANGS.has(lang())||!img||!img.complete||!img.naturalWidth||!img.naturalHeight)return;
+    const b=faceBox(img);
+    let xp=50,yp=25,scale=1;
+    if(b){
+      xp=clamp((b.x+b.w*.5)*100,15,85);
+      yp=clamp((b.y+b.h*.36)*100,10,75);
+      const span=Math.max(b.w,b.h);
+      scale=span>0&&span<.35?1.08:1;
+    }
+    img.style.setProperty('--azul-face-x',xp.toFixed(1)+'%');
+    img.style.setProperty('--azul-face-y',yp.toFixed(1)+'%');
+    img.style.setProperty('--azul-face-scale',scale.toFixed(2));
+  }
+  function run(){
+    if(!LANGS.has(lang()))return;
+    document.querySelectorAll(SELECTOR).forEach(img=>{
+      if(img.dataset.azulMsIdBound!=='1'){
+        img.dataset.azulMsIdBound='1';
+        img.addEventListener('load',()=>apply(img),{passive:true});
+      }
+      apply(img);
+    });
+  }
+  const observer=new MutationObserver(ms=>{
+    if(!LANGS.has(lang()))return;
+    for(const m of ms){
+      if(m.type==='attributes'&&m.target instanceof HTMLImageElement)apply(m.target);
+      else if(m.type==='childList'&&m.addedNodes.length)run();
+    }
+  });
+  function start(){
+    run();
+    observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang','src','data-face-box','data-azul-face-center'],subtree:true,childList:true});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  window.addEventListener('languagechange',run);
+  window.azulRefreshMsIdAvatars=run;
+})();
+</script>
+
