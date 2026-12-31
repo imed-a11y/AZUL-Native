@@ -1295,9 +1295,9 @@ async function azulGeocodeRegisteredState(state, country, countryCode = null) {
         const cc = String(address.country_code || '').toLowerCase();
         const countryMatch = wantedCode ? cc === wantedCode :
           (norm(address.country) === wantedCountry || norm(item.display_name).includes(wantedCountry));
-        const adminNames = [item.name, address.state, address.province, address.region, address.state_district, address.county]
-          .map(norm).filter(Boolean);
-        const stateMatch = adminNames.some(name => targets.has(name));
+        const adminNames = [item.name, address.state, address.province, address.region, address.state_district, address.county].map(norm).filter(Boolean);
+        const adminCode = String(address['ISO3166-2-lvl4'] || address['ISO3166-2-lvl3'] || '').toUpperCase();
+        const stateMatch = adminNames.some(name => targets.has(name)) || (!!wantedAdminCode && adminCode === wantedAdminCode);
         return countryMatch && stateMatch && item.lat && item.lon;
       });
       // Prefer a result explicitly tagged as an administrative boundary.
