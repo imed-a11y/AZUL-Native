@@ -1525,7 +1525,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v67-country-major-city-picker';
+      const AZUL_TRANSLATION_VERSION = 'v66-no-default-partner-country';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -3016,8 +3016,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                             <label>الاسم الكامل<input id="edit-name-input" type="text" maxlength="80" autocomplete="name"></label>
                             <label>العمر<select id="edit-age-input" class="azul-edit-native-select"></select></label>
                             <label>الجنس<select id="edit-gender-select" class="azul-edit-native-select"><option value="male">ذكر</option><option value="female">أنثى</option></select></label>
-                            <label class="span-2">بلد الإقامة<select id="edit-country-select" class="azul-edit-native-select"></select></label>
-                            <label class="span-2">مدينة الإقامة<select id="edit-city-select" class="azul-edit-native-select"></select></label>
+                            <label class="span-2">البلد<select id="edit-country-select" class="azul-edit-native-select"></select></label>
                         </div>
                     </section>
 
@@ -6876,7 +6875,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 ['edit-age-input', 'اختر العمر', 'age'],
                 ['edit-gender-select', 'اختر الجنس', 'select'],
                 ['edit-country-select', 'اختر البلد', 'country'],
-                ['edit-city-select', 'اختر المدينة', 'city'],
                 ['edit-profession-input', 'اختر العمل أو المهنة', 'profession'],
                 ['edit-marital-select', 'اختر الحالة الاجتماعية', 'select'],
                 ['edit-pref-location', 'اختر مكان الإقامة المفضل', 'country'],
@@ -6899,10 +6897,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const previous = select.value;
                 select.replaceChildren();
                 AZUL_EDIT_COUNTRY_OPTIONS.forEach(country => select.add(new Option(country.ar, country.ar)));
-                if (id === 'edit-country-select' && select.dataset.cityChangeBound !== '1') {
-                    select.addEventListener('change', () => azulEditPopulateCities(select.value, ''));
-                    select.dataset.cityChangeBound = '1';
-                }
                 if (previous && !Array.from(select.options).some(o => o.value === previous)) {
                     select.add(new Option(previous, previous));
                 }
@@ -6972,117 +6966,6 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 return lang === 'ar' ? source : azulReplaceText(source, AZUL_TEXT[lang] || {}, lang);
             }
             const AZUL_EDIT_COUNTRY_CODE_BY_EN = new Map();
-            // Major cities only: national capitals and widely recognized large cities.
-            const AZUL_EDIT_MAJOR_CITIES = {
-                MY:['Kuala Lumpur','George Town','Johor Bahru','Ipoh','Kota Kinabalu','Kuching','Shah Alam','Malacca City'],
-                DZ:['Algiers','Oran','Constantine','Annaba','Batna','Sétif','Béjaïa','Tlemcen'],
-                ID:['Jakarta','Surabaya','Bandung','Medan','Semarang','Makassar','Yogyakarta','Denpasar'],
-                SG:['Singapore'],TH:['Bangkok','Chiang Mai','Pattaya','Phuket','Hat Yai','Nakhon Ratchasima'],
-                PH:['Manila','Quezon City','Cebu City','Davao City','Zamboanga City','Baguio'],
-                IN:['New Delhi','Mumbai','Bengaluru','Chennai','Kolkata','Hyderabad','Pune','Ahmedabad','Jaipur'],
-                PK:['Islamabad','Karachi','Lahore','Faisalabad','Rawalpindi','Peshawar','Multan'],
-                BD:['Dhaka','Chattogram','Khulna','Rajshahi','Sylhet'],
-                CN:['Beijing','Shanghai','Guangzhou','Shenzhen','Chengdu','Chongqing','Wuhan','Hangzhou'],
-                JP:['Tokyo','Osaka','Kyoto','Yokohama','Nagoya','Sapporo','Fukuoka'],
-                KR:['Seoul','Busan','Incheon','Daegu','Daejeon','Gwangju'],
-                AU:['Canberra','Sydney','Melbourne','Brisbane','Perth','Adelaide','Gold Coast'],
-                NZ:['Wellington','Auckland','Christchurch','Hamilton','Dunedin'],
-                US:['Washington, D.C.','New York City','Los Angeles','Chicago','Houston','Phoenix','Philadelphia','San Francisco','Seattle','Miami','Boston'],
-                CA:['Ottawa','Toronto','Montreal','Vancouver','Calgary','Edmonton','Quebec City'],
-                GB:['London','Birmingham','Manchester','Glasgow','Liverpool','Leeds','Bristol','Edinburgh'],
-                IE:['Dublin','Cork','Galway','Limerick'],
-                FR:['Paris','Marseille','Lyon','Toulouse','Nice','Nantes','Strasbourg','Bordeaux'],
-                DE:['Berlin','Hamburg','Munich','Cologne','Frankfurt','Stuttgart','Düsseldorf','Leipzig'],
-                ES:['Madrid','Barcelona','Valencia','Seville','Zaragoza','Málaga','Bilbao'],
-                IT:['Rome','Milan','Naples','Turin','Florence','Bologna','Venice'],
-                PT:['Lisbon','Porto','Braga','Coimbra','Faro'],
-                NL:['Amsterdam','Rotterdam','The Hague','Utrecht','Eindhoven'],
-                BE:['Brussels','Antwerp','Ghent','Bruges','Liège'],
-                CH:['Bern','Zurich','Geneva','Basel','Lausanne'],
-                AT:['Vienna','Graz','Linz','Salzburg','Innsbruck'],
-                SE:['Stockholm','Gothenburg','Malmö','Uppsala'],NO:['Oslo','Bergen','Trondheim','Stavanger'],
-                DK:['Copenhagen','Aarhus','Odense','Aalborg'],FI:['Helsinki','Tampere','Turku','Oulu'],
-                PL:['Warsaw','Kraków','Łódź','Wrocław','Poznań','Gdańsk'],
-                CZ:['Prague','Brno','Ostrava','Plzeň'],GR:['Athens','Thessaloniki','Patras','Heraklion'],
-                TR:['Ankara','Istanbul','Izmir','Bursa','Antalya','Adana','Gaziantep'],
-                RU:['Moscow','Saint Petersburg','Novosibirsk','Yekaterinburg','Kazan'],
-                UA:['Kyiv','Kharkiv','Odesa','Dnipro','Lviv'],RO:['Bucharest','Cluj-Napoca','Timișoara','Iași','Constanța'],
-                HU:['Budapest','Debrecen','Szeged','Pécs'],BG:['Sofia','Plovdiv','Varna','Burgas'],
-                HR:['Zagreb','Split','Rijeka','Osijek'],RS:['Belgrade','Novi Sad','Niš'],
-                BA:['Sarajevo','Banja Luka','Mostar'],AL:['Tirana','Durrës','Vlorë'],
-                MA:['Rabat','Casablanca','Marrakesh','Fes','Tangier','Agadir'],TN:['Tunis','Sfax','Sousse','Kairouan'],
-                EG:['Cairo','Alexandria','Giza','Port Said','Luxor','Aswan'],LY:['Tripoli','Benghazi','Misrata'],
-                SD:['Khartoum','Omdurman','Port Sudan'],ET:['Addis Ababa','Dire Dawa','Mekelle'],
-                KE:['Nairobi','Mombasa','Kisumu','Nakuru'],TZ:['Dodoma','Dar es Salaam','Arusha','Mwanza'],
-                UG:['Kampala','Entebbe','Gulu','Mbarara'],NG:['Abuja','Lagos','Kano','Ibadan','Port Harcourt','Benin City'],
-                GH:['Accra','Kumasi','Tamale','Takoradi'],SN:['Dakar','Thiès','Saint-Louis'],
-                ZA:['Pretoria','Johannesburg','Cape Town','Durban','Gqeberha','Bloemfontein'],
-                CM:['Yaoundé','Douala','Bamenda','Garoua'],CI:['Yamoussoukro','Abidjan','Bouaké'],
-                BR:['Brasília','São Paulo','Rio de Janeiro','Salvador','Belo Horizonte','Curitiba','Recife'],
-                AR:['Buenos Aires','Córdoba','Rosario','Mendoza','La Plata'],CL:['Santiago','Valparaíso','Concepción','Antofagasta'],
-                CO:['Bogotá','Medellín','Cali','Barranquilla','Cartagena'],PE:['Lima','Arequipa','Cusco','Trujillo'],
-                MX:['Mexico City','Guadalajara','Monterrey','Puebla','Tijuana','Cancún'],
-                VE:['Caracas','Maracaibo','Valencia','Barquisimeto'],EC:['Quito','Guayaquil','Cuenca'],
-                BO:['Sucre','La Paz','Santa Cruz','Cochabamba'],PY:['Asunción','Ciudad del Este','Encarnación'],
-                UY:['Montevideo','Salto','Ciudad de la Costa'],CR:['San José','Limón','Alajuela'],
-                PA:['Panama City','Colón','David'],CU:['Havana','Santiago de Cuba','Camagüey'],
-                SA:['Riyadh','Jeddah','Mecca','Medina','Dammam','Khobar','Taif'],
-                AE:['Abu Dhabi','Dubai','Sharjah','Ajman','Al Ain','Ras Al Khaimah'],
-                QA:['Doha','Al Rayyan','Al Wakrah'],KW:['Kuwait City','Hawalli','Salmiya'],
-                BH:['Manama','Riffa','Muharraq'],OM:['Muscat','Salalah','Sohar','Nizwa'],
-                JO:['Amman','Zarqa','Irbid','Aqaba'],LB:['Beirut','Tripoli','Sidon','Tyre'],
-                SY:['Damascus','Aleppo','Homs','Latakia'],IQ:['Baghdad','Basra','Mosul','Erbil','Najaf'],
-                IR:['Tehran','Mashhad','Isfahan','Tabriz','Shiraz'],YE:['Sana’a','Aden','Taiz'],
-                PS:['Ramallah','Gaza City','Nablus','Hebron','Bethlehem'],
-                AF:['Kabul','Kandahar','Herat','Mazar-i-Sharif'],KZ:['Astana','Almaty','Shymkent','Karaganda'],
-                UZ:['Tashkent','Samarkand','Bukhara','Namangan'],AZ:['Baku','Ganja','Sumqayit'],
-                GE:['Tbilisi','Batumi','Kutaisi'],AM:['Yerevan','Gyumri','Vanadzor'],
-                NP:['Kathmandu','Pokhara','Lalitpur','Biratnagar'],LK:['Colombo','Kandy','Galle','Jaffna'],
-                MM:['Naypyidaw','Yangon','Mandalay'],KH:['Phnom Penh','Siem Reap','Battambang'],
-                LA:['Vientiane','Luang Prabang','Pakse'],BN:['Bandar Seri Begawan','Kuala Belait'],
-                MN:['Ulaanbaatar','Erdenet','Darkhan'],IS:['Reykjavík','Akureyri'],
-                MT:['Valletta','Birkirkara','Mosta'],CY:['Nicosia','Limassol','Larnaca'],
-                LU:['Luxembourg City','Esch-sur-Alzette'],EE:['Tallinn','Tartu'],LV:['Riga','Daugavpils'],
-                LT:['Vilnius','Kaunas','Klaipėda'],SK:['Bratislava','Košice','Prešov'],
-                SI:['Ljubljana','Maribor','Celje'],ME:['Podgorica','Nikšić','Budva'],
-                MK:['Skopje','Bitola','Kumanovo'],MD:['Chișinău','Bălți','Tiraspol'],
-                JM:['Kingston','Montego Bay','Spanish Town'],TT:['Port of Spain','San Fernando','Chaguanas'],
-                DO:['Santo Domingo','Santiago de los Caballeros','La Romana'],GT:['Guatemala City','Quetzaltenango'],
-                HN:['Tegucigalpa','San Pedro Sula'],SV:['San Salvador','Santa Ana'],NI:['Managua','León','Granada'],
-                HT:['Port-au-Prince','Cap-Haïtien'],BZ:['Belmopan','Belize City'],
-                FJ:['Suva','Nadi','Lautoka'],PG:['Port Moresby','Lae','Mount Hagen'],
-                MU:['Port Louis','Curepipe','Vacoas-Phoenix'],MG:['Antananarivo','Toamasina','Antsirabe'],
-                MZ:['Maputo','Matola','Beira','Nampula'],ZM:['Lusaka','Kitwe','Ndola'],
-                ZW:['Harare','Bulawayo','Mutare'],BW:['Gaborone','Francistown'],NA:['Windhoek','Walvis Bay'],
-                RW:['Kigali','Butare','Gisenyi'],BI:['Gitega','Bujumbura'],
-                SO:['Mogadishu','Hargeisa','Kismayo'],ER:['Asmara','Keren'],DJ:['Djibouti City','Ali Sabieh'],
-                GM:['Banjul','Serekunda'],SL:['Freetown','Bo','Kenema'],LR:['Monrovia','Gbarnga'],
-                ML:['Bamako','Sikasso','Mopti'],BF:['Ouagadougou','Bobo-Dioulasso'],NE:['Niamey','Zinder'],
-                TD:['N’Djamena','Moundou'],CG:['Brazzaville','Pointe-Noire'],CD:['Kinshasa','Lubumbashi','Goma'],
-                GA:['Libreville','Port-Gentil'],GQ:['Malabo','Bata'],AO:['Luanda','Huambo','Lobito'],
-                CV:['Praia','Mindelo'],SC:['Victoria','Anse Boileau'],
-                BS:['Nassau','Freeport'],BB:['Bridgetown','Speightstown'],GD:['St. George’s'],
-                LC:['Castries','Vieux Fort'],VC:['Kingstown','Georgetown'],KN:['Basseterre'],
-                AG:['St. John’s'],DM:['Roseau'],BZ:['Belize City','Belmopan']
-            };
-            function editCountryCode(value) {
-                const raw=String(value||'').trim();
-                const match=AZUL_EDIT_COUNTRY_OPTIONS.find(x=>x.ar===raw||x.en.toLowerCase()===raw.toLowerCase());
-                if(!match)return '';
-                for(let a=65;a<=90;a++)for(let b=65;b<=90;b++){const code=String.fromCharCode(a,b);try{if(new Intl.DisplayNames(['en'],{type:'region'}).of(code)?.toLowerCase()===match.en.toLowerCase())return code}catch(_){}}
-                const aliases={'Congo':'CG','Congo, The Democratic Republic of the':'CD','Bolivia, Plurinational State of':'BO','Venezuela, Bolivarian Republic of':'VE','Iran, Islamic Republic of':'IR','Korea, Republic of':'KR','Korea, Democratic People\'s Republic of':'KP','Russian Federation':'RU','Syrian Arab Republic':'SY','Tanzania, United Republic of':'TZ','Viet Nam':'VN','Türkiye':'TR','Côte d\'Ivoire':'CI','Palestine, State of':'PS'};return aliases[match.en]||'';
-            }
-            function azulEditPopulateCities(countryValue, selectedCity='') {
-                const citySelect=document.getElementById('edit-city-select');if(!citySelect)return;
-                const code=editCountryCode(countryValue),cities=AZUL_EDIT_MAJOR_CITIES[code]||[];
-                citySelect.replaceChildren(new Option('اختر المدينة',''));
-                cities.forEach(city=>citySelect.add(new Option(city,city)));
-                if(selectedCity&&!Array.from(citySelect.options).some(o=>o.value.toLowerCase()===String(selectedCity).toLowerCase())){
-                    citySelect.add(new Option(selectedCity,selectedCity));
-                }
-                citySelect.value=selectedCity||'';
-                citySelect.dispatchEvent(new Event('change',{bubbles:true}));
-            }
             function localizedEditCountry(item) {
                 const lang = pickerLanguage();
                 if (lang === 'ar') return item.ar;
@@ -7296,12 +7179,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Prefer server values, then registration/state recovery values.
             const saved = {
                 gender: pickSaved(profile.gender, profile.sex, stateProfile.gender, user.gender, 'male'),
-                country: pickSaved(profile.country, profile.country_name, profile.countryName, stateProfile.country, stateProfile.countryName, user.country, legacyOnboarding.country, legacyOnboarding.countryName, ''),
-                city: (() => {
-                    const value = pickSaved(profile.city, profile.city_name, stateProfile.city, user.city, legacyOnboarding.city, '');
-                    const countryValue = pickSaved(profile.country, profile.country_name, profile.countryName, stateProfile.country, stateProfile.countryName, user.country, legacyOnboarding.country, legacyOnboarding.countryName, '');
-                    return String(value || '').trim().toLowerCase() === String(countryValue || '').trim().toLowerCase() ? '' : value;
-                })(),
+                city: pickSaved(profile.country, profile.country_name, profile.countryName, profile.city, profile.city_name, stateProfile.country, stateProfile.countryName, stateProfile.city, user.country, user.city, legacyOnboarding.country, legacyOnboarding.countryName, legacyOnboarding.city, ''),
                 age: pickSaved(profile.age, profile.age_years, stateProfile.age, user.age, ''),
                 profession: pickSaved(profile.profession, profile.occupation, profile.job, profile.work, stateProfile.profession, ''),
                 maritalStatus: pickSaved(profile.maritalStatus, profile.marital_status, stateProfile.maritalStatus, ''),
@@ -7406,8 +7284,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             azulEditSetValue('edit-name-input', user.full_name ?? appState.userProfile?.name ?? '');
             azulEditSetValue('edit-age-input', saved.age);
             azulEditSetValue('edit-gender-select', saved.gender);
-            azulEditSetValue('edit-country-select', saved.country);
-            azulEditPopulateCities(saved.country, saved.city);
+            azulEditSetValue('edit-country-select', saved.city);
             azulEditSetValue('edit-profession-input', saved.profession);
             azulEditSetValue('edit-marital-select', saved.maritalStatus);
             azulEditSetValue('edit-height-input', saved.height);
@@ -7572,8 +7449,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const fullName = el('edit-name-input')?.value.trim() || '';
             const age = Number(el('edit-age-input')?.value || 0);
             const gender = el('edit-gender-select')?.value || 'male';
-            const country = el('edit-country-select')?.value.trim() || '';
-            const city = el('edit-city-select')?.value.trim() || '';
+            const city = el('edit-country-select')?.value.trim() || '';
             const profession = el('edit-profession-input')?.value.trim() || '';
             const maritalStatus = el('edit-marital-select')?.value || '';
             const bio = el('edit-bio-input')?.value.trim() || '';
@@ -7601,9 +7477,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
 
             if (fullName.length < 2) return openToast('يرجى إدخال الاسم الكامل');
             if (!Number.isInteger(age) || age < 18 || age > 100) return openToast('يرجى إدخال عمر صحيح بين 18 و100');
-            if (country.length < 2) return openToast('يرجى إدخال البلد');
-            if (/israel|إسرائيل/i.test(country)) return openToast('هذا البلد غير متاح في AZUL');
-            if (city.length < 2) return openToast('يرجى اختيار المدينة');
+            if (city.length < 2) return openToast('يرجى إدخال البلد');
+            if (/israel|إسرائيل/i.test(city)) return openToast('هذا البلد غير متاح في AZUL');
             if (partnerAgeMin < 18 || partnerAgeMax > 70 || partnerAgeMin >= partnerAgeMax)
                 return openToast('يرجى التأكد من نطاق عمر شريك الحياة');
 
@@ -7630,7 +7505,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const previousProfile = appState.userProfile?.onboardingProfile || {};
                 const onboardingProfile = {
                     ...previousProfile,
-                    gender, country, countryName: country, city, cityName: city, age, profession, maritalStatus, bio: bioToSave,
+                    gender, city, country: city, countryName: city, age, profession, maritalStatus, bio: bioToSave,
                     height, weight, interests, partnerAgeMin, partnerAgeMax,
                     prefLocation, prefLocationChosen: Boolean(prefLocation), prefEducation, prefMarital, prefReligion, prefWork,
                     prefSmoking, partnerQualities, partnerNotes, photoPrivacy,
@@ -7640,7 +7515,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const profileResult = await azulApi('/api/me/profile', {
                     method: 'PATCH',
                     body: JSON.stringify({
-                        fullName, age, gender, country, city,
+                        fullName, age, gender, country: city, city,
                         ...(bioToSave ? { bio: bioToSave } : {}),
                         onboardingProfile
                     })
@@ -7651,7 +7526,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const localExisting = JSON.parse(localStorage.getItem('azul_onboarding_profile') || '{}');
                     localStorage.setItem('azul_onboarding_profile', JSON.stringify({
                         ...(localExisting && typeof localExisting === 'object' ? localExisting : {}),
-                        ...onboardingProfile, fullName, country, city, bio: bioToSave
+                        ...onboardingProfile, fullName, country: city, bio: bioToSave
                     }));
                 } catch (localSaveError) {
                     console.warn('AZUL local onboarding backup failed:', localSaveError);
@@ -7668,8 +7543,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 azulEditSetValue('edit-name-input', appState.userProfile.name);
                 azulEditSetValue('edit-age-input', age);
                 azulEditSetValue('edit-gender-select', gender);
-                azulEditSetValue('edit-country-select', country);
-                azulEditPopulateCities(country, city);
+                azulEditSetValue('edit-country-select', city);
                 syncUserProfileUI();
                 closeModal('edit-profile-modal');
                 openToast('تم حفظ جميع معلومات ملفك الشخصي بنجاح ✅');
