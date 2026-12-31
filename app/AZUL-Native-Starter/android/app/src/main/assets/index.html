@@ -7542,11 +7542,13 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Prefer server values, then registration/state recovery values.
             const saved = {
                 gender: pickSaved(profile.gender, profile.sex, stateProfile.gender, user.gender, 'male'),
-                // Registration stores the selected country in users.country and
-                // the selected state/province in profiles.city + onboardingProfile.city.
-                // Keep the two values separate when restoring the edit form.
-                country: pickSaved(profile.country, profile.country_name, profile.countryName, stateProfile.country, stateProfile.countryName, user.country, legacyOnboarding.country, legacyOnboarding.countryName, ''),
-                state: pickSaved(profile.state, profile.province, profile.wilaya, profile.city, profile.city_name, stateProfile.state, stateProfile.province, stateProfile.city, user.state, user.city, legacyOnboarding.state, legacyOnboarding.city, ''),
+                // The authenticated database fields are authoritative registration values:
+                // users.country stores the registered country and profiles.city (returned as
+                // user.city by /api/me) stores the registered state/province. Older settings
+                // and local recovery copies may contain stale profile-edit values, so use
+                // them only when the canonical registration columns are empty.
+                country: pickSaved(user.country, profile.country, profile.country_name, profile.countryName, stateProfile.country, stateProfile.countryName, legacyOnboarding.country, legacyOnboarding.countryName, ''),
+                state: pickSaved(user.city, user.state, profile.state, profile.province, profile.wilaya, profile.city, profile.city_name, stateProfile.state, stateProfile.province, stateProfile.city, legacyOnboarding.state, legacyOnboarding.city, ''),
                 age: pickSaved(profile.age, profile.age_years, stateProfile.age, user.age, ''),
                 profession: pickSaved(profile.profession, profile.occupation, profile.job, profile.work, stateProfile.profession, ''),
                 maritalStatus: pickSaved(profile.maritalStatus, profile.marital_status, stateProfile.maritalStatus, ''),
