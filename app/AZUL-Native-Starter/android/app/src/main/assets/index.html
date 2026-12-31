@@ -6928,10 +6928,51 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
 
+        function azulEditArabicValue(value) {
+            const raw = String(value ?? '').trim();
+            if (!raw) return '';
+            const key = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+            const exact = {
+                'within one to two years':'خلال سنة إلى سنتين',
+                '6 months to 1 year':'خلال 6 أشهر إلى سنة',
+                '6 months to 1 year':'خلال 6 أشهر إلى سنة',
+                'as soon as 6 months':'في أقرب وقت (أقل من 6 أشهر)',
+                'within one to two years':'خلال سنة إلى سنتين',
+                'after getting to know each other and serious compatibility':'بعد التعارف والتوافق الجاد',
+                'after recognition and serious compromise':'بعد التعارف والتوافق الجاد',
+                'it better work':'يفضل أن يعمل',
+                'it is better to work':'يفضل أن يعمل',
+                'prefer to work':'يفضل أن يعمل',
+                'prefer working':'يفضل أن يعمل',
+                'prefer to stay home':'يفضل التفرغ للأسرة',
+                'prefer to focus on family':'يفضل التفرغ للأسرة',
+                'no objection / working partner':'لا مانع / شريك عامل',
+                'no objection':'لا مانع',
+                'no specific education level required':'لا يشترط مستوى محدد',
+                'university and above':'جامعي فما فوق',
+                'postgraduate studies (master / phd)':'دراسات عليا (ماستر / دكتوراه)',
+                'secondary or vocational':'ثانوي أو مهني',
+                'verified only':'للمستخدمين الموثّقين فقط',
+                'everyone':'الجميع',
+                'private':'خاص',
+                'non smoker':'غير مدخن',
+                'not a smoker':'غير مدخن',
+                'male':'ذكر',
+                'female':'أنثى',
+                'single / never married':'أعزب / لم يسبق لي الزواج',
+                'married':'متزوج',
+                'divorced':'مطلق',
+                'widowed':'أرمل'
+            };
+            return exact[key] || raw;
+        }
+
         function azulEditSetValue(id, value) {
             const el = document.getElementById(id);
             if (!el) return;
-            el.value = value == null ? '' : String(value);
+            const raw = value == null ? '' : String(value);
+            el.value = id === 'edit-photo-privacy' && String(document.documentElement.lang || '').toLowerCase().startsWith('ar')
+                ? azulEditArabicValue(raw) : raw;
             if (el.tagName === 'SELECT') el.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
@@ -7198,10 +7239,14 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                         return {value:item.ar,label:localized,detail:pickerLanguage()==='ar'?item.en:'',search:`${item.ar} ${item.en} ${localized}`};
                     });
                 }
-                return Array.from(activeSelect.options).map(option => ({
-                    value: option.value, label: pickerText(option.textContent.trim()),
-                    search: `${option.value} ${option.textContent} ${pickerText(option.textContent.trim())}`
-                }));
+                return Array.from(activeSelect.options).map(option => {
+                    const sourceLabel = option.textContent.trim();
+                    const label = pickerLanguage() === 'ar' ? azulEditArabicValue(sourceLabel) : pickerText(sourceLabel);
+                    return {
+                        value: option.value, label,
+                        search: `${option.value} ${sourceLabel} ${label}`
+                    };
+                });
             }
             function render(query = '') {
                 const q = query.trim().toLocaleLowerCase();
@@ -7765,7 +7810,8 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             const partnerNotes = el('edit-partner-notes')?.value.trim() || '';
             const marriageTimeline = el('edit-timeline')?.value || '';
             const contactPreference = el('edit-contact-preference')?.value.trim() || '';
-            const photoPrivacy = el('edit-photo-privacy')?.value.trim() || '';
+            const photoPrivacyDisplay = el('edit-photo-privacy')?.value.trim() || '';
+            const photoPrivacy = photoPrivacyDisplay === 'للمستخدمين الموثّقين فقط' ? 'verified_only' : photoPrivacyDisplay;
             const blurPhotos = Boolean(el('edit-blur-photos')?.checked);
             const pledgeChecked = Boolean(el('edit-pledge')?.checked);
             const readChips = id => Array.from(document.querySelectorAll(`#${id} .azul-edit-chip.is-selected`)).map(node => node.dataset.val);
