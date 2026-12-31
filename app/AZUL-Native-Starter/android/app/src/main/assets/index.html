@@ -11478,31 +11478,63 @@ select:-webkit-autofill{
 #gold-profile-badge .profile-gold-crown{display:block;width:29px;height:24px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(166,112,0,.22))}
 </style>
 
-<style id="azul-menu-avatar-stable-render-v1">
-  /* Isolated fix: only the profile photo in the Menu page. */
-  #view-menu .azul-avatar-photo-clip #menu-user-avatar {
-    display:block !important;
-    position:absolute !important;
-    inset:0 !important;
-    width:100% !important;
-    height:100% !important;
-    min-width:0 !important;
-    min-height:0 !important;
-    max-width:100% !important;
-    max-height:100% !important;
-    box-sizing:border-box !important;
-    padding:0 !important;
-    margin:0 !important;
-    border:5px solid #7C3AED !important;
-    border-radius:50% !important;
-    object-fit:cover !important;
-    object-position:50% 50% !important;
-    transform:none !important;
-    transform-origin:50% 50% !important;
-    filter:none !important;
-    image-rendering:auto !important;
-    backface-visibility:hidden;
+<style id="azul-menu-avatar-stable-render-v2">
+/* Render the menu avatar as an inner photo inside a fixed circular ring.
+   The image itself has no border or padding, so the crop cannot be enlarged by box-model math. */
+#view-menu .azul-avatar-wrap{
+  position:relative!important;
+  flex:0 0 94px!important;
+  width:94px!important;
+  min-width:94px!important;
+  height:94px!important;
+  min-height:94px!important;
+  aspect-ratio:1/1!important;
+}
+#view-menu .azul-avatar-photo-clip{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  box-sizing:border-box!important;
+  padding:5px!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+  background:#7C3AED!important;
+  aspect-ratio:1/1!important;
+}
+#view-menu .azul-avatar-photo-clip #menu-user-avatar{
+  display:block!important;
+  position:absolute!important;
+  inset:5px!important;
+  width:calc(100% - 10px)!important;
+  height:calc(100% - 10px)!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:none!important;
+  max-height:none!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+  object-position:50% 50%!important;
+  transform:none!important;
+  transform-origin:50% 50%!important;
+  transition:none!important;
+  animation:none!important;
+  filter:none!important;
+  image-rendering:auto!important;
+}
+@media(max-width:390px){
+  #view-menu .azul-avatar-wrap{
+    flex-basis:84px!important;
+    width:84px!important;
+    min-width:84px!important;
+    height:84px!important;
+    min-height:84px!important;
   }
+}
 </style>
 
 <style id="azul-menu-profile-crown-avatar-guard-v3">
