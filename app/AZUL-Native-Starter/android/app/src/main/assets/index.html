@@ -5929,14 +5929,6 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const likedIds = Array.isArray(appState.likedProfileIds) ? appState.likedProfileIds : [];
                 const passedIds = Array.isArray(appState.passedProfiles) ? appState.passedProfiles : [];
                 const complimented = Array.isArray(appState.complimentedProfiles) ? appState.complimentedProfiles : [];
-                const historyTabs = [
-                    {key:'liked', label:'Liked', icon:'fa-heart', count:Number(appState.exploreHistoryCounts?.liked ?? likedIds.length)},
-                    {key:'passed', label:'Passed', icon:'fa-circle-xmark', count:Number(appState.exploreHistoryCounts?.passed ?? passedIds.length)},
-                    {key:'complimented', label:'Complimented', icon:'fa-envelope', count:Number(appState.exploreHistoryCounts?.complimented ?? complimented.length)}
-                ];
-                if (!window.azulHistoryTab || !historyTabs.some(t => t.key === window.azulHistoryTab)) window.azulHistoryTab = 'liked';
-                const selected = window.azulHistoryTab;
-                let entries = [];
                 const historySnapshotById = new Map([
                     ...(Array.isArray(appState.likedProfileSnapshots) ? appState.likedProfileSnapshots : []),
                     ...(Array.isArray(appState.passedProfileSnapshots) ? appState.passedProfileSnapshots : []),
@@ -5947,6 +5939,16 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const profile = (appState.profiles || []).find(person => String(person.id) === String(id));
                     return profile ? {...(snapshot || {}), ...profile} : (snapshot || null);
                 };
+                const visibleHistoryCount = ids => ids.map(resolveHistoryPerson).filter(Boolean).filter(azulIsOppositeGenderProfile).length;
+                const visibleComplimentCount = complimented.map(item => resolveHistoryPerson(item.profileId)).filter(Boolean).filter(azulIsOppositeGenderProfile).length;
+                const historyTabs = [
+                    {key:'liked', label:'Liked', icon:'fa-heart', count:visibleHistoryCount(likedIds)},
+                    {key:'passed', label:'Passed', icon:'fa-circle-xmark', count:visibleHistoryCount(passedIds)},
+                    {key:'complimented', label:'Complimented', icon:'fa-envelope', count:visibleComplimentCount}
+                ];
+                if (!window.azulHistoryTab || !historyTabs.some(t => t.key === window.azulHistoryTab)) window.azulHistoryTab = 'liked';
+                const selected = window.azulHistoryTab;
+                let entries = [];
                 if (selected === 'liked') entries = likedIds.slice().reverse().map(resolveHistoryPerson).filter(Boolean);
                 if (selected === 'passed') entries = passedIds.slice().reverse().map(resolveHistoryPerson).filter(Boolean);
                 if (selected === 'complimented') entries = complimented.slice().reverse().map(x => {
