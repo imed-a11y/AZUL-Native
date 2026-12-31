@@ -9311,24 +9311,59 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   }
 
   async function requestFace(src) {
-    const prefetched=window.azulFaceMetadataByUrl&&window.azulFaceMetadataByUrl.get(src);
-    if(prefetched&&prefetched.face)return prefetched;
-    // Do not bypass server metadata for the active marriage hero. New profiles may
-    // not carry prefetched face coordinates in the initial payload; fetch the
-    // authoritative stored detection result so the same head-safe positioning
-    // used by older profiles also runs for newly registered accounts.
-    if (faceCache.has(src)) return faceCache.get(src);
+    const normalizedSrc = String(src || '').trim();
+    if (!normalizedSrc) return { status: 'invalid_url', detected: false, face: null };
+    const prefetched = window.azulFaceMetadataByUrl && window.azulFaceMetadataByUrl.get(normalizedSrc);
+    if (prefetched && prefetched.face) return prefetched;
+    if (faceCache.has(normalizedSrc)) return faceCache.get(normalizedSrc);
+
+    // The active backend stores face coordinates in profile_photos and exposes
+    // them through this authenticated endpoint. Fetch by the exact public photo
+    // URL so menu and chat avatars use the same server-side detection result.
     const task = (async () => {
-      /* The current backend has no /api/photos/face route. Use metadata already
-         * included with the profile; do not generate repeated failing HTTP requests. */
-      return { status: 'not_prefetched', face: null };
+      const token = azulToken();
+      if (!token) return { status: 'unauthenticated', detected: false, face: null };
+      const query = new URLSearchParams({ url: normalizedSrc });
+      const result = await azulApi('/api/photos/face?' + query.toString(), {
+        method: 'GET',
+        timeoutMs: 10000
+      });
+      const face = result && result.face;
+      const valid = !!(result && result.detected === true && face &&
+        [face.x, face.y, face.width, face.height].every(Number.isFinite) &&
+        face.x >= 0 && face.x <= 1 && face.y >= 0 && face.y <= 1 &&
+        face.width > 0 && face.height > 0);
+      const normalized = {
+        status: valid ? 'detected' : String(result?.status || 'not_found'),
+        detected: valid,
+        face: valid ? face : null
+      };
+      if (valid) {
+        window.azulFaceMetadataByUrl = window.azulFaceMetadataByUrl || new Map();
+        window.azulFaceMetadataByUrl.set(normalizedSrc, normalized);
+      }
+      return normalized;
     })();
-    faceCache.set(src, task);
-    const result = await task;
-    // Cache terminal results only. Temporary auth/network/processing failures
-    // must be retried instead of permanently locking the image to a center crop.
-    if (!result || result.status === 'pending' || result.status === 'unavailable') faceCache.delete(src);
-    return result;
+
+    faceCache.set(normalizedSrc, task);
+    try {
+      const result = await task;
+      // Do not permanently cache transient failures or pending scans.
+      if (!result || ['pending', 'unavailable', 'unauthenticated'].includes(result.status)) {
+        faceCache.delete(normalizedSrc);
+      }
+      return result;
+    } catch (error) {
+      // A missing endpoint means the deployed backend is older than GitHub.
+      // Keep the centered fallback, but do not retry a known 404 on every render.
+      if (Number(error?.status) === 404) {
+        const unsupported = { status: 'endpoint_unavailable', detected: false, face: null };
+        faceCache.set(normalizedSrc, Promise.resolve(unsupported));
+        return unsupported;
+      }
+      faceCache.delete(normalizedSrc);
+      throw error;
+    }
   }
 
   async function centerFaceForDisplay(img) {
