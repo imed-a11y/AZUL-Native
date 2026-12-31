@@ -7297,7 +7297,11 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const saved = {
                 gender: pickSaved(profile.gender, profile.sex, stateProfile.gender, user.gender, 'male'),
                 country: pickSaved(profile.country, profile.country_name, profile.countryName, stateProfile.country, stateProfile.countryName, user.country, legacyOnboarding.country, legacyOnboarding.countryName, ''),
-                city: pickSaved(profile.city, profile.city_name, stateProfile.city, user.city, legacyOnboarding.city, ''),
+                city: (() => {
+                    const value = pickSaved(profile.city, profile.city_name, stateProfile.city, user.city, legacyOnboarding.city, '');
+                    const countryValue = pickSaved(profile.country, profile.country_name, profile.countryName, stateProfile.country, stateProfile.countryName, user.country, legacyOnboarding.country, legacyOnboarding.countryName, '');
+                    return String(value || '').trim().toLowerCase() === String(countryValue || '').trim().toLowerCase() ? '' : value;
+                })(),
                 age: pickSaved(profile.age, profile.age_years, stateProfile.age, user.age, ''),
                 profession: pickSaved(profile.profession, profile.occupation, profile.job, profile.work, stateProfile.profession, ''),
                 maritalStatus: pickSaved(profile.maritalStatus, profile.marital_status, stateProfile.maritalStatus, ''),
