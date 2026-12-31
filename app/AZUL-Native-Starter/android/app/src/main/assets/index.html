@@ -2642,7 +2642,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                             <span id="filter-age-title">العمر الأقصى</span>
                             <span id="age-range-label" class="text-AzulViolet">18 - 70 سنة</span>
                         </div>
-                        <input id="filter-max-age" type="range" min="18" max="70" value="70" oninput="document.getElementById('age-range-label').innerText = azulT('18 - 70 سنة').replace('70', this.value)" class="w-full accent-AzulViolet">
+                        <input id="filter-max-age" type="range" min="20" max="70" value="70" oninput="document.getElementById('age-range-label').innerText = azulT('20 - 70 سنة').replace('70', this.value)" class="w-full accent-AzulViolet">
                     </div>
 
                     <div class="relative z-30">
@@ -4569,7 +4569,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
             return appState.profiles.filter(p => {
                 if (blockedIds.has(String(p.id)) || !azulIsOppositeGenderProfile(p) || !azulIsTargetCountryProfile(p)) return false;
                 if (appState.swipedIds.includes(p.id)) return false;
-                if (p.age > Number(f.maxAge)) return false;
+                const profileAge = Number(p.age);
+                if (!Number.isFinite(profileAge) || profileAge < 20 || profileAge > Number(f.maxAge)) return false;
                 if (f.city !== 'all') {
                     const countryOption = document.querySelector(`#filter-city-select option[value="${f.city}"]`);
                     const names = [countryOption?.dataset.nameAr, countryOption?.dataset.nameEn, f.city]
@@ -5521,7 +5522,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (label) label.textContent = azulT(`حتى ${value} كم`);
         }
 
-        function applyRealFilters() {
+        async function applyRealFilters() {
             const requestedCountry=document.getElementById('filter-city-select').value;
             if(!azulCanUseCountrySearch(requestedCountry)){
                 const registered=azulRegisteredCountryValue();
@@ -5532,11 +5533,12 @@ html[lang^="ar"] .azul-card-meta > span > i{
             appState.filters.city = requestedCountry;
             appState.lastSearchCity = appState.filters.city !== 'all' ? appState.filters.city : appState.lastSearchCity;
             appState.filters.verifiedOnly = document.getElementById('filter-verified-only').checked;
-            appState.filters.distanceKm = Number(document.getElementById('filter-distance-km').value || 0);
+            const customDistance = Number(document.getElementById('distance-custom-km')?.value || 0);
+            appState.filters.distanceKm = customDistance > 0 ? Math.min(20000, Math.floor(customDistance)) : Number(document.getElementById('filter-distance-km').value || 0);
             saveState();
             closeModal('filter-modal');
-            azulLoadCloudProfiles().then(() => renderDiscoveryCards())
-                .catch(error => console.warn('AZUL country filter refresh failed:', error));
+            try { await azulLoadCloudProfiles(); }
+            catch (error) { console.warn('AZUL filter profile refresh failed:', error); }
             renderDiscoveryCards();
             openToast(`${azulT('تم تطبيق الفلاتر')} (${getFilteredProfiles().length} ${azulT('ملف متطابق')}) 🎯`);
         }
@@ -5544,7 +5546,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         function resetFilters() {
             appState.filters = { maxAge: 70, city: 'all', religion: 'all', verifiedOnly: false, distanceKm: 0 };
             document.getElementById('filter-max-age').value = 70;
-            document.getElementById('age-range-label').innerText = azulT('18 - 70 سنة');
+            document.getElementById('age-range-label').innerText = azulT('20 - 70 سنة');
             document.getElementById('filter-city-select').value = 'all';
             selectPickerCountry('all');
             document.getElementById('filter-distance-km').value = '0';
@@ -8382,6 +8384,32 @@ html[lang^="ar"] .azul-card-meta > span > i{
         }
 
         function openFilterModal() {
+            const filters = appState.filters || {};
+            const age = document.getElementById('filter-max-age');
+            const ageLabel = document.getElementById('age-range-label');
+            if (age) {
+                age.value = String(Math.min(70, Math.max(20, Number(filters.maxAge) || 70)));
+                if (ageLabel) ageLabel.textContent = azulT('20 - 70 سنة').replace('70', age.value);
+            }
+            const country = document.getElementById('filter-city-select');
+            if (country) {
+                const selectedCountry = String(filters.city || 'all');
+                if (Array.from(country.options).some(option => option.value === selectedCountry)) {
+                    country.value = selectedCountry;
+                    updateCountryPickerTrigger(country.options[country.selectedIndex]);
+                }
+            }
+            const distance = Math.max(0, Math.min(20000, Number(filters.distanceKm) || 0));
+            const distanceSelect = document.getElementById('filter-distance-km');
+            const customDistance = document.getElementById('distance-custom-km');
+            const hasPreset = Array.from(document.querySelectorAll('.distance-preset')).some(button => Number(button.dataset.km) === distance);
+            if (distanceSelect) distanceSelect.value = hasPreset ? String(distance) : '0';
+            if (customDistance) customDistance.value = distance > 0 && !hasPreset ? String(distance) : '';
+            document.querySelectorAll('.distance-preset').forEach(button => button.classList.toggle('active', (hasPreset && Number(button.dataset.km) === distance) || (distance === 0 && Number(button.dataset.km) === 0)));
+            const distanceLabel = document.getElementById('distance-range-label');
+            if (distanceLabel) distanceLabel.textContent = distance === 0 ? azulT('كل المسافات') : azulT(`حتى ${distance} كم`);
+            const verified = document.getElementById('filter-verified-only');
+            if (verified) verified.checked = filters.verifiedOnly === true;
             document.getElementById('filter-modal').classList.remove('hidden');
         }
 
