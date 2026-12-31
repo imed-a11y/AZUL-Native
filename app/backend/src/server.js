@@ -1273,6 +1273,12 @@ async function azulGeocodeRegisteredCity(city, country) {
   const cacheKey = (cleanCity + '|' + cleanCountry).toLocaleLowerCase();
   const cached = azulCityGeoCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
+  // Pahang is sometimes saved in the city field; use Kuantan as the state-capital reference for distance.
+  if (cleanCountry.toLowerCase() === 'malaysia' && cleanCity.toLowerCase() === 'pahang') {
+    const value = { latitude: 3.8077, longitude: 103.3260 };
+    azulCityGeoCache.set(cacheKey, { value, expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 });
+    return value;
+  }
   const params = new URLSearchParams({ name: cleanCity, count: '10', language: 'en', format: 'json' });
   const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
     headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-city distance)' },
