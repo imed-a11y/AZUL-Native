@@ -3860,6 +3860,8 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 window.__azulRegistrationPending = true;
                 appState.isAuthenticated = false;
                 appState.userProfile.name = result.user.full_name || name;
+                appState.userProfile.gender = result.user.gender || gender || '';
+                if (typeof window.setAzulOnboardingGender === 'function') window.setAzulOnboardingGender(appState.userProfile.gender);
                 appState.userProfile.bio = city;
                 if (typeof window.openAzulOnboarding !== 'function') throw new Error('ONBOARDING_NOT_AVAILABLE');
                 window.openAzulOnboarding();
@@ -7689,7 +7691,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
 
             azulEditSetValue('edit-name-input', user.full_name ?? appState.userProfile?.name ?? '');
             azulEditSetValue('edit-age-input', saved.age);
-            azulEditSetValue('edit-gender-select', saved.gender);
+            azulEditSetValue('edit-gender-select', saved.gender || user.gender || appState.userProfile?.gender || '');
             // Normalize the stored country to the exact localized option value.
             // Older registrations may store the English name or ISO country code.
             const normalizeEditCountry = value => String(value || '')
