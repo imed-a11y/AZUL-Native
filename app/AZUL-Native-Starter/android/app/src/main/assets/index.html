@@ -9933,10 +9933,12 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           const onlineOnly = options.onlineOnly === true;
           // Mark the request immediately so tab switches/focus events do not start a duplicate fetch.
           if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
-          // Resolve the signed-in member's registered city before requesting profiles.
-          // This is city-centre geocoding, not device GPS, and does not alter auth flows.
-          const cityDistanceReady=await azulEnsureRegisteredCityDistanceLocation();
-          if(cityDistanceReady) window.azulLocationGatePassed=true;
+          // Online/last-six-hours shelves do not need location or distance.
+          // Do not let optional city geocoding delay or prevent their activity query.
+          if(!onlineOnly){
+            const cityDistanceReady=await azulEnsureRegisteredCityDistanceLocation();
+            if(cityDistanceReady) window.azulLocationGatePassed=true;
+          }
           // Keep the currently rendered cards visible while refreshing from the server.
           // Replace them only after the authoritative response arrives; this avoids
           // a blank/black flash during periodic refreshes or brief network delays.
@@ -9999,6 +10001,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           if(onlineOnly) appState.onlineProfiles=normalizedRows;
           else appState.profiles=normalizedRows;
           appState.exploreDemoMode=false;
+          // Render the Callers now shelf as soon as its dedicated six-hour
+          // activity response arrives; it must not wait for visitor-history polling.
+          if(onlineOnly && appState.activeTab==='explore' && typeof renderExploreGrid==='function') renderExploreGrid();
           if (typeof azulProfilesLastRefreshAt !== 'undefined') azulProfilesLastRefreshAt = Date.now();
           if(appState.activeTab==='marriage' && typeof renderDiscoveryCards==='function') renderDiscoveryCards();
           // Visitor history is independent of discovery profiles; failures must not
