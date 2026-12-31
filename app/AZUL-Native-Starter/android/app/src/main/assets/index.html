@@ -6931,7 +6931,11 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
         function azulEditArabicValue(value) {
             const raw = String(value ?? '').trim();
             if (!raw) return '';
-            const key = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').replace(/[–—]/g, '-').trim();
+            // Match labels even when their visible chip text includes an emoji.
+            // Keep the emoji in the Arabic label while translating the text itself.
+            const emoji = [...raw].filter(char => /\p{Extended_Pictographic}/u.test(char)).join('');
+            const textOnly = raw.replace(/\p{Extended_Pictographic}/gu, '').replace(/\uFE0F/g, '').trim();
+            const key = textOnly.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').replace(/[–—]/g, '-').trim();
             const exact = {
                 'within one to two years':'خلال سنة إلى سنتين',
                 'within 1 to 2 years':'خلال سنة إلى سنتين',
@@ -7018,7 +7022,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 'arts & culture':'الثقافة والفن',
                 'arts and culture':'الثقافة والفن'
             };
-            return exact[key] || raw;
+            return exact[key] ? (exact[key] + (emoji ? ' ' + emoji : '')) : raw;
         }
 
         function azulEditSetValue(id, value) {
