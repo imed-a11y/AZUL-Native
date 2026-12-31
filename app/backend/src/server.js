@@ -2083,7 +2083,12 @@ app.delete('/api/chats/partner/:partnerId', auth, asyncRoute(async (req, res) =>
 app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({partnerId:z.string().uuid()}).strict().safeParse(req.body);
   if (!parsed.success || parsed.data.partnerId===req.user.id) return res.status(400).json({error:'INVALID_INPUT'});
-  // Publisher friend-chat creation is temporarily free; VIP gating is disabled for this service.
+  // Enforce paid publisher messaging on the server using the verified VIP access flag.
+  const vipAccess = await pool.query(
+    "SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1",
+    [req.user.id]
+  );
+  if (!vipAccess.rows[0]?.active) return res.status(403).json({error:'VIP_REQUIRED'});
   const target = await pool.query(
     `SELECT COALESCE((us.settings->>'blockJamaaMessages')::boolean,false) AS blocks_jamaa_messages
        FROM users u JOIN profiles p ON p.user_id=u.id
