@@ -5620,7 +5620,40 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             }
             if (section === 'interacted') {
                 const matches = appState.exploreDemoMode && Array.isArray(appState.demoExploreMatches) ? appState.demoExploreMatches : (appState.matches || []);
-                return matches.filter(m => azulIsOppositeGenderProfile(m) && (m.messages || []).some(msg => msg.sender === 'them' || (msg.sender_id && msg.sender_id !== appState.userId))).map(m => ({...m, img:m.img || m.avatar_url || '', photos:[m.img || m.avatar_url || '']}));
+                const interactedById = new Map();
+                matches.forEach(match => {
+                    const profile = profiles.find(person => String(person.id) === String(match.id)) || {};
+                    const hasIncomingMessage = match.hasIncomingMessage === true ||
+                        (match.messages || []).some(msg => msg.sender === 'them' || (msg.sender_id && String(msg.sender_id) !== String(appState.userId)));
+                    if (!hasIncomingMessage) return;
+                    const person = {...profile, ...match,
+                        gender: profile.gender || match.gender,
+                        img: match.img || profile.img || profile.avatar_url || '',
+                        avatar_url: match.avatar_url || profile.avatar_url || profile.img || ''
+                    };
+                    if (person.id != null && azulIsOppositeGenderProfile(person)) {
+                        interactedById.set(String(person.id), {...person, photos:person.photos || [person.img || person.avatar_url || '']});
+                    }
+                });
+                const incomingCompliments = typeof azulIncomingComplimentsCache !== 'undefined' && Array.isArray(azulIncomingComplimentsCache)
+                    ? azulIncomingComplimentsCache : [];
+                incomingCompliments.forEach(compliment => {
+                    const profile = typeof azulComplimentProfile === 'function' ? azulComplimentProfile(compliment) : {};
+                    const id = compliment.sender_id || profile.id;
+                    if (id == null || !String(id)) return;
+                    const photo = typeof azulComplimentPhoto === 'function' ? azulComplimentPhoto(compliment) : '';
+                    const person = {...profile, id,
+                        name: typeof azulComplimentName === 'function' ? azulComplimentName(compliment) : (profile.name || 'عضو AZUL'),
+                        img: photo || profile.img || profile.avatar_url || '',
+                        avatar_url: photo || profile.avatar_url || profile.img || ''
+                    };
+                    if (azulIsOppositeGenderProfile(person)) {
+                        const key = String(id);
+                        const existing = interactedById.get(key) || {};
+                        interactedById.set(key, {...existing, ...person, photos:person.photos || [person.img || person.avatar_url || '']});
+                    }
+                });
+                return Array.from(interactedById.values());
             }
             if (section === 'visitors') return visitors.filter(azulIsOppositeGenderProfile);
             if (section === 'recent') {
@@ -10093,7 +10126,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             const chatPhotos=Array.isArray(c.partner_photos)?c.partner_photos:[];
             const photoUrl=value=>typeof value==='string'?value.trim():(value&&typeof value.url==='string'?value.url.trim():'');
             const photo=photoUrl(c.partner_avatar)||photoUrl(profile.avatar_url)||photos.map(photoUrl).find(Boolean)||chatPhotos.map(photoUrl).find(Boolean)||photoUrl(profile.img)||'';
-            return {id:c.partner_id,chatId:c.id,name:c.partner_name||profile.name||profile.full_name||'عضو AZUL',img:photo,city:c.partner_city||profile.city||'',online:false,messages:[],unreadCount:Number(c.unread_count||0)};
+            return {id:c.partner_id,chatId:c.id,name:c.partner_name||profile.name||profile.full_name||'عضو AZUL',img:photo,city:c.partner_city||profile.city||'',online:false,messages:[],hasIncomingMessage:c.has_incoming_message===true,unreadCount:Number(c.unread_count||0)};
           });
           appState.activeChatIds=appState.matches.map(x=>x.id);
           if(typeof renderChatSection==='function') renderChatSection();
@@ -10121,12 +10154,14 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               const jobs=[
                 ['Explore history',()=>azulLoadExploreHistory()],
                 ['Cloud chats',()=>azulLoadCloudChats()],
+                ['Incoming compliments',()=>window.azulRefreshComplimentStrip()],
                 ['Sent compliments',()=>window.azulLoadSentCompliments()]
               ];
               await Promise.allSettled(jobs.map(async([label,run])=>{
                 try{return await run();}
                 catch(e){console.warn(label+' unavailable',e?.message||e);return null;}
               }));
+              if(appState.activeTab==='explore' && typeof renderExploreGrid==='function') renderExploreGrid();
             })().finally(()=>{azulInitialCloudSyncPromise=null;});
           }
           // Do not await secondary lists: the authenticated shell can render now.
