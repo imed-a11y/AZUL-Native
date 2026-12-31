@@ -1980,8 +1980,12 @@ app.post('/api/compliments', auth, asyncRoute(async (req, res) => {
 app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT c.id,c.sender_id,c.receiver_id,c.body,c.status,c.created_at,c.opened_at,c.reply_body,c.replied_at,
-            u.full_name AS sender_name
-     FROM compliments c JOIN users u ON u.id=c.sender_id
+            u.full_name AS sender_name,u.gender AS sender_gender,u.age AS sender_age,
+            p.city AS sender_city, COALESCE(p.avatar_url,sphoto.public_url,'') AS sender_avatar_url
+     FROM compliments c
+     JOIN users u ON u.id=c.sender_id
+     LEFT JOIN profiles p ON p.user_id=u.id
+     LEFT JOIN LATERAL (SELECT public_url FROM profile_photos WHERE user_id=u.id ORDER BY is_primary DESC,position,created_at LIMIT 1) sphoto ON TRUE
      WHERE c.receiver_id=$1 AND u.status='active' AND u.registration_completed=TRUE ORDER BY c.created_at DESC LIMIT 100`,
     [req.user.id]
   );
