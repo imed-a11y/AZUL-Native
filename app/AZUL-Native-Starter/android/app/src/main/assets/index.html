@@ -4473,45 +4473,50 @@ html[lang^="ar"] .azul-card-meta > span > i{
         function filterCountryPicker(value){renderCountryPicker(value);}
         function azulRegisteredCountryValue(){
             const clean=value=>String(value??'').trim();
-            const onboarding = appState.userProfile?.onboardingProfile || appState.userProfile?.onboarding_profile || {};
-            const registration = appState.registration || {};
-            const candidates=[
+            const select=document.getElementById('filter-city-select');
+            if(!select) return '';
+            // The country returned by the authenticated /api/me account is
+            // authoritative. Never let stale local onboarding data override it.
+            const primaryCandidates=[
                 appState.userProfile?.country,
-                appState.userProfile?.countryName,
-                appState.userProfile?.country_name,
                 appState.userProfile?.countryCode,
-                appState.userProfile?.country_code,
-                onboarding.country,
-                onboarding.countryName,
-                onboarding.country_name,
-                onboarding.countryCode,
-                onboarding.country_code,
-                registration.country,
-                registration.countryName,
-                registration.countryCode,
-                registration.country_code
+                appState.userProfile?.country_code
             ].map(clean).filter(Boolean);
+            const fallbackCandidates=[];
+            const onboarding=appState.userProfile?.onboardingProfile||appState.userProfile?.onboarding_profile||{};
+            const registration=appState.registration||{};
+            [
+                onboarding.country,onboarding.countryName,onboarding.country_name,
+                onboarding.countryCode,onboarding.country_code,
+                registration.country,registration.countryName,registration.countryCode,registration.country_code
+            ].map(clean).filter(Boolean).forEach(value=>fallbackCandidates.push(value));
             try{
                 const raw=localStorage.getItem('azul_onboarding_profile');
                 if(raw){
                     const saved=JSON.parse(raw)||{};
-                    [saved.country,saved.countryName,saved.country_name,saved.countryCode,saved.country_code].map(clean).filter(Boolean).forEach(value=>candidates.push(value));
+                    [saved.country,saved.countryName,saved.country_name,saved.countryCode,saved.country_code]
+                        .map(clean).filter(Boolean).forEach(value=>fallbackCandidates.push(value));
                 }
             }catch(error){console.warn('AZUL registered country recovery failed:',error);}
-            const select=document.getElementById('filter-city-select');
-            if(!select||!candidates.length) return '';
-            const normalize=value=>clean(value).toLocaleLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z\\u0600-\\u06ff]/g,'');
-            for(const option of Array.from(select.options)){
-                if(option.value==='all') continue;
-                const names=[option.value,option.dataset.nameEn,option.dataset.nameAr,option.textContent].map(normalize).filter(Boolean);
-                if(candidates.some(candidate=>{
+            const normalize=value=>clean(value).toLocaleLowerCase().normalize('NFKD')
+                .replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z\\u0600-\\u06ff]/g,'');
+            const options=Array.from(select.options).filter(option=>option.value!=='all');
+            const findMatch=candidates=>{
+                for(const candidate of candidates){
                     const key=normalize(candidate);
-                    return key && names.some(name=>name===key || name.includes(key) || key.includes(name));
-                })) return option.value;
-            }
-            return '';
+                    if(!key) continue;
+                    const match=options.find(option=>{
+                        const names=[option.value,option.dataset.nameEn,option.dataset.nameAr,option.textContent]
+                            .map(normalize).filter(Boolean);
+                        return names.some(name=>name===key||name.includes(key)||key.includes(name));
+                    });
+                    if(match) return match.value;
+                }
+                return '';
+            };
+            return findMatch(primaryCandidates)||findMatch(fallbackCandidates);
         }
-        function azulCanUseCountrySearch(value,showGate=true){
+                function azulCanUseCountrySearch(value,showGate=true){
             const selected=String(value||'all').trim().toUpperCase();
             if(appState.isGold===true) return true;
             const registered=azulRegisteredCountryValue();
