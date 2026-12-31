@@ -834,7 +834,14 @@
 
     capture.addEventListener('click', () => {
       if (!cameraStream || !video.videoWidth || !video.videoHeight) {
-        error.textContent = 'انتظر حتى تظهر معاينة الكاميرا ثم حاول مجدداً.';
+        const selfiePreviewWaitMessages = {
+          ar: 'انتظر حتى تظهر معاينة الكاميرا ثم حاول مجدداً.',
+          en: 'Please wait until the camera preview appears, then try again.',
+          ms: 'Sila tunggu sehingga pratonton kamera muncul, kemudian cuba lagi.',
+          id: 'Harap tunggu hingga pratinjau kamera muncul, lalu coba lagi.'
+        };
+        const selfiePreviewLanguage = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
+        error.textContent = selfiePreviewWaitMessages[selfiePreviewLanguage] || selfiePreviewWaitMessages.en;
         error.hidden = false;
         return;
       }
