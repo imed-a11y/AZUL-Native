@@ -4454,8 +4454,20 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 // account before deciding which country is available to a free user.
                 if(appState.isAuthenticated){
                     try{
-                        const account=await azulApi('/api/me',{timeoutMs:12000});
-                        const registeredCountry=String(account?.user?.country||'').trim();
+                        const [account,settingsResult]=await Promise.all([
+                            azulApi('/api/me',{timeoutMs:12000}),
+                            azulApi('/api/me/settings',{timeoutMs:12000})
+                        ]);
+                        const settings=settingsResult?.settings||settingsResult?.data?.settings||{};
+                        const onboarding=settings.onboardingProfile||settings.profile?.onboardingProfile||{};
+                        appState.userProfile.onboardingProfile={
+                            ...(appState.userProfile.onboardingProfile||{}),
+                            ...onboarding
+                        };
+                        const registeredCountry=String(
+                            onboarding.countryName||onboarding.country_name||onboarding.country||
+                            account?.user?.country||''
+                        ).trim();
                         if(registeredCountry) appState.userProfile.country=registeredCountry;
                     }catch(error){
                         console.warn('AZUL registered country refresh failed:',error);
@@ -4477,19 +4489,20 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if(!select) return '';
             // The country returned by the authenticated /api/me account is
             // authoritative. Never let stale local onboarding data override it.
+            const onboarding=appState.userProfile?.onboardingProfile||appState.userProfile?.onboarding_profile||{};
+            const registration=appState.registration||{};
+            // Registration onboarding data is the primary source for the
+            // member's home country; /api/me country is a fallback only.
             const primaryCandidates=[
+                onboarding.countryName,onboarding.country_name,onboarding.country,
+                onboarding.countryCode,onboarding.country_code,
+                registration.countryName,registration.country,registration.countryCode,registration.country_code
+            ].map(clean).filter(Boolean);
+            const fallbackCandidates=[
                 appState.userProfile?.country,
                 appState.userProfile?.countryCode,
                 appState.userProfile?.country_code
             ].map(clean).filter(Boolean);
-            const fallbackCandidates=[];
-            const onboarding=appState.userProfile?.onboardingProfile||appState.userProfile?.onboarding_profile||{};
-            const registration=appState.registration||{};
-            [
-                onboarding.country,onboarding.countryName,onboarding.country_name,
-                onboarding.countryCode,onboarding.country_code,
-                registration.country,registration.countryName,registration.countryCode,registration.country_code
-            ].map(clean).filter(Boolean).forEach(value=>fallbackCandidates.push(value));
             try{
                 const raw=localStorage.getItem('azul_onboarding_profile');
                 if(raw){
