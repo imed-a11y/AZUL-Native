@@ -7681,10 +7681,12 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     <button type="button" onclick="deleteAlbumPhoto('${photo.id}')" aria-label="${azulT('حذف الصورة')}" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/65 text-white text-xs">×</button>
                 </div>`).join('');
             if (photos.length) {
-                const primary = photos.find(x => x.isPrimary) || photos[0];
-                appState.userProfile.avatar = primary.url;
-                const preview = document.getElementById('edit-avatar-preview'); if (preview) preview.src = primary.url;
-                syncUserProfileUI();
+                // The profile API is the single source of truth for the visible avatar.
+                // The album response can contain a stale primary URL on older accounts;
+                // never let this asynchronous album fetch replace the current profile image.
+                const avatarUrl = String(appState.userProfile.avatar || '').trim();
+                const preview = document.getElementById('edit-avatar-preview');
+                if (preview && avatarUrl) preview.src = avatarUrl;
             }
         }
 
