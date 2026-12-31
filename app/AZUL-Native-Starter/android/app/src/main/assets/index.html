@@ -7671,6 +7671,34 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             const result = await azulApi('/api/me/photos');
             appState.userProfile.photos = result.photos || [];
             const photos = appState.userProfile.photos;
+            // /api/me/photos returns normalized face coordinates separately
+            // (faceX/faceY/faceWidth/faceHeight). Register them for the primary
+            // avatar so the menu thumbnail can use the same face-aware framing.
+            window.azulFaceMetadataByUrl = window.azulFaceMetadataByUrl || new Map();
+            photos.forEach(photo => {
+                const url = String(photo?.url || '').trim();
+                const x = Number(photo?.faceX), y = Number(photo?.faceY);
+                const width = Number(photo?.faceWidth), height = Number(photo?.faceHeight);
+                if (url && photo?.faceDetectionStatus === 'detected' &&
+                    [x, y, width, height].every(Number.isFinite) &&
+                    x >= 0 && x <= 1 && y >= 0 && y <= 1 && width > 0 && height > 0) {
+                    window.azulFaceMetadataByUrl.set(url, {
+                        detected: true, status: 'detected',
+                        face: { x, y, width, height }
+                    });
+                }
+            });
+            const menuAvatar = document.getElementById('menu-user-avatar');
+            if (menuAvatar) {
+                const runMenuFaceFraming = () => {
+                    if (menuAvatar.isConnected && menuAvatar.complete && menuAvatar.naturalWidth &&
+                        typeof window.azulRunFaceAI === 'function') {
+                        window.azulRunFaceAI(menuAvatar);
+                    }
+                };
+                if (menuAvatar.complete && menuAvatar.naturalWidth) runMenuFaceFraming();
+                else menuAvatar.addEventListener('load', runMenuFaceFraming, { once: true });
+            }
             const grid = document.getElementById('azul-photo-album');
             const count = document.getElementById('azul-photo-count');
             if (count) count.textContent = `${photos.length} / 5`;
@@ -9088,23 +9116,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   }
 
   function applyCenteredPosition(img, face) {
-    // Keep the menu avatar on a stable centered crop; never apply AI face zoom
-    // or translation to this small circular thumbnail.
-    if (img && img.id === 'menu-user-avatar') {
-      img.style.top = '0';
-      img.style.height = '100%';
-      img.style.objectFit = 'cover';
-      img.style.objectPosition = '50% 50%';
-      img.style.transform = 'none';
-      img.style.scale = '1';
-      img.style.zoom = '1';
-      img.style.clipPath = 'circle(50% at 50% 50%)';
-      img.style.transformOrigin = '50% 50%';
-      img.style.animation = 'none';
-      img.style.transition = 'none';
-      img.dataset.azulFaceZoom = '1';
-      return;
-    }
+    // Menu profile thumbnails use the same stored face coordinates as the
+    // other avatar frames. Only the rendered view is repositioned; source bytes
+    // and image quality remain unchanged.
     // Active-chat thumbnails use the same face coordinates as the profile avatar.
     // Explore shelf/history photos must remain in a fixed centered crop.
     // Face metadata is still retained and used by the marriage deck and avatar frames.
@@ -9192,7 +9206,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     // own size caused a second pass after the 18% safe-band height change,
     // recalculating object-fit against the already-shifted box and visibly
     // moving the photo again. Other profile frames may still respond to resize.
-    if (faceResizeObserver && !isExploreHero) faceResizeObserver.observe(img);
+    if (faceResizeObserver && !isExploreHero && img.id !== 'menu-user-avatar') faceResizeObserver.observe(img);
     // Legacy avatar CSS pins a neutral crop with !important. Re-apply the
     // calculated face framing at important priority for chat thumbnails only.
     if (img.closest('.azul-chat-conversation-avatar')) {
@@ -11541,10 +11555,7 @@ select:-webkit-autofill{
   border:0!important;
   border-radius:50%!important;
   object-fit:cover!important;
-  object-position:50% 50%!important;
-  transform:none!important;
-  scale:1!important;
-  zoom:1!important;
+  /* object-position and transform are set from the stored face metadata. */
   clip-path:circle(50% at 50% 50%)!important;
   transform-origin:50% 50%!important;
   transition:none!important;
