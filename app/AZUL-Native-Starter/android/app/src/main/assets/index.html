@@ -4570,7 +4570,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if (azulMarriagePhotoPreload.get(url) === entry) azulMarriagePhotoPreload.delete(url);
             };
             image.src = url;
-            while (azulMarriagePhotoPreload.size > 1) {
+            while (azulMarriagePhotoPreload.size > 6) {
                 const oldest = azulMarriagePhotoPreload.keys().next().value;
                 const oldEntry = azulMarriagePhotoPreload.get(oldest);
                 azulMarriagePhotoPreload.delete(oldest);
@@ -4599,7 +4599,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
 
             // Only the next five photos are eligible for preloading. Keep one
             // request active at a time and wait for decoding before starting the next.
-            const queue = currentPhotos.slice(1, 2);
+            const queue = currentPhotos.slice(1, 6);
             const warmNext = () => {
                 azulAlbumPrefetchTimer = 0;
                 if (azulAlbumPrefetchProfileId !== profileId || !queue.length) return;
@@ -4831,7 +4831,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="${isTop ? 'eager' : 'lazy'}" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunFaceAI)window.azulRunFaceAI(this)" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunFaceAI)window.azulRunFaceAI(this)" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/72 via-black/08 to-black/12 pointer-events-none"></div>
                     <div class="azul-face-top-blend" hidden></div>
 
