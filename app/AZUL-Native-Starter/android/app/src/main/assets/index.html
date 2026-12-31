@@ -8678,8 +8678,16 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (registeredUser.email) appState.userProfile.email = registeredUser.email;
             if (registeredUser.full_name) appState.userProfile.name = registeredUser.full_name;
             const settings = cloud?.settings || cloud?.data?.settings || {};
+            const registrationProfile = registeredUser.onboarding_profile || registeredUser.onboardingProfile || {};
+            const registeredDob = registeredUser.dob || registeredUser.date_of_birth || registeredUser.dateOfBirth ||
+              registeredUser.birth_date || registeredUser.birthDate || registrationProfile.dob ||
+              registrationProfile.dateOfBirth || registrationProfile.date_of_birth || '';
+            appState.userProfile.dob = registeredDob || appState.userProfile.dob || '';
             appState.settings = appState.settings || {};
             appState.settings.azulAccount = { ...(appState.settings.azulAccount || {}), ...settings };
+            if (!appState.settings.azulAccount.dob && registeredDob) {
+              appState.settings.azulAccount.dob = String(registeredDob).slice(0, 10);
+            }
           } catch (error) {
             console.warn('Could not refresh AZUL account settings from cloud:', error);
             openToast('تعذر تحديث الإعدادات من الخادم. يتم عرض آخر بيانات محفوظة.');
@@ -8693,7 +8701,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const profile = appState.userProfile || {};
           const set = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=value || ''; };
           set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
-          set('setting-dob', data.dob || 'May 26, 1993');
+          set('setting-dob', data.dob || profile.dob || 'Add date of birth');
           const registeredGender = String(profile.gender || '').trim().toLowerCase();
           const registeredGenderLabel = registeredGender === 'female' ? 'Female'
             : registeredGender === 'male' ? 'Male'
@@ -8764,7 +8772,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const data=azulSettingsData();
           const profile=appState.userProfile||{};
           const registeredGender = String(profile.gender || '').trim().toLowerCase();
-          const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:'1993-05-26',gender:registeredGender==='female'?'Female':registeredGender==='male'?'Male':(data.gender||'Not specified'),email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
+          const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:profile.dob||'',gender:registeredGender==='female'?'Female':registeredGender==='male'?'Male':(data.gender||'Not specified'),email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
           const current=key==='email' ? (profile.email || data.email || defaults.email)
             : key==='gender' ? defaults.gender
             : (data[key] !== undefined ? data[key] : defaults[key]);
