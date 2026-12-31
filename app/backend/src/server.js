@@ -2351,6 +2351,11 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
       COALESCE(photo_data.photos, '[]'::jsonb) AS partner_photos,
       COALESCE(photo_data.photo_metadata, '[]'::jsonb) AS partner_photo_metadata,
       (SELECT CASE WHEN m.body LIKE 'AZUL_CALL:%' THEN 'مكالمة' WHEN m.body LIKE 'AZUL_VOICE:%' THEN '🎤 رسالة صوتية' ELSE m.body END FROM messages m WHERE m.chat_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
+      EXISTS (
+        SELECT 1 FROM messages incoming
+        WHERE incoming.chat_id=c.id AND incoming.sender_id<>$1
+          AND incoming.body NOT LIKE 'AZUL_CALL:%' AND incoming.body NOT LIKE 'AZUL_VOICE:%'
+      ) AS has_incoming_message,
       (SELECT COUNT(*)::int FROM messages um WHERE um.chat_id=c.id AND um.sender_id<>$1 AND um.body NOT LIKE 'AZUL_CALL:%' AND um.created_at>COALESCE((SELECT rs.last_read_at FROM chat_read_states rs WHERE rs.chat_id=c.id AND rs.user_id=$1),'-infinity'::timestamptz)) AS unread_count
      FROM chats c
      JOIN users partner ON partner.id = CASE WHEN c.user_a=$1 THEN c.user_b ELSE c.user_a END
