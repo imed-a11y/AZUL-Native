@@ -1262,12 +1262,39 @@ function azulLocationText(value) {
 const AZUL_MY_STATE_CENTRES = {johor:{latitude:1.4927,longitude:103.7414},kedah:{latitude:6.1248,longitude:100.3678},kelantan:{latitude:6.1254,longitude:102.2386},melaka:{latitude:2.1896,longitude:102.2501},'negeri sembilan':{latitude:2.7297,longitude:101.9381},pahang:{latitude:3.8077,longitude:103.3260},penang:{latitude:5.4141,longitude:100.3288},'pulau pinang':{latitude:5.4141,longitude:100.3288},perak:{latitude:4.5975,longitude:101.0901},perlis:{latitude:6.4414,longitude:100.1986},sabah:{latitude:5.9804,longitude:116.0735},sarawak:{latitude:1.5533,longitude:110.3592},selangor:{latitude:3.0733,longitude:101.5185},terengganu:{latitude:5.3302,longitude:103.1408},'kuala lumpur':{latitude:3.1390,longitude:101.6869},putrajaya:{latitude:2.9264,longitude:101.6964},labuan:{latitude:5.2767,longitude:115.2417}};
 const AZUL_MY_CITY_TO_STATE = {'kuala lumpur':'kuala lumpur',kl:'kuala lumpur',ampang:'selangor',banting:'selangor','shah alam':'selangor','petaling jaya':'selangor','subang jaya':'selangor',klang:'selangor',kajang:'selangor',cyberjaya:'selangor',kuantan:'pahang',temerloh:'pahang',bentong:'pahang','johor bahru':'johor','batu pahat':'johor',muar:'johor',kulai:'johor','alor setar':'kedah','sungai petani':'kedah',kulim:'kedah','kota bharu':'kelantan','kuala terengganu':'terengganu',kemaman:'terengganu',seremban:'negeri sembilan','port dickson':'negeri sembilan','george town':'penang',butterworth:'penang','bukit mertajam':'penang',ipoh:'perak',taiping:'perak,',manjung:'perak',kangar:'perlis','kota kinabalu':'sabah',sandakan:'sabah',tawau:'sabah',kuching:'sarawak',miri:'sarawak',sibu:'sarawak'};
 function azulProfileCityCountry(row) {
- const o=row?.onboarding_profile&&typeof row.onboarding_profile==='object'?row.onboarding_profile:{};
- const city=azulLocationText(o.city||o.cityName||o.city_name||row?.city||o.location);
- const country=azulLocationText(row?.country||o.countryName||o.country_name||o.country||o.nationality);
- const rawState=azulLocationText(row?.state||o.state||o.stateName||o.state_name||o.province||o.provinceName);
- const key=city.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
- return {city,state:rawState||(AZUL_MY_STATE_CENTRES[key]?city:(AZUL_MY_CITY_TO_STATE[key]||'')),country};
+  const onboarding = row?.onboarding_profile && typeof row.onboarding_profile === 'object' ? row.onboarding_profile : {};
+  const country = azulLocationText(row?.country || onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality);
+  const state = azulLocationText(row?.state || onboarding.state || onboarding.stateName || onboarding.state_name || onboarding.province || onboarding.provinceName || onboarding.region);
+  const city = azulLocationText(onboarding.city || onboarding.cityName || onboarding.city_name || row?.city || onboarding.location);
+  return { city, state, country };
+}
+async function azulGeocodeRegisteredState(state, country, countryCode = null) {
+  const cleanState = azulLocationText(state), cleanCountry = azulLocationText(country);
+  if (!cleanState || !cleanCountry) return null;
+  const cacheKey = 'state|' + cleanState.toLocaleLowerCase() + '|' + (countryCode || cleanCountry).toLocaleLowerCase();
+  const cached = azulCityGeoCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const params = new URLSearchParams({ name: cleanState, count: '20', language: 'en', format: 'json' });
+  const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
+    headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-state distance)' },
+    signal: AbortSignal.timeout(7000)
+  });
+  if (!response.ok) throw new Error('STATE_GEOCODING_UNAVAILABLE');
+  const payload = await response.json();
+  const results = Array.isArray(payload?.results) ? payload.results : [];
+  const norm = value => String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const wantedCountry = norm(cleanCountry), wantedCode = String(countryCode || '').toUpperCase();
+  const matches = results.filter(item => {
+    const sameCountry = wantedCode ? String(item.country_code || '').toUpperCase() === wantedCode :
+      (norm(item.country) === wantedCountry || norm(item.country).includes(wantedCountry) || wantedCountry.includes(norm(item.country)));
+    const target = norm(cleanState), names = [item.name,item.admin1,item.admin2].map(norm);
+    return sameCountry && (names.includes(target) || names.some(name => name && (name.startsWith(target + ' ') || target.startsWith(name + ' '))));
+  });
+  const selected = matches.find(item => item.feature_code === 'ADM1') || matches[0] || null;
+  const value = selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude))
+    ? { latitude:Number(selected.latitude), longitude:Number(selected.longitude) } : null;
+  azulCityGeoCache.set(cacheKey,{value,expiresAt:Date.now()+(value?30:1)*24*60*60*1000});
+  return value;
 }
 async function azulGeocodeRegisteredCity(city, country) {
   const cleanCity = azulLocationText(city), cleanCountry = azulLocationText(country);
@@ -1300,32 +1327,29 @@ async function azulGeocodeRegisteredCity(city, country) {
   return value;
 }
 async function azulEnsureRegisteredCityCoordinates(row) {
-  const { city, country } = azulProfileCityCountry(row);
-  if (!city || !country) {
-    await pool.query(
-      "UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1 AND location_source IS DISTINCT FROM 'registration_city'",
-      [row.id]
-    );
+  const { city, state, country } = azulProfileCityCountry(row);
+  if ((!state && !city) || !country) {
+    await pool.query("UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1 AND location_source IS DISTINCT FROM 'registration_city'",[row.id]);
     return null;
   }
-  const parts=azulProfileCityCountry(row); const stateKey=country.toLowerCase()==='malaysia'?(AZUL_MY_STATE_CENTRES[parts.state.toLowerCase()]?parts.state.toLowerCase():AZUL_MY_CITY_TO_STATE[city.toLowerCase()]):null;
-  if(stateKey&&AZUL_MY_STATE_CENTRES[stateKey]) { const coords=AZUL_MY_STATE_CENTRES[stateKey]; if(row.location_source!=='registration_city'||Number(row.latitude)!==coords.latitude||Number(row.longitude)!==coords.longitude) await pool.query("UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city',location_updated_at=now(),updated_at=now() WHERE user_id=$1",[row.id,coords.latitude,coords.longitude]); return coords; }
-  if(row.location_source==='registration_city'&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&row.latitude!==null&&row.longitude!==null)return {latitude:Number(row.latitude),longitude:Number(row.longitude)};
-  const coords=await azulGeocodeRegisteredCity(city,country);
+  let coords = null;
+  if (state) {
+    try { coords = await azulGeocodeRegisteredState(state,country,azulResolveCountryCode(country)); }
+    catch (error) { console.warn('AZUL registered-state geocoding failed:',state,country,error?.message||error); }
+  }
+  if (!coords && row.location_source === 'registration_city' &&
+      Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
+      row.latitude !== null && row.longitude !== null) {
+    return {latitude:Number(row.latitude),longitude:Number(row.longitude)};
+  }
+  if (!coords) coords = await azulGeocodeRegisteredCity(city || state,country);
   if (!coords) {
-    await pool.query(
-      "UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1",
-      [row.id]
-    );
+    await pool.query("UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1",[row.id]);
     return null;
   }
-  await pool.query(
-    "UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city',location_updated_at=now(),updated_at=now() WHERE user_id=$1",
-    [row.id, coords.latitude, coords.longitude]
-  );
+  await pool.query("UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city',location_updated_at=now(),updated_at=now() WHERE user_id=$1",[row.id,coords.latitude,coords.longitude]);
   return coords;
 }
-
 app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
   const ownResult = await pool.query(
     `SELECT u.id,u.country,u.gender,p.city,p.latitude,p.longitude,p.location_source,
