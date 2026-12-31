@@ -5750,6 +5750,14 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             }
         };
 
+        function openExploreComplimentProfile(personId) {
+            const person = exploreCountablePeople('compliment').find(p => String(p.id) === String(personId));
+            if (!person) return;
+            if (!Array.isArray(appState.exploreHistory)) appState.exploreHistory = [];
+            appState.exploreHistory = [{ ...person, exploredAt: Date.now() }, ...appState.exploreHistory.filter(item => String(item.id) !== String(person.id))].slice(0, 60);
+            saveState();
+            openFullProfileDetail(null, person);
+        }
         function openExplorePerson(personId, section) {
             const person = exploreCountablePeople(section).find(p => String(p.id) === String(personId));
             if (!person) return;
@@ -5987,7 +5995,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                                 ${profession ? `<div class="azul-compliment-city"><i class="fa-solid fa-briefcase"></i><span>${profession}</span></div>` : ''}
                                 <button type="button" class="azul-compliment-send" onclick="event.stopPropagation();openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', 'compliment')">${azulT('أرسل مجاملة')} <i class="fa-solid fa-paper-plane"></i></button>
                             </div>
-                            <div class="azul-compliment-photo">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
+                            <div class="azul-compliment-photo" data-profile-id="${String(person.id)}" role="button" tabindex="0" aria-label="عرض الملف الشخصي" style="cursor:pointer" onclick="event.stopPropagation();openExploreComplimentProfile(this.dataset.profileId)">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
                         </article>`;
                     }
                     const cardName = azulEscape(person.name || person.full_name || 'عضو AZUL');
