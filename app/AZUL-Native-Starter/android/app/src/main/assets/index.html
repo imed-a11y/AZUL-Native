@@ -4505,17 +4505,18 @@ html[lang^="ar"] .azul-card-meta > span > i{
             // authoritative. Never let stale local onboarding data override it.
             const onboarding=appState.userProfile?.onboardingProfile||appState.userProfile?.onboarding_profile||{};
             const registration=appState.registration||{};
-            // Registration onboarding data is the primary source for the
-            // member's home country; /api/me country is a fallback only.
+            // The authenticated account country (users.country) is the
+            // canonical country shown in Edit profile. It must take precedence
+            // over stale onboarding/registration cache values from older sessions.
             const primaryCandidates=[
-                onboarding.countryName,onboarding.country_name,onboarding.country,
-                onboarding.countryCode,onboarding.country_code,
-                registration.countryName,registration.country,registration.countryCode,registration.country_code
-            ].map(clean).filter(Boolean);
-            const fallbackCandidates=[
                 appState.userProfile?.country,
                 appState.userProfile?.countryCode,
                 appState.userProfile?.country_code
+            ].map(clean).filter(Boolean);
+            const fallbackCandidates=[
+                onboarding.countryName,onboarding.country_name,onboarding.country,
+                onboarding.countryCode,onboarding.country_code,
+                registration.countryName,registration.country,registration.countryCode,registration.country_code
             ].map(clean).filter(Boolean);
             try{
                 const raw=localStorage.getItem('azul_onboarding_profile');
