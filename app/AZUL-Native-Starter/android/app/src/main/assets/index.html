@@ -6931,7 +6931,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
         function azulEditArabicValue(value) {
             const raw = String(value ?? '').trim();
             if (!raw) return '';
-            const key = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+            const key = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').replace(/[–—]/g, '-').trim();
             const exact = {
                 'within one to two years':'خلال سنة إلى سنتين',
                 'within 1 to 2 years':'خلال سنة إلى سنتين',
@@ -6940,7 +6940,15 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 'after getting to know each other and serious compatibility':'بعد التعارف والتوافق الجاد',
                 'no problem. working partner':'لا مانع / شريك عامل',
                 'no problem, working partner':'لا مانع / شريك عامل',
+                'not smoked':'غير مدخن',
+                'not smoking':'غير مدخن',
+                'non-smoker':'غير مدخن',
+                'single or divorced without children':'أعزب أو مطلق بدون أطفال',
+                'single or divorced — without children':'أعزب أو مطلق بدون أطفال',
                 'he prefers full-time for the family':'يفضل التفرغ للأسرة',
+                'he prefers full time for the family':'يفضل التفرغ للأسرة',
+                'prefers full-time for the family':'يفضل التفرغ للأسرة',
+                'prefers full time for the family':'يفضل التفرغ للأسرة',
                 'prefers a working partner':'يفضل أن يعمل',
                 'prefers a partner dedicated to family':'يفضل التفرغ للأسرة',
                 'single (never married)':'أعزب / لم يسبق لي الزواج',
@@ -7030,7 +7038,9 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 button.type = 'button';
                 button.className = 'azul-edit-chip' + (selected.has(value) ? ' is-selected' : '');
                 button.dataset.val = value;
-                button.textContent = original.textContent.replace(/✓/g, '').trim();
+                const chipLabel = original.textContent.replace(/✓/g, '').trim();
+                button.textContent = String(document.documentElement.lang || 'ar').toLowerCase().startsWith('ar')
+                    ? azulEditArabicValue(chipLabel) : chipLabel;
                 button.addEventListener('click', () => button.classList.toggle('is-selected'));
                 host.appendChild(button);
             });
