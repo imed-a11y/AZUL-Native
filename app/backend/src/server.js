@@ -1494,7 +1494,6 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        u.created_at AS profile_created_at,
        ua.last_active_at,
        COALESCE(ua.last_active_at >= now() - interval '1 hour', false) AS is_online,
-       COALESCE(ua.last_active_at >= now() - interval '6 hours', false) AS is_recently_active,
        (COALESCE(us.settings->>'azulVipActive','false') = 'true') AS azul_vip_active,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        p.latitude,p.longitude,
@@ -1519,7 +1518,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        FROM profile_photos pp WHERE pp.user_id=u.id
      ) photo_data ON TRUE
      WHERE u.status='active' AND u.registration_completed=TRUE AND u.id<>$1 AND p.visibility='public' AND p.account_state='active'
-       AND ($11::boolean = false OR ua.last_active_at >= now() - interval '6 hours')
+       AND ($11::boolean = false OR ua.last_active_at >= now() - interval '1 hour')
        AND NOT (LOWER(COALESCE(u.email,'')) = ANY($7::text[]))
        AND NOT EXISTS(SELECT 1 FROM verification_submissions pending_v WHERE pending_v.user_id=u.id AND pending_v.status='pending')
        AND u.gender=$8
