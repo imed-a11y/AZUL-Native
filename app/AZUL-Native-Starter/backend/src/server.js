@@ -661,7 +661,8 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     const distanceKm = ownCityCoords && cityCoords
       ? azulCityDistanceKm(ownCityCoords, cityCoords) : null;
     const location = azulProfileCityCountry(profile);
-    const profileCountryCode = location.countryCode || countryCodeForName(location.country);
+    const profileCountryCode = location.countryCode || countryCodeForName(location.country) ||
+      (targetCountryCode && normalizeCountry(location.country) === normalizeCountry(targetCountryName) ? targetCountryCode : '');
     return {
       ...profile,
       country_code: profileCountryCode,
