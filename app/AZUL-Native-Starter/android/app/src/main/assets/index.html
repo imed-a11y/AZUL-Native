@@ -4459,7 +4459,12 @@ html[lang^="ar"] .azul-card-meta > span > i{
                             azulApi('/api/me/settings',{timeoutMs:12000})
                         ]);
                         const settings=settingsResult?.settings||settingsResult?.data?.settings||{};
-                        const onboarding=settings.onboardingProfile||settings.profile?.onboardingProfile||{};
+                        const accountOnboarding=account?.user?.onboarding_profile||account?.user?.onboardingProfile||{};
+                        const onboarding={
+                            ...accountOnboarding,
+                            ...(settings.profile?.onboardingProfile||{}),
+                            ...(settings.onboardingProfile||{})
+                        };
                         appState.userProfile.onboardingProfile={
                             ...(appState.userProfile.onboardingProfile||{}),
                             ...onboarding
