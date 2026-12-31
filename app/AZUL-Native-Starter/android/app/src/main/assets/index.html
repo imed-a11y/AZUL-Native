@@ -5154,7 +5154,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Complete exact-value translations for common profile answers and English legacy data.
             // Personal names and free-form city/bio text remain untouched.
             const profileValueCopy = {
-                ar: {'Software Engineer':'مهندس برمجيات','Female':'أنثى','Male':'ذكر','Germany':'ألمانيا','Divorced':'مطلق / مطلقة','Single':'أعزب / عزباء','Married':'متزوج / متزوجة','Widowed':'أرمل / أرملة','University degree or higher':'جامعي فما فوق','Postgraduate degree (Master’s / PhD)':'دراسات عليا (ماستر / دكتوراه)','Secondary or vocational education':'ثانوي أو مهني','No preference':'لا مانع','Non-smoker':'غير مدخن','Within 6 months to 1 year':'خلال 6 أشهر إلى سنة','Within 1 to 2 years':'خلال سنة إلى سنتين','As soon as possible (within 6 months)':'في أقرب وقت (أقل من 6 أشهر)','Hello 👋':'مرحباً 👋'},
+                ar: {'Software Engineer':'مهندس برمجيات','Female':'أنثى','Male':'ذكر','Germany':'ألمانيا','Divorced':'مطلق / مطلقة','Single':'أعزب / عزباء','Single (Never Married)':'أعزب / لم يسبق لي الزواج','Married':'متزوج / متزوجة','Widowed':'أرمل / أرملة','University degree or higher':'جامعي فما فوق','Postgraduate degree (Master’s / PhD)':'دراسات عليا (ماستر / دكتوراه)','Secondary or vocational education':'ثانوي أو مهني','No specific education level required':'لا يشترط مستوى محدد','No preference':'لا مانع','No problem. Working partner':'لا مانع / شريك عامل','He prefers full-time for the family':'يفضل التفرغ للأسرة','Prefers a working partner':'يفضل أن يعمل','Non-smoker':'غير مدخن','Within 6 months to 1 year':'خلال 6 أشهر إلى سنة','Within 1 to 2 years':'خلال سنة إلى سنتين','Within one to two years':'خلال سنة إلى سنتين','As soon as possible (within 6 months)':'في أقرب وقت (أقل من 6 أشهر)','Hello 👋':'مرحباً 👋'},
                 en: {'مهندس برمجيات':'Software Engineer','أنثى':'Female','ذكر':'Male','ألمانيا':'Germany','مطلق / مطلقة':'Divorced','أعزب / عزباء':'Single','متزوج / متزوجة':'Married','أرمل / أرملة':'Widowed'},
                 ms: {'Software Engineer':'Jurutera Perisian','Female':'Perempuan','Male':'Lelaki','Germany':'Jerman','Divorced':'Bercerai','Single':'Bujang','Married':'Berkahwin','Widowed':'Balu','University degree or higher':'Ijazah universiti atau lebih tinggi','Postgraduate degree (Master’s / PhD)':'Pengajian pascasiswazah (Sarjana / PhD)','Secondary or vocational education':'Pendidikan menengah atau vokasional','No preference':'Tiada pilihan khusus','Non-smoker':'Tidak merokok','Within 6 months to 1 year':'Dalam 6 bulan hingga 1 tahun','Within 1 to 2 years':'Dalam 1 hingga 2 tahun','As soon as possible (within 6 months)':'Secepat mungkin (dalam 6 bulan)','Hello 👋':'Helo 👋'},
                 id: {'Software Engineer':'Insinyur Perangkat Lunak','Female':'Perempuan','Male':'Laki-laki','Germany':'Jerman','Divorced':'Bercerai','Single':'Lajang','Married':'Menikah','Widowed':'Duda / Janda','University degree or higher':'Sarjana atau lebih tinggi','Postgraduate degree (Master’s / PhD)':'Pascasarjana (Magister / Doktor)','Secondary or vocational education':'Pendidikan menengah atau kejuruan','No preference':'Tidak ada preferensi khusus','Non-smoker':'Tidak merokok','Within 6 months to 1 year':'Dalam 6 bulan hingga 1 tahun','Within 1 to 2 years':'Dalam 1 hingga 2 tahun','As soon as possible (within 6 months)':'Secepatnya (dalam 6 bulan)','Hello 👋':'Halo 👋'}
@@ -6934,6 +6934,31 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             const key = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
             const exact = {
                 'within one to two years':'خلال سنة إلى سنتين',
+                'within 1 to 2 years':'خلال سنة إلى سنتين',
+                'within 6 months to 1 year':'خلال 6 أشهر إلى سنة',
+                'as soon as possible (within 6 months)':'في أقرب وقت (أقل من 6 أشهر)',
+                'after getting to know each other and serious compatibility':'بعد التعارف والتوافق الجاد',
+                'no problem. working partner':'لا مانع / شريك عامل',
+                'no problem, working partner':'لا مانع / شريك عامل',
+                'he prefers full-time for the family':'يفضل التفرغ للأسرة',
+                'prefers a working partner':'يفضل أن يعمل',
+                'prefers a partner dedicated to family':'يفضل التفرغ للأسرة',
+                'single (never married)':'أعزب / لم يسبق لي الزواج',
+                'single / never married':'أعزب / لم يسبق لي الزواج',
+                'i\'ve never been married':'لم يسبق لي الزواج',
+                'married':'متزوج / متزوجة',
+                'absolute/ divorced — without children':'مطلق / مطلقة بدون أطفال',
+                'divorced — without children':'مطلق / مطلقة بدون أطفال',
+                'divorced — with children':'مطلق / مطلقة مع أطفال',
+                'wid/ widow — without children':'أرمل / أرملة بدون أطفال',
+                'wid/ widow — with children':'أرمل / أرملة مع أطفال',
+                'university degree or higher':'جامعي فما فوق',
+                'postgraduate studies (master\'s / doctorate)':'دراسات عليا (ماستر / دكتوراه)',
+                'secondary or vocational education':'ثانوي أو مهني',
+                'no specific education level required':'لا يشترط مستوى محدد',
+                'no specific education requirement':'لا يشترط مستوى محدد',
+                'verified_only':'للمستخدمين الموثّقين فقط',
+                'verified only':'للمستخدمين الموثّقين فقط',
                 '6 months to 1 year':'خلال 6 أشهر إلى سنة',
                 '6 months to 1 year':'خلال 6 أشهر إلى سنة',
                 'as soon as 6 months':'في أقرب وقت (أقل من 6 أشهر)',
@@ -7196,7 +7221,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             }
             function pickerText(source) {
                 const lang = pickerLanguage();
-                return lang === 'ar' ? source : azulReplaceText(source, AZUL_TEXT[lang] || {}, lang);
+                return lang === 'ar' ? azulEditArabicValue(source) : azulReplaceText(source, AZUL_TEXT[lang] || {}, lang);
             }
             const AZUL_EDIT_COUNTRY_CODE_BY_EN = new Map();
             function localizedEditCountry(item) {
