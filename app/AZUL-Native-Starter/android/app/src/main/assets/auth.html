@@ -648,10 +648,10 @@ body.auth-register-mode .hero-title {
           </div>
         </div>
 
-        <!-- البريد الإلكتروني أو رقم الهاتف -->
+        <!-- البريد الإلكتروني -->
         <div class="field-block">
           <div class="field-header">
-            <label class="field-label" for="identifierInput">البريد الإلكتروني أو رقم الهاتف</label>
+            <label class="field-label" for="identifierInput">البريد الإلكتروني</label>
           </div>
           <div class="input-pill">
             <span class="icon-slot">
@@ -962,10 +962,8 @@ body.auth-register-mode .hero-title {
         showAuthFeedback('يرجى إدخال بريد إلكتروني صحيح.', 'identifierInput');
         return;
       }
-      const isEmailIdentifier = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
-      const isInternationalPhone = /^\+[1-9][0-9]{7,14}$/.test(identifier.replace(/[\s()-]/g,''));
-      if (authMode === 'login' && !isEmailIdentifier && !isInternationalPhone) {
-        showAuthFeedback('أدخل بريداً إلكترونياً صحيحاً أو رقم هاتف دولياً مع رمز الدولة.', 'identifierInput');
+      if (authMode === 'login' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+        showAuthFeedback('يرجى إدخال بريد إلكتروني صحيح.', 'identifierInput');
         return;
       }
       if (authMode === 'register' && (phoneNational.length < 4 || phoneNational.length > 14)) {
@@ -1028,7 +1026,7 @@ body.auth-register-mode .hero-title {
         registerSubtitle: 'Start meeting people who share your goals for marriage and the future.',
         signIn: 'Sign In', createAccount: 'Create Account',
         fullName: 'Full Name', fullNamePlaceholder: 'Enter your full name',
-        emailPhone: 'Email or phone (+country code)', emailAddress: 'Email address', emailPlaceholder: 'Email address',
+        emailPhone: 'Email address', emailAddress: 'Email address', emailPlaceholder: 'Email address',
         password: 'Password', forgot: 'Forgot Password?',
         remember: 'Remember Me', terms: 'I agree to the', termsLink: 'Terms of Use and Privacy Policy',
         secure: 'Secure Connection', dividerLogin: 'Or continue with', dividerRegister: 'Or sign up with',
@@ -1053,7 +1051,7 @@ body.auth-register-mode .hero-title {
         registerSubtitle: 'ابدأ بالتعرّف إلى أشخاص يشاركونك أهداف الزواج وبناء المستقبل.',
         signIn: 'تسجيل الدخول', createAccount: 'إنشاء حساب',
         fullName: 'الاسم الكامل', fullNamePlaceholder: 'أدخل اسمك الكامل',
-        emailPhone: 'البريد الإلكتروني أو الهاتف', emailAddress: 'البريد الإلكتروني', emailPlaceholder: 'البريد الإلكتروني',
+        emailPhone: 'البريد الإلكتروني', emailAddress: 'البريد الإلكتروني', emailPlaceholder: 'البريد الإلكتروني',
         password: 'كلمة المرور', forgot: 'نسيت كلمة المرور؟',
         remember: 'تذكرني', terms: 'أوافق على', termsLink: 'شروط الاستخدام وسياسة الخصوصية',
         secure: 'اتصال آمن', dividerLogin: 'أو المتابعة باستخدام', dividerRegister: 'أو التسجيل باستخدام',
