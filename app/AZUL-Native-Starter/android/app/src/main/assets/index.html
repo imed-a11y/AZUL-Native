@@ -4429,11 +4429,17 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 const en=(o.dataset.nameEn||'').toLocaleLowerCase();
                 return !q || ar.includes(q) || en.includes(q) || countryPickerDisplayName(o).toLocaleLowerCase().includes(q);
             });
+            const registeredCountry=azulRegisteredCountryValue();
+            const isVip=appState.isGold===true;
             results.innerHTML=options.map(o=>{
                 const selected=o.value===select.value;
+                const locked=!isVip && (o.value==='all' || !registeredCountry || String(o.value).toUpperCase()!==String(registeredCountry).toUpperCase());
                 const label=countryPickerDisplayName(o).replace(/</g,'&lt;').replace(/>/g,'&gt;');
                 const flag=countryPickerFlagMarkup(o.value);
-                return `<button type="button" onclick="selectPickerCountry('${o.value}')" class="w-full flex items-center justify-between px-4 py-3.5 text-start text-sm font-semibold border-b border-slate-100 last:border-0 hover:bg-violet-50 ${selected?'bg-violet-50 text-AzulViolet':'text-slate-700'}"><span class="inline-flex items-center gap-3"><span class="text-xl leading-none" aria-hidden="true">${flag}</span><span>${label}</span></span><i class="fa-solid ${selected?'fa-circle-check text-AzulViolet':'fa-circle text-slate-300'}"></i></button>`;
+                const trailingIcon=locked
+                    ? '<i class="fa-solid fa-lock text-slate-400" aria-label="VIP"></i>'
+                    : `<i class="fa-solid ${selected?'fa-circle-check text-AzulViolet':'fa-circle text-slate-300'}"></i>`;
+                return `<button type="button" onclick="selectPickerCountry('${o.value}')" class="w-full flex items-center justify-between px-4 py-3.5 text-start text-sm font-semibold border-b border-slate-100 last:border-0 hover:bg-violet-50 ${selected?'bg-violet-50 text-AzulViolet':'text-slate-700'}"><span class="inline-flex items-center gap-3"><span class="text-xl leading-none" aria-hidden="true">${flag}</span><span>${label}</span></span>${trailingIcon}</button>`;
             }).join('') || `<div class="p-5 text-center text-sm text-slate-400">${({ar:'لا توجد نتائج',en:'No results found',ms:'Tiada hasil ditemui',id:'Tidak ada hasil'})[String(document.documentElement.lang||'ar').split('-')[0]]||'No results found'}</div>`;
         }
         function openCountryPicker(){
@@ -4487,7 +4493,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         }
         function azulCanUseCountrySearch(value,showGate=true){
             const selected=String(value||'all').trim().toUpperCase();
-            if(selected==='ALL'||appState.isGold===true) return true;
+            if(appState.isGold===true) return true;
             const registered=azulRegisteredCountryValue();
             // Fail closed when registration country cannot be resolved. The
             // server independently enforces this rule using the account record.
