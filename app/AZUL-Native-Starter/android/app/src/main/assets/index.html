@@ -1964,6 +1964,22 @@ html[lang^="ar"] .azul-card-meta > span > i{
       }
       // Refresh only the visible profile text after the selected offline dictionary loads.
       // This avoids rebuilding the card, resetting its photo, or changing swipe state.
+      function azulArabicMaritalStatus(value){
+        const raw=String(value??'').trim();
+        if(!raw) return '';
+        const key=raw.toLowerCase().replace(/[()（）]/g,' ').replace(/[\s\u00a0]+/g,' ').trim();
+        const rules=[
+          [/single\s*\(?\s*never married\s*\)?|single\s*\/\s*never married|never married|لم يسبق(?:\s+له|\s+لها|\s+لي)?\s+الزواج/i,'أعزب / لم يسبق له الزواج'],
+          [/\bmarried\b|متزوج/i,'متزوج / متزوجة'],
+          [/divorced.*with children|with children.*divorced|مطلق.*مع أطفال/i,'مطلق / مطلقة مع أطفال'],
+          [/divorced.*without children|without children.*divorced|مطلق.*بدون أطفال/i,'مطلق / مطلقة بدون أطفال'],
+          [/\bdivorced\b|مطلق/i,'مطلق / مطلقة'],
+          [/widow|widower|أرمل/i,'أرمل / أرملة'],
+          [/\bseparated\b|منفصل/i,'منفصل / منفصلة']
+        ];
+        for(const [pattern,label] of rules) if(pattern.test(key)) return label;
+        return azulProfileText(raw);
+      }
       function azulRefreshMarriageCardLanguage(){
         // Refresh both visible deck cards so the next card is already localized
         // when it becomes active after a swipe. Never rebuild or replace photos.
@@ -1976,7 +1992,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           setText('.azul-card-job-text',azulProfileText(profile.job));
           const place=azulDisplayProfileCityName(profile);
           setText('.azul-card-city-text',place);
-          setText('.azul-card-marital-text',azulProfileText(profile.maritalStatus||profile.onboardingProfile?.maritalStatus||profile.onboarding_profile?.maritalStatus||''));
+          setText('.azul-card-marital-text',(document.documentElement.lang||'ar').toLowerCase().startsWith('ar')?azulArabicMaritalStatus(profile.maritalStatus||profile.onboardingProfile?.maritalStatus||profile.onboarding_profile?.maritalStatus||''):azulProfileText(profile.maritalStatus||profile.onboardingProfile?.maritalStatus||profile.onboarding_profile?.maritalStatus||''));
           setText('.azul-card-religion-text',azulProfileText(azulReligionBadgeLabel(profile)));
           setText('.azul-card-education-text',azulProfileText(profile.education));
           const bio=String(profile.bio??'').split('Hello 👋').join(azulT('Hello 👋'));
@@ -4957,7 +4973,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         </div>
 
                         <div class="flex flex-wrap items-center gap-1 mt-2">
-                            <span class="azul-card-marital-text glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${window.azulEscapeHtml(azulProfileText(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || ''))}</span>
+                            <span class="azul-card-marital-text glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${window.azulEscapeHtml((document.documentElement.lang||'ar').toLowerCase().startsWith('ar')?azulArabicMaritalStatus(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || ''):azulProfileText(profile.maritalStatus || profile.onboardingProfile?.maritalStatus || profile.onboarding_profile?.maritalStatus || ''))}</span>
                             ${azulReligionBadgeLabel(profile) ? `<span class="azul-card-religion-text glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${window.azulEscapeHtml(azulProfileText(azulReligionBadgeLabel(profile)))}</span>` : ''}
                             ${profile.education ? `<span class="azul-card-education-text glass-dark-4k text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">${window.azulEscapeHtml(azulProfileText(profile.education))}</span>` : ''}
                         </div>
