@@ -544,6 +544,7 @@ app.use('/api/auth/', authIpFailureLimiter, authEmailFailureGuard);
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const tokenFor = user => jwt.sign({ sub: user.id, email: user.email }, jwtSecret, { expiresIn: '7d', issuer: 'azul-api', audience: 'azul-android' });
+const azulAuthActivityTouchAt = new Map();
 const auth = asyncRoute(async (req, res, next) => {
   const value = req.headers.authorization || '';
   if (!value.startsWith('Bearer ')) return res.status(401).json({ error: 'AUTH_REQUIRED' });
@@ -561,7 +562,29 @@ const auth = asyncRoute(async (req, res, next) => {
       ]);
       if (!allowed.has(`${req.method} ${req.path}`)) return res.status(403).json({ error: 'REGISTRATION_INCOMPLETE' });
     }
-    req.user = user; next();
+    req.user = user;
+    // Record authenticated foreground activity from normal API traffic as well
+    // as the dedicated heartbeat. Throttle writes per account to avoid DB pressure.
+    const activityNow = Date.now();
+    const activityPrevious = azulAuthActivityTouchAt.get(String(user.id)) || 0;
+    if (activityNow - activityPrevious >= 60000) {
+      azulAuthActivityTouchAt.set(String(user.id), activityNow);
+      if (azulAuthActivityTouchAt.size > 50000) {
+        for (const [activityUserId, touchedAt] of azulAuthActivityTouchAt) {
+          if (activityNow - touchedAt > 6 * 60 * 60 * 1000) azulAuthActivityTouchAt.delete(activityUserId);
+        }
+      }
+      try {
+        await pool.query(
+          `INSERT INTO user_activity(user_id,last_active_at) VALUES($1,now())
+           ON CONFLICT(user_id) DO UPDATE SET last_active_at=EXCLUDED.last_active_at`,
+          [user.id]
+        );
+      } catch (activityError) {
+        console.warn('AZUL authenticated activity update unavailable:', activityError?.message || activityError);
+      }
+    }
+    next();
   } catch { return res.status(401).json({ error: 'INVALID_SESSION' }); }
 });
 
