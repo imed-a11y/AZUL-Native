@@ -9380,7 +9380,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     const currentSrc = img.currentSrc || img.src || '';
     // The active marriage hero and active-chat avatars also support CDN image URLs.
     const isActiveChatAvatar = !!img.closest('.azul-chat-conversation-avatar');
-    if (!isAzulStoredPhoto(currentSrc) && img.id !== 'active-card-photo' && !isActiveChatAvatar) return;
+    const isMenuAvatar = img.id === 'menu-user-avatar' && !!img.closest('#view-menu');
+    if (!isAzulStoredPhoto(currentSrc) && img.id !== 'active-card-photo' && !isActiveChatAvatar && !isMenuAvatar) return;
     if (img.dataset.azulFaceSrc !== currentSrc) {
       img.dataset.azulFaceSrc = currentSrc;
       delete img.dataset.azulFaceCheck;
