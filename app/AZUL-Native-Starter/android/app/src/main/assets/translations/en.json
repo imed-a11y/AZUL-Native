@@ -4108,5 +4108,7 @@
   "تعذر تحميل بيانات الملف الشخصي": "Could not load profile information",
   "gender: قيمة الجنس غير صحيحة": "gender: Invalid gender value",
   "تحقق من البيانات وحاول مجدداً.": "Please check the information and try again.",
-  "يرجى إدخال البلد": "Please enter your country."
+  "يرجى إدخال البلد": "Please enter your country.",
+  "الولاية / المحافظة": "State / Province",
+  "اختر الولاية": "Select state / province"
 }
