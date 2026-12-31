@@ -6092,11 +6092,11 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const cardVerified = person.verified === true || person.isVerified === true;
                     return `<article class="explore-shelf-card cursor-pointer" style="position:relative;overflow:hidden" onclick="${click}">
                         ${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low" style="position:absolute;inset:0;width:100%;height:100%;min-width:100%;min-height:100%;object-fit:cover;object-position:center;border:0;border-radius:inherit;transform:none;opacity:1">` : '<div class="w-full h-full bg-AzulTint"></div>'}
-                        <div class="explore-card-profile-meta" style="position:absolute;top:auto;bottom:10px;left:auto;right:10px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:max-content;max-width:calc(100% - 20px);padding:0;background:transparent;border:0;box-shadow:none;color:#fff;text-align:right;direction:rtl;pointer-events:none;box-sizing:border-box;text-shadow:none">
-                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:900;line-height:1.35">
-                                <span>${cardName}</span>${cardAge ? `<span>${cardAge}</span>` : ''}${cardVerified ? '<i class="fa-solid fa-circle-check" aria-label="حساب موثّق" style="color:#62c5ff;font-size:14px"></i>' : ''}
+                        <div class="explore-card-profile-meta${section.key === 'recent' ? ' explore-recent-profile-meta' : ''}" style="position:absolute;top:auto;bottom:10px;left:auto;right:10px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:max-content;max-width:calc(100% - 20px);padding:0;background:transparent;border:0;box-shadow:none;color:#fff;text-align:right;direction:rtl;pointer-events:none;box-sizing:border-box;text-shadow:none">
+                            <div class="${section.key === 'recent' ? 'explore-recent-name-row' : ''}" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:900;line-height:1.35">
+                                <span class="${section.key === 'recent' ? 'explore-recent-name' : ''}">${cardName}</span>${cardAge ? `<span class="${section.key === 'recent' ? 'explore-recent-age' : ''}">${cardAge}</span>` : ''}${cardVerified ? '<i class="fa-solid fa-circle-check" aria-label="حساب موثّق" style="color:#62c5ff;font-size:14px"></i>' : ''}
                             </div>
-                            <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:1.3">
+                            <div class="${section.key === 'recent' ? 'explore-recent-country-row' : ''}" style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;line-height:1.3">
                                 ${cardFlag ? `<span aria-hidden="true">${cardFlag}</span>` : ''}<span>${cardCountry}</span>
                             </div>
                         </div>
@@ -12473,5 +12473,61 @@ html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img
   display:block!important;
   margin:0!important;
   line-height:1.25!important;
+}
+</style>
+
+<style id="azul-recent-card-name-age-country-alignment-v1">
+/* New accessions only: keep name + age on one line and country on the next,
+   matching the upper reference card. Long names truncate with an ellipsis. */
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-recent-profile-meta{
+  width:calc(100% - 20px)!important;
+  max-width:calc(100% - 20px)!important;
+  align-items:flex-start!important;
+  direction:rtl!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-recent-name-row{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-recent-name{
+  display:block!important;
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:calc(100% - 48px)!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+  direction:auto!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-recent-age{
+  display:inline-block!important;
+  flex:0 0 auto!important;
+  white-space:nowrap!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-recent-name-row .fa-circle-check{
+  flex:0 0 auto!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-recent-country-row{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  white-space:nowrap!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-recent-country-row span{
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
 }
 </style>
