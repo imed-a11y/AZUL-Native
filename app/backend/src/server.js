@@ -2010,6 +2010,21 @@ app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
   res.json({ compliments: result.rows });
 }));
 
+app.delete('/api/compliments/:complimentId', auth, asyncRoute(async (req, res) => {
+  if (!z.string().uuid().safeParse(req.params.complimentId).success)
+    return res.status(400).json({ error: 'INVALID_COMPLIMENT_ID' });
+  const result = await pool.query(
+    `DELETE FROM compliments
+     WHERE id=$1 AND (
+       sender_id=$2 OR (receiver_id=$2 AND status='replied')
+     )
+     RETURNING id`,
+    [req.params.complimentId, req.user.id]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: 'COMPLIMENT_NOT_FOUND_OR_NOT_DELETABLE' });
+  res.json({ success: true, deletedId: result.rows[0].id });
+}));
+
 app.post('/api/compliments/:complimentId/open', auth, asyncRoute(async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.complimentId).success)
     return res.status(400).json({ error: 'INVALID_COMPLIMENT_ID' });
