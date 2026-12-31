@@ -1445,11 +1445,23 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   );
   const own = me.rows[0] || {};
   const ownRegistration = own.onboarding_profile && typeof own.onboarding_profile === 'object' ? own.onboarding_profile : {};
-  const ownCountry = String(own.country || ownRegistration.countryName || ownRegistration.country_name || ownRegistration.country || '').trim();
+  const accountCountry = String(own.country || '').trim();
+  const registrationCountry = String(
+    ownRegistration.countryName || ownRegistration.country_name || ownRegistration.country || ''
+  ).trim();
+  const ownCountry = accountCountry || registrationCountry;
+  // users.country is the canonical country saved at registration and shown
+  // in Edit profile. Never let a stale onboarding countryCode override it.
+  const accountCountryUpper = accountCountry.toUpperCase();
+  const accountCountryCode = /^[A-Z]{2}$/.test(accountCountryUpper)
+    ? accountCountryUpper
+    : (azulCountryCodes.get(accountCountry.toLocaleLowerCase()) ||
+       azulCountryCodes.get(normalizeAzulCountry(accountCountry)) || '');
   const ownCountryCodeRaw = String(ownRegistration.countryCode || ownRegistration.country_code || '').trim().toUpperCase();
-  const ownCountryCode = /^[A-Z]{2}$/.test(ownCountryCodeRaw)
-    ? ownCountryCodeRaw
-    : (azulCountryCodes.get(ownCountry.toLocaleLowerCase()) || azulCountryCodes.get(normalizeAzulCountry(ownCountry)) || '');
+  const onboardingCountryCode = /^[A-Z]{2}$/.test(ownCountryCodeRaw) ? ownCountryCodeRaw : '';
+  const ownCountryCode = accountCountryCode || onboardingCountryCode ||
+    azulCountryCodes.get(registrationCountry.toLocaleLowerCase()) ||
+    azulCountryCodes.get(normalizeAzulCountry(registrationCountry)) || '';
   const isVip = String(own.azul_vip_active || '').toLowerCase() === 'true';
   const requestedTravelCode = String(req.query.travelCountryCode || '').trim().toUpperCase();
   const requestedFilterCode = String(req.query.countryCode || '').trim().toUpperCase();
