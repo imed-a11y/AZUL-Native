@@ -4477,8 +4477,9 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
         function getFilteredProfiles() {
             const f = appState.filters;
             const radius = Number(f.distanceKm || 0);
+            const blockedIds = window.azulBlockedProfileIds instanceof Set ? window.azulBlockedProfileIds : new Set();
             return appState.profiles.filter(p => {
-                if (!azulIsOppositeGenderProfile(p) || !azulIsTargetCountryProfile(p)) return false;
+                if (blockedIds.has(String(p.id)) || !azulIsOppositeGenderProfile(p) || !azulIsTargetCountryProfile(p)) return false;
                 if (appState.swipedIds.includes(p.id)) return false;
                 if (p.age > Number(f.maxAge)) return false;
                 if (f.city !== 'all') {
@@ -8705,7 +8706,9 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
           button.disabled=true;button.textContent='...';
           try{
             await azulApi('/api/me/blocks/'+encodeURIComponent(userId),{method:'DELETE'});
+            if(window.azulBlockedProfileIds instanceof Set) window.azulBlockedProfileIds.delete(String(userId));
             button.closest('.flex.items-center')?.remove();
+            if(appState.activeTab==='marriage'&&typeof renderDiscoveryCards==='function') renderDiscoveryCards();
             const list=document.getElementById('azul-blocked-profiles-list');
             if(list&&!list.querySelector('button[onclick^="azulUnblockProfile"]'))
               list.innerHTML='<div class="azul-blocked-empty" role="status"><div class="azul-blocked-empty-icon"><i class="fa-solid fa-user-shield"></i></div><h3>No blocked profiles</h3><p>You haven’t blocked anyone yet. When you block someone, their profile will appear here and you can unblock them at any time.</p></div>';
@@ -10100,6 +10103,14 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           if(/^[A-Z]{2}$/.test(filterCode)) profileParams.set('countryCode',filterCode);
           else if(appState.isGold&&/^[A-Z]{2}$/.test(travelCode)) profileParams.set('travelCountryCode',travelCode);
           const r=await azulApi('/api/profiles?'+profileParams.toString());
+          // Keep blocked accounts out of Marriage discovery using the server's authoritative block list.
+          try {
+            const blockedResult=await azulApi('/api/me/blocks');
+            window.azulBlockedProfileIds=new Set((Array.isArray(blockedResult.blocks)?blockedResult.blocks:[]).map(p=>String(p.id||p.user_id||p.blocked_user_id||'')).filter(Boolean));
+          } catch(blockError) {
+            if (!(window.azulBlockedProfileIds instanceof Set)) window.azulBlockedProfileIds=new Set();
+            console.warn('AZUL blocked-profile filter refresh unavailable:',blockError?.message||blockError);
+          }
           appState.discoveryCountryCode=String(r.countryCode||'').trim().toUpperCase();
           const rows=(r.profiles||[]).filter(x=>azulRealUUID(x.id) && /^[A-Z]{2}$/.test(appState.discoveryCountryCode) && String(x.country_code||'').toUpperCase()===appState.discoveryCountryCode);
           // A signed-in production session must only use server profiles. Normalize
