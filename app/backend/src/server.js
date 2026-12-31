@@ -1355,7 +1355,7 @@ async function azulGeocodeRegisteredCity(city, country) {
 async function azulEnsureRegisteredCityCoordinates(row) {
   const { city, state, country } = azulProfileCityCountry(row);
   if ((!state && !city) || !country) {
-    await pool.query("UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1 AND location_source IS DISTINCT FROM 'registration_city'",[row.id]);
+    await pool.query("UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city_v2',location_updated_at=NULL WHERE user_id=$1 AND location_source IS DISTINCT FROM 'registration_city'",[row.id]);
     return null;
   }
   let coords = null;
@@ -1370,10 +1370,10 @@ async function azulEnsureRegisteredCityCoordinates(row) {
   }
   if (!coords) coords = await azulGeocodeRegisteredCity(city || state,country);
   if (!coords) {
-    await pool.query("UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1",[row.id]);
+    await pool.query("UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city_v2',location_updated_at=NULL WHERE user_id=$1",[row.id]);
     return null;
   }
-  await pool.query("UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city',location_updated_at=now(),updated_at=now() WHERE user_id=$1",[row.id,coords.latitude,coords.longitude]);
+  await pool.query("UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city_v2',location_updated_at=now(),updated_at=now() WHERE user_id=$1",[row.id,coords.latitude,coords.longitude]);
   return coords;
 }
 app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
