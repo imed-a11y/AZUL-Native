@@ -1524,6 +1524,16 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
   position:absolute!important;right:0!important;bottom:2px!important;z-index:20!important;
 }
 </style>
+<style id="azul-remove-profile-photo-systems-ms-id">
+/* Malay and Indonesian only: remove the menu profile-photo component entirely.
+   Other locales retain the existing avatar and face-framing behavior. */
+html[lang="ms"] #view-menu .azul-avatar-wrap,
+html[lang="id"] #view-menu .azul-avatar-wrap,
+html[lang="ms"] #view-chat #active-chats-list .azul-chat-conversation-avatar,
+html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar {
+  display:none!important;
+}
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -6093,9 +6103,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 visibleSlotsHtml += `
                     <div onclick="openLiveChat('${chat.id}')" class="azul-chat-conversation-card" dir="${chatCardIsLtr?'ltr':'rtl'}" style="${chatCardIsLtr?'direction:ltr':''}">
                         <div class="azul-chat-avatar-wrap">
-                            <div class="azul-chat-conversation-avatar relative shrink-0">
-                                <img src="${chat.img}" loading="lazy" decoding="async" fetchpriority="low" alt="">
-                            </div>
+                            ${!['ms','id'].includes(document.documentElement.lang) ? `<div class="azul-chat-conversation-avatar relative shrink-0"><img src="${chat.img}" loading="lazy" decoding="async" fetchpriority="low" alt=""></div>` : ''}
                             ${Number(chat.unreadCount||0)>0 ? `<span class="azul-unread-count" style="${chatCardIsLtr?'left:-4px;right:auto':''}">${Number(chat.unreadCount)>99?'99+':Number(chat.unreadCount)}</span>` : (chat.online ? `<span class="glow-green-dot" style="${chatCardIsLtr?'left:auto;right:0':''}"></span>` : '')}
                         </div>
                         <div class="azul-chat-conversation-copy" style="${chatCardIsLtr?'text-align:left':''}">
@@ -7689,7 +7697,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 }
             });
             const menuAvatar = document.getElementById('menu-user-avatar');
-            if (menuAvatar) {
+            if (menuAvatar && !['ms','id'].includes(document.documentElement.lang)) {
                 const runMenuFaceFraming = () => {
                     if (menuAvatar.isConnected && menuAvatar.complete && menuAvatar.naturalWidth &&
                         typeof window.azulRunFaceAI === 'function') {
