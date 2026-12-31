@@ -1485,34 +1485,14 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0,
       radiusKm, limit, Array.from(azulAdminEmails), preferredGender, targetCountryCode || null,
       targetCountryNames, onlineOnly]);
-  // Apply a final strict country-code check before returning discovery profiles.
-  // The SQL conditions above support legacy country-name records; this guard prevents
-  // mixed-country rows when old onboarding data contains conflicting country fields.
-  const countryFilteredRows = result.rows.flatMap(row => {
-    const registration = row.onboarding_profile && typeof row.onboarding_profile === 'object'
-      ? row.onboarding_profile : {};
-    const nested = registration.profile && typeof registration.profile === 'object'
-      ? registration.profile : {};
-    const values = [
-      registration.countryCode, registration.country_code, registration.country_code_iso2,
-      nested.countryCode, nested.country_code, nested.country_code_iso2,
-      registration.countryName, registration.country_name, registration.country,
-      registration.nationality, nested.countryName, nested.country_name, nested.country,
-      nested.nationality, row.country
-    ].map(value => String(value || '').trim()).filter(Boolean);
-    // Resolve every populated country field, not just the first one. Older
-    // accounts can contain conflicting countryCode/countryName values; choosing
-    // only one of them is what allowed cross-country profiles into the feed.
-    const resolvedCodes = values.map(value => {
-      const upper = value.toUpperCase();
-      if (/^[A-Z]{2}$/.test(upper)) return upper;
-      return azulCountryCodes.get(value.toLocaleLowerCase()) ||
-        azulCountryCodes.get(normalizeAzulCountry(value)) || '';
-    }).filter(Boolean);
-    if (!targetCountryCode || !resolvedCodes.length ||
-        resolvedCodes.some(code => code !== targetCountryCode)) return [];
-    return [{ ...row, country_code: targetCountryCode }];
-  });
+  // The SQL query above already enforces the selected country and opposite gender
+  // before LIMIT. Do not re-check every legacy country field here: older accounts
+  // may contain stale/conflicting onboarding values, which previously discarded
+  // otherwise valid SQL-matched profiles and made the Marriage feed appear empty.
+  const countryFilteredRows = result.rows.map(row => ({
+    ...row,
+    country_code: targetCountryCode || null
+  }));
   res.json({ profiles: countryFilteredRows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
 }));
 
