@@ -6082,7 +6082,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                                 ${cardFlag ? `<span aria-hidden="true">${cardFlag}</span>` : ''}<span>${cardCountry}</span>
                             </div>
                         </div>
-                        ${cardLocked ? `<div class="explore-shelf-lock" style="position:absolute;inset:0;border-radius:inherit;background:rgba(22,12,38,.64);z-index:2"><i class="fa-solid fa-lock"></i><b class="text-[10px]">${(({ar:{liked:"معجب بك",secondLook:"لم تبادله",interacted:"تفاعل معك",visitors:"زائر",recent:"جديد"},en:{liked:"Likes You",secondLook:"Not Liked Back",interacted:"Interacted",visitors:"Visitor",recent:"New"},ms:{liked:"Suka Anda",secondLook:"Belum Dibalas",interacted:"Berinteraksi",visitors:"Pelawat",recent:"Baharu"},id:{liked:"Menyukaimu",secondLook:"Belum Dibalas",interacted:"Berinteraksi",visitors:"Pengunjung",recent:"Baru"}}[document.documentElement.lang] || {liked:"Likes You",secondLook:"Not Liked Back",interacted:"Interacted",visitors:"Visitor",recent:"New"})[section.key] || "New")}</b>${azulExploreCrownSvg('explore-lock-crown')}</div>` : (person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" style="z-index:4"></span>' : '')}
+                        ${cardLocked ? `<div class="explore-shelf-lock${section.key === 'recent' ? ' explore-shelf-lock-recent' : ''}" style="position:absolute;inset:0;border-radius:inherit;background:rgba(22,12,38,.64);z-index:2"><i class="fa-solid fa-lock"></i><b class="text-[10px]">${(({ar:{liked:"معجب بك",secondLook:"لم تبادله",interacted:"تفاعل معك",visitors:"زائر",recent:"جديد"},en:{liked:"Likes You",secondLook:"Not Liked Back",interacted:"Interacted",visitors:"Visitor",recent:"New"},ms:{liked:"Suka Anda",secondLook:"Belum Dibalas",interacted:"Berinteraksi",visitors:"Pelawat",recent:"Baharu"},id:{liked:"Menyukaimu",secondLook:"Belum Dibalas",interacted:"Berinteraksi",visitors:"Pengunjung",recent:"Baru"}}[document.documentElement.lang] || {liked:"Likes You",secondLook:"Not Liked Back",interacted:"Interacted",visitors:"Visitor",recent:"New"})[section.key] || "New")}</b>${section.key === 'recent' ? '' : azulExploreCrownSvg('explore-lock-crown')}</div>` : (person.online ? '<span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white" style="z-index:4"></span>' : '')}
                     </article>`;
                 }).join('') : (locked
                     ? `<article class="explore-shelf-card explore-shelf-empty cursor-pointer" role="button" tabindex="0" onclick="openGoldModal('عضوية Azul VIP', '${(section.lockText || 'اشترك لفتح هذه الميزة.').replace(/'/g,"\\\\'")}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}"><span class="explore-shelf-empty-lock" aria-hidden="true"><i class="fa-solid fa-lock"></i>${azulExploreCrownSvg('explore-lock-crown')}</span></article>`
@@ -12436,4 +12436,24 @@ html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img
   font-size:27px!important;pointer-events:none!important;
 }
 #view-explore .explore-shelf-empty-lock .explore-lock-crown {width:30px!important;height:30px!important;}
+</style>
+
+<style id="azul-recent-cards-match-layout-no-crown-v1">
+/* New accessions only: keep the lock and New label aligned like the reference card, without the crown. */
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf-lock-recent {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf-lock-recent > i {
+  flex:0 0 38px!important;
+  margin:0 0 7px!important;
+}
+#view-explore .explore-shelf-section[data-explore-section="recent"] .explore-shelf-lock-recent > b {
+  display:block!important;
+  margin:0!important;
+  line-height:1.25!important;
+}
 </style>
