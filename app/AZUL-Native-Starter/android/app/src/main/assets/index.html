@@ -2405,7 +2405,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             <div class="glass-4k border-b border-purple-100 px-3.5 py-3 flex items-center justify-between" style="padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 8px));">
                 <div class="flex items-center gap-2.5">
                     <button onclick="closeLiveChat()" class="w-9 h-9 rounded-full hover:bg-neutral-100 flex items-center justify-center text-obsidian">
-                        <i class="fa-solid fa-arrow-right"></i>
+                        <i id="live-chat-back-icon" class="fa-solid fa-arrow-right"></i>
                     </button>
                     <img id="chat-partner-avatar" src="" class="w-10 h-10 rounded-full object-cover border border-AzulViolet">
                     <div>
@@ -6151,6 +6151,8 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             }
 
             activeChatPartnerId = partner.id;
+            const backIcon=document.getElementById('live-chat-back-icon');
+            if(backIcon){backIcon.classList.remove('fa-arrow-left');backIcon.classList.add('fa-arrow-right');}
             document.getElementById('chat-partner-avatar').src = partner.img;
             document.getElementById('chat-partner-name').setAttribute('data-azul-name-source',encodeURIComponent(partner.name||'')); document.getElementById('chat-partner-name').innerText = azulName(partner.name);
             renderChatMessages();
@@ -6461,6 +6463,8 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             if(!partner||!chatId) { openToast('المحادثة غير متاحة حالياً.'); return; }
             partner.chatId=chatId; partner.messages=Array.isArray(partner.messages)?partner.messages:[];
             activeChatPartnerId=String(partnerId); azulActiveChatId=chatId; azulChatMessagesFingerprint='';
+            const backIcon=document.getElementById('live-chat-back-icon');
+            if(backIcon){backIcon.classList.remove('fa-arrow-right');backIcon.classList.add('fa-arrow-left');}
             const avatar=document.getElementById('chat-partner-avatar'),name=document.getElementById('chat-partner-name');
             if(avatar) avatar.src=partner.img||'';
             if(name) name.innerText=azulName(partner.name||'عضو Azul');
