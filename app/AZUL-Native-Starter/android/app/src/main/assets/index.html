@@ -4035,10 +4035,28 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             setText('verify-quick-label', appState.isVerified ? 'حساب موثّق ✓' : 'توثيق الحساب');
         }
 
+        // Reset top-level page scroll whenever a main tab is opened.
+        // This also runs during the authenticated startup tab restore, so a fresh
+        // app launch never reopens a page at its previous scroll offset.
+        function azulResetMainPageScroll() {
+            const pageIds = ['view-marriage', 'view-explore', 'view-chat', 'view-jamaa', 'view-menu'];
+            pageIds.forEach(id => {
+                const page = document.getElementById(id);
+                if (page) {
+                    page.scrollTop = 0;
+                    page.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
+                }
+            });
+            window.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+        }
+
         // --- TAB SWITCHING ---
         function switchMainTab(tabName) {
             // Location permission is optional for navigation; do not trap users on Marriage.
             appState.activeTab = tabName;
+            azulResetMainPageScroll();
             saveState();
             const navEl = document.getElementById('authenticated-nav');
             if (navEl) {
