@@ -1547,7 +1547,9 @@ html[lang="id"] #view-menu #menu-user-avatar {
   min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
   margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
   object-fit:cover!important;
-  /* Let the face-positioning engine set object-position/transform when metadata exists. */
+  object-position:var(--azul-face-object-position,50% 38%)!important;
+  transform:var(--azul-face-transform,none)!important;
+  transform-origin:50% 50%!important;
   scale:1!important;zoom:1!important;
   clip-path:circle(50% at 50% 50%)!important;filter:none!important;
 }
@@ -1571,7 +1573,8 @@ html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img
   width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
   max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
   border:0!important;border-radius:50%!important;object-fit:cover!important;
-  /* Face engine may set a per-photo position; keep the original image untouched. */
+  object-position:var(--azul-face-object-position,50% 38%)!important;
+  transform:var(--azul-face-transform,none)!important;transform-origin:50% 50%!important;
   scale:1!important;zoom:1!important;
   clip-path:circle(50% at 50% 50%)!important;filter:none!important;
 }
@@ -9176,6 +9179,36 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     return !!(img && img.id !== 'active-card-photo' && img.closest && img.closest('#view-explore'));
   }
 
+  function applyMsIdAvatarPosition(img, face) {
+    const lang = String(document.documentElement.lang || '').toLowerCase().split('-')[0];
+    const isMenuAvatar = img && img.id === 'menu-user-avatar' && !!img.closest('#view-menu');
+    const isChatAvatar = !!(img && img.closest('#view-chat #active-chats-list .azul-chat-conversation-avatar'));
+    if (!['ms','id'].includes(lang) || (!isMenuAvatar && !isChatAvatar)) return false;
+
+    const box = img.getBoundingClientRect();
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    if (!box.width || !box.height || !iw || !ih) return false;
+
+    // Compute the object-position percentage against the real cover crop.
+    // CSS custom properties are the only positioning output for ms/id avatars.
+    const scale = Math.max(box.width / iw, box.height / ih);
+    const renderedW = iw * scale, renderedH = ih * scale;
+    const overflowX = Math.max(0, renderedW - box.width);
+    const overflowY = Math.max(0, renderedH - box.height);
+    const fx = Math.max(0, Math.min(1, Number(face.x)));
+    const fy = Math.max(0, Math.min(1, Number(face.y)));
+    const targetX = box.width * 0.5;
+    const targetY = box.height * 0.43;
+    const posX = overflowX > 0 ? Math.max(0, Math.min(1, (fx * renderedW - targetX) / overflowX)) : 0.5;
+    const posY = overflowY > 0 ? Math.max(0, Math.min(1, (fy * renderedH - targetY) / overflowY)) : 0.5;
+    img.style.setProperty('--azul-face-object-position',
+      (posX * 100).toFixed(2) + '% ' + (posY * 100).toFixed(2) + '%');
+    img.style.setProperty('--azul-face-transform', 'none');
+    img.style.objectFit = 'cover';
+    img.dataset.azulFaceCenter = JSON.stringify(face);
+    return true;
+  }
+
   function applyCenteredPosition(img, face) {
     // Menu profile thumbnails use the same stored face coordinates as the
     // other avatar frames. Only the rendered view is repositioned; source bytes
@@ -9184,6 +9217,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     // Explore shelf/history photos must remain in a fixed centered crop.
     // Face metadata is still retained and used by the marriage deck and avatar frames.
     if (isExplorePhotoFrame(img)) return;
+    if (applyMsIdAvatarPosition(img, face)) return;
     const isExploreHero = img.id === 'active-card-photo';
     // If the detected head is close to the top edge, create a dark safe band
     // above the photo exactly like the approved reference: header/icons stay
@@ -9318,6 +9352,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       delete img.dataset.azulFaceCenter;
       img.style.objectPosition = '50% 50%';
       img.style.transform = '';
+      img.style.removeProperty('--azul-face-object-position');
+      img.style.removeProperty('--azul-face-transform');
       img.classList.remove('azul-face-safe-band');
       img.parentElement?.querySelector(':scope > .azul-face-contour-light')?.remove();
       img.style.top = '0';
