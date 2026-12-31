@@ -4705,7 +4705,9 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 if (azulMarriagePhotoPreload.get(url) === entry) azulMarriagePhotoPreload.delete(url);
             };
             image.src = url;
-            while (azulMarriagePhotoPreload.size > 6) {
+            // Keep at most the currently-needed image and one upcoming image
+            // decoded/in flight; larger windows waste memory on mobile devices.
+            while (azulMarriagePhotoPreload.size > 2) {
                 const oldest = azulMarriagePhotoPreload.keys().next().value;
                 const oldEntry = azulMarriagePhotoPreload.get(oldest);
                 azulMarriagePhotoPreload.delete(oldest);
@@ -4732,9 +4734,10 @@ html[lang^="ar"] .azul-card-meta > span > i{
             azulMarriagePhotoPreload.forEach(entry => entry?.cancel?.());
             azulMarriagePhotoPreload.clear();
 
-            // Only the next five photos are eligible for preloading. Keep one
-            // request active at a time and wait for decoding before starting the next.
-            const queue = currentPhotos.slice(1, 6);
+            // Warm only the immediately next photo. Further photos are loaded
+            // on demand when the user navigates, avoiding background bandwidth
+            // and decoded-image memory pressure on lower-end phones.
+            const queue = currentPhotos.slice(1, 2);
             const warmNext = () => {
                 azulAlbumPrefetchTimer = 0;
                 if (azulAlbumPrefetchProfileId !== profileId || !queue.length) return;
@@ -5096,7 +5099,16 @@ html[lang^="ar"] .azul-card-meta > span > i{
 
             // Keep only the next likely photo warm in the background.
             const followingPhoto = photos[(nextIndex + delta + photos.length) % photos.length];
-            if (followingPhoto && followingPhoto !== nextSrc) prefetchMarriagePhoto(followingPhoto, 'low');
+            if (followingPhoto && followingPhoto !== nextSrc) {
+                // Keep only one next-photo hint; discard older speculative images.
+                azulMarriagePhotoPreload.forEach((entry, url) => {
+                    if (url !== followingPhoto) {
+                        entry?.cancel?.();
+                        azulMarriagePhotoPreload.delete(url);
+                    }
+                });
+                prefetchMarriagePhoto(followingPhoto, 'low');
+            }
         }
 
         function attachPhysicsDrag(card) {
