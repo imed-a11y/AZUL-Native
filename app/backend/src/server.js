@@ -1259,13 +1259,15 @@ const azulCityGeoCache = new Map();
 function azulLocationText(value) {
   return String(value ?? '').trim().replace(/\\s+/g, ' ');
 }
+const AZUL_MY_STATE_CENTRES = {johor:{latitude:1.4927,longitude:103.7414},kedah:{latitude:6.1248,longitude:100.3678},kelantan:{latitude:6.1254,longitude:102.2386},melaka:{latitude:2.1896,longitude:102.2501},'negeri sembilan':{latitude:2.7297,longitude:101.9381},pahang:{latitude:3.8077,longitude:103.3260},penang:{latitude:5.4141,longitude:100.3288},'pulau pinang':{latitude:5.4141,longitude:100.3288},perak:{latitude:4.5975,longitude:101.0901},perlis:{latitude:6.4414,longitude:100.1986},sabah:{latitude:5.9804,longitude:116.0735},sarawak:{latitude:1.5533,longitude:110.3592},selangor:{latitude:3.0733,longitude:101.5185},terengganu:{latitude:5.3302,longitude:103.1408},'kuala lumpur':{latitude:3.1390,longitude:101.6869},putrajaya:{latitude:2.9264,longitude:101.6964},labuan:{latitude:5.2767,longitude:115.2417}};
+const AZUL_MY_CITY_TO_STATE = {'kuala lumpur':'kuala lumpur',kl:'kuala lumpur',ampang:'selangor',banting:'selangor','shah alam':'selangor','petaling jaya':'selangor','subang jaya':'selangor',klang:'selangor',kajang:'selangor',cyberjaya:'selangor',kuantan:'pahang',temerloh:'pahang',bentong:'pahang','johor bahru':'johor','batu pahat':'johor',muar:'johor',kulai:'johor','alor setar':'kedah','sungai petani':'kedah',kulim:'kedah','kota bharu':'kelantan','kuala terengganu':'terengganu',kemaman:'terengganu',seremban:'negeri sembilan','port dickson':'negeri sembilan','george town':'penang',butterworth:'penang','bukit mertajam':'penang',ipoh:'perak',taiping:'perak,',manjung:'perak',kangar:'perlis','kota kinabalu':'sabah',sandakan:'sabah',tawau:'sabah',kuching:'sarawak',miri:'sarawak',sibu:'sarawak'};
 function azulProfileCityCountry(row) {
-  const onboarding = row?.onboarding_profile && typeof row.onboarding_profile === 'object'
-    ? row.onboarding_profile : {};
-  return {
-    city: azulLocationText(row?.city || onboarding.city || onboarding.cityName || onboarding.city_name || onboarding.location),
-    country: azulLocationText(row?.country || onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality)
-  };
+ const o=row?.onboarding_profile&&typeof row.onboarding_profile==='object'?row.onboarding_profile:{};
+ const city=azulLocationText(o.city||o.cityName||o.city_name||row?.city||o.location);
+ const country=azulLocationText(row?.country||o.countryName||o.country_name||o.country||o.nationality);
+ const rawState=azulLocationText(row?.state||o.state||o.stateName||o.state_name||o.province||o.provinceName);
+ const key=city.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ return {city,state:rawState||(AZUL_MY_STATE_CENTRES[key]?city:(AZUL_MY_CITY_TO_STATE[key]||'')),country};
 }
 async function azulGeocodeRegisteredCity(city, country) {
   const cleanCity = azulLocationText(city), cleanCountry = azulLocationText(country);
@@ -1273,12 +1275,7 @@ async function azulGeocodeRegisteredCity(city, country) {
   const cacheKey = (cleanCity + '|' + cleanCountry).toLocaleLowerCase();
   const cached = azulCityGeoCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
-  // Pahang is sometimes saved in the city field; use Kuantan as the state-capital reference for distance.
-  if (cleanCountry.toLowerCase() === 'malaysia' && cleanCity.toLowerCase() === 'pahang') {
-    const value = { latitude: 3.8077, longitude: 103.3260 };
-    azulCityGeoCache.set(cacheKey, { value, expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 });
-    return value;
-  }
+  if(cleanCountry.toLowerCase()==='malaysia') { const key=AZUL_MY_STATE_CENTRES[cleanCity.toLowerCase()]?cleanCity.toLowerCase():AZUL_MY_CITY_TO_STATE[cleanCity.toLowerCase()]; if(key&&AZUL_MY_STATE_CENTRES[key]) { const value=AZUL_MY_STATE_CENTRES[key]; azulCityGeoCache.set(cacheKey,{value,expiresAt:Date.now()+30*24*60*60*1000}); return value; } }
   const params = new URLSearchParams({ name: cleanCity, count: '10', language: 'en', format: 'json' });
   const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
     headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-city distance)' },
@@ -1311,12 +1308,10 @@ async function azulEnsureRegisteredCityCoordinates(row) {
     );
     return null;
   }
-  if (row.location_source === 'registration_city' &&
-      Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
-      row.latitude !== null && row.longitude !== null) {
-    return { latitude: Number(row.latitude), longitude: Number(row.longitude) };
-  }
-  const coords = await azulGeocodeRegisteredCity(city, country);
+  const parts=azulProfileCityCountry(row); const stateKey=country.toLowerCase()==='malaysia'?(AZUL_MY_STATE_CENTRES[parts.state.toLowerCase()]?parts.state.toLowerCase():AZUL_MY_CITY_TO_STATE[city.toLowerCase()]):null;
+  if(stateKey&&AZUL_MY_STATE_CENTRES[stateKey]) { const coords=AZUL_MY_STATE_CENTRES[stateKey]; if(row.location_source!=='registration_city'||Number(row.latitude)!==coords.latitude||Number(row.longitude)!==coords.longitude) await pool.query("UPDATE profiles SET latitude=$2,longitude=$3,location_source='registration_city',location_updated_at=now(),updated_at=now() WHERE user_id=$1",[row.id,coords.latitude,coords.longitude]); return coords; }
+  if(row.location_source==='registration_city'&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&row.latitude!==null&&row.longitude!==null)return {latitude:Number(row.latitude),longitude:Number(row.longitude)};
+  const coords=await azulGeocodeRegisteredCity(city,country);
   if (!coords) {
     await pool.query(
       "UPDATE profiles SET latitude=NULL,longitude=NULL,location_source='registration_city',location_updated_at=NULL WHERE user_id=$1",
