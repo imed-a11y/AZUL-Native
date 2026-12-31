@@ -4465,13 +4465,22 @@ html[lang^="ar"] .azul-card-meta > span > i{
                             ...(settings.profile?.onboardingProfile||{}),
                             ...(settings.onboardingProfile||{})
                         };
+                        // The country stored on the authenticated users row is
+                        // the canonical registration country. Settings can hold
+                        // stale onboarding values from an older session/device.
+                        const accountCountry=String(account?.user?.country||'').trim();
+                        if(accountCountry){
+                            onboarding.country=accountCountry;
+                            onboarding.countryName=accountCountry;
+                        }
                         appState.userProfile.onboardingProfile={
                             ...(appState.userProfile.onboardingProfile||{}),
                             ...onboarding
                         };
                         const registeredCountry=String(
-                            onboarding.countryName||onboarding.country_name||onboarding.country||
-                            account?.user?.country||''
+                            accountCountry||
+                            accountOnboarding.countryName||accountOnboarding.country_name||accountOnboarding.country||
+                            onboarding.countryName||onboarding.country_name||onboarding.country||''
                         ).trim();
                         if(registeredCountry) appState.userProfile.country=registeredCountry;
                     }catch(error){
