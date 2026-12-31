@@ -6737,6 +6737,52 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             openToast(appState.isGold ? 'تم تفعيل وضع عضوية Azul VIP 💜' : 'تم العودة للباقة الأساسية');
         }
 
+        function azulFixProfileCrownLayout() {
+            const badge = document.getElementById('gold-profile-badge');
+            if (!badge) return;
+            const img = badge.querySelector('.profile-gold-crown');
+            const badgeStyles = {
+                display: 'inline-flex',
+                position: 'relative',
+                flex: '0 0 23px',
+                width: '23px',
+                minWidth: '23px',
+                maxWidth: '23px',
+                height: '19px',
+                minHeight: '19px',
+                maxHeight: '19px',
+                padding: '0',
+                margin: '0',
+                overflow: 'visible',
+                alignItems: 'center',
+                justifyContent: 'center',
+                verticalAlign: 'middle',
+                background: 'transparent',
+                border: '0',
+                boxShadow: 'none'
+            };
+            Object.entries(badgeStyles).forEach(([key, value]) => badge.style.setProperty(key, value, 'important'));
+            if (img) {
+                const imageStyles = {
+                    display: 'block',
+                    position: 'static',
+                    flex: '0 0 23px',
+                    width: '23px',
+                    minWidth: '23px',
+                    maxWidth: '23px',
+                    height: '19px',
+                    minHeight: '19px',
+                    maxHeight: '19px',
+                    padding: '0',
+                    margin: '0',
+                    objectFit: 'contain',
+                    objectPosition: 'center',
+                    transform: 'none'
+                };
+                Object.entries(imageStyles).forEach(([key, value]) => img.style.setProperty(key, value, 'important'));
+            }
+        }
+
         function updateGoldUI() {
             const badge = document.getElementById('gold-profile-badge');
             const exploreBtn = document.getElementById('explore-gold-btn');
@@ -6757,6 +6803,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 planDesc.innerText = 'مزايا حصرية وتواصل بلا حدود.';
                 upgradeBtn.innerText = 'ترقية الآن';
             }
+            azulFixProfileCrownLayout();
             azulRefreshMembershipCardLanguage();
             renderExploreGrid();
             renderChatSection();
