@@ -3927,6 +3927,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
             appState.userProfile.city = u.city || u.country || '';
             appState.userProfile.age = u.age || '';
             appState.userProfile.gender = u.gender || '';
+            appState.userProfile.country = u.country || '';
             if (u.avatar_url) appState.userProfile.avatar = u.avatar_url;
             appState.isAuthenticated = true;
             // These two resources are independent after /api/me has restored
@@ -3972,6 +3973,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 appState.userProfile.city = u.city || u.country || '';
                 appState.userProfile.age = u.age || '';
                 appState.userProfile.gender = u.gender || '';
+                appState.userProfile.country = u.country || '';
                 if (u.avatar_url) appState.userProfile.avatar = u.avatar_url;
             } catch (error) {
                 console.error('Completed AZUL account verification failed:', error);
@@ -4140,6 +4142,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 appState.userProfile.city = u.city || u.country || '';
                 appState.userProfile.age = u.age || '';
                 appState.userProfile.gender = u.gender || '';
+                appState.userProfile.country = u.country || '';
                 if (u.avatar_url) appState.userProfile.avatar = u.avatar_url;
             } catch (error) {
                 console.error('Completed AZUL account verification failed:', error);
@@ -4444,20 +4447,29 @@ html[lang^="ar"] .azul-card-meta > span > i{
         function filterCountryPicker(value){renderCountryPicker(value);}
         function azulRegisteredCountryValue(){
             const clean=value=>String(value??'').trim();
+            const onboarding = appState.userProfile?.onboardingProfile || appState.userProfile?.onboarding_profile || {};
+            const registration = appState.registration || {};
             const candidates=[
                 appState.userProfile?.country,
                 appState.userProfile?.countryName,
                 appState.userProfile?.country_name,
-                appState.userProfile?.onboardingProfile?.country,
-                appState.userProfile?.onboardingProfile?.countryName,
-                appState.registration?.country,
-                appState.registration?.countryName
+                appState.userProfile?.countryCode,
+                appState.userProfile?.country_code,
+                onboarding.country,
+                onboarding.countryName,
+                onboarding.country_name,
+                onboarding.countryCode,
+                onboarding.country_code,
+                registration.country,
+                registration.countryName,
+                registration.countryCode,
+                registration.country_code
             ].map(clean).filter(Boolean);
             try{
                 const raw=localStorage.getItem('azul_onboarding_profile');
                 if(raw){
                     const saved=JSON.parse(raw)||{};
-                    [saved.country,saved.countryName,saved.country_name].map(clean).filter(Boolean).forEach(value=>candidates.push(value));
+                    [saved.country,saved.countryName,saved.country_name,saved.countryCode,saved.country_code].map(clean).filter(Boolean).forEach(value=>candidates.push(value));
                 }
             }catch(error){console.warn('AZUL registered country recovery failed:',error);}
             const select=document.getElementById('filter-city-select');
@@ -4477,7 +4489,9 @@ html[lang^="ar"] .azul-card-meta > span > i{
             const selected=String(value||'all').trim().toUpperCase();
             if(selected==='ALL'||appState.isGold===true) return true;
             const registered=azulRegisteredCountryValue();
-            if(!registered||selected===String(registered).toUpperCase()) return true;
+            // Fail closed when registration country cannot be resolved. The
+            // server independently enforces this rule using the account record.
+            if(registered && selected===String(registered).toUpperCase()) return true;
             if(showGate){
                 openGoldModal(
                     azulT('ميزة حصرية لمشتركي Azul VIP 👑'),
