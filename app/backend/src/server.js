@@ -1086,7 +1086,7 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
 
 app.post('/api/auth/complete-registration', auth, asyncRoute(async (req, res) => {
   const check = await pool.query(
-    `SELECT u.age,u.gender,p.city,us.settings->'onboardingProfile' AS onboarding,
+    `SELECT u.age,u.gender,u.country,p.city,us.settings->'onboardingProfile' AS onboarding,
        EXISTS(SELECT 1 FROM verification_submissions v WHERE v.user_id=u.id AND v.status IN ('pending','approved')) AS selfie_uploaded
      FROM users u
      LEFT JOIN profiles p ON p.user_id=u.id
@@ -1107,10 +1107,13 @@ app.post('/api/auth/complete-registration', auth, asyncRoute(async (req, res) =>
     row.selfie_uploaded === true;
   if (!complete) return res.status(400).json({ error: 'ONBOARDING_REQUIREMENTS_NOT_MET' });
   const updated = await pool.query(
-    `UPDATE users SET registration_completed=TRUE,registration_started_at=NULL
-     WHERE id=$1 AND status='active'
-     RETURNING id,full_name,email,age,gender,country,created_at`,
-    [req.user.id]
+    `UPDATE users
+        SET country=COALESCE(NULLIF(BTRIM($2::text),''),country),
+            registration_completed=TRUE,
+            registration_started_at=NULL
+      WHERE id=$1 AND status='active'
+      RETURNING id,full_name,email,age,gender,country,created_at`,
+    [req.user.id, typeof ob.country === 'string' ? ob.country.trim() : '']
   );
   if (!updated.rowCount) return res.status(409).json({ error: 'REGISTRATION_FINALIZATION_FAILED' });
   await pool.query("INSERT INTO profiles(user_id,visibility,account_state) VALUES($1,'private','paused') ON CONFLICT(user_id) DO UPDATE SET visibility='private',account_state='paused',verified=FALSE,updated_at=now()",[req.user.id]);
@@ -1150,9 +1153,11 @@ app.get('/api/me', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,
             COALESCE(primary_photo.public_url,p.avatar_url,'') AS avatar_url,
-            p.city,p.verified
+            p.city,p.verified,
+            COALESCE(us.settings->'onboardingProfile','{}'::jsonb) AS onboarding_profile
        FROM users u
        LEFT JOIN profiles p ON p.user_id=u.id
+       LEFT JOIN user_settings us ON us.user_id=u.id
        LEFT JOIN LATERAL (
          SELECT pp.public_url
            FROM profile_photos pp
