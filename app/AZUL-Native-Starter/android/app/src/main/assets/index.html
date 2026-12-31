@@ -1525,6 +1525,18 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
 }
 </style>
 
+<style id="azul-ar-card-meta-spacing">
+/* Arabic profile metadata: keep the briefcase and location icons 1 mm clear of their labels. */
+html[lang^="ar"] .azul-card-meta > span{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:1mm!important;
+}
+html[lang^="ar"] .azul-card-meta > span > i{
+  margin:0!important;
+  transform:none!important;
+}
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
@@ -4932,7 +4944,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                                     <h2 data-no-translate="1" translate="no" class="text-2xl sm:text-3xl font-black tracking-tight drop-shadow"><span data-no-translate="1" translate="no" data-azul-name-source="${encodeURIComponent(profile.name||'')}">${azulName(profile.name)}</span>، ${profile.age}</h2>
                                     ${profile.verified ? '<i class="fa-solid fa-circle-check text-AzulSoftLilac text-lg" aria-label="حساب موثّق"></i>' : ''}${profile.azulVipActive === true ? '<img src="./images/azul-vip-crown.png" alt="عضوية VIP" title="عضوية VIP" style="width:27px;height:23px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(166,112,0,.25))">' : ''}
                                 </div>
-                                <p data-no-translate="1" translate="no" class="text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
+                                <p data-no-translate="1" translate="no" class="azul-card-meta text-xs text-neutral-100 font-bold mt-0.5 flex items-center gap-2.5 drop-shadow">
                                     <span><i class="fa-solid fa-briefcase text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-1mm)"></i><span class="azul-card-job-text">${window.azulEscapeHtml(azulProfileText(profile.job))}</span></span>
                                     <span><i class="fa-solid fa-location-dot text-AzulSoftLilac ml-1" style="display:inline-block;transform:translateX(-2mm)"></i><span class="azul-card-city-text">${window.azulEscapeHtml(azulDisplayProfileCityName(profile))}</span></span>
                                 </p>
