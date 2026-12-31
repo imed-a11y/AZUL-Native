@@ -1525,7 +1525,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
-      const AZUL_TRANSLATION_VERSION = 'v66-no-default-partner-country';
+      const AZUL_TRANSLATION_VERSION = 'v67-profile-state-picker';
       const AZUL_TRANSLATION_PENDING = Object.create(null);
       async function azulLoadLanguage(lang){
         if(Object.prototype.hasOwnProperty.call(AZUL_TEXT,lang)) return AZUL_TEXT[lang];
@@ -6884,10 +6884,34 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             const norm = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
             const match = AZUL_EDIT_ADMIN_DIVISIONS.find(item => norm(item.cn) === norm(country.en));
             if (match) return match.c;
-            const aliases = {'iranislamicrepublicof':'Iran','russianfederation':'Russia','viet nam':'Vietnam','bolivarianrepublicofvenezuela':'Venezuela','plurinationalstateofbolivia':'Bolivia','korearepublicof':'South Korea','koreademocraticpeoplesrepublicof':'North Korea','tanzaniaunitedrepublicof':'Tanzania','moldovarepublicof':'Moldova','syrianarabrepublic':'Syria','czechia':'Czech Republic'};
-            const wanted = norm(aliases[norm(country.en)] || country.en);
-            const byAlias = AZUL_EDIT_ADMIN_DIVISIONS.find(item => norm(item.cn) === wanted);
-            return byAlias?.c || '';
+            const aliases = {
+                'iranislamicrepublicof':'IR','russianfederation':'RU','viet nam':'VN',
+                'bolivarianrepublicofvenezuela':'VE','plurinationalstateofbolivia':'BO',
+                'korearepublicof':'KR','koreademocraticpeoplesrepublicof':'KP',
+                'tanzaniaunitedrepublicof':'TZ','moldovarepublicof':'MD','syrianarabrepublic':'SY',
+                'czechia':'CZ','antiguaandbarbuda':'AG','bosniaandherzegovina':'BA','caboverde':'CV',
+                'holyseevaticancitystate':'VA','congo':'CG','congothedemocraticrepublicofthe':'CD',
+                'bruneidarussalam':'BN','taiwanprovinceofchina':'TW','trinidadandtobago':'TT',
+                'unitedstatesminoroutlyingislands':'UM','pitcairn':'PN','turksandcaicosislands':'TC',
+                'falklandislandsmalvinas':'FK','virginislandsus':'VI','virginislandsbritish':'VG',
+                'wallisandfutuna':'WF','heardislandandmcdonaldislands':'HM','southgeorgiaandthesouthsandwichislands':'GS',
+                'saintbarthelemy':'BL','saintpierreandmiquelon':'PM','saintmartinfrenchpart':'MF',
+                'saintvincentandthegrenadines':'VC','saintkittsandnevis':'KN','saintlucia':'LC',
+                'sintmaartendutchpart':'SX','sainthelenaascentionandtristandacunha':'SH','saotomeandprincipe':'ST',
+                'svalbardandjanmayen':'SJ','palestinestateof':'PS','laopeoplesdemocraticrepublic':'LA',
+                'myanmar':'MM','micronesiafederatedstatesof':'FM','bonaire,sinteustatiusandsaba':'BQ'
+            };
+            const aliasCode = aliases[norm(country.en)];
+            if (aliasCode && AZUL_EDIT_ADMIN_DIVISIONS.some(item => item.c === aliasCode)) return aliasCode;
+            try {
+                const displayNames = AZUL_COUNTRY_NAMES.en || (AZUL_COUNTRY_NAMES.en = new Intl.DisplayNames(['en'], {type:'region',fallback:'code'}));
+                for (let a=65;a<=90;a++) for (let b=65;b<=90;b++) {
+                    const candidate=String.fromCharCode(a,b);
+                    if (norm(displayNames.of(candidate)) === norm(country.en) &&
+                        AZUL_EDIT_ADMIN_DIVISIONS.some(item => item.c === candidate)) return candidate;
+                }
+            } catch (_) {}
+            return '';
         }
         function azulEditLocalizedDivision(item) {
             const lang = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
