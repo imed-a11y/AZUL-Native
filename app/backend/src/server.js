@@ -941,61 +941,6 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
   }
 }));
 
-const loginSchema = z.object({ email: z.string().trim().email().transform(v => v.toLowerCase()), password: z.string().min(1).max(72) });
-app.post('/api/auth/login', asyncRoute(async (req, res) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const result = await pool.query("SELECT id,full_name,email,password_hash,age,gender,country,created_at,status,deletion_requested_at,registration_completed,(status='deleted' AND deletion_requested_at > now()-interval '14 days') AS deletion_reversible FROM users WHERE email=$1", [parsed.data.email]);
-  const user = result.rows[0];
-  if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
-  if (!user.registration_completed) return res.status(403).json({ error: 'REGISTRATION_INCOMPLETE' });
-  if (user.status === 'deleted') {
-    if (!user.deletion_reversible) {
-      return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
-    }
-    const restoreClient = await pool.connect();
-    try {
-      await restoreClient.query('BEGIN');
-      const restored = await restoreClient.query(
-        "UPDATE users SET status='active',deletion_requested_at=NULL WHERE id=$1 AND status='deleted' AND deletion_requested_at > now()-interval '14 days' RETURNING id",
-        [user.id]
-      );
-      if (!restored.rowCount) {
-        await restoreClient.query('ROLLBACK');
-        return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
-      }
-      await restoreClient.query("UPDATE profiles SET visibility='public',account_state='active',updated_at=now() WHERE user_id=$1", [user.id]);
-      await restoreClient.query('COMMIT');
-      user.status='active';
-      user.deletion_requested_at=null;
-    } catch (e) {
-      await restoreClient.query('ROLLBACK').catch(() => {});
-      throw e;
-    } finally {
-      restoreClient.release();
-    }
-  }
-  if (user.status !== 'active') return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query('INSERT INTO profiles(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING', [user.id]);
-    const profileCheck = await client.query('SELECT user_id FROM profiles WHERE user_id=$1', [user.id]);
-    if (!profileCheck.rowCount) throw new Error('PROFILE_RESTORE_FAILED');
-    await client.query('COMMIT');
-  } catch (e) {
-    try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('AZUL login profile rollback failed:', rollbackError.message); }
-    throw e;
-  } finally {
-    client.release();
-  }
-  await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
-  delete user.password_hash;
-  delete user.status;
-  delete user.deletion_requested_at;
-  res.json({ token: tokenFor(user), user });
-}));
-
 const loginSchema = z.object({ identifier: z.string().trim().min(3).max(254), password: z.string().min(1).max(72) });
 app.post('/api/auth/login', asyncRoute(async (req, res) => {
   const rawIdentifier = String(req.body?.identifier || req.body?.email || '').trim();
