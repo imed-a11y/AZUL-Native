@@ -5622,11 +5622,12 @@ html[lang^="ar"] .azul-card-meta > span > i{
         }
 
         function resetFilters() {
-            appState.filters = { maxAge: 70, city: 'all', religion: 'all', verifiedOnly: false, distanceKm: 0 };
+            const resetCountry=appState.isGold===true?'all':(azulRegisteredCountryValue()||'');
+            appState.filters = { maxAge: 70, city: resetCountry, religion: 'all', verifiedOnly: false, distanceKm: 0 };
             document.getElementById('filter-max-age').value = 70;
             document.getElementById('age-range-label').innerText = azulT('20 - 70 سنة');
-            document.getElementById('filter-city-select').value = 'all';
-            selectPickerCountry('all');
+            document.getElementById('filter-city-select').value = resetCountry;
+            if(resetCountry) selectPickerCountry(resetCountry);
             document.getElementById('filter-distance-km').value = '0';
             const customDistance = document.getElementById('distance-custom-km'); if (customDistance) customDistance.value = '';
             document.querySelectorAll('.distance-preset').forEach(b => b.classList.toggle('active', b.dataset.km === '0'));
@@ -10300,7 +10301,26 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           const profileParams=new URLSearchParams({limit:profileLimit,_azul_refresh:String(Date.now())});
           if(onlineOnly) profileParams.set('onlineOnly','1');
           const travelCode=String(appState.travelCountryCode||'').trim().toUpperCase();
-          const filterCode=String(appState.filters?.city||'').trim().toUpperCase();
+          let filterCode=String(appState.filters?.city||'').trim().toUpperCase();
+          // Enforce the country-search entitlement at the final client request
+          // boundary too. A stale/restored filter must never silently request
+          // another country for a free account.
+          if(filterCode && filterCode!=='ALL' && !azulCanUseCountrySearch(filterCode,false)){
+            const registeredCode=azulRegisteredCountryValue();
+            if(registeredCode){
+              filterCode=String(registeredCode).trim().toUpperCase();
+              appState.filters.city=filterCode;
+              const countrySelect=document.getElementById('filter-city-select');
+              if(countrySelect){
+                countrySelect.value=filterCode;
+                updateCountryPickerTrigger(countrySelect.options[countrySelect.selectedIndex]);
+              }
+              saveState();
+            }else{
+              filterCode='';
+              appState.filters.city='';
+            }
+          }
           if(/^[A-Z]{2}$/.test(filterCode)) profileParams.set('countryCode',filterCode);
           else if(appState.isGold&&/^[A-Z]{2}$/.test(travelCode)) profileParams.set('travelCountryCode',travelCode);
           const r=await azulApi('/api/profiles?'+profileParams.toString());
