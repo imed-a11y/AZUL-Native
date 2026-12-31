@@ -808,8 +808,15 @@
         video.hidden = true;
         stage.classList.remove('camera-live');
         message.hidden = true;
+        const selfieCameraPermissionMessages = {
+          ar: 'لم يتم السماح بالوصول إلى الكاميرا. اسمح للتطبيق باستخدام الكاميرا ثم أعد المحاولة.',
+          en: 'Camera access is not allowed. Allow the app to use your camera, then try again.',
+          ms: 'Akses kamera tidak dibenarkan. Benarkan aplikasi menggunakan kamera anda, kemudian cuba lagi.',
+          id: 'Akses kamera tidak diizinkan. Izinkan aplikasi menggunakan kamera Anda, lalu coba lagi.'
+        };
+        const selfieCameraLanguage = String(document.documentElement.lang || 'ar').toLowerCase().split('-')[0];
         error.textContent = err && err.name === 'NotAllowedError'
-          ? 'لم يتم السماح بالوصول إلى الكاميرا. اسمح للتطبيق باستخدام الكاميرا ثم أعد المحاولة.'
+          ? (selfieCameraPermissionMessages[selfieCameraLanguage] || selfieCameraPermissionMessages.en)
           : (err && err.message ? err.message : 'تعذر تشغيل الكاميرا.');
         error.hidden = false;
         fallback.hidden = false;
