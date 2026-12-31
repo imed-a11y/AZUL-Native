@@ -1097,7 +1097,7 @@
 
     async function renderCityOptions(query = '') {
       list.replaceChildren();
-      const q = query.trim();
+      const q = query.trim().toLocaleLowerCase();
       const selectedCountry = countryOptions.find(item => item.en === (state.country || activeSelect?.value || '') || item.ar === (state.country || activeSelect?.value || ''));
       const countryName = selectedCountry?.en || state.country || activeSelect?.value || '';
       if (!countryName) {
@@ -1109,44 +1109,46 @@
       }
       const loading = document.createElement('div');
       loading.className = 'azul-ob-picker-empty';
-      loading.textContent = q.length >= 2 ? 'Searching cities…' : 'Loading cities…';
+      loading.textContent = 'Loading states / provinces…';
       list.appendChild(loading);
-      const requestCountry = countryName;
       try {
-        const params = new URLSearchParams({ country: requestCountry });
-        if (q.length >= 2) params.set('q', q);
-        const response = await fetch('https://api.veltrix-go.com/api/public/cities?' + params.toString(), {
-          headers: { Accept: 'application/json' }
-        });
-        if (!response.ok) throw new Error('city_directory_failed');
-        const data = await response.json();
-        if (activeType !== 'city' || search.value.trim() !== q ||
-            (countryOptions.find(item => item.en === (state.country || activeSelect?.value || '') || item.ar === (state.country || activeSelect?.value || ''))?.en || state.country) !== requestCountry) return;
+        // Use the exact administrative-division dataset and localized labels
+        // already used by the profile-edit state/province picker.
+        const all = await azulEditLoadAdminDivisions();
+        const code = azulEditCountryCode(countryName);
+        const rows = all
+          .filter(item => item.c === code)
+          .map(item => ({ value: item.n, label: azulEditLocalizedDivision(item) }))
+          .sort((a, b) => a.label.localeCompare(b.label));
+        if (activeType !== 'city' || search.value.trim().toLocaleLowerCase() !== q ||
+            (countryOptions.find(item => item.en === (state.country || activeSelect?.value || '') || item.ar === (state.country || activeSelect?.value || ''))?.en || state.country) !== countryName) return;
         list.replaceChildren();
-        const cities = Array.isArray(data.cities) ? data.cities : [];
-        cities.forEach(city => {
+        const filtered = rows.filter(item =>
+          !q || item.label.toLocaleLowerCase().includes(q) || item.value.toLocaleLowerCase().includes(q)
+        );
+        filtered.forEach(item => {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'azul-ob-picker-option';
           button.setAttribute('role', 'option');
           const label = document.createElement('span');
-          label.textContent = city;
+          label.textContent = item.label;
           button.appendChild(label);
-          button.addEventListener('click', () => choose(city));
+          button.addEventListener('click', () => choose(item.value));
           list.appendChild(button);
         });
-        if (!cities.length) {
+        if (!filtered.length) {
           const empty = document.createElement('div');
           empty.className = 'azul-ob-picker-empty';
-          empty.textContent = q.length >= 2 ? 'No matching cities found in this country.' : 'No cities are currently listed for this country.';
+          empty.textContent = q ? 'No matching states / provinces found in this country.' : 'No states / provinces are currently listed for this country.';
           list.appendChild(empty);
         }
       } catch (error) {
-        if (activeType !== 'city' || search.value.trim() !== q) return;
+        if (activeType !== 'city' || search.value.trim().toLocaleLowerCase() !== q) return;
         list.replaceChildren();
         const empty = document.createElement('div');
         empty.className = 'azul-ob-picker-empty';
-        empty.textContent = 'Could not load cities. Check your connection and try again.';
+        empty.textContent = 'Could not load states / provinces. Check your connection and try again.';
         list.appendChild(empty);
       }
     }
