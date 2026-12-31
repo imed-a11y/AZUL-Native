@@ -855,8 +855,8 @@ body.auth-register-mode .hero-title {
       passwordInput.setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
 
       document.getElementById('identifierInput').placeholder = isLogin
-        ? 'iplatform353@gmail.com'
-        : 'مثال: iplatform353@gmail.com';
+        ? 'Email or international phone (+60123456789)'
+        : 'Email address';
 
       document.getElementById('forgotPassLink').classList.toggle('hidden', !isLogin);
       document.getElementById('rememberOption').classList.toggle('hidden', !isLogin);
@@ -1026,7 +1026,7 @@ body.auth-register-mode .hero-title {
         registerSubtitle: 'Start meeting people who share your goals for marriage and the future.',
         signIn: 'Sign In', createAccount: 'Create Account',
         fullName: 'Full Name', fullNamePlaceholder: 'Enter your full name',
-        emailPhone: 'Email or Phone', emailAddress: 'Email address', emailPlaceholder: 'Email address',
+        emailPhone: 'Email or phone (+country code)', emailAddress: 'Email address', emailPlaceholder: 'Email address',
         password: 'Password', forgot: 'Forgot Password?',
         remember: 'Remember Me', terms: 'I agree to the', termsLink: 'Terms of Use and Privacy Policy',
         secure: 'Secure Connection', dividerLogin: 'Or continue with', dividerRegister: 'Or sign up with',
