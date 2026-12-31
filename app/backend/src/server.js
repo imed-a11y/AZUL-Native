@@ -1366,6 +1366,7 @@ async function azulEnsureRegisteredCityCoordinates(row) {
   if (!coords && row.location_source === 'registration_city' &&
       Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
       row.latitude !== null && row.longitude !== null) {
+    await pool.query("UPDATE profiles SET location_source='registration_city_v2',location_updated_at=COALESCE(location_updated_at,now()) WHERE user_id=$1",[row.id]);
     return {latitude:Number(row.latitude),longitude:Number(row.longitude)};
   }
   if (!coords) coords = await azulGeocodeRegisteredCity(city || state,country);
