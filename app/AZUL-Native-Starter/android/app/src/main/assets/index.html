@@ -6814,7 +6814,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             };
             const t=copy[lang]||copy.en;
             if(titleNode) titleNode.textContent=countryPrompt?t.countryTitle:(typeof azulT==='function'?azulT(rawTitle):rawTitle);
-            if(subtitleNode) subtitleNode.textContent=countryPrompt?t.countrySubtitle:(privateBrowsePrompt&&lang==='en'?t.privateSubtitle:(typeof azulT==='function'?azulT(rawSubtitle):rawSubtitle));
+            if(subtitleNode) subtitleNode.textContent=countryPrompt?t.countrySubtitle:(privateBrowsePrompt&&String(lang).toLowerCase().startsWith('en')?t.privateSubtitle:(typeof azulT==='function'?azulT(rawSubtitle):rawSubtitle));
             const plans=modal.querySelectorAll('.gold-plan-option');
             if(plans[0]){
                 const a=plans[0].querySelector('div > span:first-child');
