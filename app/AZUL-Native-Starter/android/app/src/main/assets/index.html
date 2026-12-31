@@ -4469,10 +4469,17 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         // Apply the server-authoritative block list consistently across every
-        // Explore shelf, including likes, visitors, compliments and history.
+        // Explore shelf, including API rows that expose the member ID under
+        // sender_id/user_id/profile_id rather than id.
+        function azulProfileIdentityKeys(profile) {
+            if (!profile || typeof profile !== 'object') return [];
+            return ['id','user_id','userId','profile_id','profileId','sender_id','receiver_id','blocked_user_id']
+                .map(key => profile[key]).filter(value => value !== null && value !== undefined && String(value).trim())
+                .map(value => String(value));
+        }
         function azulIsBlockedProfile(profile) {
             const blockedIds = window.azulBlockedProfileIds instanceof Set ? window.azulBlockedProfileIds : null;
-            return !!(profile && profile.id != null && blockedIds && blockedIds.has(String(profile.id)));
+            return !!(blockedIds && azulProfileIdentityKeys(profile).some(id => blockedIds.has(id)));
         }
 
         function getFilteredProfiles() {
@@ -5941,8 +5948,8 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const profile = (appState.profiles || []).find(person => String(person.id) === String(id));
                     return profile ? {...(snapshot || {}), ...profile} : (snapshot || null);
                 };
-                const visibleHistoryCount = ids => ids.map(resolveHistoryPerson).filter(Boolean).filter(azulIsOppositeGenderProfile).length;
-                const visibleComplimentCount = complimented.map(item => resolveHistoryPerson(item.profileId)).filter(Boolean).filter(azulIsOppositeGenderProfile).length;
+                const visibleHistoryCount = ids => ids.map(resolveHistoryPerson).filter(Boolean).filter(person => !azulIsBlockedProfile(person) && azulIsOppositeGenderProfile(person)).length;
+                const visibleComplimentCount = complimented.map(item => resolveHistoryPerson(item.profileId)).filter(Boolean).filter(person => !azulIsBlockedProfile(person) && azulIsOppositeGenderProfile(person)).length;
                 const historyTabs = [
                     {key:'liked', label:'Liked', icon:'fa-heart', count:visibleHistoryCount(likedIds)},
                     {key:'passed', label:'Passed', icon:'fa-circle-xmark', count:visibleHistoryCount(passedIds)},
@@ -8710,6 +8717,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             if(window.azulBlockedProfileIds instanceof Set) window.azulBlockedProfileIds.delete(String(userId));
             button.closest('.flex.items-center')?.remove();
             if(appState.activeTab==='marriage'&&typeof renderDiscoveryCards==='function') renderDiscoveryCards();
+            if(appState.activeTab==='explore'&&typeof renderExploreGrid==='function') renderExploreGrid();
             const list=document.getElementById('azul-blocked-profiles-list');
             if(list&&!list.querySelector('button[onclick^="azulUnblockProfile"]'))
               list.innerHTML='<div class="azul-blocked-empty" role="status"><div class="azul-blocked-empty-icon"><i class="fa-solid fa-user-shield"></i></div><h3>No blocked profiles</h3><p>You haven’t blocked anyone yet. When you block someone, their profile will appear here and you can unblock them at any time.</p></div>';
@@ -10107,7 +10115,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           // Keep blocked accounts out of Marriage discovery using the server's authoritative block list.
           try {
             const blockedResult=await azulApi('/api/me/blocks');
-            window.azulBlockedProfileIds=new Set((Array.isArray(blockedResult.blocks)?blockedResult.blocks:[]).map(p=>String(p.id||p.user_id||p.blocked_user_id||'')).filter(Boolean));
+            window.azulBlockedProfileIds=new Set((Array.isArray(blockedResult.blocks)?blockedResult.blocks:[]).map(p=>String(p.blocked_user_id||p.user_id||p.userId||p.profile_id||p.profileId||p.id||'')).filter(Boolean));
           } catch(blockError) {
             if (!(window.azulBlockedProfileIds instanceof Set)) window.azulBlockedProfileIds=new Set();
             console.warn('AZUL blocked-profile filter refresh unavailable:',blockError?.message||blockError);
