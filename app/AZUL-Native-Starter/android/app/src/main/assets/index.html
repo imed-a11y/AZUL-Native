@@ -6436,6 +6436,14 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             if (!azulRealUUID(userId) || String(userId)===String(azulCurrentUserId())) {
                 openToast('لا يمكن بدء محادثة مع هذا الحساب.'); return;
             }
+            // Paid messaging is gated by the subscription status refreshed from the server.
+            if (appState.isGold !== true) {
+                openGoldModal(
+                    azulT('ميزة حصرية لمشتركي Azul VIP'),
+                    azulT('إرسال رسالة مباشرة إلى ناشري المجتمع متاح للمشتركين المدفوعين فقط. اشترك في Azul VIP لإرسال الرسائل.')
+                );
+                return;
+            }
             try {
                 const result=await azulApiJson('/api/community/friend-chats',{partnerId:userId});
                 const profile=(appState.jamaaPublisherProfiles||{})[String(userId)];
@@ -6453,7 +6461,10 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if(e.message==='JAMAA_MESSAGES_BLOCKED'||e.code==='JAMAA_MESSAGES_BLOCKED')
                     openToast('هذا العضو لا يستقبل رسائل من صفحة جماعة حالياً.');
                 else if(e.message==='VIP_REQUIRED'||e.code==='VIP_REQUIRED')
-                    openGoldModal('ميزة حصرية لمشتركي Azul VIP','إرسال رسالة مباشرة إلى ناشري جماعة متاح للمشترك المدفوع فقط. ستُربط طريقة الدفع لاحقاً.');
+                    openGoldModal(
+                        azulT('ميزة حصرية لمشتركي Azul VIP'),
+                        azulT('إرسال رسالة مباشرة إلى ناشري المجتمع متاح للمشتركين المدفوعين فقط. اشترك في Azul VIP لإرسال الرسائل.')
+                    );
                 else if(e.message==='PROFILE_NOT_FOUND') openToast('ملف الناشر غير متاح حالياً.');
                 else openToast('تعذر بدء المحادثة: '+e.message);
             }
