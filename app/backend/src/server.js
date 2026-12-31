@@ -944,7 +944,7 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
 const loginSchema = z.object({ identifier: z.string().trim().min(3).max(254), password: z.string().min(1).max(72) });
 app.post('/api/auth/login', asyncRoute(async (req, res) => {
   const rawIdentifier = String(req.body?.identifier || req.body?.email || '').trim();
-  const isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(rawIdentifier);
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawIdentifier);
   let lookup = rawIdentifier.toLowerCase();
   if (!isEmail) {
     const parsedPhone = parsePhoneNumberFromString(rawIdentifier);
