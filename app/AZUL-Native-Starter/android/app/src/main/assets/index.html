@@ -6899,6 +6899,10 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const previous = select.value;
                 select.replaceChildren();
                 AZUL_EDIT_COUNTRY_OPTIONS.forEach(country => select.add(new Option(country.ar, country.ar)));
+                if (id === 'edit-country-select' && select.dataset.cityChangeBound !== '1') {
+                    select.addEventListener('change', () => azulEditPopulateCities(select.value, ''));
+                    select.dataset.cityChangeBound = '1';
+                }
                 if (previous && !Array.from(select.options).some(o => o.value === previous)) {
                     select.add(new Option(previous, previous));
                 }
