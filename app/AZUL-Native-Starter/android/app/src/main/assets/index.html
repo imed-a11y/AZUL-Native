@@ -5384,7 +5384,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     <div class="absolute bottom-5 right-5 left-5 text-white">
                         <div class="flex items-center gap-2"><h2 class="text-3xl font-black"><span data-azul-name-source="${encodeURIComponent(azulCleanProfileName(profile.name || profile.full_name || ''))}">${azulName(azulCleanProfileName(profile.name || profile.full_name || ''))}</span>، ${window.azulEscapeHtml(profile.age)}</h2>
                         ${profile.verified ? '<i class="fa-solid fa-circle-check text-AzulSoftLilac text-xl" aria-label="موثق"></i>' : ''}</div>
-                        <p class="text-xs text-neutral-200 mt-1">${window.azulEscapeHtml(detailText(profile.job || ob.profession))} • ${window.azulEscapeHtml(detailText(azulDisplayProfileCityName(profile) || azulDisplayCountryName(profile)))} (${window.azulEscapeHtml(detailText(formatAzulDistance(getProfileDistanceKm(profile))))})</p>
+                        <p class="text-xs text-neutral-200 mt-1">${window.azulEscapeHtml(detailText(profile.job || profile.profession || ob.profession))} • ${window.azulEscapeHtml(detailText(azulDisplayProfileCityName(profile) || azulDisplayCountryName(profile)))} (${window.azulEscapeHtml(detailText(formatAzulDistance(getProfileDistanceKm(profile))))})</p>
                     </div>
                 </div>
                 <div class="p-5 space-y-6 bg-white pb-24">
@@ -5396,7 +5396,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         ${card('الجنس', profile.gender || ob.gender)}
                         ${card('الحالة الاجتماعية', profile.maritalStatus || ob.maritalStatus)}
                         ${card('الدين', profile.religion || ob.religion)}
-                        ${card('العمل / المهنة', profile.job || ob.profession)}
+                        ${card('العمل / المهنة', profile.job || profile.profession || ob.profession)}
                         ${card('الطول', ob.height ? `${ob.height} سم` : profile.height)}
                         ${card('الوزن', ob.weight ? `${ob.weight} كغ` : profile.weight)}
                     </div>`)}
