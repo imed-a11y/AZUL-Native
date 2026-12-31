@@ -8700,7 +8700,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           panel.querySelectorAll('.azul-settings-header button').forEach(el=>{el.style.textAlign=isArabicSettings?'right':'left';});
           const profile = appState.userProfile || {};
           const set = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=value || ''; };
-          set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
+          set('setting-first-name', (profile.name || '').trim().split(/\s+/)[0] || data.firstName || '');
           set('setting-dob', data.dob || profile.dob || 'Add date of birth');
           const registeredGender = String(profile.gender || '').trim().toLowerCase();
           const registeredGenderLabel = registeredGender === 'female' ? 'Female'
@@ -8772,7 +8772,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const data=azulSettingsData();
           const profile=appState.userProfile||{};
           const registeredGender = String(profile.gender || '').trim().toLowerCase();
-          const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:profile.dob||'',gender:registeredGender==='female'?'Female':registeredGender==='male'?'Male':(data.gender||'Not specified'),email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
+          const defaults={firstName:(profile.name||'').trim().split(/\s+/)[0] || data.firstName || '',dob:profile.dob||'',gender:registeredGender==='female'?'Female':registeredGender==='male'?'Male':(data.gender||'Not specified'),email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
           const current=key==='email' ? (profile.email || data.email || defaults.email)
             : key==='gender' ? defaults.gender
             : (data[key] !== undefined ? data[key] : defaults[key]);
@@ -8870,7 +8870,22 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const saveButton = document.querySelector('#azul-settings-editor [data-save-setting], #azul-settings-editor button[onclick="saveAzulSettingEditor()"]');
           if (saveButton) { if (saveButton.dataset.saving === '1') return; saveButton.dataset.saving = '1'; saveButton.disabled = true; }
           try {
-            if (key === 'gender') {
+            if (key === 'firstName') {
+              const currentName = String(appState.userProfile?.name || '').trim();
+              const parts = currentName.split(/\s+/).filter(Boolean);
+              if (!parts.length) parts.push(String(patch.firstName || '').trim());
+              else parts[0] = String(patch.firstName || '').trim();
+              const fullName = parts.join(' ').trim();
+              if (fullName.length < 2) throw new Error('يرجى إدخال اسم صحيح');
+              const result = await azulApi('/api/me/profile', {
+                method: 'PATCH',
+                body: JSON.stringify({ fullName })
+              });
+              appState.userProfile.name = result?.user?.full_name || fullName;
+              patch.firstName = appState.userProfile.name.split(/\s+/)[0];
+              data.firstName = patch.firstName;
+              syncUserProfileUI();
+            } else if (key === 'gender') {
               const normalizedGender = String(patch.gender || '').toLowerCase() === 'female' ? 'female' : 'male';
               const result = await azulApi('/api/me/profile', {
                 method: 'PATCH',
@@ -8893,13 +8908,6 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (key === 'language') {
               try { localStorage.setItem('azul_app_language', patch.languageCode); } catch (_) {}
               azulApplyLanguage(patch.languageCode);
-            }
-            if (key === 'firstName' && patch.firstName) {
-              const currentName = String(appState.userProfile?.name || '').trim();
-              const parts = currentName.split(/\s+/).filter(Boolean);
-              parts[0] = patch.firstName;
-              appState.userProfile.name = parts.join(' ') || patch.firstName;
-              syncUserProfileUI();
             }
             Object.assign(data, patch);
             delete data.languageCode;
