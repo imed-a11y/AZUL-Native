@@ -8170,14 +8170,71 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             openToast('تهانينا! تم توثيق حسابك بالشارة الرسمية ✓');
         }
 
-        function shareProfile() {
-            const dummy = document.createElement('input');
-            document.body.appendChild(dummy);
-            dummy.value = 'https://bayra.app/profile/gio-imad';
-            dummy.select();
-            document.execCommand('copy');
-            document.body.removeChild(dummy);
-            openToast('تم نسخ رابط ملفك في Azul لمشاركته 🔗');
+        async function shareProfile() {
+            const lang = document.documentElement.lang || 'ar';
+            const profileName = String(appState.userProfile?.name || '').trim();
+            const copy = {
+                ar: {
+                    title: 'ملفي على AZUL 💜',
+                    intro: profileName ? 'تعرّف على ملفي في AZUL — ' + profileName : 'تعرّف على ملفي في AZUL',
+                    copied: 'تم نسخ رابط AZUL. يمكنك مشاركته الآن 💜',
+                    failed: 'تعذرت المشاركة. حاول مرة أخرى.'
+                },
+                en: {
+                    title: 'My AZUL profile 💜',
+                    intro: profileName ? 'Find my profile on AZUL — ' + profileName : 'Find my profile on AZUL',
+                    copied: 'AZUL link copied. You can share it now 💜',
+                    failed: 'Could not share. Please try again.'
+                },
+                ms: {
+                    title: 'Profil AZUL saya 💜',
+                    intro: profileName ? 'Lihat profil saya di AZUL — ' + profileName : 'Lihat profil saya di AZUL',
+                    copied: 'Pautan AZUL disalin. Anda boleh berkongsinya sekarang 💜',
+                    failed: 'Tidak dapat berkongsi. Sila cuba lagi.'
+                },
+                id: {
+                    title: 'Profil AZUL saya 💜',
+                    intro: profileName ? 'Lihat profil saya di AZUL — ' + profileName : 'Lihat profil saya di AZUL',
+                    copied: 'Tautan AZUL disalin. Anda bisa membagikannya sekarang 💜',
+                    failed: 'Tidak dapat membagikan. Silakan coba lagi.'
+                }
+            }[lang] || {
+                title: 'My AZUL profile 💜',
+                intro: profileName ? 'Find my profile on AZUL — ' + profileName : 'Find my profile on AZUL',
+                copied: 'AZUL link copied. You can share it now 💜',
+                failed: 'Could not share. Please try again.'
+            };
+            const url = 'https://veltrix-go.com/';
+            const payload = copy.intro + '\\n' + url;
+            try {
+                if (window.AzulNative && typeof window.AzulNative.shareText === 'function') {
+                    window.AzulNative.shareText(payload);
+                    return;
+                }
+                if (navigator.share) {
+                    await navigator.share({ title: copy.title, text: copy.intro, url });
+                    return;
+                }
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(payload);
+                } else {
+                    const field = document.createElement('textarea');
+                    field.value = payload;
+                    field.setAttribute('readonly', '');
+                    field.style.position = 'fixed';
+                    field.style.opacity = '0';
+                    document.body.appendChild(field);
+                    field.select();
+                    const copied = document.execCommand('copy');
+                    document.body.removeChild(field);
+                    if (!copied) throw new Error('CLIPBOARD_UNAVAILABLE');
+                }
+                openToast(copy.copied);
+            } catch (error) {
+                if (error && error.name === 'AbortError') return;
+                console.error('AZUL profile sharing failed:', error);
+                openToast(copy.failed);
+            }
         }
 
         async function inviteFriends() {
