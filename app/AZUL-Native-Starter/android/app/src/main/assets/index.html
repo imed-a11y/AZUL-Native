@@ -5948,7 +5948,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 if (selected === 'complimented') entries = complimented.slice().reverse().map(x => {
                     const person = resolveHistoryPerson(x.profileId);
                     const opened = !!(x.anyComplimentOpened || x.openedAt || x.readAt || x.opened_at || x.read_at || x.isRead || x.is_read || x.opened === true || x.status === 'read' || x.status === 'opened');
-                    return person ? {...person, _complimentText:x.text, _complimentSentAt:x.sentAt, _complimentOpened:opened} : null;
+                    return person ? {...person, _complimentId:x.complimentId, _complimentText:x.text, _complimentSentAt:x.sentAt, _complimentOpened:opened} : null;
                 }).filter(Boolean);
                 entries = entries.filter(azulIsOppositeGenderProfile);
                 const emptyCopy = {
@@ -5980,6 +5980,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     };
                     const complimentLabels = complimentCopy[complimentLang] || complimentCopy.en;
                     const complimentStatus = selected === 'complimented' ? `<span class="explore-compliment-status ${person._complimentOpened ? 'is-opened' : 'is-pending'}" data-no-translate="1" aria-label="${person._complimentOpened ? complimentLabels[0] : complimentLabels[1]}"><span class="explore-compliment-art" aria-hidden="true"></span></span>` : '';
+                    const deleteComplimentButton = selected === 'complimented' && person._complimentId ? `<button type="button" class="azul-delete-compliment-btn" title="${complimentLang === 'ar' ? 'حذف المجاملة' : 'Delete compliment'}" aria-label="${complimentLang === 'ar' ? 'حذف المجاملة' : 'Delete compliment'}" onclick="event.stopPropagation();azulDeleteCompliment('${String(person._complimentId).replace(/'/g,"\\\\'")}','sent')"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>` : '';
                     const likedBadge = selected === 'liked' ? `<span class="explore-history-liked-badge" aria-label="أعجبك"><svg class="explore-history-liked-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>أعجبك</span></span>` : '';
                     const passedCard = selected === 'passed';
                     const passedVipUnlocked = !!appState.isGold;
@@ -5989,7 +5990,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                         : selected === 'complimented'
                             ? `azulOpenSentComplimentFromHistory('${safeId}')`
                             : `openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))`;
-                    return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}${complimentStatus}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
+                    return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}${complimentStatus}${deleteComplimentButton}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
                 }).join('')}</div>` : `<div class="explore-history-empty"><i class="fa-regular ${selected === 'liked' ? 'fa-heart' : selected === 'passed' ? 'fa-circle-xmark' : 'fa-envelope'} text-3xl mb-3"></i><p class="font-bold text-sm">${emptyCopy[selected]}</p></div>`;
                 azulSetStableMarkup(host, `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`);
                 
@@ -10292,6 +10293,30 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             azulSentComplimentsLoadInFlight = false;
           }
         };
+
+        window.azulDeleteCompliment=async function(id,source='sent'){
+          if(!id)return;
+          const isArabic=String(document.documentElement.lang||'ar').toLowerCase().startsWith('ar');
+          const question=isArabic?'هل تريد حذف هذه المجاملة نهائياً؟':'Delete this compliment permanently?';
+          if(!window.confirm(question))return;
+          try{
+            await azulApi('/api/compliments/'+encodeURIComponent(id),{method:'DELETE'});
+            appState.complimentedProfiles=(appState.complimentedProfiles||[]).filter(item=>String(item.complimentId||'')!==String(id));
+            azulIncomingComplimentsCache=(Array.isArray(azulIncomingComplimentsCache)?azulIncomingComplimentsCache:[]).filter(item=>String(item.id)!==String(id));
+            saveState();
+            void azulPersistExploreHistory();
+            await Promise.allSettled([
+              window.azulLoadSentCompliments(),
+              window.azulRefreshComplimentStrip()
+            ]);
+            if(document.getElementById('azul-compliment-inbox')) await window.azulOpenComplimentInbox();
+            if(currentExploreTab==='history'&&window.azulHistoryTab==='complimented')renderExploreGrid();
+            openToast(isArabic?'تم حذف المجاملة.':'Compliment deleted.');
+          }catch(error){
+            openToast((isArabic?'تعذر حذف المجاملة: ':'Could not delete compliment: ')+error.message);
+          }
+        };
+
         // Restart the compliment video from a fresh, muted, control-free element on every successful send.
         function azulPlayLikeHearts(){
           const previous=document.getElementById('azul-like-hearts-effect');
@@ -10984,7 +11009,8 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
                   const replied=c.status==='replied';
                   const opened=!!c.opened_at;
                   const stateLabel=rejected?'تم رفض المجاملة':replied?'تم الرد وفتح المحادثة':opened?azulT('تم فتح المجاملة — بانتظار الرد'):'مجاملة جديدة — لم تُفتح بعد';
-                  const action=rejected?`<p class="text-xs font-bold text-neutral-500">${stateLabel}</p>`:replied?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">فتح المحادثة</button>`:!opened?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="mt-2 rounded-xl bg-AzulRoyal text-white px-4 py-2 text-xs font-bold">فتح المجاملة</button>`:`<div class="mt-2 text-[11px] text-purple-700 font-bold">${stateLabel}</div><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="Write your reply here..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment('${c.id}')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment('${c.id}')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">Decline</button></div>`;
+                  const deleteLabel=document.documentElement.lang==='ar'?'حذف المجاملة':'Delete compliment';
+                  const action=rejected?`<p class="text-xs font-bold text-neutral-500">${stateLabel}</p>`:replied?`<div class="flex items-center justify-between gap-3"><button type="button" onclick="azulOpenComplimentChat(${i})" class="text-xs font-bold text-AzulRoyal">${document.documentElement.lang==='ar'?'فتح المحادثة':'Open chat'}</button><button type="button" onclick="azulDeleteCompliment('${String(c.id).replace(/'/g,"\\\\'")}','accepted')" class="azul-delete-compliment-btn" title="${deleteLabel}" aria-label="${deleteLabel}"><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>${deleteLabel}</span></button></div>`:!opened?`<button type="button" onclick="azulOpenComplimentChat(${i})" class="mt-2 rounded-xl bg-AzulRoyal text-white px-4 py-2 text-xs font-bold">فتح المجاملة</button>`:`<div class="mt-2 text-[11px] text-purple-700 font-bold">${stateLabel}</div><textarea id="azul-reply-${c.id}" maxlength="1000" class="w-full border rounded-xl p-2 text-sm mt-2" placeholder="Write your reply here..."></textarea><div class="flex gap-2 mt-2"><button type="button" onclick="azulReplyCompliment('${c.id}')" class="flex-1 rounded-xl bg-AzulRoyal text-white px-3 py-2 text-xs font-bold">إرسال الرد وفتح المحادثة</button><button type="button" onclick="azulRejectCompliment('${c.id}')" class="rounded-xl border border-rose-200 text-rose-600 px-4 py-2 text-xs font-bold">Decline</button></div>`;
                   return `<article data-azul-compliment-index="${i}" class="azul-inbox-card"><div class="flex items-center gap-3 text-right">${azulComplimentAvatar(c,'w-14 h-14 shrink-0')}<span class="font-bold text-sm">${azulEscape(azulComplimentName(c))}</span></div><p class="azul-inbox-message">${azulEscape(c.body||'')}</p>${action}</article>`;
                 }).join(''):'<div class="azul-inbox-empty"><img class="azul-inbox-empty-art" src="./compliment-envelope.png" alt="" aria-hidden="true"><strong>لا توجد مجاملات واردة حالياً</strong><p>ستظهر هنا المجاملات التي تصلك.</p></div>'}
               </div>
@@ -12529,5 +12555,20 @@ html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img
   overflow:hidden!important;
   text-overflow:ellipsis!important;
   white-space:nowrap!important;
+}
+</style>
+
+<style id="azul-delete-compliment-button-v1">
+#view-explore .explore-history-card .azul-delete-compliment-btn{
+ position:absolute!important;top:7px!important;left:7px!important;z-index:8!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+ min-width:29px!important;height:29px!important;padding:0 8px!important;border:1px solid rgba(255,255,255,.9)!important;
+ border-radius:999px!important;background:rgba(255,255,255,.94)!important;color:#c2415b!important;
+ box-shadow:0 2px 8px rgba(30,10,40,.2)!important;font-size:11px!important;font-weight:800!important;
+}
+#azul-compliment-inbox .azul-delete-compliment-btn{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ min-height:30px;padding:5px 9px;border:1px solid #f3c6ce;border-radius:999px;
+ background:#fff7f8;color:#bd3450;font-size:11px;font-weight:800;
 }
 </style>
