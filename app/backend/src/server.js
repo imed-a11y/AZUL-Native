@@ -883,7 +883,6 @@ app.get('/api/public/cities', (req, res) => {
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254).transform(v => v.toLowerCase()),
-  phoneNumber: z.string().trim().min(8).max(18),
   password: z.string().min(10).max(72),
   age: z.number().int().min(18).max(100).nullable().optional(),
   gender: z.enum(['male', 'female']).nullable().optional(),
@@ -893,12 +892,7 @@ const registerSchema = z.object({
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
-  const { fullName, email, phoneNumber, password, age, gender, country, city } = parsed.data;
-  const parsedPhone = parsePhoneNumberFromString(phoneNumber);
-  if (!parsedPhone || !parsedPhone.isValid() || !parsedPhone.number.startsWith('+')) {
-    return res.status(400).json({ error: 'INVALID_PHONE_NUMBER' });
-  }
-  const phoneE164 = parsedPhone.number;
+  const { fullName, email, password, age, gender, country, city } = parsed.data;
   const hash = await bcrypt.hash(password, 12);
   const client = await pool.connect();
   try {
@@ -914,11 +908,6 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
       }
       await client.query('DELETE FROM users WHERE id=$1 AND registration_completed=FALSE', [existing.rows[0].id]);
     }
-    const phoneExisting = await client.query('SELECT user_id FROM user_phone_numbers WHERE phone_e164=$1 FOR UPDATE', [phoneE164]);
-    if (phoneExisting.rowCount) {
-      await client.query('ROLLBACK');
-      return res.status(409).json({ error: 'PHONE_ALREADY_REGISTERED' });
-    }
     const result = await client.query(
       `INSERT INTO users(full_name,email,password_hash,age,gender,country,registration_completed,registration_started_at)
        VALUES($1,$2,$3,$4,$5,$6,FALSE,now())
@@ -926,15 +915,12 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
       [fullName, email, hash, age, gender, country || null]
     );
     const user = result.rows[0];
-    await client.query('INSERT INTO user_phone_numbers(user_id,phone_e164,country_iso,national_number) VALUES($1,$2,$3,$4)', [
-      user.id, phoneE164, parsedPhone.country || null, parsedPhone.nationalNumber
-    ]);
     await client.query('INSERT INTO profiles(user_id,city) VALUES($1,$2)', [user.id, city || null]);
     await client.query('COMMIT');
-    res.status(201).json({ token: tokenFor(user), user: { ...user, phone_number: phoneE164 }, isNewUser: true, registrationCompleted: false });
+    res.status(201).json({ token: tokenFor(user), user, isNewUser: true, registrationCompleted: false });
   } catch (e) {
     try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('AZUL registration rollback failed:', rollbackError.message); }
-    if (e.code === '23505') return res.status(409).json({ error: e.constraint?.includes('phone') ? 'PHONE_ALREADY_REGISTERED' : 'EMAIL_ALREADY_REGISTERED' });
+    if (e.code === '23505') return res.status(409).json({ error: 'EMAIL_ALREADY_REGISTERED' });
     throw e;
   } finally {
     client.release();
