@@ -12652,3 +12652,19 @@ html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img
  background:#fff7f8;color:#bd3450;font-size:11px;font-weight:800;
 }
 </style>
+
+<style id="azul-community-scroll-stability">
+  /* Prevent Android WebView scroll anchoring from moving Community while
+     the feed content and its images are rendered or refreshed. */
+  #view-jamaa,
+  #view-jamaa > div,
+  #view-jamaa #jamaa-feed,
+  #view-jamaa #jamaa-feed > article {
+    overflow-anchor: none !important;
+  }
+  #view-jamaa {
+    scroll-behavior: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+</style>
