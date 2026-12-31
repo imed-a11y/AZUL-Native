@@ -6589,11 +6589,31 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         function openNewPostModal() {
             selectedNewPostCategory='نقاش الزواج';
+            const modal=document.getElementById('new-post-modal');
+            const title=modal?.querySelector('h3');
+            if(title) title.textContent=azulT('منشور جديد في جماعة 💜');
             const postContent=document.getElementById('new-post-content');
             if(postContent){postContent.placeholder=azulT('شارك سؤالك، نصيحتك، أو تجربتك مع مجتمع Azul...');postContent.value='';}
-            ['poll-opt-1','poll-opt-2','poll-opt-3'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+            const categoryLabels=['نقاش الزواج','نصائح وتجارب','استطلاع رأي 📊'];
+            document.querySelectorAll('.post-cat-btn').forEach((b,i)=>{
+                b.textContent=azulT(categoryLabels[i]||b.textContent.trim());
+                b.classList.toggle('bg-AzulRoyal',i===0);b.classList.toggle('text-white',i===0);
+                b.classList.toggle('bg-neutral-100',i!==0);b.classList.toggle('text-neutral-700',i!==0);
+            });
+            const pollToggle=modal?.querySelector('button[onclick*="poll-builder-fields"]');
+            if(pollToggle){
+                const icon=pollToggle.querySelector('i');
+                pollToggle.textContent=azulT(' + إضافة خيارات تصويت (استطلاع رأي)');
+                if(icon) pollToggle.prepend(icon);
+            }
+            const pollPlaceholders=['الخيار الأول (مثال: نعم بالتأكيد)','الخيار الثاني (مثال: يعتمد على الظروف)','الخيار الثالث (اختياري)'];
+            ['poll-opt-1','poll-opt-2','poll-opt-3'].forEach((id,i)=>{
+                const el=document.getElementById(id);
+                if(el){el.placeholder=azulT(pollPlaceholders[i]);el.value='';}
+            });
+            const publishButton=modal?.querySelector('button[onclick="publishJamaaPost()"]');
+            if(publishButton) publishButton.textContent=azulT('نشر في مجتمع جماعة');
             document.getElementById('poll-builder-fields')?.classList.add('hidden');
-            document.querySelectorAll('.post-cat-btn').forEach((b,i)=>{b.classList.toggle('bg-AzulRoyal',i===0);b.classList.toggle('text-white',i===0);b.classList.toggle('bg-neutral-100',i!==0);b.classList.toggle('text-neutral-700',i!==0);});
             document.getElementById('new-post-modal').classList.remove('hidden');
         }
 
