@@ -6406,7 +6406,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         async function openJamaaPublisherProfile(userId) {
-            if (!azulRealUUID(userId)) { openToast('ملف الناشر غير متاح'); return; }
+            if (!azulRealUUID(userId)) { openToast(azulT('ملف الناشر غير متاح')); return; }
             try {
                 // Refresh VIP status when opening a publisher profile.
                 try {
@@ -6427,7 +6427,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 appState.jamaaPublisherProfiles[String(userId)]=profile;
                 openFullProfileDetail(null,profile);
             } catch(e) {
-                openToast(e.message==='PROFILE_NOT_FOUND'?'ملف الناشر غير متاح':'تعذر تحميل ملف الناشر: '+e.message);
+                openToast(e.message==='PROFILE_NOT_FOUND'?azulT('ملف الناشر غير متاح'):'تعذر تحميل ملف الناشر: '+e.message);
             }
         }
         async function openJamaaPublisherMessage(userId) {
