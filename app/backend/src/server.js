@@ -1448,9 +1448,20 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const isVip = String(own.azul_vip_active || '').toLowerCase() === 'true';
   const requestedTravelCode = String(req.query.travelCountryCode || '').trim().toUpperCase();
   const requestedFilterCode = String(req.query.countryCode || '').trim().toUpperCase();
-  const targetCountryCode = (isVip && /^[A-Z]{2}$/.test(requestedTravelCode))
+  const hasTravelCountry = /^[A-Z]{2}$/.test(requestedTravelCode);
+  const hasFilterCountry = /^[A-Z]{2}$/.test(requestedFilterCode);
+  // International discovery is a paid feature. Enforce this from the
+  // authenticated account's server-side registration country and VIP flag;
+  // never trust a country code supplied by the client.
+  if (!isVip && (
+    (hasTravelCountry && (!ownCountryCode || requestedTravelCode !== ownCountryCode)) ||
+    (hasFilterCountry && (!ownCountryCode || requestedFilterCode !== ownCountryCode))
+  )) {
+    return res.status(403).json({ error: 'VIP_REQUIRED_COUNTRY_SEARCH' });
+  }
+  const targetCountryCode = (isVip && hasTravelCountry)
     ? requestedTravelCode
-    : (/^[A-Z]{2}$/.test(requestedFilterCode) ? requestedFilterCode : ownCountryCode);
+    : (hasFilterCountry ? requestedFilterCode : ownCountryCode);
   const targetCountryNames = targetCountryCode
     ? [...new Set([...azulCountryCodes.entries()].filter(([, code]) => code === targetCountryCode).map(([name]) => String(name).toLocaleLowerCase()))]
     : (ownCountry ? [ownCountry.toLocaleLowerCase()] : []);
