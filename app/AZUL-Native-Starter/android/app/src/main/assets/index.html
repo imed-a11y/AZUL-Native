@@ -6805,15 +6805,16 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             const rawTitle=String(window.azulGoldModalRawTitle||'عضوية Azul VIP');
             const rawSubtitle=String(window.azulGoldModalRawSubtitle||'');
             const countryPrompt=rawTitle.includes('تغيير الدولة والولاية');
+            const privateBrowsePrompt=rawSubtitle==='تصفح الملفات الشخصية بخصوصية تامة متاح لأعضاء Azul VIP.';
             const copy={
-                ar:{countryTitle:'تغيير الدولة والولاية ميزة حصرية لعضوية Azul VIP 👑',countrySubtitle:'اشترك في Azul VIP لتتمكن من تغيير الدولة والولاية في ملفك الشخصي.',one:'شهر واحد',oneHint:'تجربة سريعة',three:'3 أشهر',popular:'الأكثر طلباً',save:'وفّر 25% شهرياً',six:'6 أشهر',sixHint:'أفضل قيمة للزواج الجاد',activate:'تفعيل',month:'شهر',months:'أشهر'},
-                en:{countryTitle:'Changing your country and state is an exclusive Azul VIP benefit 👑',countrySubtitle:'Subscribe to Azul VIP to change the country and state on your profile.',one:'One month',oneHint:'Quick start',three:'3 months',popular:'Most popular',save:'Save 25% per month',six:'6 months',sixHint:'Best value for serious marriage',activate:'Activate',month:'month',months:'months'},
+                ar:{countryTitle:'تغيير الدولة والولاية ميزة حصرية لعضوية Azul VIP 👑',countrySubtitle:'اشترك في Azul VIP لتتمكن من تغيير الدولة والولاية في ملفك الشخصي.',privateSubtitle:'تصفح الملفات الشخصية بخصوصية تامة متاح لأعضاء Azul VIP.',one:'شهر واحد',oneHint:'تجربة سريعة',three:'3 أشهر',popular:'الأكثر طلباً',save:'وفّر 25% شهرياً',six:'6 أشهر',sixHint:'أفضل قيمة للزواج الجاد',activate:'تفعيل',month:'شهر',months:'أشهر'},
+                en:{countryTitle:'Changing your country and state is an exclusive Azul VIP benefit 👑',countrySubtitle:'Subscribe to Azul VIP to change the country and state on your profile.',privateSubtitle:'Browse profiles with complete privacy — available to Azul VIP members.',one:'One month',oneHint:'Quick start',three:'3 months',popular:'Most popular',save:'Save 25% per month',six:'6 months',sixHint:'Best value for serious marriage',activate:'Activate',month:'month',months:'months'},
                 ms:{countryTitle:'Menukar negara dan negeri ialah manfaat eksklusif Azul VIP 👑',countrySubtitle:'Langgan Azul VIP untuk menukar negara dan negeri pada profil anda.',one:'1 bulan',oneHint:'Permulaan pantas',three:'3 bulan',popular:'Paling popular',save:'Jimat 25% sebulan',six:'6 bulan',sixHint:'Nilai terbaik untuk perkahwinan serius',activate:'Aktifkan',month:'bulan',months:'bulan'},
                 id:{countryTitle:'Mengubah negara dan provinsi adalah manfaat eksklusif Azul VIP 👑',countrySubtitle:'Berlangganan Azul VIP untuk mengubah negara dan provinsi di profil Anda.',one:'1 bulan',oneHint:'Mulai dengan cepat',three:'3 bulan',popular:'Paling populer',save:'Hemat 25% per bulan',six:'6 bulan',sixHint:'Nilai terbaik untuk pernikahan serius',activate:'Aktifkan',month:'bulan',months:'bulan'}
             };
             const t=copy[lang]||copy.en;
             if(titleNode) titleNode.textContent=countryPrompt?t.countryTitle:(typeof azulT==='function'?azulT(rawTitle):rawTitle);
-            if(subtitleNode) subtitleNode.textContent=countryPrompt?t.countrySubtitle:(typeof azulT==='function'?azulT(rawSubtitle):rawSubtitle);
+            if(subtitleNode) subtitleNode.textContent=countryPrompt?t.countrySubtitle:(privateBrowsePrompt&&lang==='en'?t.privateSubtitle:(typeof azulT==='function'?azulT(rawSubtitle):rawSubtitle));
             const plans=modal.querySelectorAll('.gold-plan-option');
             if(plans[0]){
                 const a=plans[0].querySelector('div > span:first-child');
