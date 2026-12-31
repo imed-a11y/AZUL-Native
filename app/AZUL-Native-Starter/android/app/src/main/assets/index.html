@@ -7247,8 +7247,11 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const trigger = document.querySelector(`[data-edit-picker-for="${select.id}"]`);
                 if (!trigger) return;
                 const value = currentLabel(select);
-                trigger.querySelector('.azul-edit-picker-value').textContent = pickerText(value);
-                trigger.setAttribute('aria-label', pickerText(value));
+                const isCountryField = select.id === 'edit-country-select' || select.id === 'edit-pref-location';
+                const country = isCountryField ? AZUL_EDIT_COUNTRY_OPTIONS.find(item => item.ar === select.value || item.ar === value) : null;
+                const displayValue = country ? localizedEditCountry(country) : pickerText(value);
+                trigger.querySelector('.azul-edit-picker-value').textContent = displayValue;
+                trigger.setAttribute('aria-label', displayValue);
             }
             function pickerLanguage() {
                 const raw = String(document.documentElement.lang || 'ar').toLowerCase();
