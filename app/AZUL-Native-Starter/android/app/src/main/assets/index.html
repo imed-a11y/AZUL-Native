@@ -8822,7 +8822,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           } else if (key === 'email') {
             const field = document.getElementById('azul-editor-value');
             const email = String(field?.value || '').trim().toLowerCase();
-            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
               openToast('يرجى إدخال بريد إلكتروني صحيح.');
               field?.focus();
               return;
