@@ -1601,8 +1601,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
       function azulCleanProfileName(value){
         return String(value??'')
           .normalize('NFKC')
-          .replace(/[\u200B-\u200D\uFEFF]/g,'')
-          .replace(/\s*[-‐‑‒–—―﹘﹣－]\s*(?:what|apa)\s*\??\s*$/i,'')
+          .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu,'')
+          .replace(/[\s\p{Pd}\u2212\uFE58\uFE63\uFF0D]+(?:what|apa)[\s\p{P}]*$/iu,'')
           .replace(/\s+/g,' ')
           .trim();
       }
