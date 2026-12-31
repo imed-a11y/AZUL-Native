@@ -3673,6 +3673,8 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
 
         window.onload = async () => {
             if (azulToken()) {
+                // Every authenticated app launch starts at the Marriage home tab.
+                appState.activeTab = 'marriage';
                 try { await loadCloudMe(); } catch (error) {
                     console.warn('AZUL session refresh failed:', error);
                     if (error && (error.status === 401 || error.status === 403)) {
@@ -3828,6 +3830,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 window.__azulRegistrationPending = false;
                 const adminCheck = azulRedirectAdminIfAuthorized();
                 appState.isAuthenticated = true;
+                appState.activeTab = 'marriage';
                 appState.userProfile.name = result.user.full_name || appState.userProfile.name;
                 await loadCloudMe({ waitForSettings: false, waitForAlbum: false });
                 if (await adminCheck) { azulAuthFrameResult(true); return; }
@@ -3880,6 +3883,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
                 if (await azulRedirectAdminIfAuthorized()) return;
                 appState.isAuthenticated = true;
+                appState.activeTab = 'marriage';
                 await loadCloudMe();
                 enforceAuthGate(); syncUserProfileUI();
                 openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
@@ -9012,9 +9016,11 @@ window.addEventListener('message', async function(event) {
     try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
     if (await azulRedirectAdminIfAuthorized()) { azulAuthFrameResult(true); return; }
     appState.isAuthenticated = true;
+    appState.activeTab = 'marriage';
     await loadCloudMe();
     enforceAuthGate();
     syncUserProfileUI();
+    try { switchMainTab('marriage'); } catch (uiError) { console.warn('AZUL post-login home tab refresh failed:', uiError); }
     openToast('تم تسجيل الدخول بنجاح إلى حسابك في Azul 🔓');
     azulAuthFrameResult(true);
   } catch (error) {
