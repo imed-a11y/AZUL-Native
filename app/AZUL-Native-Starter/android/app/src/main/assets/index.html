@@ -4454,24 +4454,29 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 // account before deciding which country is available to a free user.
                 if(appState.isAuthenticated){
                     try{
-                        const [account,settingsResult]=await Promise.all([
-                            azulApi('/api/me',{timeoutMs:12000}),
-                            azulApi('/api/me/settings',{timeoutMs:12000})
-                        ]);
-                        const settings=settingsResult?.settings||settingsResult?.data?.settings||{};
+                        // Fetch the canonical account country independently.
+                        // A settings request failure must not discard a successful /api/me response.
+                        const account=await azulApi('/api/me',{timeoutMs:12000});
+                        const accountCountry=String(account?.user?.country||'').trim();
                         const accountOnboarding=account?.user?.onboarding_profile||account?.user?.onboardingProfile||{};
+                        let settings={};
+                        try{
+                            const settingsResult=await azulApi('/api/me/settings',{timeoutMs:12000});
+                            settings=settingsResult?.settings||settingsResult?.data?.settings||{};
+                        }catch(settingsError){
+                            console.warn('AZUL country picker settings refresh unavailable:',settingsError);
+                        }
                         const onboarding={
                             ...accountOnboarding,
                             ...(settings.profile?.onboardingProfile||{}),
                             ...(settings.onboardingProfile||{})
                         };
-                        // The country stored on the authenticated users row is
-                        // the canonical registration country. Settings can hold
-                        // stale onboarding values from an older session/device.
-                        const accountCountry=String(account?.user?.country||'').trim();
+                        // The account country is authoritative; ignore stale country
+                        // names/codes kept in old onboarding settings.
                         if(accountCountry){
                             onboarding.country=accountCountry;
                             onboarding.countryName=accountCountry;
+                            appState.userProfile.country=accountCountry;
                         }
                         appState.userProfile.onboardingProfile={
                             ...(appState.userProfile.onboardingProfile||{}),
