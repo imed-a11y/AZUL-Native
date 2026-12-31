@@ -941,28 +941,18 @@ app.post('/api/auth/register', asyncRoute(async (req, res) => {
   }
 }));
 
-const loginSchema = z.object({ identifier: z.string().trim().min(3).max(254), password: z.string().min(1).max(72) });
+const loginSchema = z.object({ email: z.string().trim().email().transform(v => v.toLowerCase()), password: z.string().min(1).max(72) });
 app.post('/api/auth/login', asyncRoute(async (req, res) => {
-  const rawIdentifier = String(req.body?.identifier || req.body?.email || '').trim();
-  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawIdentifier);
-  let lookup = rawIdentifier.toLowerCase();
-  if (!isEmail) {
-    const parsedPhone = parsePhoneNumberFromString(rawIdentifier);
-    if (!parsedPhone || !parsedPhone.isValid() || !parsedPhone.number.startsWith('+')) {
-      return res.status(400).json({ error: 'INVALID_INPUT' });
-    }
-    lookup = parsedPhone.number;
-  }
-  const parsed = loginSchema.safeParse({ identifier: lookup, password: req.body?.password });
+  const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT' });
-  const result = isEmail
-    ? await pool.query("SELECT id,full_name,email,password_hash,age,gender,country,created_at,status,deletion_requested_at,registration_completed,(status='deleted' AND deletion_requested_at > now()-interval '14 days') AS deletion_reversible FROM users WHERE email=$1", [lookup])
-    : await pool.query("SELECT u.id,u.full_name,u.email,u.password_hash,u.age,u.gender,u.country,u.created_at,u.status,u.deletion_requested_at,u.registration_completed,(u.status='deleted' AND u.deletion_requested_at > now()-interval '14 days') AS deletion_reversible FROM users u JOIN user_phone_numbers p ON p.user_id=u.id WHERE p.phone_e164=$1", [lookup]);
+  const result = await pool.query("SELECT id,full_name,email,password_hash,age,gender,country,created_at,status,deletion_requested_at,registration_completed,(status='deleted' AND deletion_requested_at > now()-interval '14 days') AS deletion_reversible FROM users WHERE email=$1", [parsed.data.email]);
   const user = result.rows[0];
   if (!user || !(await bcrypt.compare(parsed.data.password, user.password_hash))) return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
   if (!user.registration_completed) return res.status(403).json({ error: 'REGISTRATION_INCOMPLETE' });
   if (user.status === 'deleted') {
-    if (!user.deletion_reversible) return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
+    if (!user.deletion_reversible) {
+      return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
+    }
     const restoreClient = await pool.connect();
     try {
       await restoreClient.query('BEGIN');
@@ -970,14 +960,20 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
         "UPDATE users SET status='active',deletion_requested_at=NULL WHERE id=$1 AND status='deleted' AND deletion_requested_at > now()-interval '14 days' RETURNING id",
         [user.id]
       );
-      if (!restored.rowCount) { await restoreClient.query('ROLLBACK'); return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' }); }
+      if (!restored.rowCount) {
+        await restoreClient.query('ROLLBACK');
+        return res.status(410).json({ error: 'ACCOUNT_DELETION_FINALIZED' });
+      }
       await restoreClient.query("UPDATE profiles SET visibility='public',account_state='active',updated_at=now() WHERE user_id=$1", [user.id]);
       await restoreClient.query('COMMIT');
-      user.status='active'; user.deletion_requested_at=null;
+      user.status='active';
+      user.deletion_requested_at=null;
     } catch (e) {
       await restoreClient.query('ROLLBACK').catch(() => {});
       throw e;
-    } finally { restoreClient.release(); }
+    } finally {
+      restoreClient.release();
+    }
   }
   if (user.status !== 'active') return res.status(401).json({ error: 'INVALID_CREDENTIALS' });
   const client = await pool.connect();
@@ -990,9 +986,13 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
   } catch (e) {
     try { await client.query('ROLLBACK'); } catch (rollbackError) { console.error('AZUL login profile rollback failed:', rollbackError.message); }
     throw e;
-  } finally { client.release(); }
+  } finally {
+    client.release();
+  }
   await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
-  delete user.password_hash; delete user.status; delete user.deletion_requested_at;
+  delete user.password_hash;
+  delete user.status;
+  delete user.deletion_requested_at;
   res.json({ token: tokenFor(user), user });
 }));
 
