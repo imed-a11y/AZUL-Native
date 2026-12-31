@@ -8252,6 +8252,23 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             }
         }
 
+        function azulTranslateToastMessage(message) {
+            const raw = String(message || '');
+            const lang = document.documentElement.lang || 'ar';
+            if (lang !== 'en') return lang === 'ar' ? raw : azulT(raw);
+
+            let match = raw.match(/^أهلاً بك يا (.+) في تطبيق Azul 💜 أكمل المراحل الخمس لتفعيل حسابك\.$/);
+            if (match) return `Welcome, ${match[1]} to AZUL 💜 Complete the five steps to activate your account.`;
+
+            match = raw.match(/^تم استرجاع ملف (.+) بنجاح 💜$/);
+            if (match) return `Profile ${match[1]} has been restored successfully 💜`;
+
+            match = raw.match(/^جارٍ رفع الصورة (\d+) من (\d+) إلى التخزين السحابي\.\.\.$/);
+            if (match) return `Uploading photo ${match[1]} of ${match[2]} to cloud storage...`;
+
+            return azulT(raw);
+        }
+
         function openToast(message, durationMs = 2500) {
             const container = document.getElementById('toast-container');
             if (!container) {
@@ -8263,9 +8280,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             toast.setAttribute('role', 'status');
             toast.setAttribute('aria-live', 'polite');
             const text = document.createElement('span');
-            const toastLang=document.documentElement.lang||'ar';
-            const toastMessage=String(message||'');
-            text.textContent=toastLang==='ar'?toastMessage:azulT(toastMessage);
+            text.textContent = azulTranslateToastMessage(message);
             toast.appendChild(text);
             container.appendChild(toast);
 
