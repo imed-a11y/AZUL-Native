@@ -8363,6 +8363,9 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             match = raw.match(/^جارٍ رفع الصورة (\d+) من (\d+) إلى التخزين السحابي\.\.\.$/);
             if (match) return `Uploading photo ${match[1]} of ${match[2]} to cloud storage...`;
 
+            if (raw === 'تم تفعيل تعتيم الصور لحماية خصوصيتك 🔒') return 'Photo blurring enabled to protect your privacy 🔒';
+            if (raw === 'تم إظهار صورك للجميع') return 'Your photos are now visible to everyone.';
+
             return azulT(raw);
         }
 
