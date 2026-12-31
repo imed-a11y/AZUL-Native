@@ -5552,24 +5552,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
             saveState();
             closeModal('filter-modal');
             try { await azulLoadCloudProfiles(); }
-            catch (error) {
-                console.warn('AZUL filter profile refresh failed:', error);
-                if (error?.code === 'VIP_REQUIRED_COUNTRY_SEARCH') {
-                    appState.isGold = false;
-                    const registered = azulRegisteredCountryValue();
-                    appState.filters.city = registered || 'all';
-                    const countrySelect = document.getElementById('filter-city-select');
-                    if (countrySelect) {
-                        countrySelect.value = registered || 'all';
-                        updateCountryPickerTrigger(countrySelect.options[countrySelect.selectedIndex]);
-                    }
-                    saveState();
-                    openGoldModal(
-                        azulT('ميزة حصرية لمشتركي Azul VIP 👑'),
-                        azulT('البحث عن أشخاص في دولة أخرى غير دولة التسجيل متاح لمشتركي Azul VIP فقط. اشترك في Azul VIP لفتح البحث الدولي.')
-                    );
-                }
-            }
+            catch (error) { console.warn('AZUL filter profile refresh failed:', error); }
             renderDiscoveryCards();
             openToast(`${azulT('تم تطبيق الفلاتر')} (${getFilteredProfiles().length} ${azulT('ملف متطابق')}) 🎯`);
         }
