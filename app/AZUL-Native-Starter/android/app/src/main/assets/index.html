@@ -4414,9 +4414,61 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             if(!panel.classList.contains('hidden')){renderCountryPicker('');if(search){search.value='';}}
         }
         function filterCountryPicker(value){renderCountryPicker(value);}
+        function azulRegisteredCountryValue(){
+            const clean=value=>String(value??'').trim();
+            const candidates=[
+                appState.userProfile?.country,
+                appState.userProfile?.countryName,
+                appState.userProfile?.country_name,
+                appState.userProfile?.onboardingProfile?.country,
+                appState.userProfile?.onboardingProfile?.countryName,
+                appState.registration?.country,
+                appState.registration?.countryName
+            ].map(clean).filter(Boolean);
+            try{
+                const raw=localStorage.getItem('azul_onboarding_profile');
+                if(raw){
+                    const saved=JSON.parse(raw)||{};
+                    [saved.country,saved.countryName,saved.country_name].map(clean).filter(Boolean).forEach(value=>candidates.push(value));
+                }
+            }catch(error){console.warn('AZUL registered country recovery failed:',error);}
+            const select=document.getElementById('filter-city-select');
+            if(!select||!candidates.length) return '';
+            const normalize=value=>clean(value).toLocaleLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z\\u0600-\\u06ff]/g,'');
+            for(const option of Array.from(select.options)){
+                if(option.value==='all') continue;
+                const names=[option.value,option.dataset.nameEn,option.dataset.nameAr,option.textContent].map(normalize).filter(Boolean);
+                if(candidates.some(candidate=>{
+                    const key=normalize(candidate);
+                    return key && names.some(name=>name===key || name.includes(key) || key.includes(name));
+                })) return option.value;
+            }
+            return '';
+        }
+        function azulCanUseCountrySearch(value,showGate=true){
+            const selected=String(value||'all').trim().toUpperCase();
+            if(selected==='ALL'||appState.isGold===true) return true;
+            const registered=azulRegisteredCountryValue();
+            if(!registered||selected===String(registered).toUpperCase()) return true;
+            if(showGate){
+                openGoldModal(
+                    azulT('ميزة حصرية لمشتركي Azul VIP 👑'),
+                    azulT('البحث عن أشخاص في دولة أخرى غير دولة التسجيل متاح لمشتركي Azul VIP فقط. اشترك في Azul VIP لفتح البحث الدولي.')
+                );
+            }
+            return false;
+        }
         function selectPickerCountry(value){
             const select=document.getElementById('filter-city-select');
             if(!select) return;
+            if(!azulCanUseCountrySearch(value)){
+                const registered=azulRegisteredCountryValue();
+                if(registered) select.value=registered;
+                const option=select.options[select.selectedIndex];
+                updateCountryPickerTrigger(option);
+                document.getElementById('country-picker-panel')?.classList.add('hidden');
+                return;
+            }
             select.value=value;
             const option=select.options[select.selectedIndex];
             updateCountryPickerTrigger(option);
@@ -5442,8 +5494,14 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
         }
 
         function applyRealFilters() {
+            const requestedCountry=document.getElementById('filter-city-select').value;
+            if(!azulCanUseCountrySearch(requestedCountry)){
+                const registered=azulRegisteredCountryValue();
+                if(registered) selectPickerCountry(registered);
+                return;
+            }
             appState.filters.maxAge = Number(document.getElementById('filter-max-age').value);
-            appState.filters.city = document.getElementById('filter-city-select').value;
+            appState.filters.city = requestedCountry;
             appState.lastSearchCity = appState.filters.city !== 'all' ? appState.filters.city : appState.lastSearchCity;
             appState.filters.verifiedOnly = document.getElementById('filter-verified-only').checked;
             appState.filters.distanceKm = Number(document.getElementById('filter-distance-km').value || 0);
