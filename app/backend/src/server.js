@@ -1301,6 +1301,23 @@ app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
   const r = await pool.query(
     `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
+       COALESCE(
+         NULLIF(BTRIM(us.settings->'onboardingProfile'->>'profession'),''),
+         NULLIF(BTRIM(us.settings->'onboardingProfile'->>'occupation'),''),
+         NULLIF(BTRIM(us.settings->'onboardingProfile'->>'job'),''),
+         NULLIF(BTRIM(us.settings->'onboardingProfile'->>'work'),''),
+         NULLIF(BTRIM(us.settings->'profile'->'onboardingProfile'->>'profession'),''),
+         NULLIF(BTRIM(us.settings->'profile'->'onboardingProfile'->>'occupation'),''),
+         NULLIF(BTRIM(us.settings->'profile'->'onboardingProfile'->>'job'),''),
+         NULLIF(BTRIM(us.settings->'profile'->'onboardingProfile'->>'work'),''),
+         NULLIF(BTRIM(us.settings->'profile'->>'profession'),''),
+         NULLIF(BTRIM(us.settings->'profile'->>'occupation'),''),
+         NULLIF(BTRIM(us.settings->'profile'->>'job'),''),
+         NULLIF(BTRIM(us.settings->>'profession'),''),
+         NULLIF(BTRIM(us.settings->>'occupation'),''),
+         NULLIF(BTRIM(us.settings->>'job'),''),
+         NULLIF(BTRIM(us.settings->>'work'),'')
+       ) AS profession,
        COALESCE(photo_data.photos,'[]'::jsonb) AS photos
      FROM users u JOIN profiles p ON p.user_id=u.id
      LEFT JOIN user_settings us ON us.user_id=u.id
@@ -1585,6 +1602,23 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        COALESCE(ua.last_active_at >= now() - interval '6 hours', false) AS is_recently_active,
        (COALESCE(us.settings->>'azulVipActive','false') = 'true') AS azul_vip_active,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
+       COALESCE(
+         NULLIF(BTRIM(us.settings->'onboardingProfile'->>'profession'),''),
+         NULLIF(BTRIM(us.settings->'onboardingProfile'->>'occupation'),''),
+         NULLIF(BTRIM(us.settings->'onboardingProfile'->>'job'),''),
+         NULLIF(BTRIM(us.settings->'onboardingProfile'->>'work'),''),
+         NULLIF(BTRIM(us.settings->'profile'->'onboardingProfile'->>'profession'),''),
+         NULLIF(BTRIM(us.settings->'profile'->'onboardingProfile'->>'occupation'),''),
+         NULLIF(BTRIM(us.settings->'profile'->'onboardingProfile'->>'job'),''),
+         NULLIF(BTRIM(us.settings->'profile'->'onboardingProfile'->>'work'),''),
+         NULLIF(BTRIM(us.settings->'profile'->>'profession'),''),
+         NULLIF(BTRIM(us.settings->'profile'->>'occupation'),''),
+         NULLIF(BTRIM(us.settings->'profile'->>'job'),''),
+         NULLIF(BTRIM(us.settings->>'profession'),''),
+         NULLIF(BTRIM(us.settings->>'occupation'),''),
+         NULLIF(BTRIM(us.settings->>'job'),''),
+         NULLIF(BTRIM(us.settings->>'work'),'')
+       ) AS profession,
        p.latitude,p.longitude,
        COALESCE(photo_data.photos, '[]'::jsonb) AS photos,
        CASE WHEN $2::boolean AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL
