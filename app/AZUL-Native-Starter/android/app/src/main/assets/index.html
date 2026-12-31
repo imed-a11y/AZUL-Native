@@ -9991,7 +9991,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               intent:registration.intent || registration.relationshipIntent || '',
               azulVipActive: x.azul_vip_active === true || x.azul_vip_active === 'true' || x.azulVipActive === true || x.azulVipActive === 'true',
               bio:x.bio || registration.bio || registration.about || '',
-              verified:!!x.verified, online:x.is_online===true || x.is_online==='true',
+              verified:!!x.verified, online:onlineOnly ? (x.is_recently_active===true || x.is_recently_active==='true') : (x.is_online===true || x.is_online==='true'),
               lastActiveAt:x.last_active_at || null,
               img:photos[0]||'', avatar_url:fallback, photos, photoMetadata, messages:[]
             };
