@@ -9292,8 +9292,8 @@ window.addEventListener('message', async function(event) {
   if (registering && !isEmail) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال بريد إلكتروني صحيح.'); return;
   }
-  if (!registering && !isEmail && !/^\+[1-9][0-9]{7,14}$/.test(identifier.replace(/[\s()-]/g,''))) {
-    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'أدخل البريد الإلكتروني أو رقم الهاتف الدولي مع رمز الدولة.'); return;
+  if (!registering && !isEmail) {
+    azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال بريد إلكتروني صحيح.'); return;
   }
   if (registering && String(data.fullName || '').trim().length < 2) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال الاسم الكامل.'); return;
@@ -9315,7 +9315,7 @@ window.addEventListener('message', async function(event) {
       method: 'POST',
       body: JSON.stringify(registering
         ? {fullName: data.fullName.trim(), email, phoneNumber, age: null, gender: null}
-        : {identifier, password})
+        : {email: identifier, password})
     });
     if (!result?.token || !result?.user?.id) throw Object.assign(new Error('INVALID_SERVER_RESPONSE'), {code:'INVALID_SERVER_RESPONSE'});
     localStorage.setItem(AZUL_TOKEN_KEY, result.token);
