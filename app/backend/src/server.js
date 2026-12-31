@@ -1277,44 +1277,51 @@ async function azulGeocodeRegisteredState(state, country, countryCode = null) {
   const cached = azulCityGeoCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   const norm = value => String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const wantedCountry = norm(cleanCountry), wantedState = norm(cleanState);
+  const target = norm(cleanState), wantedCountry = norm(cleanCountry), wantedCode = String(countryCode || '').toLowerCase();
+  const stateAliases = { 'bavaria':'bayern', 'munich':'bayern', 'sao paulo':'sao paulo', 'riyadh province':'riyadh', 'province of riyadh':'riyadh' };
+  const targets = new Set([target, norm(stateAliases[target] || '')].filter(Boolean));
   let value = null;
-  // Prefer an administrative boundary centroid so distances are state-to-state,
-  // not city-to-city. Nominatim returns the centre of the matched state/province.
   try {
     const url = new URL('https://nominatim.openstreetmap.org/search');
-    url.search = new URLSearchParams({ state: cleanState, country: cleanCountry, format: 'jsonv2', limit: '5' }).toString();
+    url.search = new URLSearchParams({ q: cleanState + ', ' + cleanCountry, format: 'jsonv2', limit: '20', addressdetails: '1' }).toString();
     const response = await fetch(url, {
       headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (state-to-state distance)' },
-      signal: AbortSignal.timeout(9000)
+      signal: AbortSignal.timeout(10000)
     });
     if (response.ok) {
       const results = await response.json();
-      const selected = (Array.isArray(results) ? results : []).find(item => {
-        const display = norm(item.display_name);
-        return display.includes(wantedCountry) && display.includes(wantedState) && item.lat && item.lon;
+      const matches = (Array.isArray(results) ? results : []).filter(item => {
+        const address = item.address || {};
+        const cc = String(address.country_code || '').toLowerCase();
+        const countryMatch = wantedCode ? cc === wantedCode :
+          (norm(address.country) === wantedCountry || norm(item.display_name).includes(wantedCountry));
+        const adminNames = [item.name, address.state, address.province, address.region, address.state_district, address.county]
+          .map(norm).filter(Boolean);
+        const stateMatch = adminNames.some(name => targets.has(name));
+        return countryMatch && stateMatch && item.lat && item.lon;
       });
+      // Prefer a result explicitly tagged as an administrative boundary.
+      const selected = matches.find(item => item.type === 'administrative') || matches[0] || null;
       if (selected) value = { latitude:Number(selected.lat), longitude:Number(selected.lon) };
     }
   } catch (error) {
     console.warn('AZUL administrative boundary lookup failed:', cleanState, cleanCountry, error?.message || error);
   }
-  // Fallback to Open-Meteo administrative-name matching if boundary lookup is unavailable.
   if (!value) {
-    const params = new URLSearchParams({ name: cleanState, count: '20', language: 'en', format: 'json' });
+    const params = new URLSearchParams({ name: cleanState, count: '30', language: 'en', format: 'json' });
     const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params.toString(), {
       headers: { 'Accept': 'application/json', 'User-Agent': 'AZUL-app/1.0 (registered-state distance)' },
-      signal: AbortSignal.timeout(7000)
+      signal: AbortSignal.timeout(8000)
     });
     if (response.ok) {
       const payload = await response.json();
       const results = Array.isArray(payload?.results) ? payload.results : [];
-      const wantedCode = String(countryCode || '').toUpperCase();
       const matches = results.filter(item => {
-        const sameCountry = wantedCode ? String(item.country_code || '').toUpperCase() === wantedCode :
-          (norm(item.country) === wantedCountry || norm(item.country).includes(wantedCountry) || wantedCountry.includes(norm(item.country)));
+        const cc = String(item.country_code || '').toLowerCase();
+        const countryMatch = wantedCode ? cc === wantedCode :
+          (norm(item.country) === wantedCountry || norm(item.country).includes(wantedCountry));
         const names = [item.name,item.admin1,item.admin2].map(norm);
-        return sameCountry && (names.includes(wantedState) || names.some(name => name && (name.startsWith(wantedState + ' ') || wantedState.startsWith(name + ' '))));
+        return countryMatch && names.some(name => targets.has(name));
       });
       const selected = matches.find(item => item.feature_code === 'ADM1') || matches[0] || null;
       if (selected && Number.isFinite(Number(selected.latitude)) && Number.isFinite(Number(selected.longitude)))
