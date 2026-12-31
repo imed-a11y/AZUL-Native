@@ -11469,20 +11469,20 @@ select:-webkit-autofill{
   }
 </style>
 
-<style id="azul-menu-profile-crown-avatar-guard-v1">
-/* Keep the VIP crown compact and the menu avatar circular, without changing uploaded image files. */
+<style id="azul-menu-profile-crown-avatar-guard-v2">
+/* Match the original compact English profile proportions in every language. */
 #view-menu #gold-profile-badge{
   display:inline-flex!important;
-  flex:0 0 25px!important;
-  width:25px!important;
-  min-width:25px!important;
-  max-width:25px!important;
-  height:21px!important;
-  min-height:21px!important;
-  max-height:21px!important;
+  flex:0 0 23px!important;
+  width:23px!important;
+  min-width:23px!important;
+  max-width:23px!important;
+  height:19px!important;
+  min-height:19px!important;
+  max-height:19px!important;
   padding:0!important;
   margin:0!important;
-  overflow:hidden!important;
+  overflow:visible!important;
   align-items:center!important;
   justify-content:center!important;
   vertical-align:middle!important;
@@ -11492,25 +11492,26 @@ select:-webkit-autofill{
 }
 #view-menu #gold-profile-badge .profile-gold-crown{
   display:block!important;
-  flex:0 0 25px!important;
-  width:25px!important;
-  min-width:25px!important;
-  max-width:25px!important;
-  height:21px!important;
-  min-height:21px!important;
-  max-height:21px!important;
+  flex:0 0 23px!important;
+  width:23px!important;
+  min-width:23px!important;
+  max-width:23px!important;
+  height:19px!important;
+  min-height:19px!important;
+  max-height:19px!important;
   padding:0!important;
   margin:0!important;
   object-fit:contain!important;
+  object-position:center!important;
   transform:none!important;
 }
 #view-menu .azul-avatar-wrap{
   position:relative!important;
-  flex:0 0 94px!important;
-  width:94px!important;
-  min-width:94px!important;
-  height:94px!important;
-  min-height:94px!important;
+  flex:0 0 84px!important;
+  width:84px!important;
+  min-width:84px!important;
+  height:84px!important;
+  min-height:84px!important;
   aspect-ratio:1/1!important;
   overflow:visible!important;
 }
@@ -11541,6 +11542,15 @@ select:-webkit-autofill{
   object-position:50% 50%!important;
   transform:none!important;
   filter:none!important;
+}
+@media(min-width:391px){
+  #view-menu .azul-avatar-wrap{
+    flex-basis:94px!important;
+    width:94px!important;
+    min-width:94px!important;
+    height:94px!important;
+    min-height:94px!important;
+  }
 }
 </style>
 
