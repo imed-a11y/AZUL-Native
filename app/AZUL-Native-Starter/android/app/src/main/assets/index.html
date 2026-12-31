@@ -9208,6 +9208,8 @@ function azulAuthErrorMessage(error) {
  if(code==='INVALID_GOOGLE_CREDENTIAL')return 'تعذر التحقق من حساب Google. أعد المحاولة.';
  if(code==='GOOGLE_EMAIL_NOT_VERIFIED')return 'يجب استخدام حساب Google ببريد إلكتروني موثّق.';
  if(code==='EMAIL_ALREADY_REGISTERED')return 'هذا البريد مسجل بالفعل. استخدم تسجيل الدخول أو بريداً آخر.';
+ if(code==='PHONE_ALREADY_REGISTERED')return 'رقم الهاتف مسجل بالفعل. استخدم رقماً آخر أو سجّل الدخول.';
+ if(code==='INVALID_PHONE_NUMBER')return 'رقم الهاتف غير صحيح أو لا يطابق رمز الدولة المختار.';
  if(code==='INVALID_INPUT')return 'البيانات المدخلة غير صحيحة. تحقق منها وحاول مجدداً.';
  if(code==='DATABASE_UNAVAILABLE'||code==='DATABASE_RETRY_REQUIRED')return 'قاعدة البيانات مشغولة مؤقتاً. حاول مجدداً بعد قليل.';
  if(code==='ACCOUNT_PROFILE_RESTORE_FAILED'||code==='ACCOUNT_PROFILE_NOT_FOUND')return 'تم التحقق من الحساب لكن تعذر استعادة الملف الشخصي. حاول مجدداً.';
