@@ -8684,7 +8684,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const set = (id, value) => { const el=document.getElementById(id); if(el) el.textContent=value || ''; };
           set('setting-first-name', data.firstName || (profile.name || 'Gio').split(' ')[0]);
           set('setting-dob', data.dob || 'May 26, 1993');
-          set('setting-gender', data.gender || 'Male');
+          const registeredGender = String(profile.gender || '').trim().toLowerCase();
+          const registeredGenderLabel = registeredGender === 'female' ? 'Female'
+            : registeredGender === 'male' ? 'Male'
+            : (data.gender || 'Not specified');
+          set('setting-gender', registeredGenderLabel);
           set('setting-email', profile.email || data.email || 'Add your email address');
           set('setting-phone', data.phone && typeof data.phone==='object' ? (data.phone.dialCode+' '+data.phone.number) : (data.phone || 'Add your phone number'));
           set('setting-language', data.language || 'English');
@@ -8749,8 +8753,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
           azulCurrentSettingEditor=key;
           const data=azulSettingsData();
           const profile=appState.userProfile||{};
-          const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:'1993-05-26',gender:'Male',email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
-          const current=key==='email' ? (profile.email || data.email || defaults.email) : (data[key] !== undefined ? data[key] : defaults[key]);
+          const registeredGender = String(profile.gender || '').trim().toLowerCase();
+          const defaults={firstName:(profile.name||'Gio').split(' ')[0],dob:'1993-05-26',gender:registeredGender==='female'?'Female':registeredGender==='male'?'Male':(data.gender||'Not specified'),email:'',phone:'',language:'English',passcode:'',chaperone:'',visibility:'Everyone'};
+          const current=key==='email' ? (profile.email || data.email || defaults.email)
+            : key==='gender' ? defaults.gender
+            : (data[key] !== undefined ? data[key] : defaults[key]);
           const title=document.getElementById('azul-editor-title'); title.textContent=azulSettingLabels[key]||'Edit setting';
           const host=document.getElementById('azul-editor-fields');
           if(!host){console.error('AZUL editor fields element is missing');return;}
@@ -8845,7 +8852,16 @@ html[lang^="ar"] .azul-card-meta > span > i{
           const saveButton = document.querySelector('#azul-settings-editor [data-save-setting], #azul-settings-editor button[onclick="saveAzulSettingEditor()"]');
           if (saveButton) { if (saveButton.dataset.saving === '1') return; saveButton.dataset.saving = '1'; saveButton.disabled = true; }
           try {
-            if (key === 'email') {
+            if (key === 'gender') {
+              const normalizedGender = String(patch.gender || '').toLowerCase() === 'female' ? 'female' : 'male';
+              const result = await azulApi('/api/me/profile', {
+                method: 'PATCH',
+                body: JSON.stringify({ gender: normalizedGender })
+              });
+              appState.userProfile.gender = result?.user?.gender || normalizedGender;
+              patch.gender = appState.userProfile.gender === 'female' ? 'Female' : 'Male';
+              await azulPersistAccountSettings(patch);
+            } else if (key === 'email') {
               const result = await azulApi('/api/me/email', {
                 method: 'PATCH',
                 body: JSON.stringify({ email: patch.email })
