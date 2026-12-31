@@ -4468,6 +4468,13 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             return /^[A-Z]{2}$/.test(targetCode) && profileCode === targetCode;
         }
 
+        // Apply the server-authoritative block list consistently across every
+        // Explore shelf, including likes, visitors, compliments and history.
+        function azulIsBlockedProfile(profile) {
+            const blockedIds = window.azulBlockedProfileIds instanceof Set ? window.azulBlockedProfileIds : null;
+            return !!(profile && profile.id != null && blockedIds && blockedIds.has(String(profile.id)));
+        }
+
         function getFilteredProfiles() {
             const f = appState.filters;
             const radius = Number(f.distanceKm || 0);
@@ -5620,8 +5627,8 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
         ];
 
         function exploreProfileList() {
-            if (appState.exploreDemoMode && Array.isArray(appState.exploreDemoPeople)) return appState.exploreDemoPeople.filter(p => azulIsOppositeGenderProfile(p) && azulIsTargetCountryProfile(p));
-            return (appState.profiles || []).filter(p => azulIsOppositeGenderProfile(p) && azulIsTargetCountryProfile(p)).map(p => ({...p, img:p.photos?.[0] || p.avatar || p.avatar_url || '', photos:p.photos || [p.avatar || p.avatar_url || '']}));
+            if (appState.exploreDemoMode && Array.isArray(appState.exploreDemoPeople)) return appState.exploreDemoPeople.filter(p => !azulIsBlockedProfile(p) && azulIsOppositeGenderProfile(p) && azulIsTargetCountryProfile(p));
+            return (appState.profiles || []).filter(p => !azulIsBlockedProfile(p) && azulIsOppositeGenderProfile(p) && azulIsTargetCountryProfile(p)).map(p => ({...p, img:p.photos?.[0] || p.avatar || p.avatar_url || '', photos:p.photos || [p.avatar || p.avatar_url || '']}));
         }
 
         function exploreCountablePeople(section) {
@@ -5629,7 +5636,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             const liked = Array.isArray(appState.receivedLikes) ? appState.receivedLikes : [];
             const visitors = Array.isArray(appState.profileVisitors) ? appState.profileVisitors : [];
             const recent = Array.isArray(appState.recentProfiles) ? appState.recentProfiles : [];
-            if (section === 'liked') return liked.filter(azulIsOppositeGenderProfile);
+            if (section === 'liked') return liked.filter(p => !azulIsBlockedProfile(p) && azulIsOppositeGenderProfile(p));
             if (section === 'secondLook') {
                 const incomingCompliments = typeof azulIncomingComplimentsCache !== 'undefined' && Array.isArray(azulIncomingComplimentsCache)
                     ? azulIncomingComplimentsCache : [];
@@ -5656,7 +5663,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                         peopleById.set(key, {...(peopleById.get(key) || {}), ...person});
                     }
                 });
-                return Array.from(peopleById.values());
+                return Array.from(peopleById.values()).filter(p => !azulIsBlockedProfile(p));
             }
             if (section === 'interacted') {
                 const matches = appState.exploreDemoMode && Array.isArray(appState.demoExploreMatches) ? appState.demoExploreMatches : (appState.matches || []);
@@ -5693,9 +5700,9 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                         interactedById.set(key, {...existing, ...person, photos:person.photos || [person.img || person.avatar_url || '']});
                     }
                 });
-                return Array.from(interactedById.values());
+                return Array.from(interactedById.values()).filter(p => !azulIsBlockedProfile(p));
             }
-            if (section === 'visitors') return visitors.filter(azulIsOppositeGenderProfile);
+            if (section === 'visitors') return visitors.filter(p => !azulIsBlockedProfile(p) && azulIsOppositeGenderProfile(p));
             if (section === 'recent') {
                 const cutoff = Date.now() - 15 * 24 * 60 * 60 * 1000;
                 return profiles.filter(p => {
@@ -5703,7 +5710,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     return Number.isFinite(joinedAt) && joinedAt <= Date.now() && joinedAt >= cutoff;
                 }).sort((a,b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
             }
-            if (section === 'online') return (Array.isArray(appState.onlineProfiles) ? appState.onlineProfiles : []).filter(p => p.online === true && azulIsOppositeGenderProfile(p));
+            if (section === 'online') return (Array.isArray(appState.onlineProfiles) ? appState.onlineProfiles : []).filter(p => !azulIsBlockedProfile(p) && p.online === true && azulIsOppositeGenderProfile(p));
             if (section === 'nearby') return profiles.map(p => ({...p, distanceKm:getProfileDistanceKm(p)})).filter(p => p.distanceKm !== null).sort((a,b) => a.distanceKm-b.distanceKm);
             if (section === 'compliment') {
                 // Fail closed on both server and client: never display mixed-country
@@ -5951,7 +5958,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     const opened = !!(x.anyComplimentOpened || x.openedAt || x.readAt || x.opened_at || x.read_at || x.isRead || x.is_read || x.opened === true || x.status === 'read' || x.status === 'opened');
                     return person ? {...person, _complimentId:x.complimentId, _complimentText:x.text, _complimentSentAt:x.sentAt, _complimentOpened:opened} : null;
                 }).filter(Boolean);
-                entries = entries.filter(azulIsOppositeGenderProfile);
+                entries = entries.filter(person => !azulIsBlockedProfile(person) && azulIsOppositeGenderProfile(person));
                 const emptyCopy = {
                     liked: 'People you like will appear here.',
                     passed: 'Profiles you pass will appear here.',
