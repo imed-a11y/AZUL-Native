@@ -930,6 +930,8 @@ body.auth-register-mode .hero-title {
       showAuthFeedback('');
       const fullName = document.getElementById('fullNameInput').value.trim();
       const identifier = document.getElementById('identifierInput').value.trim();
+      const phoneCountry = document.getElementById('phoneCountryInput').value;
+      const phoneNational = document.getElementById('phoneNationalInput').value.replace(/[^0-9]/g, '');
       const password = document.getElementById('passwordInput').value;
       if (authMode === 'register' && fullName.length < 2) {
         showAuthFeedback('يرجى إدخال الاسم الكامل.', 'fullNameInput');
@@ -939,8 +941,16 @@ body.auth-register-mode .hero-title {
         showAuthFeedback('يرجى إدخال البريد الإلكتروني.', 'identifierInput');
         return;
       }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
-        showAuthFeedback('يرجى إدخال بريد إلكتروني صحيح. تسجيل الهاتف غير مفعّل حالياً.', 'identifierInput');
+      if (authMode === 'register' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier)) {
+        showAuthFeedback('يرجى إدخال بريد إلكتروني صحيح.', 'identifierInput');
+        return;
+      }
+      if (authMode === 'login' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier) && !/^\\+[1-9][0-9]{7,14}$/.test(identifier.replace(/[\\s()-]/g,''))) {
+        showAuthFeedback('أدخل البريد الإلكتروني أو رقم الهاتف الدولي مع رمز الدولة.', 'identifierInput');
+        return;
+      }
+      if (authMode === 'register' && (phoneNational.length < 4 || phoneNational.length > 14)) {
+        showAuthFeedback('تحقق من عدد أرقام الهاتف ورمز الدولة.', 'phoneNationalInput');
         return;
       }
       if (!password) {
@@ -962,6 +972,8 @@ body.auth-register-mode .hero-title {
           mode: authMode,
           fullName,
           identifier,
+          phoneCountry,
+          phoneNational,
           password,
           language: window.azulAuthLanguage === 'ar' ? 'ar' : 'en'
         }
