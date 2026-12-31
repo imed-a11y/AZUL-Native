@@ -4457,37 +4457,12 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         // Fetch the canonical account country independently.
                         // A settings request failure must not discard a successful /api/me response.
                         const account=await azulApi('/api/me',{timeoutMs:12000});
+                        // Use only the canonical country stored on this authenticated
+                        // account. Never infer the registration country from settings,
+                        // onboarding caches, profile city text, or another account.
                         const accountCountry=String(account?.user?.country||'').trim();
-                        const accountOnboarding=account?.user?.onboarding_profile||account?.user?.onboardingProfile||{};
-                        let settings={};
-                        try{
-                            const settingsResult=await azulApi('/api/me/settings',{timeoutMs:12000});
-                            settings=settingsResult?.settings||settingsResult?.data?.settings||{};
-                        }catch(settingsError){
-                            console.warn('AZUL country picker settings refresh unavailable:',settingsError);
-                        }
-                        const onboarding={
-                            ...accountOnboarding,
-                            ...(settings.profile?.onboardingProfile||{}),
-                            ...(settings.onboardingProfile||{})
-                        };
-                        // The account country is authoritative; ignore stale country
-                        // names/codes kept in old onboarding settings.
-                        if(accountCountry){
-                            onboarding.country=accountCountry;
-                            onboarding.countryName=accountCountry;
-                            appState.userProfile.country=accountCountry;
-                        }
-                        appState.userProfile.onboardingProfile={
-                            ...(appState.userProfile.onboardingProfile||{}),
-                            ...onboarding
-                        };
-                        const registeredCountry=String(
-                            accountCountry||
-                            accountOnboarding.countryName||accountOnboarding.country_name||accountOnboarding.country||
-                            onboarding.countryName||onboarding.country_name||onboarding.country||''
-                        ).trim();
-                        if(registeredCountry) appState.userProfile.country=registeredCountry;
+                        appState.userProfile.country=accountCountry;
+                        appState.userProfile.onboardingProfile={};
                     }catch(error){
                         console.warn('AZUL registered country refresh failed:',error);
                     }
@@ -4506,43 +4481,21 @@ html[lang^="ar"] .azul-card-meta > span > i{
             const clean=value=>String(value??'').trim();
             const select=document.getElementById('filter-city-select');
             if(!select) return '';
-            // The country returned by the authenticated /api/me account is
-            // authoritative. Never let stale local onboarding data override it.
-            const onboarding=appState.userProfile?.onboardingProfile||appState.userProfile?.onboarding_profile||{};
-            const registration=appState.registration||{};
-            // The authenticated account country (users.country) is the
-            // canonical country shown in Edit profile. It must take precedence
-            // over stale onboarding/registration cache values from older sessions.
-            const primaryCandidates=[
-                appState.userProfile?.country,
-                appState.userProfile?.countryCode,
-                appState.userProfile?.country_code
-            ].map(clean).filter(Boolean);
-            const fallbackCandidates=[
-                onboarding.countryName,onboarding.country_name,onboarding.country,
-                onboarding.countryCode,onboarding.country_code,
-                registration.countryName,registration.country,registration.countryCode,registration.country_code
-            ].map(clean).filter(Boolean);
-            // Do not use azul_onboarding_profile from localStorage here:
-            // it is device-wide legacy state, not account-scoped, so another
-            // account on the same phone can inherit the previous account's country.
+            // Only the authenticated /api/me users.country value is valid here.
+            // Do not fall back to onboarding, settings, local cache, city names,
+            // or a previous account's data.
+            const accountCountry=clean(appState.userProfile?.country);
+            if(!accountCountry) return '';
             const normalize=value=>clean(value).toLocaleLowerCase().normalize('NFKD')
                 .replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z\\u0600-\\u06ff]/g,'');
+            const key=normalize(accountCountry);
             const options=Array.from(select.options).filter(option=>option.value!=='all');
-            const findMatch=candidates=>{
-                for(const candidate of candidates){
-                    const key=normalize(candidate);
-                    if(!key) continue;
-                    const match=options.find(option=>{
-                        const names=[option.value,option.dataset.nameEn,option.dataset.nameAr,option.textContent]
-                            .map(normalize).filter(Boolean);
-                        return names.some(name=>name===key||name.includes(key)||key.includes(name));
-                    });
-                    if(match) return match.value;
-                }
-                return '';
-            };
-            return findMatch(primaryCandidates)||findMatch(fallbackCandidates);
+            const match=options.find(option=>{
+                const names=[option.value,option.dataset.nameEn,option.dataset.nameAr,option.textContent]
+                    .map(normalize).filter(Boolean);
+                return names.some(name=>name===key);
+            });
+            return match?match.value:'';
         }
                 function azulCanUseCountrySearch(value,showGate=true){
             const selected=String(value||'all').trim().toUpperCase();
