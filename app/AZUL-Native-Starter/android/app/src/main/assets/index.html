@@ -6942,7 +6942,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             select.dataset.countryCode = code;
             const trigger = document.querySelector('[data-edit-picker-for="edit-state-select"]');
             if (trigger) {
-                trigger.disabled = !rows.length || !appState.isGold;
+                trigger.disabled = !rows.length;
                 trigger.setAttribute('aria-disabled', rows.length && appState.isGold ? 'false' : 'true');
                 trigger.classList.toggle('opacity-50', !rows.length);
             }
@@ -7205,7 +7205,16 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 trigger.innerHTML = `<span class="azul-edit-picker-value"></span><span class="azul-edit-picker-chevron" aria-hidden="true">⌄</span>`;
                 select.parentNode.insertBefore(trigger, select);
                 syncTrigger(select);
-                trigger.addEventListener('click', () => open(select, type, trigger, label));
+                trigger.addEventListener('click', () => {
+                    if ((id === 'edit-country-select' || id === 'edit-state-select') && !appState.isGold) {
+                        openGoldModal(
+                            azulT('تغيير الدولة والولاية ميزة حصرية لعضوية Azul VIP 👑'),
+                            azulT('اشترك في Azul VIP لتتمكن من تغيير الدولة والولاية في ملفك الشخصي.')
+                        );
+                        return;
+                    }
+                    open(select, type, trigger, label);
+                });
                 select.addEventListener('change', () => syncTrigger(select));
             });
 
@@ -7373,7 +7382,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const trigger = document.querySelector('[data-edit-picker-for="' + id + '"]');
                 if (!trigger) return;
                 const locked = !appState.isGold;
-                trigger.disabled = locked;
+                trigger.disabled = false;
                 trigger.classList.toggle('azul-location-vip-locked', locked);
                 trigger.setAttribute('aria-disabled', locked ? 'true' : 'false');
                 if (locked) trigger.title = 'VIP subscription required to change your country or state';
@@ -7403,8 +7412,43 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             azulEditSetValue('edit-name-input', user.full_name ?? appState.userProfile?.name ?? '');
             azulEditSetValue('edit-age-input', saved.age);
             azulEditSetValue('edit-gender-select', saved.gender);
-            azulEditSetValue('edit-country-select', saved.country);
-            await azulEditPopulateStates(saved.country, saved.state);
+            // Normalize the stored country to the exact localized option value.
+            // Older registrations may store the English name or ISO country code.
+            const normalizeEditCountry = value => String(value || '')
+                .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9\\u0600-\\u06FF]/g, '');
+            let resolvedCountry = AZUL_EDIT_COUNTRY_OPTIONS.find(item =>
+                normalizeEditCountry(item.ar) === normalizeEditCountry(saved.country) ||
+                normalizeEditCountry(item.en) === normalizeEditCountry(saved.country)
+            )?.ar || '';
+            // If the country field is absent in an older account, recover it from
+            // the saved state/province (for example, Putrajaya -> Malaysia).
+            if (!resolvedCountry && saved.state) {
+                const stateRow = AZUL_EDIT_ADMIN_DIVISIONS.find(item =>
+                    [item.n, item.a, item.e, item.m, item.i].some(value =>
+                        normalizeEditCountry(value) === normalizeEditCountry(saved.state)
+                    )
+                );
+                if (stateRow?.c) {
+                    try {
+                        const englishCountry = new Intl.DisplayNames(['en'], {type:'region', fallback:'code'}).of(stateRow.c);
+                        resolvedCountry = AZUL_EDIT_COUNTRY_OPTIONS.find(item =>
+                            normalizeEditCountry(item.en) === normalizeEditCountry(englishCountry)
+                        )?.ar || '';
+                    } catch (_) {}
+                }
+            }
+            // Also accept two-letter ISO codes stored by registration.
+            if (!resolvedCountry && /^[A-Za-z]{2}$/.test(String(saved.country || '').trim())) {
+                try {
+                    const englishCountry = new Intl.DisplayNames(['en'], {type:'region', fallback:'code'}).of(String(saved.country).trim().toUpperCase());
+                    resolvedCountry = AZUL_EDIT_COUNTRY_OPTIONS.find(item =>
+                        normalizeEditCountry(item.en) === normalizeEditCountry(englishCountry)
+                    )?.ar || '';
+                } catch (_) {}
+            }
+            azulEditSetValue('edit-country-select', resolvedCountry || saved.country);
+            await azulEditPopulateStates(resolvedCountry || saved.country, saved.state);
             azulEditSetValue('edit-state-select', saved.state);
             azulEditSetValue('edit-profession-input', saved.profession);
             azulEditSetValue('edit-marital-select', saved.maritalStatus);
