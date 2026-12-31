@@ -4442,13 +4442,33 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 return `<button type="button" onclick="selectPickerCountry('${o.value}')" class="w-full flex items-center justify-between px-4 py-3.5 text-start text-sm font-semibold border-b border-slate-100 last:border-0 hover:bg-violet-50 ${selected?'bg-violet-50 text-AzulViolet':'text-slate-700'}"><span class="inline-flex items-center gap-3"><span class="text-xl leading-none" aria-hidden="true">${flag}</span><span>${label}</span></span>${trailingIcon}</button>`;
             }).join('') || `<div class="p-5 text-center text-sm text-slate-400">${({ar:'لا توجد نتائج',en:'No results found',ms:'Tiada hasil ditemui',id:'Tidak ada hasil'})[String(document.documentElement.lang||'ar').split('-')[0]]||'No results found'}</div>`;
         }
-        function openCountryPicker(){
+        async function openCountryPicker(){
             const panel=document.getElementById('country-picker-panel');
             const search=document.getElementById('country-picker-search');
+            const select=document.getElementById('filter-city-select');
             if(!panel) return;
             azulRefreshFilterModalLanguage();
             panel.classList.toggle('hidden');
-            if(!panel.classList.contains('hidden')){renderCountryPicker('');if(search){search.value='';}}
+            if(!panel.classList.contains('hidden')){
+                // Refresh the immutable registration country from the authenticated
+                // account before deciding which country is available to a free user.
+                if(appState.isAuthenticated){
+                    try{
+                        const account=await azulApi('/api/me',{timeoutMs:12000});
+                        const registeredCountry=String(account?.user?.country||'').trim();
+                        if(registeredCountry) appState.userProfile.country=registeredCountry;
+                    }catch(error){
+                        console.warn('AZUL registered country refresh failed:',error);
+                    }
+                }
+                const registered=azulRegisteredCountryValue();
+                if(!appState.isGold && registered && select && select.value!==registered){
+                    select.value=registered;
+                    updateCountryPickerTrigger(select.options[select.selectedIndex]);
+                }
+                renderCountryPicker('');
+                if(search) search.value='';
+            }
         }
         function filterCountryPicker(value){renderCountryPicker(value);}
         function azulRegisteredCountryValue(){
