@@ -1,0 +1,53 @@
+name: Deploy AZUL backend to DigitalOcean
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/backend/**'
+      - '.github/workflows/deploy-azul-backend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azul-backend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate backend syntax
+        run: node --check app/backend/src/server.js
+
+      - name: Configure SSH
+        env:
+          DO_HOST: ${{ secrets.DO_HOST }}
+          DO_USER: ${{ secrets.DO_USER }}
+          DO_SSH_PRIVATE_KEY: ${{ secrets.DO_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$DO_HOST" || { echo "Missing GitHub secret DO_HOST"; exit 1; }
+          test -n "$DO_USER" || { echo "Missing GitHub secret DO_USER"; exit 1; }
+          test -n "$DO_SSH_PRIVATE_KEY" || { echo "Missing GitHub secret DO_SSH_PRIVATE_KEY"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DO_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$DO_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy backend without touching server environment
+        env:
+          DO_HOST: ${{ secrets.DO_HOST }}
+          DO_USER: ${{ secrets.DO_USER }}
+        run: |
+          set -euo pipefail
+          rsync -az --delete \
+            --exclude='.env' \
+            --exclude='node_modules' \
+            app/backend/ "$DO_USER@$DO_HOST:/opt/azul/backend/"
+          ssh "$DO_USER@$DO_HOST" 'set -e; cd /opt/azul/backend; npm ci --omit=dev; if pm2 describe azul-api >/dev/null 2>&1; then pm2 restart azul-api --update-env; else pm2 start src/server.js --name azul-api; fi; pm2 save; sleep 2; curl --fail --silent --show-error http://127.0.0.1:3000/health >/dev/null || curl --fail --silent --show-error http://127.0.0.1:3000/ >/dev/null'
