@@ -5595,7 +5595,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             { key:'interacted', title:'الأشخاص المتفاعلون', icon:'fa-comments', vip:false },
             { key:'visitors', title:'زاروا ملفك', icon:'fa-eye', vip:true, lockText:'اشترك في Azul VIP لمعرفة من زار ملفك.' },
             { key:'recent', title:'المنضمون حديثاً', icon:'fa-user-plus', vip:false, lockText:'افتح الصور والتواصل مع الأعضاء الجدد عبر Azul VIP.' },
-            { key:'online', title:'المتصلون الآن', icon:'fa-circle-dot', vip:false },
+            { key:'online', title:'المتصلون خلال آخر 6 ساعات', icon:'fa-circle-dot', vip:false },
             { key:'nearby', title:'القريبون مني', icon:'fa-location-dot', vip:false },
             { key:'compliment', title:'أرسل مجاملة', icon:'fa-paper-plane', vip:false }
         ];
@@ -5840,8 +5840,23 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             element.innerHTML = markup;
         }
 
+        let azulOnlineExploreRefreshAt = 0;
+        let azulOnlineExploreRefreshPromise = null;
+        function azulEnsureOnlineExploreProfiles() {
+            if (!azulToken() || appState.activeTab !== 'explore') return;
+            if (azulOnlineExploreRefreshPromise) return;
+            if (Date.now() - azulOnlineExploreRefreshAt < 60000) return;
+            azulOnlineExploreRefreshPromise = azulLoadCloudProfiles({onlineOnly:true})
+                .then(() => {
+                    azulOnlineExploreRefreshAt = Date.now();
+                    if (appState.activeTab === 'explore') renderExploreGrid();
+                })
+                .catch(error => console.warn('AZUL recent callers refresh unavailable:', error?.message || error))
+                .finally(() => { azulOnlineExploreRefreshPromise = null; });
+        }
         function renderExploreGrid() {
             const host = document.getElementById('explore-sections');
+            azulEnsureOnlineExploreProfiles();
             if (!host) return;
 
             if (currentExploreTab === 'history') {
@@ -9991,7 +10006,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               intent:registration.intent || registration.relationshipIntent || '',
               azulVipActive: x.azul_vip_active === true || x.azul_vip_active === 'true' || x.azulVipActive === true || x.azulVipActive === 'true',
               bio:x.bio || registration.bio || registration.about || '',
-              verified:!!x.verified, online:x.is_online===true || x.is_online==='true',
+              verified:!!x.verified, online:onlineOnly ? (x.is_recently_active===true || x.is_recently_active==='true') : (x.is_online===true || x.is_online==='true'),
               lastActiveAt:x.last_active_at || null,
               img:photos[0]||'', avatar_url:fallback, photos, photoMetadata, messages:[]
             };
