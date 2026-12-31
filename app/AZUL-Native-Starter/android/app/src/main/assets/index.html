@@ -9230,17 +9230,17 @@ window.addEventListener('message', async function(event) {
   const email = identifier;
   const password = String(data.password || '');
   const registering = data.mode === 'register';
-  const isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier);
+  const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
   if (registering && !isEmail) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال بريد إلكتروني صحيح.'); return;
   }
-  if (!registering && !isEmail && !/^\\+[1-9][0-9]{7,14}$/.test(identifier.replace(/[\\s()-]/g,''))) {
+  if (!registering && !isEmail && !/^\+[1-9][0-9]{7,14}$/.test(identifier.replace(/[\s()-]/g,''))) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'أدخل البريد الإلكتروني أو رقم الهاتف الدولي مع رمز الدولة.'); return;
   }
   if (registering && String(data.fullName || '').trim().length < 2) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'يرجى إدخال الاسم الكامل.'); return;
   }
-  if (registering && (!/^\\d{4,14}$/.test(String(data.phoneNational || '')) || !/^[A-Z]{2}$/.test(String(data.phoneCountry || '')))) {
+  if (registering && (!/^\d{4,14}$/.test(String(data.phoneNational || '')) || !/^[A-Z]{2}$/.test(String(data.phoneCountry || '')))) {
     azulAuthRequestInFlight = false; azulAuthFrameResult(false, 'تحقق من رقم الهاتف ورمز الدولة.'); return;
   }
   if (registering && password.length < 10) {
