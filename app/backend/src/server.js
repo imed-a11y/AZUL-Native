@@ -1558,7 +1558,6 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
          OR LOWER(COALESCE(us.settings->'onboardingProfile'->>'country',''))=ANY($10::text[])
          OR LOWER(COALESCE(us.settings->'onboardingProfile'->>'countryName',''))=ANY($10::text[])
        )
-       AND ($2::boolean = false OR ($3::float8 IS NOT NULL AND $4::float8 IS NOT NULL))
        AND ($5::float8 = 0 OR (p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND
          6371 * 2 * ASIN(SQRT(
            POWER(SIN(RADIANS(p.latitude - $3::float8)/2),2) +
