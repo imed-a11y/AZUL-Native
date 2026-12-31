@@ -1264,8 +1264,10 @@ const AZUL_MY_CITY_TO_STATE = {'kuala lumpur':'kuala lumpur',kl:'kuala lumpur',a
 function azulProfileCityCountry(row) {
   const onboarding = row?.onboarding_profile && typeof row.onboarding_profile === 'object' ? row.onboarding_profile : {};
   const country = azulLocationText(row?.country || onboarding.countryName || onboarding.country_name || onboarding.country || onboarding.nationality);
-  const state = azulLocationText(row?.state || onboarding.state || onboarding.stateName || onboarding.state_name || onboarding.province || onboarding.provinceName || onboarding.region);
-  const city = azulLocationText(onboarding.city || onboarding.cityName || onboarding.city_name || row?.city || onboarding.location);
+  // AZUL registration stores the selected administrative division in profiles.city.
+  // Treat that canonical column as the registered state/province, not as a town.
+  const state = azulLocationText(row?.state || onboarding.state || onboarding.stateName || onboarding.state_name || onboarding.province || onboarding.provinceName || onboarding.region || row?.city);
+  const city = azulLocationText(onboarding.cityName || onboarding.city_name || onboarding.location || row?.city || onboarding.city);
   return { city, state, country };
 }
 async function azulGeocodeRegisteredState(state, country, countryCode = null) {
