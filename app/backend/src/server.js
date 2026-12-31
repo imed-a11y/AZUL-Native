@@ -1190,6 +1190,26 @@ app.get('/api/me', auth, asyncRoute(async (req, res) => {
 }));
 
 // Boost activation is stored in PostgreSQL so it survives app restarts and devices.
+// Update the account's login email from authenticated settings.
+app.patch('/api/me/email', auth, asyncRoute(async (req, res) => {
+  const parsed = z.object({
+    email: z.string().trim().email().max(254).transform(value => value.toLowerCase())
+  }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_EMAIL' });
+  const email = parsed.data.email;
+  const result = await pool.query(
+    'UPDATE users SET email=$2 WHERE id=$1 RETURNING id,full_name,email',
+    [req.user.id, email]
+  ).catch(error => {
+    if (error.code === '23505') return { duplicateEmail: true };
+    throw error;
+  });
+  if (result?.duplicateEmail) return res.status(409).json({ error: 'EMAIL_ALREADY_REGISTERED' });
+  if (!result.rowCount) return res.status(404).json({ error: 'ACCOUNT_NOT_FOUND' });
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, user: result.rows[0], token: tokenFor(result.rows[0]) });
+}));
+
 app.get('/api/me/boost', auth, asyncRoute(async (req, res) => {
   const r = await pool.query(
     'SELECT boost_until FROM profiles WHERE user_id=$1',
