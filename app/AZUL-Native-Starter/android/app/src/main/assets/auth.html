@@ -962,8 +962,10 @@ body.auth-register-mode .hero-title {
         showAuthFeedback('يرجى إدخال بريد إلكتروني صحيح.', 'identifierInput');
         return;
       }
-      if (authMode === 'login' && !/^\+[1-9][0-9]{7,14}$/.test(identifier.replace(/[\s()-]/g,''))) {
-        showAuthFeedback('أدخل البريد الإلكتروني أو رقم الهاتف الدولي مع رمز الدولة.', 'identifierInput');
+      const isEmailIdentifier = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+      const isInternationalPhone = /^\+[1-9][0-9]{7,14}$/.test(identifier.replace(/[\s()-]/g,''));
+      if (authMode === 'login' && !isEmailIdentifier && !isInternationalPhone) {
+        showAuthFeedback('أدخل بريداً إلكترونياً صحيحاً أو رقم هاتف دولياً مع رمز الدولة.', 'identifierInput');
         return;
       }
       if (authMode === 'register' && (phoneNational.length < 4 || phoneNational.length > 14)) {
