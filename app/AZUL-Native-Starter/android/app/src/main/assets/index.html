@@ -6888,7 +6888,7 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
         function azulEditCountryCode(countryValue) {
             const country = AZUL_EDIT_COUNTRY_OPTIONS.find(item => item.ar === countryValue || item.en === countryValue);
             if (!country) return '';
-            const norm = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+            const norm = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
             const match = AZUL_EDIT_ADMIN_DIVISIONS.find(item => norm(item.cn) === norm(country.en));
             if (match) return match.c;
             const aliases = {
@@ -7415,8 +7415,8 @@ html[lang^="en"] #view-explore .explore-shelf-section[data-explore-section="comp
             // Normalize the stored country to the exact localized option value.
             // Older registrations may store the English name or ISO country code.
             const normalizeEditCountry = value => String(value || '')
-                .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-                .toLowerCase().replace(/[^a-z0-9\\u0600-\\u06FF]/g, '');
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]/g, '');
             let resolvedCountry = AZUL_EDIT_COUNTRY_OPTIONS.find(item =>
                 normalizeEditCountry(item.ar) === normalizeEditCountry(saved.country) ||
                 normalizeEditCountry(item.en) === normalizeEditCountry(saved.country)
