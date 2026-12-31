@@ -10102,8 +10102,15 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             // Running both requests concurrently allowed /api/chats to render first
             // with fallback avatars, producing inconsistent crops/sources by timing.
             azulInitialCloudSyncPromise=(async()=>{
-              try{await azulLoadCloudProfiles();}
-              catch(e){console.warn('Cloud profiles unavailable',e?.message||e);}
+              try{
+                await azulLoadCloudProfiles();
+                // Explore's Callers now shelf has its own six-hour activity pool.
+                // Load it during the initial authenticated sync, not only after a later focus/resume event.
+                if(appState.activeTab==='explore'){
+                  await azulLoadCloudProfiles({onlineOnly:true});
+                  if(typeof renderExploreGrid==='function') renderExploreGrid();
+                }
+              }catch(e){console.warn('Cloud profiles unavailable',e?.message||e);}
               const jobs=[
                 ['Explore history',()=>azulLoadExploreHistory()],
                 ['Cloud chats',()=>azulLoadCloudChats()],
