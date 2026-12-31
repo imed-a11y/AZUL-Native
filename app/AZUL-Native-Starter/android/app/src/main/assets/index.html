@@ -8297,11 +8297,10 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
               azulApplyLanguage(patch.languageCode);
             }
             if (key === 'firstName' && patch.firstName) {
-              const profileResult = await azulApi('/api/me/profile', {
-                method: 'PATCH',
-                body: JSON.stringify({ fullName: patch.firstName })
-              });
-              appState.userProfile.name = profileResult?.user?.full_name || patch.firstName;
+              const currentName = String(appState.userProfile?.name || '').trim();
+              const parts = currentName.split(/\s+/).filter(Boolean);
+              parts[0] = patch.firstName;
+              appState.userProfile.name = parts.join(' ') || patch.firstName;
               syncUserProfileUI();
             }
             Object.assign(data, patch);
