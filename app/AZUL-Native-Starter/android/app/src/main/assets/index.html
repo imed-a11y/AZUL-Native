@@ -1541,11 +1541,11 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
     </style>
     <div id="azul-language-panel" role="menu" aria-label="Select application language"></div>
     <script>
+      // Malay and Indonesian are temporarily hidden from the app language selector.
+      // Their translation files remain in the project and can be re-enabled later.
       const AZUL_LANGUAGES = [
         ['ar','العربية','Arabic'],
-        ['en','English','English'],
-        ['ms','Melayu','Malay'],
-        ['id','Indonesia','Indonesian']
+        ['en','English','English']
       ];
       const AZUL_RTL = ['ar'];
       const AZUL_TEXT = Object.create(null);
