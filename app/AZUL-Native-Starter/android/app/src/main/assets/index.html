@@ -3200,7 +3200,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
     <script>
         const AZUL_API_BASE = 'https://api.veltrix-go.com';
         const AZUL_TOKEN_KEY = 'azul_session_token';
-        function azulToken(){ return sessionStorage.getItem(AZUL_TOKEN_KEY) || ''; }
+        function azulToken(){ return localStorage.getItem(AZUL_TOKEN_KEY) || ''; }
         async function azulApi(path, options={}) {
             if (!AZUL_API_BASE || AZUL_API_BASE.includes('REPLACE_WITH')) throw new Error('لم يتم إعداد رابط خادم AZUL بعد.');
             const headers = {'Content-Type':'application/json', ...(options.headers||{})};
@@ -3679,7 +3679,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     console.warn('AZUL session refresh failed:', error);
                     if (error && (error.status === 401 || error.status === 403)) {
                         window.__azulRegistrationPending = false;
-                        sessionStorage.removeItem(AZUL_TOKEN_KEY);
+                        localStorage.removeItem(AZUL_TOKEN_KEY);
                         document.documentElement.classList.remove('azul-session-check');
                         appState.isAuthenticated = false;
                     } else {
@@ -3812,7 +3812,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                     body: JSON.stringify({ idToken, mode: azulGoogleAuthMode })
                 });
                 if (!result?.token || !result?.user?.id) throw new Error('INVALID_SERVER_RESPONSE');
-                sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
                 const isPendingRegistration = result.registrationCompleted === false || result.isNewUser === true;
                 if (isPendingRegistration) {
@@ -3856,7 +3856,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             const password = document.getElementById('reg-password').value;
             try {
                 const result = await azulApi('/api/auth/register', {method:'POST', body:JSON.stringify({fullName:name,email,password,age,gender,country:city,city})});
-                sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
                 // Registration is pending until the five onboarding stages are finalized.
                 // Do not call /api/me or enter the authenticated shell at this point.
@@ -3879,7 +3879,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             const password = document.getElementById('login-password').value;
             try {
                 const result = await azulApi('/api/auth/login', {method:'POST', body:JSON.stringify({email,password})});
-                sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
+                localStorage.setItem(AZUL_TOKEN_KEY, result.token);
                 try { window.AzulNative?.requestPushToken?.(); } catch (_) {}
                 if (await azulRedirectAdminIfAuthorized()) return;
                 appState.isAuthenticated = true;
@@ -3968,7 +3968,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
             // End the authenticated session and close every settings layer before
             // showing the authentication gate, otherwise a full-screen settings
             // overlay can remain above the login screen.
-            sessionStorage.removeItem(AZUL_TOKEN_KEY);
+            localStorage.removeItem(AZUL_TOKEN_KEY);
             document.documentElement.classList.remove('azul-session-check');
             appState.isAuthenticated = false;
 
@@ -8831,7 +8831,7 @@ html[lang^="id"] #view-explore .explore-shelf-section[data-explore-section="comp
                 const result=await azulApi('/api/me/account-action',{method:'PATCH',body:JSON.stringify({action:selected.api})});
                 if(!result||result.success!==true)throw new Error('The server did not confirm this account change.');
                 if(azulAccountChoice==='delete'){
-                  sessionStorage.removeItem(AZUL_TOKEN_KEY);
+                  localStorage.removeItem(AZUL_TOKEN_KEY);
                   document.documentElement.classList.remove('azul-session-check');
                   appState.isAuthenticated=false;
                   closeAzulAccountActions();
@@ -9071,7 +9071,7 @@ window.addEventListener('message', async function(event) {
         : {email, password})
     });
     if (!result?.token || !result?.user?.id) throw Object.assign(new Error('INVALID_SERVER_RESPONSE'), {code:'INVALID_SERVER_RESPONSE'});
-    sessionStorage.setItem(AZUL_TOKEN_KEY, result.token);
+    localStorage.setItem(AZUL_TOKEN_KEY, result.token);
     if (registering) {
       window.__azulRegistrationPending = true;
       appState.isAuthenticated = false;
@@ -9102,9 +9102,9 @@ window.addEventListener('message', async function(event) {
 });
 window.azulAbandonPendingRegistration = function() {
   if (!window.__azulRegistrationPending) return;
-  const token = sessionStorage.getItem(AZUL_TOKEN_KEY);
+  const token = localStorage.getItem(AZUL_TOKEN_KEY);
   window.__azulRegistrationPending = false;
-  sessionStorage.removeItem(AZUL_TOKEN_KEY);
+  localStorage.removeItem(AZUL_TOKEN_KEY);
   const frame = document.getElementById('azul-auth-frame');
   try { frame?.contentWindow?.postMessage({type:'azul-reset-auth-form'}, '*'); } catch (_) {}
   if (token) {
