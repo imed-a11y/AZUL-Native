@@ -1121,7 +1121,26 @@ app.get('/api/me/vip-access', auth, asyncRoute(async (req, res) => {
 }));
 
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
-  const result = await pool.query('SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.id=$1', [req.user.id]);
+  // Resolve the avatar from the canonical primary album photo first. This keeps
+  // the profile header on the same exact display image across every UI language,
+  // even if an older profiles.avatar_url value was left stale.
+  const result = await pool.query(
+    `SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,
+            COALESCE(primary_photo.public_url,p.avatar_url,'') AS avatar_url,
+            p.city,p.verified
+       FROM users u
+       LEFT JOIN profiles p ON p.user_id=u.id
+       LEFT JOIN LATERAL (
+         SELECT pp.public_url
+           FROM profile_photos pp
+          WHERE pp.user_id=u.id
+          ORDER BY pp.is_primary DESC,pp.position,pp.created_at
+          LIMIT 1
+       ) primary_photo ON TRUE
+      WHERE u.id=$1`,
+    [req.user.id]
+  );
+  res.set('Cache-Control','no-store, no-cache, must-revalidate');
   res.json({ user: result.rows[0] });
 }));
 
