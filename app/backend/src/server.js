@@ -1327,7 +1327,7 @@ async function azulEnsureRegisteredCityCoordinates(row) {
 
 app.post('/api/me/location/city', auth, asyncRoute(async (req, res) => {
   const ownResult = await pool.query(
-    `SELECT u.id,u.country,p.city,p.latitude,p.longitude,p.location_source,
+    `SELECT u.id,u.country,u.gender,p.city,p.latitude,p.longitude,p.location_source,
        COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile
      FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.id=$1`, [req.user.id]
