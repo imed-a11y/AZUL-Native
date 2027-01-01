@@ -2005,28 +2005,32 @@ html[lang^="ar"] .azul-card-meta > span > i{
         if(likeCopy) likeCopy.textContent=selected.description;
         void azulRefreshLikesQuota();
       }
-      async function azulRefreshLikesQuota(){
+      function azulApplyLikesQuota(quota){
         const countNode=document.querySelector('#view-menu .azul-likes-count strong');
-        if(!countNode||!azulToken())return null;
+        if(!countNode||!quota)return null;
+        const lang=document.documentElement.lang||'ar';
+        const unlimited=quota?.unlimited===true;
+        const remaining=Math.max(0,Number(quota?.remaining)||0);
+        const total=Math.max(0,Number(quota?.limit)||19);
+        const words={
+          ar:{count:'غير محدود',label:'إعجابات يومية متبقية',free:'يتجدد رصيدك إلى 19 إعجاباً كل 24 ساعة دون تراكم.',vip:'يتجدد رصيدك إلى 50 إعجاباً كل 24 ساعة دون تراكم.',diamond:'استمتع بإعجابات غير محدودة.'},
+          en:{count:'Unlimited',label:'Daily likes remaining',free:'Your allowance resets to 19 likes every 24 hours. Unused likes do not accumulate.',vip:'Your allowance resets to 50 likes every 24 hours. Unused likes do not accumulate.',diamond:'Enjoy unlimited likes.'},
+          ms:{count:'Tanpa had',label:'Baki suka harian',free:'Kuota anda ditetapkan semula kepada 19 suka setiap 24 jam. Suka yang tidak digunakan tidak terkumpul.',vip:'Kuota anda ditetapkan semula kepada 50 suka setiap 24 jam. Suka yang tidak digunakan tidak terkumpul.',diamond:'Nikmati suka tanpa had.'},
+          id:{count:'Tak terbatas',label:'Sisa suka harian',free:'Kuota diatur ulang menjadi 19 suka setiap 24 jam. Suka yang tidak digunakan tidak menumpuk.',vip:'Kuota diatur ulang menjadi 50 suka setiap 24 jam. Suka yang tidak digunakan tidak menumpuk.',diamond:'Nikmati suka tanpa batas.'}
+        };
+        const copy=words[lang]||words.en;
+        countNode.textContent=unlimited?copy.count:String(remaining);
+        const labelNode=document.querySelector('#view-menu .azul-likes-count span');
+        const descriptionNode=document.querySelector('#view-menu .azul-likes-copy p');
+        if(labelNode)labelNode.textContent=copy.label;
+        if(descriptionNode)descriptionNode.textContent=unlimited?copy.diamond:(total===50?copy.vip:copy.free);
+        return quota;
+      }
+      async function azulRefreshLikesQuota(){
+        if(!azulToken())return null;
         try{
           const quota=await azulApi('/api/me/likes/quota');
-          const lang=document.documentElement.lang||'ar';
-          const unlimited=quota?.unlimited===true;
-          const remaining=Math.max(0,Number(quota?.remaining)||0);
-          const total=Math.max(0,Number(quota?.limit)||19);
-          const words={
-            ar:{count:'غير محدود',label:'إعجابات يومية متبقية',free:'يتجدد رصيدك إلى 19 إعجاباً كل 24 ساعة دون تراكم.',vip:'يتجدد رصيدك إلى 50 إعجاباً كل 24 ساعة دون تراكم.',diamond:'استمتع بإعجابات غير محدودة.'},
-            en:{count:'Unlimited',label:'Daily likes remaining',free:'Your allowance resets to 19 likes every 24 hours. Unused likes do not accumulate.',vip:'Your allowance resets to 50 likes every 24 hours. Unused likes do not accumulate.',diamond:'Enjoy unlimited likes.'},
-            ms:{count:'Tanpa had',label:'Baki suka harian',free:'Kuota anda ditetapkan semula kepada 19 suka setiap 24 jam. Suka yang tidak digunakan tidak terkumpul.',vip:'Kuota anda ditetapkan semula kepada 50 suka setiap 24 jam. Suka yang tidak digunakan tidak terkumpul.',diamond:'Nikmati suka tanpa had.'},
-            id:{count:'Tak terbatas',label:'Sisa suka harian',free:'Kuota diatur ulang menjadi 19 suka setiap 24 jam. Suka yang tidak digunakan tidak menumpuk.',vip:'Kuota diatur ulang menjadi 50 suka setiap 24 jam. Suka yang tidak digunakan tidak menumpuk.',diamond:'Nikmati suka tanpa batas.'}
-          };
-          const copy=words[lang]||words.en;
-          countNode.textContent=unlimited?copy.count:String(remaining);
-          const labelNode=document.querySelector('#view-menu .azul-likes-count span');
-          const descriptionNode=document.querySelector('#view-menu .azul-likes-copy p');
-          if(labelNode)labelNode.textContent=copy.label;
-          if(descriptionNode)descriptionNode.textContent=unlimited?copy.diamond:(total===50?copy.vip:copy.free);
-          return quota;
+          return azulApplyLikesQuota(quota);
         }catch(error){
           console.warn('Daily likes quota refresh failed:',error.message);
           return null;
@@ -5322,7 +5326,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     let likeResult = null;
                     if (cloudLike) {
                         likeResult = await azulApi('/api/likes/' + encodeURIComponent(currentProfile.id), {method:'POST', body:'{}'});
-                        void azulRefreshLikesQuota();
+                        if(likeResult?.likeQuota) azulApplyLikesQuota(likeResult.likeQuota);
+                        else void azulRefreshLikesQuota();
                     }
                     const wasPassed = appState.passedProfiles.some(id => String(id) === String(currentProfile.id));
                     appState.passedProfiles = appState.passedProfiles.filter(id => String(id) !== String(currentProfile.id));
@@ -6022,7 +6027,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (!azulToken()) { openToast('يرجى تسجيل الدخول أولاً.'); return; }
             try {
                 const result = await azulApi('/api/likes/' + encodeURIComponent(id), {method:'POST', body:'{}'});
-                void azulRefreshLikesQuota();
+                if(result?.likeQuota) azulApplyLikesQuota(result.likeQuota);
+                else void azulRefreshLikesQuota();
                 if (!Array.isArray(appState.likedProfileIds)) appState.likedProfileIds = [];
                 const alreadyLiked = appState.likedProfileIds.some(value => String(value) === id);
                 const wasPassed = (appState.passedProfiles || []).some(value => String(value) === id);
