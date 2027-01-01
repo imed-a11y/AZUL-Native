@@ -1986,6 +1986,44 @@ app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
   res.json({ likes: result.rows });
 }));
 
+async function azulGetDailyLikeQuota(db, userId) {
+  const account = await db.query(
+    `SELECT
+       COALESCE((settings->>'azulVipActive')::boolean,false) AS vip_active,
+       LOWER(COALESCE(
+         settings->>'azulVipPlanKey',
+         settings->>'azulVipPlan',
+         settings->>'azulSubscriptionPlan',
+         settings->>'subscriptionPlan',
+         settings->>'membershipPlan',
+         ''
+       )) AS plan_key
+     FROM user_settings WHERE user_id=$1`,
+    [userId]
+  );
+  const vipActive = !!account.rows[0]?.vip_active;
+  const planKey = String(account.rows[0]?.plan_key || '').trim();
+  const unlimited = vipActive && /diamond|unlimited|masi|ماسي/.test(planKey);
+  const limit = unlimited ? null : (vipActive ? 50 : 19);
+  const usage = await db.query(
+    `SELECT COUNT(*)::int AS used, MIN(created_at) AS oldest_at
+       FROM likes
+      WHERE from_user_id=$1 AND created_at >= NOW() - INTERVAL '24 hours'`,
+    [userId]
+  );
+  const used = Number(usage.rows[0]?.used || 0);
+  const remaining = unlimited ? null : Math.max(0, limit - used);
+  const oldestAt = usage.rows[0]?.oldest_at || null;
+  const resetAt = oldestAt ? new Date(new Date(oldestAt).getTime() + 24 * 60 * 60 * 1000).toISOString() : null;
+  return { limit, used, remaining, unlimited, plan: unlimited ? 'diamond' : (vipActive ? (planKey || 'vip') : 'free'), resetAt };
+}
+
+app.get('/api/me/likes/quota', auth, asyncRoute(async (req, res) => {
+  const quota = await azulGetDailyLikeQuota(pool, req.user.id);
+  res.set('Cache-Control', 'no-store');
+  res.json(quota);
+}));
+
 app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
   const targetId = req.params.userId;
   if (!z.string().uuid().safeParse(targetId).success || targetId === req.user.id)
@@ -1995,12 +2033,29 @@ app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
     await client.query('BEGIN');
     const target = await client.query(`SELECT u.id FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'`,[targetId]);
     if (!target.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({error:'PROFILE_NOT_AVAILABLE'}); }
-    const ids = [req.user.id, targetId].sort();
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', ids);
+    // Serialize daily quota checks per account so simultaneous taps cannot
+    // exceed the daily allowance. Repeated likes of the same profile are free.
     await client.query(
-      'INSERT INTO likes(from_user_id,to_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
+      "SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))",
+      [req.user.id, 'azul_daily_likes']
+    );
+    const existingLike = await client.query(
+      'SELECT 1 FROM likes WHERE from_user_id=$1 AND to_user_id=$2',
       [req.user.id, targetId]
     );
+    if (!existingLike.rowCount) {
+      const quotaBefore = await azulGetDailyLikeQuota(client, req.user.id);
+      if (!quotaBefore.unlimited && quotaBefore.remaining <= 0) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ error: 'DAILY_LIKE_LIMIT_REACHED', likeQuota: quotaBefore });
+      }
+      await client.query(
+        'INSERT INTO likes(from_user_id,to_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
+        [req.user.id, targetId]
+      );
+    }
+    const ids = [req.user.id, targetId].sort();
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', ids);
     await client.query(
       "DELETE FROM profile_actions WHERE actor_id=$1 AND target_id=$2 AND action='pass'",
       [req.user.id, targetId]
@@ -2026,8 +2081,9 @@ app.post('/api/likes/:userId', auth, asyncRoute(async (req, res) => {
         ids
       );
     }
+    const likeQuota = await azulGetDailyLikeQuota(client, req.user.id);
     await client.query('COMMIT');
-    res.status(201).json({ liked: true, match });
+    res.status(201).json({ liked: true, match, likeQuota });
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw error;
