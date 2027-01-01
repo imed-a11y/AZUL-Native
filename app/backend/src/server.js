@@ -2184,7 +2184,9 @@ const complimentSchema = z.object({
 async function azulGetDailyComplimentQuota(db, userId) {
   const account = await db.query(
     `SELECT
-       COALESCE((settings->>'azulVipActive')::boolean,false) AS vip_active,
+       (COALESCE((settings->>'azulVipActive')::boolean,false)
+         AND NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL
+         AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()) AS vip_active,
        LOWER(COALESCE(
          settings->>'azulVipPlanKey',
          settings->>'azulVipPlan',
