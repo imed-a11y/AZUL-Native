@@ -10358,15 +10358,24 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
   function clearBlend(card) {
     const blend = getBlend(card);
-    if (!blend) return;
-    blend.style.maskImage = '';
-    blend.style.webkitMaskImage = '';
-    blend.style.maskSize = '';
-    blend.style.webkitMaskSize = '';
-    blend.style.display = 'none';
-    delete blend.dataset.azulCompositionMask;
+    if (blend) {
+      blend.style.maskImage = '';
+      blend.style.webkitMaskImage = '';
+      blend.style.maskSize = '';
+      blend.style.webkitMaskSize = '';
+      blend.style.display = 'none';
+      delete blend.dataset.azulCompositionMask;
+    }
+    const image = card && card.querySelector(IMAGE);
+    if (image) {
+      image.style.maskImage = '';
+      image.style.webkitMaskImage = '';
+      image.style.maskSize = '';
+      image.style.webkitMaskSize = '';
+      image.style.maskRepeat = '';
+      image.style.webkitMaskRepeat = '';
+    }
   }
-
   function getFace(src) {
     const prefetched = window.azulFaceMetadataByUrl && window.azulFaceMetadataByUrl.get(src);
     if (prefetched && prefetched.detected && prefetched.face) return Promise.resolve(prefetched);
@@ -10444,45 +10453,27 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
   function blendFaceContour(image, face, card) {
     const blend = getBlend(card);
-    if (!blend) return;
-    const cardRect = card.getBoundingClientRect();
-    const blendRect = blend.getBoundingClientRect();
-    const imageRect = image.getBoundingClientRect();
-    if (!cardRect.width || !blendRect.height || !imageRect.width) return;
+    if (!image || !image.isConnected) return;
 
-    // Convert the server's normalized facial contour into the final on-screen
-    // coordinates after the new crop/zoom has been applied.
-    const scale = Math.max(imageRect.width / image.naturalWidth, imageRect.height / image.naturalHeight);
-    const renderedW = image.naturalWidth * scale;
-    const renderedH = image.naturalHeight * scale;
-    const objectPos = getComputedStyle(image).objectPosition.split(/\s+/);
-    const posX = clamp(parseFloat(objectPos[0]) / 100 || 0.5, 0, 1);
-    const posY = clamp(parseFloat(objectPos[1]) / 100 || 0.5, 0, 1);
-    const ox = imageRect.left - cardRect.left + (imageRect.width - renderedW) * posX;
-    const oy = imageRect.top - cardRect.top + (imageRect.height - renderedH) * posY;
-    const points = face.outline.map(point => {
-      const x = clamp(ox + Number(point[0]) * renderedW, 0, cardRect.width);
-      const y = clamp(oy + Number(point[1]) * renderedH, 0, cardRect.height);
-      return x.toFixed(2) + ',' + y.toFixed(2);
-    }).join(' ');
+    // Short photo-to-black transition: mask the PHOTO pixels themselves.
+    // Only the first 7% of the shifted photo fades in; the rest stays fully
+    // opaque. The existing black card background is revealed underneath.
+    // This keeps the transition compact like the supplied reference and
+    // avoids painting a dark overlay over the user's face.
+    const shortFade = 'linear-gradient(to bottom, transparent 0%, #000 7%, #000 100%)';
+    image.style.maskImage = shortFade;
+    image.style.webkitMaskImage = shortFade;
+    image.style.maskSize = image.style.webkitMaskSize = '100% 100%';
+    image.style.maskRepeat = image.style.webkitMaskRepeat = 'no-repeat';
 
-    // The soft mask removes the dark header blend only over the head contour.
-    // The blur prevents a hard sticker-like cutout around hair and hijab.
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + cardRect.width +
-      '" height="' + blendRect.height + '" viewBox="0 0 ' + cardRect.width + ' ' + blendRect.height +
-      '"><defs><filter id="soft" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="8"/></filter>' +
-      '<mask id="head"><rect width="100%" height="100%" fill="white"/>' +
-      '<polygon points="' + points + '" fill="black" filter="url(#soft)"/></mask></defs>' +
-      '<rect width="100%" height="100%" fill="white" mask="url(#head)"/></svg>';
-    const url = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
-    blend.style.display = 'block';
-    blend.style.maskImage = url;
-    blend.style.webkitMaskImage = url;
-    blend.style.maskSize = blend.style.webkitMaskSize = '100% 100%';
-    blend.style.maskRepeat = blend.style.webkitMaskRepeat = 'no-repeat';
-    blend.dataset.azulCompositionMask = 'active';
+    // Disable the previous long overlay/contour blend for this hero.
+    if (blend) {
+      blend.style.display = 'none';
+      blend.style.maskImage = '';
+      blend.style.webkitMaskImage = '';
+      delete blend.dataset.azulCompositionMask;
+    }
   }
-
   async function compose() {
     if (document.visibilityState !== 'visible' ||
         (window.appState && window.appState.activeTab !== 'marriage')) return;
