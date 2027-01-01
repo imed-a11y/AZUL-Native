@@ -1,5 +1,5 @@
 name: Build AZUL APK
-# Rebuild isolated Smart Composition after correcting original-image 18 percent face-top threshold.
+# Stable main release: rebuild AZUL APK with the approved 18 percent Marriage composition threshold.
 
 on:
   push:
