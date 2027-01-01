@@ -117,14 +117,7 @@ async function prepareProfilePhotoForDisplay(objectKey, contentType) {
   const oriented = await sharp(input, { limitInputPixels: 40_000_000, failOn: 'error' }).rotate().jpeg({ quality: 98, chromaSubsampling: '4:4:4' }).toBuffer();
   const metadata = await sharp(oriented).metadata();
   const edge = Math.max(metadata.width || 0, metadata.height || 0);
-  // Photo enhancement is optional: a missing AI virtualenv must never block registration.
-  // Keep the oriented high-quality source as the display derivative when the enhancer is unavailable.
-  let enhanced = oriented;
-  try {
-    enhanced = await runNaturalPhotoEnhancer(oriented);
-  } catch (error) {
-    console.warn('AZUL photo enhancement unavailable; using high-quality original derivative:', error?.message || error);
-  }
+  const enhanced = await runNaturalPhotoEnhancer(oriented);
   const output = await sharp(enhanced, { limitInputPixels: 40_000_000, failOn: 'error' }).jpeg({ quality: 94, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer({ resolveWithObject: true });
   const displayKey = `${objectKey}.natural2k.jpg`;
   await spaces.send(new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: displayKey, Body: output.data, ContentLength: output.data.length, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
