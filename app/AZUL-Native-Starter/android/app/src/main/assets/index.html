@@ -2728,7 +2728,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
-                <p id="compliment-target-label" class="text-xs text-neutral-500 mb-3">لفت انتباهها برسالة مميزة تصلها مباشرة قبل التطابق!</p>
+                <p id="compliment-target-label" class="text-xs text-neutral-500 mb-2">لفت انتباهها برسالة مميزة تصلها مباشرة قبل التطابق!</p>
+                <div class="mb-3 flex items-center justify-between rounded-xl border border-purple-100 bg-purple-50 px-3 py-2 text-xs font-bold text-AzulRoyal">
+                    <span>المجاملات المتوفرة</span>
+                    <span><strong id="compliment-remaining-count">1</strong></span>
+                </div>
 
                 <div class="flex gap-2 overflow-x-auto no-scrollbar mb-3">
                     <button onclick="fillCompliment('أعجبني التزامك وطموحك في ملفك الشخصي 🌸')" class="shrink-0 text-[11px] font-bold bg-AzulTint text-AzulRoyal px-3 py-1.5 rounded-full">أعجبني طموحك 🌸</button>
@@ -4187,6 +4191,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
 
             setText('compliment-count-badge', appState.complimentsLeft);
             setText('menu-compliment-num', appState.complimentsLeft);
+            setText('compliment-remaining-count', appState.complimentsLeft);
             setText('menu-boost-num', appState.boostsCount);
 
             setChecked('private-browse-toggle', !!appState.settings.incognito);
@@ -5852,6 +5857,10 @@ html[lang^="ar"] .azul-card-meta > span > i{
             const currentProfile = (targetId ? appState.profiles.find(p => p.id === targetId) : null) || getFilteredProfiles()[0] || appState.profiles[0];
             document.getElementById('compliment-modal').classList.remove('hidden');
             azulRefreshComplimentModalLanguage(currentProfile);
+            // Display the current server-authoritative balance whenever the composer opens.
+            if (typeof azulRefreshComplimentQuota === 'function') {
+                azulRefreshComplimentQuota().catch(error => console.warn('Compliment balance refresh failed:', error?.message || error));
+            }
         }
 
         function fillCompliment(text) {
@@ -10740,7 +10749,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
                 ['Explore history',()=>azulLoadExploreHistory()],
                 ['Cloud chats',()=>azulLoadCloudChats()],
                 ['Incoming compliments',()=>window.azulRefreshComplimentStrip()],
-                ['Sent compliments',()=>window.azulLoadSentCompliments()]
+                ['Sent compliments',()=>window.azulLoadSentCompliments()],
+                ['Compliment quota',()=>azulRefreshComplimentQuota()]
               ];
               await Promise.allSettled(jobs.map(async([label,run])=>{
                 try{return await run();}
@@ -11026,7 +11036,12 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             }
             const sentResult=await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
             const sent=sentResult?.compliment||{};
-            if(sentResult?.complimentQuota)appState.complimentsLeft=Math.max(0,Number(sentResult.complimentQuota.remaining)||0);
+            if(sentResult?.complimentQuota){
+              appState.complimentsLeft=Math.max(0,Number(sentResult.complimentQuota.remaining)||0);
+              syncUserProfileUI();
+            }else{
+              await azulRefreshComplimentQuota();
+            }
             window.azulExploreComplimentTargetId=null;
             if(input)input.value='';
             closeModal('compliment-modal');
