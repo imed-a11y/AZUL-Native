@@ -1,5 +1,5 @@
 name: Build AZUL APK
-# Rebuild isolated Smart Composition after adding the 18 percent no-touch safe-zone gate.
+# Rebuild isolated Smart Composition after correcting original-image 18 percent face-top threshold.
 
 on:
   push:
