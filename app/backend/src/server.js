@@ -117,11 +117,21 @@ async function prepareProfilePhotoForDisplay(objectKey, contentType) {
   const oriented = await sharp(input, { limitInputPixels: 40_000_000, failOn: 'error' }).rotate().jpeg({ quality: 98, chromaSubsampling: '4:4:4' }).toBuffer();
   const metadata = await sharp(oriented).metadata();
   const edge = Math.max(metadata.width || 0, metadata.height || 0);
-  const enhanced = await runNaturalPhotoEnhancer(oriented);
-  const output = await sharp(enhanced, { limitInputPixels: 40_000_000, failOn: 'error' }).jpeg({ quality: 94, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer({ resolveWithObject: true });
+  // Optional AI enhancement must never block a valid profile-photo upload.
+  // Preserve the uploaded original separately; when the AI runtime is unavailable,
+  // create the display derivative from the orientation-corrected source at high quality.
+  let enhanced = oriented;
+  let aiEnhanced = false;
+  try {
+    enhanced = await runNaturalPhotoEnhancer(oriented);
+    aiEnhanced = true;
+  } catch (error) {
+    console.warn('AZUL photo AI unavailable; using high-quality oriented source:', error?.message || error);
+  }
+  const output = await sharp(enhanced, { limitInputPixels: 40_000_000, failOn: 'error' }).jpeg({ quality: 98, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer({ resolveWithObject: true });
   const displayKey = `${objectKey}.natural2k.jpg`;
   await spaces.send(new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: displayKey, Body: output.data, ContentLength: output.data.length, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
-  return { objectKey: displayKey, originalObjectKey: objectKey, contentType: 'image/jpeg', byteSize: output.data.length, width: output.info.width, height: output.info.height, format: output.info.format, enhanced: true };
+  return { objectKey: displayKey, originalObjectKey: objectKey, contentType: 'image/jpeg', byteSize: output.data.length, width: output.info.width, height: output.info.height, format: output.info.format, enhanced: aiEnhanced };
 }
 
 // Server-side face framing (OpenCV YuNet). The original image is never modified.
