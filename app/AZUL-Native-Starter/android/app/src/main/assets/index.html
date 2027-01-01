@@ -10192,6 +10192,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
+    // Marriage hero framing is owned exclusively by Smart Composition V2 below.
+    if (img.id === "active-card-photo") return;
     // Chat thumbnails deliberately skip face metadata and retain a centered crop.
     if (isExplorePhotoFrame(img)) {
       img.style.objectPosition = '50% 50%';
@@ -10331,170 +10333,259 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 </script>
 
 
-<script id="azul-black-blend-head-protection">
+<script id="azul-marriage-smart-composition-v2">
 (() => {
   'use strict';
-  if (window.__azulBlackBlendFaceOutline) return;
-  window.__azulBlackBlendFaceOutline = true;
+  if (window.__azulMarriageSmartCompositionV2) return;
+  window.__azulMarriageSmartCompositionV2 = true;
 
-  const faceCache = new Map();
-  const retryTimers = new Map();
-  const cardSelector = '#active-profile-card';
-  const imageSelector = '#active-card-photo';
+  const CARD = '#active-profile-card';
+  const IMAGE = '#active-card-photo';
+  const RETRY_MS = 20000;
+  const SAFE_TOP = 0.18;       // reserve the same clean header band as the reference
+  const FACE_TARGET_X = 0.50;
+  const FACE_TARGET_Y = 0.31;  // within the photo area, below the header band
+  const cache = new Map();
+  const retry = new Map();
+  let queued = false;
 
-  function overlayFor(card) {
-    return card && Array.from(card.children).find(node =>
-      node.classList.contains('bg-gradient-to-t') &&
-      (node.classList.contains('from-black/72') || node.classList.contains('from-black/95'))
-    ) || null;
+  function getBlend(card) {
+    return card && Array.from(card.children).find(el => el.classList.contains('azul-face-top-blend')) || null;
   }
 
-  function clear(card) {
-    const overlay = overlayFor(card);
-    if (overlay) {
-      overlay.style.maskImage = '';
-      overlay.style.webkitMaskImage = '';
-      delete overlay.dataset.azulHeadProtection;
-    }
+  function clearBlend(card) {
+    const blend = getBlend(card);
+    if (!blend) return;
+    blend.style.maskImage = '';
+    blend.style.webkitMaskImage = '';
+    blend.style.maskSize = '';
+    blend.style.webkitMaskSize = '';
+    blend.style.display = 'none';
+    delete blend.dataset.azulCompositionMask;
   }
 
-  async function getFace(src) {
-    if (faceCache.has(src)) return faceCache.get(src);
+  function getFace(src) {
+    const prefetched = window.azulFaceMetadataByUrl && window.azulFaceMetadataByUrl.get(src);
+    if (prefetched && prefetched.detected && prefetched.face) return Promise.resolve(prefetched);
+    if (cache.has(src)) return cache.get(src);
     const task = (async () => {
-      // Reuse the same server-authoritative request as face framing. The old
-      // implementation only checked the prefetched Map once and permanently
-      // cached null when this script ran before profile metadata had arrived.
-      const result = typeof window.azulGetFaceMetadata === 'function'
-        ? await window.azulGetFaceMetadata(src)
-        : null;
-      const face = result && result.detected && result.face &&
-        Array.isArray(result.face.outline) && result.face.outline.length >= 30
-        ? result.face : null;
-      return { face, status: result && result.status || 'unavailable' };
+      if (typeof window.azulGetFaceMetadata !== 'function') return {status:'unavailable',detected:false,face:null};
+      return await window.azulGetFaceMetadata(src);
     })();
-    faceCache.set(src, task);
-    try {
-      const result = await task;
-      if (!result.face) faceCache.delete(src);
-      return result;
-    } catch (error) {
-      faceCache.delete(src);
-      throw error;
-    }
+    cache.set(src, task);
+    task.then(result => {
+      if (!result || !result.detected || !result.face) cache.delete(src);
+    }).catch(() => cache.delete(src));
+    return task;
   }
 
-  function apply(image, face) {
-    const card = image.closest(cardSelector);
-    const overlay = overlayFor(card);
-    const cardBox = card && card.getBoundingClientRect();
-    const imageBox = image.getBoundingClientRect();
-    if (!overlay || !cardBox || !cardBox.width || !cardBox.height ||
-        !imageBox.width || !imageBox.height || !image.naturalWidth) {
-      clear(card);
-      return;
-    }
-
-    // getBoundingClientRect includes the final face-aware display transform.
-    // Calculate the contour in that same visible coordinate space.
-    const scale = Math.max(imageBox.width / image.naturalWidth, imageBox.height / image.naturalHeight);
-    const renderedWidth = image.naturalWidth * scale;
-    const renderedHeight = image.naturalHeight * scale;
-    const objectPosition = getComputedStyle(image).objectPosition.split(/\s+/);
-    let px = parseFloat(objectPosition[0]) / 100;
-    let py = parseFloat(objectPosition[1]) / 100;
-    if (!Number.isFinite(px)) px = 0.5;
-    if (!Number.isFinite(py)) py = 0.5;
-    const offsetX = imageBox.left - cardBox.left + (imageBox.width - renderedWidth) * px;
-    const offsetY = imageBox.top - cardBox.top + (imageBox.height - renderedHeight) * py;
-    const points = face.outline.map(point => [
-      offsetX + point[0] * renderedWidth,
-      offsetY + point[1] * renderedHeight
-    ].map((value, axis) =>
-      Math.max(0, Math.min(axis ? cardBox.height : cardBox.width, value)).toFixed(2)
-    ).join(',')).join(' ');
-
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + cardBox.width +
-      '" height="' + cardBox.height + '" viewBox="0 0 ' + cardBox.width + ' ' + cardBox.height +
-      '"><mask id="azul-face-mask"><rect width="100%" height="100%" fill="white"/>' +
-      '<polygon points="' + points + '" fill="black"/></mask>' +
-      '<rect width="100%" height="100%" fill="white" mask="url(#azul-face-mask)"/></svg>';
-    const maskUrl = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
-    overlay.style.maskImage = maskUrl;
-    overlay.style.webkitMaskImage = maskUrl;
-    overlay.style.maskSize = overlay.style.webkitMaskSize = '100% 100%';
-    overlay.style.maskRepeat = overlay.style.webkitMaskRepeat = 'no-repeat';
-    overlay.dataset.azulHeadProtection = 'active';
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
   }
 
-  async function run() {
+  function positionPhoto(image, face, card) {
+    const cardRect = card.getBoundingClientRect();
+    if (!cardRect.width || !cardRect.height || !image.naturalWidth || !image.naturalHeight) return false;
+
+    // Reserve a stable header-safe area, then compose the original image into
+    // the remaining portrait viewport. No source pixels are rewritten.
+    image.style.position = 'absolute';
+    image.style.left = '0';
+    image.style.right = '0';
+    image.style.top = (SAFE_TOP * 100) + '%';
+    image.style.bottom = 'auto';
+    image.style.width = '100%';
+    image.style.height = ((1 - SAFE_TOP) * 100) + '%';
+    image.style.objectFit = 'cover';
+    image.style.objectPosition = '50% 50%';
+    image.style.transformOrigin = '50% 50%';
+    image.classList.remove('azul-face-safe-band');
+
+    const frame = image.getBoundingClientRect();
+    if (!frame.width || !frame.height) return false;
+    const scale = Math.max(frame.width / image.naturalWidth, frame.height / image.naturalHeight);
+    const renderedW = image.naturalWidth * scale;
+    const renderedH = image.naturalHeight * scale;
+    const overflowX = Math.max(0, renderedW - frame.width);
+    const overflowY = Math.max(0, renderedH - frame.height);
+
+    const fx = clamp(Number(face.x), 0, 1);
+    const fy = clamp(Number(face.y), 0, 1);
+    const fw = clamp(Number(face.width) || 0.2, 0.05, 0.9);
+    const fh = clamp(Number(face.height) || 0.25, 0.05, 0.9);
+
+    // First solve the cover crop so the face lands at a consistent focal point.
+    const px = overflowX ? clamp((fx * renderedW - frame.width * FACE_TARGET_X) / overflowX, 0, 1) : 0.5;
+    const py = overflowY ? clamp((fy * renderedH - frame.height * FACE_TARGET_Y) / overflowY, 0, 1) : 0.5;
+    image.style.objectPosition = (px * 100).toFixed(2) + '% ' + (py * 100).toFixed(2) + '%';
+
+    // A restrained second-stage transform handles portrait uploads with no
+    // vertical cover overflow. Movement is clamped so the card never exposes
+    // empty edges and the face remains below the top control zone.
+    const zoom = clamp(0.48 / fw, 1, 1.16);
+    const faceX = fx * renderedW - overflowX * px;
+    const faceY = fy * renderedH - overflowY * py;
+    const dx = clamp(frame.width * FACE_TARGET_X -
+      (frame.width / 2 + (faceX - frame.width / 2) * zoom),
+      -frame.width * (zoom - 1) / 2, frame.width * (zoom - 1) / 2);
+    const dy = clamp(frame.height * FACE_TARGET_Y -
+      (frame.height / 2 + (faceY - frame.height / 2) * zoom),
+      -frame.height * (zoom - 1) / 2, frame.height * (zoom - 1) / 2);
+    image.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0) scale(' + zoom.toFixed(3) + ')';
+    image.dataset.azulCompositionZoom = String(zoom);
+    image.dataset.azulCompositionFace = JSON.stringify(face);
+    return true;
+  }
+
+  function blendFaceContour(image, face, card) {
+    const blend = getBlend(card);
+    if (!blend) return;
+    const cardRect = card.getBoundingClientRect();
+    const blendRect = blend.getBoundingClientRect();
+    const imageRect = image.getBoundingClientRect();
+    if (!cardRect.width || !blendRect.height || !imageRect.width) return;
+
+    // Convert the server's normalized facial contour into the final on-screen
+    // coordinates after the new crop/zoom has been applied.
+    const scale = Math.max(imageRect.width / image.naturalWidth, imageRect.height / image.naturalHeight);
+    const renderedW = image.naturalWidth * scale;
+    const renderedH = image.naturalHeight * scale;
+    const ox = imageRect.left - cardRect.left + (imageRect.width - renderedW) * 0.5;
+    const oy = imageRect.top - cardRect.top + (imageRect.height - renderedH) * 0.5;
+    const points = face.outline.map(point => {
+      const x = clamp(ox + Number(point[0]) * renderedW, 0, cardRect.width);
+      const y = clamp(oy + Number(point[1]) * renderedH, 0, blendRect.height);
+      return x.toFixed(2) + ',' + y.toFixed(2);
+    }).join(' ');
+
+    // The soft mask removes the dark header blend only over the head contour.
+    // The blur prevents a hard sticker-like cutout around hair and hijab.
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + cardRect.width +
+      '" height="' + blendRect.height + '" viewBox="0 0 ' + cardRect.width + ' ' + blendRect.height +
+      '"><defs><filter id="soft" x="-12%" y="-12%" width="124%" height="124%"><feGaussianBlur stdDeviation="8"/></filter>' +
+      '<mask id="head"><rect width="100%" height="100%" fill="white"/>' +
+      '<polygon points="' + points + '" fill="black" filter="url(#soft)"/></mask></defs>' +
+      '<rect width="100%" height="100%" fill="white" mask="url(#head)"/></svg>';
+    const url = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+    blend.style.display = 'block';
+    blend.style.maskImage = url;
+    blend.style.webkitMaskImage = url;
+    blend.style.maskSize = blend.style.webkitMaskSize = '100% 100%';
+    blend.style.maskRepeat = blend.style.webkitMaskRepeat = 'no-repeat';
+    blend.dataset.azulCompositionMask = 'active';
+  }
+
+  async function compose() {
     if (document.visibilityState !== 'visible' ||
         (window.appState && window.appState.activeTab !== 'marriage')) return;
-    const card = document.querySelector(cardSelector);
-    const image = card && card.querySelector(imageSelector);
-    if (!image || !image.complete || !image.naturalWidth || !overlayFor(card)) return;
-    const src = image.currentSrc || image.src;
-    let pathname;
-    try { pathname = new URL(src, location.href).pathname; }
-    catch (_) { clear(card); return; }
-    if (!/\/users\/[^/]+\/[^/]+\.(jpg|jpeg|png|webp)$/i.test(pathname)) {
-      clear(card);
-      return;
+    const card = document.querySelector(CARD);
+    const image = card && card.querySelector(IMAGE);
+    if (!card || !image || !image.isConnected || !image.complete || !image.naturalWidth) return;
+    const src = image.currentSrc || image.src || '';
+    if (!src) return;
+
+    if (image.dataset.azulCompositionSrc !== src) {
+      image.dataset.azulCompositionSrc = src;
+      image.dataset.azulCompositionDone = '';
+      image.style.opacity = '0';
+      image.style.transform = 'none';
+      image.style.objectPosition = '50% 50%';
+      image.style.top = (SAFE_TOP * 100) + '%';
+      image.style.height = ((1 - SAFE_TOP) * 100) + '%';
+      clearBlend(card);
     }
 
     try {
       const result = await getFace(src);
-      if (!image.isConnected || (image.currentSrc || image.src) !== src) return;
-      if (result.face) {
-        apply(image, result.face);
-        const timer = retryTimers.get(src);
-        if (timer) window.clearTimeout(timer);
-        retryTimers.delete(src);
-      } else {
-        clear(card);
-        // Pending/backfill and transient server failures are retryable. A
-        // definitive no-face result is not retried continuously.
-        if (['pending', 'unavailable', 'unauthenticated'].includes(result.status) &&
-            !retryTimers.has(src)) {
-          retryTimers.set(src, window.setTimeout(() => {
-            retryTimers.delete(src);
-            faceCache.delete(src);
-            schedule();
-          }, 20000));
+      if (!image.isConnected || (image.currentSrc || image.src || '') !== src) return;
+      if (result && result.detected && result.face &&
+          Array.isArray(result.face.outline) && result.face.outline.length >= 30) {
+        const applied = positionPhoto(image, result.face, card);
+        if (applied) {
+          // Wait for layout to settle before calculating the contour mask.
+          requestAnimationFrame(() => {
+            if (image.isConnected && (image.currentSrc || image.src || '') === src) {
+              blendFaceContour(image, result.face, card);
+              image.style.opacity = '1';
+              image.dataset.azulCompositionDone = '1';
+            }
+          });
         }
+      } else {
+        // Conservative fallback: keep the protected header band and a natural
+        // cover crop when the server has no trustworthy landmarks.
+        image.style.position = 'absolute';
+        image.style.top = (SAFE_TOP * 100) + '%';
+        image.style.height = ((1 - SAFE_TOP) * 100) + '%';
+        image.style.width = '100%';
+        image.style.objectFit = 'cover';
+        image.style.objectPosition = '50% 50%';
+        image.style.transform = 'none';
+        clearBlend(card);
+        image.style.opacity = '1';
+      }
+
+      if (result && ['pending','unavailable','unauthenticated'].includes(result.status) &&
+          !retry.has(src)) {
+        retry.set(src, window.setTimeout(() => {
+          retry.delete(src);
+          cache.delete(src);
+          if (image.isConnected && (image.currentSrc || image.src || '') === src) schedule();
+        }, RETRY_MS));
       }
     } catch (error) {
-      clear(card);
-      if (!retryTimers.has(src)) {
-        retryTimers.set(src, window.setTimeout(() => {
-          retryTimers.delete(src);
-          faceCache.delete(src);
+      clearBlend(card);
+      image.style.opacity = '1';
+      if (!retry.has(src)) {
+        retry.set(src, window.setTimeout(() => {
+          retry.delete(src);
+          cache.delete(src);
           schedule();
-        }, 20000));
+        }, RETRY_MS));
       }
-      console.warn('AZUL face protection metadata retry scheduled:', error?.message || error);
+      console.warn('AZUL Smart Composition V2 fallback:', error?.message || error);
     }
   }
 
-  let queued = false;
   function schedule() {
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      run();
+      compose();
     });
   }
 
+  // Keep the existing public entry point used by the marriage card's image
+  // onload handler; other photo components continue using their legacy logic.
+  window.azulRunFaceAI = function (image) {
+    if (image && image.id === 'active-card-photo') {
+      image.dataset.azulCompositionSrc = '';
+      schedule();
+    }
+  };
+
   document.addEventListener('load', event => {
-    if (event.target && event.target.matches && event.target.matches(imageSelector)) schedule();
+    if (event.target && event.target.matches && event.target.matches(IMAGE)) {
+      event.target.dataset.azulCompositionSrc = '';
+      schedule();
+    }
   }, true);
   document.addEventListener('DOMContentLoaded', schedule);
-  const root = document.getElementById('cards-wrapper');
-  if (root) new MutationObserver(schedule).observe(root, {
-    subtree: true, childList: true, attributes: true, attributeFilter: ['src']
-  });
-  window.addEventListener('resize', schedule, { passive: true });
   document.addEventListener('visibilitychange', schedule);
+  window.addEventListener('resize', schedule, {passive:true});
+  const root = document.getElementById('cards-wrapper');
+  if (root) new MutationObserver(records => {
+    records.forEach(record => {
+      if (record.target && record.target.matches && record.target.matches(IMAGE)) {
+        record.target.dataset.azulCompositionSrc = '';
+      }
+      record.addedNodes && record.addedNodes.forEach(node => {
+        if (node.nodeType === 1 && node.querySelector && node.querySelector(IMAGE)) schedule();
+      });
+    });
+    schedule();
+  }).observe(root, {subtree:true,childList:true,attributes:true,attributeFilter:['src']});
   schedule();
 })();
 </script>
