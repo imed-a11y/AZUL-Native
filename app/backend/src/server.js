@@ -276,6 +276,13 @@ async function ensureOnboardingTables() {
     );
     CREATE INDEX IF NOT EXISTS idx_profile_visits_owner_recent
       ON profile_visits(profile_owner_id,last_visited_at DESC);
+    CREATE TABLE IF NOT EXISTS profile_boost_uses (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_profile_boost_uses_user_created
+      ON profile_boost_uses(user_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       settings JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -1196,23 +1203,82 @@ app.patch('/api/me/email', auth, asyncRoute(async (req, res) => {
   res.json({ success: true, user: result.rows[0], token: tokenFor(result.rows[0]) });
 }));
 
-app.get('/api/me/boost', auth, asyncRoute(async (req, res) => {
-  const r = await pool.query(
-    'SELECT boost_until FROM profiles WHERE user_id=$1',
-    [req.user.id]
+async function azulGetBoostQuota(db, userId) {
+  const account = await db.query(
+    `SELECT
+       COALESCE((settings->>'azulVipActive')::boolean,false) AS vip_active,
+       LOWER(COALESCE(settings->>'azulVipPlanKey',settings->>'azulVipPlan',
+         settings->>'azulSubscriptionPlan',settings->>'subscriptionPlan',
+         settings->>'membershipPlan','')) AS plan_key
+     FROM user_settings WHERE user_id=$1`,
+    [userId]
   );
+  const vipActive = !!account.rows[0]?.vip_active;
+  const planKey = String(account.rows[0]?.plan_key || '').trim();
+  const diamond = vipActive && /diamond|unlimited|masi|ماسي/.test(planKey);
+  const limit = diamond ? 5 : (vipActive ? 3 : 2);
+  const usage = await db.query(
+    vipActive
+      ? `SELECT COUNT(*)::int AS used, MIN(created_at) AS oldest_at
+           FROM profile_boost_uses WHERE user_id=$1 AND created_at >= NOW() - INTERVAL '24 hours'`
+      : `SELECT COUNT(*)::int AS used, MIN(created_at) AS oldest_at
+           FROM profile_boost_uses WHERE user_id=$1`,
+    [userId]
+  );
+  const used = Number(usage.rows[0]?.used || 0);
+  const oldestAt = usage.rows[0]?.oldest_at || null;
+  const resetAt = vipActive
+    ? (oldestAt ? new Date(new Date(oldestAt).getTime() + 24*60*60*1000).toISOString() : null)
+    : null;
+  return { limit, used, remaining: Math.max(0,limit-used), plan: diamond ? 'diamond' : (vipActive ? (planKey || 'vip') : 'free'), resetAt };
+}
+
+app.get('/api/me/boost', auth, asyncRoute(async (req, res) => {
+  const [r, quota] = await Promise.all([
+    pool.query('SELECT boost_until FROM profiles WHERE user_id=$1',[req.user.id]),
+    azulGetBoostQuota(pool,req.user.id)
+  ]);
   const until = r.rows[0]?.boost_until || null;
-  res.json({ boostUntil: until, active: !!until && new Date(until).getTime() > Date.now() });
+  res.set('Cache-Control','no-store');
+  res.json({ boostUntil: until, active: !!until && new Date(until).getTime() > Date.now(), boostQuota: quota });
 }));
 
 app.post('/api/me/boost', auth, asyncRoute(async (req, res) => {
-  const r = await pool.query(
-    `UPDATE profiles SET boost_until=now() + interval '30 minutes', updated_at=now()
-     WHERE user_id=$1 RETURNING boost_until`,
-    [req.user.id]
-  );
-  if (!r.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
-  res.status(201).json({ success: true, boostUntil: r.rows[0].boost_until, durationSeconds: 1800 });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[req.user.id,'azul_profile_boost_quota']);
+    const current = await client.query('SELECT boost_until FROM profiles WHERE user_id=$1 FOR UPDATE',[req.user.id]);
+    if (!current.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'PROFILE_NOT_FOUND' });
+    }
+    const currentUntil = current.rows[0]?.boost_until;
+    if (currentUntil && new Date(currentUntil).getTime() > Date.now()) {
+      const quota = await azulGetBoostQuota(client,req.user.id);
+      await client.query('COMMIT');
+      return res.status(200).json({ success:true, boostUntil:currentUntil, durationSeconds:1800, boostQuota:quota, alreadyActive:true });
+    }
+    const quotaBefore = await azulGetBoostQuota(client,req.user.id);
+    if (quotaBefore.remaining <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(429).json({ error:'BOOST_LIMIT_REACHED', boostQuota:quotaBefore });
+    }
+    await client.query('INSERT INTO profile_boost_uses(user_id) VALUES($1)',[req.user.id]);
+    const updated = await client.query(
+      `UPDATE profiles SET boost_until=now() + interval '30 minutes',updated_at=now()
+       WHERE user_id=$1 RETURNING boost_until`,
+      [req.user.id]
+    );
+    const boostQuota = await azulGetBoostQuota(client,req.user.id);
+    await client.query('COMMIT');
+    res.status(201).json({ success:true, boostUntil:updated.rows[0].boost_until, durationSeconds:1800, boostQuota });
+  } catch(error) {
+    await client.query('ROLLBACK').catch(()=>{});
+    throw error;
+  } finally {
+    client.release();
+  }
 }));
 
 app.post('/api/me/profile-visits/:profileId', auth, asyncRoute(async (req, res) => {
