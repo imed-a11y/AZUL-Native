@@ -210,8 +210,11 @@ async function backfillLegacyProfilePhotoFaces() {
   try {
     const pending = await pool.query(
       `SELECT id, object_key FROM profile_photos
-        WHERE face_detection_status='pending' AND object_key IS NOT NULL
-        ORDER BY created_at ASC
+        WHERE face_detection_status IN ('pending','unavailable')
+          AND object_key IS NOT NULL
+        ORDER BY
+          CASE WHEN face_detection_status='pending' THEN 0 ELSE 1 END,
+          created_at ASC
         LIMIT 3`
     );
     for (const photo of pending.rows) {
@@ -223,7 +226,7 @@ async function backfillLegacyProfilePhotoFaces() {
             SET face_x=$2, face_y=$3, face_width=$4, face_height=$5,
                 face_outline=$6::jsonb, face_detection_status=$7,
                 face_model=$8, face_detected_at=now()
-          WHERE id=$1 AND face_detection_status='pending'`,
+          WHERE id=$1 AND face_detection_status IN ('pending','unavailable')`,
         [photo.id, face?.x ?? null, face?.y ?? null, face?.width ?? null,
          face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null,
          result.status, result.status === 'detected' ? 'mediapipe_face_landmarker' : null]
