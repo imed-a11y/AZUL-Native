@@ -1,5 +1,5 @@
 name: Build AZUL APK
-# Rebuild the isolated Smart Composition branch after reverting its latest photo-behavior change.
+# Rebuild isolated Smart Composition after adding the short photo-to-black fade.
 
 on:
   push:
