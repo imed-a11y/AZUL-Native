@@ -4057,6 +4057,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         appState.selectedGoldPlan={...(appState.selectedGoldPlan||{}),key:cloudPlanKey,usdAmount:planAmounts[cloudPlanKey]};
                     }
                     if (typeof updateGoldUI === 'function') updateGoldUI();
+                    void azulRefreshComplimentQuota();
                     const onboarding = cloudSettings.onboardingProfile || cloudSettings.profile?.onboardingProfile || {};
                     appState.userProfile.about = onboarding.bio || onboarding.about || u.bio || '';
                     appState.userProfile.bio = u.bio || onboarding.bio || onboarding.about || '';
@@ -10919,12 +10920,23 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           video.load();
           if(video.readyState>=3)startPlayback();
         }
+        async function azulRefreshComplimentQuota(){
+          if(!azulToken())return null;
+          try{
+            const quota=await azulApi('/api/me/compliments/quota');
+            appState.complimentsLeft=Math.max(0,Number(quota?.remaining)||0);
+            syncUserProfileUI();
+            return quota;
+          }catch(error){
+            console.warn('Daily compliment quota refresh failed:',error?.message||error);
+            return null;
+          }
+        }
         sendCompliment=async function(){
           if(window.azulComplimentSendInFlight)return;
           const input=document.getElementById('compliment-input');
           const text=(input?.value||'').trim();
           if(!text){openToast('يرجى كتابة رسالة المجاملة أولاً ✍️');return;}
-          if(appState.complimentsLeft<=0&&!appState.isGold){closeModal('compliment-modal');openGoldModal('نفد رصيد المجاملات الفورية','اشترك في Azul VIP للحصول على مجاملات أسبوعية مجانية.');return;}
           const profile=(window.azulExploreComplimentTargetId?appState.profiles.find(p=>p.id===window.azulExploreComplimentTargetId):null)||getFilteredProfiles().find(p=>azulRealUUID(p.id));
           if(!profile||!azulRealUUID(profile.id)){openToast('هذا الملف تجريبي؛ لا يمكن إرسال مجاملة حقيقية إليه.');return;}
           window.azulComplimentSendInFlight=true;
@@ -10940,6 +10952,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           try{
             const sentResult=await request;
             const sent=sentResult?.compliment||{};
+            if(sentResult?.complimentQuota)appState.complimentsLeft=Math.max(0,Number(sentResult.complimentQuota.remaining)||0);
             const previousComplimentList=Array.isArray(appState.complimentedProfiles)?appState.complimentedProfiles:[];
             const wasAlreadyComplimented=previousComplimentList.some(item=>String(item.profileId||item.id)===String(profile.id));
             const previousHistoryCounts=appState.exploreHistoryCounts||{};
@@ -10959,7 +10972,17 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             azulPersistExploreHistory().catch(historyError=>console.warn('Compliment history persistence failed:',historyError));
             azulLoadExploreHistory().catch(historyError=>console.warn('Compliment history refresh failed:',historyError));
           }catch(e){
-            if(e?.message==='PROFILE_NOT_AVAILABLE'){
+            if(e?.code==='COMPLIMENT_LIMIT_REACHED'){
+              await azulRefreshComplimentQuota();
+              const lang=document.documentElement.lang||'ar';
+              const messages={
+                ar:'وصلت إلى الحد المسموح للمجاملات. سيتجدد رصيدك في موعده.',
+                en:'You have reached your compliment limit. Your allowance will renew on schedule.',
+                ms:'Anda telah mencapai had pujian. Kuota anda akan diperbaharui mengikut jadual.',
+                id:'Anda telah mencapai batas pujian. Kuota akan diperbarui sesuai jadwal.'
+              };
+              openToast(messages[lang]||messages.en);
+            }else if(e?.message==='PROFILE_NOT_AVAILABLE'){
               await azulLoadCloudProfiles().catch(refreshError=>console.warn('Explore refresh after unavailable compliment target failed:',refreshError.message));
               renderDiscoveryCards();
               openToast('هذا الملف لم يعد متاحاً لإرسال المجاملة. تم تحديث قائمة الملفات.');
