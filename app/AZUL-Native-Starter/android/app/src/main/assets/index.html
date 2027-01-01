@@ -10334,7 +10334,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
 
 <style id="azul-marriage-smart-composition-v2-style">
-  #cards-wrapper .drag-card > img#active-card-photo.azul-face-v2 { top:7% !important; bottom:auto !important; height:93% !important; inset-inline:0 !important; }
+  #cards-wrapper .drag-card > img#active-card-photo.azul-face-v2 { top:18% !important; bottom:auto !important; height:82% !important; inset-inline:0 !important; }
 </style>
 <script id="azul-marriage-smart-composition-v2">
 (() => {
@@ -10345,7 +10345,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   const CARD = '#active-profile-card';
   const IMAGE = '#active-card-photo';
   const RETRY_MS = 20000;
-  const SAFE_TOP = 0.07;       // reserve only a 7% black header band above the photo
+  const SAFE_TOP = 0.18;       // reserve the clean header band shown in the approved reference
   const FACE_TARGET_X = 0.50;
   const FACE_TARGET_Y = 0.31;  // within the photo area, below the header band
   const cache = new Map();
@@ -10398,7 +10398,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   function isHeadAlreadySafe(image, face, card) {
     // face.y is the normalized centre of the detected face in the ORIGINAL
     // uploaded image. Compare the TOP of the face (not its centre) directly
-    // with the 7% threshold. Do not let card aspect-ratio/crop math classify
+    // with the 18% threshold. Do not let card aspect-ratio/crop math classify
     // every portrait as safe.
     const faceTop = clamp(Number(face.y) - (clamp(Number(face.height) || 0.25, 0.05, 0.9) / 2), 0, 1);
     return faceTop >= SAFE_TOP;
@@ -10518,12 +10518,12 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       if (result && result.detected && result.face &&
           Array.isArray(result.face.outline) && result.face.outline.length >= 30) {
         if (isHeadAlreadySafe(image, result.face, card)) {
-          // The face already clears the 7% safe zone: do not reposition,
+          // The face already clears the 18% safe zone: do not reposition,
           // zoom, crop, fade or overlay this photo in any way.
           restoreNaturalPhoto(image, card);
           image.dataset.azulCompositionDone = 'safe-untouched';
         } else {
-          // Only faces inside the 7% safe zone use the existing repositioning
+          // Only faces inside the 18% safe zone use the existing repositioning
           // and short photo-to-black blend system.
           const applied = positionPhoto(image, result.face, card);
           if (applied) {
