@@ -10358,13 +10358,61 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
   function clearBlend(card) {
     const blend = getBlend(card);
-    if (!blend) return;
-    blend.style.maskImage = '';
-    blend.style.webkitMaskImage = '';
-    blend.style.maskSize = '';
-    blend.style.webkitMaskSize = '';
-    blend.style.display = 'none';
-    delete blend.dataset.azulCompositionMask;
+    if (blend) {
+      blend.style.maskImage = '';
+      blend.style.webkitMaskImage = '';
+      blend.style.maskSize = '';
+      blend.style.webkitMaskSize = '';
+      blend.style.display = 'none';
+      delete blend.dataset.azulCompositionMask;
+    }
+    const image = card && card.querySelector(IMAGE);
+    if (image) {
+      image.style.maskImage = '';
+      image.style.webkitMaskImage = '';
+      image.style.maskSize = '';
+      image.style.webkitMaskSize = '';
+      image.style.maskRepeat = '';
+      image.style.webkitMaskRepeat = '';
+    }
+  }
+
+  function isHeadAlreadySafe(image, face, card) {
+    const box = card.getBoundingClientRect();
+    if (!box.width || !box.height || !image.naturalWidth || !image.naturalHeight) return false;
+    const scale = Math.max(box.width / image.naturalWidth, box.height / image.naturalHeight);
+    const renderedHeight = image.naturalHeight * scale;
+    const verticalCrop = Math.max(0, renderedHeight - box.height);
+    const visibleCenterY = Number(face.y) * renderedHeight - verticalCrop * 0.5;
+    const visibleFaceHeight = Math.max(0, Number(face.height) || 0) * renderedHeight;
+    const estimatedHeadTop = (visibleCenterY - visibleFaceHeight * 0.75) / box.height;
+    return Number.isFinite(estimatedHeadTop) && estimatedHeadTop >= SAFE_TOP;
+  }
+
+  function restoreUntouchedPhoto(image, card) {
+    image.classList.remove('azul-face-v2', 'azul-face-safe-band');
+    image.style.top = '0';
+    image.style.bottom = '0';
+    image.style.left = '0';
+    image.style.right = '0';
+    image.style.width = '100%';
+    image.style.height = '100%';
+    image.style.objectFit = 'cover';
+    image.style.objectPosition = '50% 50%';
+    image.style.transform = 'none';
+    image.style.opacity = '1';
+    clearBlend(card);
+  }
+
+  function applyPhotoToBlackBlend(image) {
+    // Fade the photo pixels themselves into the card's black background.
+    // This is the inverse of a dark overlay: image opacity rises gradually
+    // from transparent at the top to fully visible lower in the photo.
+    const fade = 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.12) 10%, rgba(0,0,0,.42) 23%, rgba(0,0,0,.78) 34%, #000 46%)';
+    image.style.maskImage = fade;
+    image.style.webkitMaskImage = fade;
+    image.style.maskSize = image.style.webkitMaskSize = '100% 100%';
+    image.style.maskRepeat = image.style.webkitMaskRepeat = 'no-repeat';
   }
 
   function getFace(src) {
@@ -10404,6 +10452,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     image.style.objectFit = 'cover';
     image.style.objectPosition = '50% 50%';
     image.style.transformOrigin = '50% 50%';
+    image.style.maskImage = '';
+    image.style.webkitMaskImage = '';
     image.classList.remove('azul-face-safe-band');
 
     const frame = image.getBoundingClientRect();
@@ -10498,26 +10548,32 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       image.style.opacity = '0';
       image.style.transform = 'none';
       image.style.objectPosition = '50% 50%';
-      image.style.top = (SAFE_TOP * 100) + '%';
-      image.style.height = ((1 - SAFE_TOP) * 100) + '%';
+      image.style.top = '0';
+      image.style.bottom = '0';
+      image.style.height = '100%';
+      image.classList.remove('azul-face-v2');
       clearBlend(card);
     }
 
     try {
       const result = await getFace(src);
       if (!image.isConnected || (image.currentSrc || image.src || '') !== src) return;
-      if (result && result.detected && result.face &&
-          Array.isArray(result.face.outline) && result.face.outline.length >= 30) {
+      if (result && result.detected && result.face) {
+        // If the head already clears the top controls, preserve the photo exactly:
+        // no shift, no safe-band strip, no mask, and no other visual adjustment.
+        if (isHeadAlreadySafe(image, result.face, card)) {
+          restoreUntouchedPhoto(image, card);
+          image.dataset.azulCompositionDone = '1';
+          return;
+        }
+
         const applied = positionPhoto(image, result.face, card);
         if (applied) {
-          // Wait for layout to settle before calculating the contour mask.
-          requestAnimationFrame(() => {
-            if (image.isConnected && (image.currentSrc || image.src || '') === src) {
-              blendFaceContour(image, result.face, card);
-              image.style.opacity = '1';
-              image.dataset.azulCompositionDone = '1';
-            }
-          });
+          // Blend the image itself into the black card background. The top
+          // pixels become transparent; the photo gradually becomes opaque.
+          applyPhotoToBlackBlend(image);
+          image.style.opacity = '1';
+          image.dataset.azulCompositionDone = '1';
         }
       } else {
         // Conservative fallback: keep the protected header band and a natural
@@ -10529,7 +10585,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
         image.style.objectFit = 'cover';
         image.style.objectPosition = '50% 50%';
         image.style.transform = 'none';
-        clearBlend(card);
+        restoreUntouchedPhoto(image, card);
         image.style.opacity = '1';
       }
 
