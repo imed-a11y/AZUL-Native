@@ -1860,7 +1860,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         // account profile; the membership modal can open before the country-picker
         // dropdown exists, so never make currency detection depend on that DOM node.
         const rawNames=[profile.country,profile.countryName,profile.country_name,onboarding.country,onboarding.countryName,onboarding.country_name].map(v=>String(v||'').trim()).filter(Boolean);
-        const normalize=value=>String(value||'').normalize('NFKC').replace(/[\\u0300-\\u036f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[.،,']/g,' ').replace(/\\s+/g,' ').trim().toLocaleLowerCase();
+        const normalize=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[.،,']/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase();
         const aliases={
           'malaysia':'MY','ماليزيا':'MY','my':'MY','algeria':'DZ','الجزائر':'DZ','الجزاير':'DZ','dz':'DZ',
           'indonesia':'ID','اندونيسيا':'ID','إندونيسيا':'ID','id':'ID','singapore':'SG','سنغافورة':'SG','sg':'SG',
