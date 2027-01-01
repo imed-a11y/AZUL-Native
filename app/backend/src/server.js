@@ -1154,9 +1154,7 @@ app.post('/api/auth/abandon-registration', auth, asyncRoute(async (req, res) => 
 app.get('/api/me/vip-access', auth, asyncRoute(async (req, res) => {
   const r = await pool.query(
     `SELECT COALESCE((settings->>'azulVipActive')::boolean,false)
-       AND (
-         (LOWER(COALESCE(settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي'))
-         OR (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL
+       AND (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL
              AND (settings->>'azulVipExpiresAt')::timestamptz > NOW())
        ) AS active
        FROM user_settings WHERE user_id=$1`,
@@ -1217,8 +1215,7 @@ async function azulGetBoostQuota(db, userId) {
   const account = await db.query(
     `SELECT
        (COALESCE((settings->>'azulVipActive')::boolean,false)
-         AND (LOWER(COALESCE(settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
-           OR (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS vip_active,
+         AND (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS vip_active,
        LOWER(COALESCE(settings->>'azulVipPlanKey',settings->>'azulVipPlan',
          settings->>'azulSubscriptionPlan',settings->>'subscriptionPlan',
          settings->>'membershipPlan','')) AS plan_key
@@ -1558,9 +1555,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     `SELECT u.id,u.country,u.gender,p.city,p.latitude,p.longitude,p.location_source,
        COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
        (COALESCE((us.settings->>'azulVipActive')::boolean,false)
-          AND (
-            LOWER(COALESCE(us.settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
-            OR (NULLIF(us.settings->>'azulVipExpiresAt','') IS NOT NULL
+          AND (NULLIF(us.settings->>'azulVipExpiresAt','') IS NOT NULL
                 AND (us.settings->>'azulVipExpiresAt')::timestamptz > NOW())
           )) AS azul_vip_active
      FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
@@ -1670,9 +1665,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        COALESCE(ua.last_active_at >= now() - interval '1 hour', false) AS is_online,
        COALESCE(ua.last_active_at >= now() - interval '6 hours', false) AS is_recently_active,
        (COALESCE((us.settings->>'azulVipActive')::boolean,false)
-          AND (
-            LOWER(COALESCE(us.settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
-            OR (NULLIF(us.settings->>'azulVipExpiresAt','') IS NOT NULL
+          AND (NULLIF(us.settings->>'azulVipExpiresAt','') IS NOT NULL
                 AND (us.settings->>'azulVipExpiresAt')::timestamptz > NOW())
           )) AS azul_vip_active,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
@@ -2078,8 +2071,7 @@ async function azulGetDailyLikeQuota(db, userId) {
   const account = await db.query(
     `SELECT
        (COALESCE((settings->>'azulVipActive')::boolean,false)
-         AND (LOWER(COALESCE(settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
-           OR (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL
+         AND (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL
                AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS vip_active,
        LOWER(COALESCE(
          settings->>'azulVipPlanKey',
@@ -2463,8 +2455,7 @@ app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
   // Enforce paid publisher messaging on the server using the verified VIP access flag.
   const vipAccess = await pool.query(
     `SELECT (COALESCE((settings->>'azulVipActive')::boolean,false)
-       AND (LOWER(COALESCE(settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
-         OR (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS active
+       AND (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS active
        FROM user_settings WHERE user_id=$1`,
     [req.user.id]
   );
@@ -3028,11 +3019,9 @@ app.get('/api/me/settings', auth, asyncRoute(async (req, res) => {
     'SELECT settings FROM user_settings WHERE user_id=$1', [req.user.id]
   );
   const settings = { ...(result.rows[0]?.settings || {}) };
-  const plan = String(settings.azulVipPlanKey || '').toLowerCase();
-  const diamond = ['diamond','unlimited','masi','ماسي'].includes(plan);
   const expiresAt = settings.azulVipExpiresAt ? new Date(settings.azulVipExpiresAt) : null;
   settings.azulVipActive = settings.azulVipActive === true &&
-    (diamond || (!!expiresAt && Number.isFinite(expiresAt.getTime()) && expiresAt.getTime() > Date.now()));
+    (!!expiresAt && Number.isFinite(expiresAt.getTime()) && expiresAt.getTime() > Date.now());
   res.set('Cache-Control','no-store');
   res.json({ settings });
 }));
@@ -3071,6 +3060,7 @@ app.post('/api/me/vip-subscription/activate', auth, asyncRoute(async (req, res) 
          'azulVipExpiresAt',CASE
            WHEN $2='weekly' THEN (NOW()+INTERVAL '7 days')::text
            WHEN $2='monthly' THEN (NOW()+INTERVAL '30 days')::text
+           WHEN $2='diamond' THEN (NOW()+INTERVAL '1 year')::text
            ELSE NULL
          END
        ),
