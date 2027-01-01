@@ -1850,20 +1850,47 @@ html[lang^="ar"] .azul-card-meta > span > i{
         button.textContent=t.activate+' '+period+' — '+local+' (USD '+usd.toFixed(2)+')';
       }
       let azulMembershipCurrencyPromise=null;
+      let azulMembershipCurrencyCountry='';
       function azulMembershipCountryCode(){
         const profile=appState?.userProfile||{};
-        const candidates=[profile.countryCode,profile.country_code,profile.onboardingProfile?.countryCode,profile.onboardingProfile?.country_code,azulRegisteredCountryValue()];
-        for(const value of candidates){const code=String(value||'').trim().toUpperCase();if(/^[A-Z]{2}$/.test(code))return code;}
-        const countryNames=[profile.country,profile.countryName,profile.country_name,profile.onboardingProfile?.country,profile.onboardingProfile?.countryName].map(v=>String(v||'').trim().toLocaleLowerCase()).filter(Boolean);
-        const select=document.getElementById('filter-city-select');
-        if(select){
-          for(const option of Array.from(select.options)){
-            if(option.value==='all')continue;
-            const names=[option.dataset.nameEn,option.dataset.nameAr,option.textContent].map(v=>String(v||'').trim().toLocaleLowerCase());
-            if(countryNames.some(name=>names.some(candidate=>candidate===name||candidate.startsWith(name+' (')||candidate.includes('('+name+')'))))return String(option.value||'').trim().toUpperCase();
-          }
+        const onboarding=profile.onboardingProfile||profile.onboarding_profile||{};
+        const direct=[profile.countryCode,profile.country_code,profile.isoCountryCode,onboarding.countryCode,onboarding.country_code,onboarding.isoCountryCode];
+        for(const value of direct){const code=String(value||'').trim().toUpperCase();if(/^[A-Z]{2}$/.test(code))return code;}
+        // The registered country is authoritative. Resolve it directly from the
+        // account profile; the membership modal can open before the country-picker
+        // dropdown exists, so never make currency detection depend on that DOM node.
+        const rawNames=[profile.country,profile.countryName,profile.country_name,onboarding.country,onboarding.countryName,onboarding.country_name].map(v=>String(v||'').trim()).filter(Boolean);
+        const normalize=value=>String(value||'').normalize('NFKC').replace(/[\\u0300-\\u036f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[.،,']/g,' ').replace(/\\s+/g,' ').trim().toLocaleLowerCase();
+        const aliases={
+          'malaysia':'MY','ماليزيا':'MY','my':'MY','algeria':'DZ','الجزائر':'DZ','الجزاير':'DZ','dz':'DZ',
+          'indonesia':'ID','اندونيسيا':'ID','إندونيسيا':'ID','id':'ID','singapore':'SG','سنغافورة':'SG','sg':'SG',
+          'united states':'US','united states of america':'US','usa':'US','الولايات المتحدة':'US','us':'US',
+          'united kingdom':'GB','great britain':'GB','britain':'GB','المملكة المتحدة':'GB','بريطانيا':'GB','gb':'GB',
+          'uae':'AE','united arab emirates':'AE','الإمارات':'AE','الامارات':'AE','ae':'AE',
+          'saudi arabia':'SA','السعودية':'SA','المملكة العربية السعودية':'SA','sa':'SA',
+          'france':'FR','فرنسا':'FR','germany':'DE','ألمانيا':'DE','المانيا':'DE','de':'DE',
+          'canada':'CA','كندا':'CA','australia':'AU','أستراليا':'AU','استراليا':'AU',
+          'tunisia':'TN','تونس':'TN','morocco':'MA','المغرب':'MA','egypt':'EG','مصر':'EG',
+          'libya':'LY','ليبيا':'LY','pakistan':'PK','باكستان':'PK','india':'IN','الهند':'IN',
+          'turkey':'TR','türkiye':'TR','تركيا':'TR','japan':'JP','اليابان':'JP','china':'CN','الصين':'CN'
+        };
+        const codes='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS JE JM JO JP KE KG KH KI KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+        for(const raw of rawNames){
+          const normalized=normalize(raw);
+          if(aliases[normalized])return aliases[normalized];
+          if(/^[a-z]{2}$/i.test(raw))return raw.toUpperCase();
+          try{
+            for(const locale of ['en','ar','ms','id']){
+              const display=new Intl.DisplayNames([locale],{type:'region'});
+              const match=codes.find(code=>normalize(display.of(code))===normalized);
+              if(match)return match;
+            }
+          }catch(error){console.warn('AZUL country-name resolver unavailable:',error?.message||error);}
         }
-        return '';
+        // Last chance: use the already-normalized registered-country selector
+        // when it is present. This is supplementary, not a prerequisite.
+        const selected=String(azulRegisteredCountryValue()||'').trim().toUpperCase();
+        return /^[A-Z]{2}$/.test(selected)?selected:'';
       }
       async function azulFetchUsdRate(currency){
         if(currency==='USD')return 1;
@@ -1888,9 +1915,10 @@ html[lang^="ar"] .azul-card-meta > span > i{
         throw new Error('No current exchange rate available for '+currency);
       }
       async function azulGetMembershipCurrency(){
-        if(azulMembershipCurrencyPromise)return azulMembershipCurrencyPromise;
+        const countryCode=azulMembershipCountryCode();
+        if(azulMembershipCurrencyPromise&&azulMembershipCurrencyCountry===countryCode)return azulMembershipCurrencyPromise;
+        azulMembershipCurrencyCountry=countryCode;
         azulMembershipCurrencyPromise=(async()=>{
-          const countryCode=azulMembershipCountryCode();
           if(!countryCode)return {currency:'USD',rate:1,source:'country-unresolved'};
           try{
             const response=await fetch('https://restcountries.com/v3.1/alpha/'+countryCode+'?fields=currencies',{cache:'force-cache'});
