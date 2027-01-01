@@ -13469,3 +13469,14 @@ html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img
     object-position: center top !important;
   }
 </style>
+
+
+<style id="azul-explore-crop-from-bottom-only-v3">
+  /* Final, higher-specificity override: Explore cards only.
+     Align the source image to its top edge so cover overflow is removed below. */
+  html body #view-explore .explore-shelf-section .explore-shelf > .explore-shelf-card:not(.explore-shelf-empty) > img,
+  html body #view-explore .explore-shelf-card .azul-compliment-photo > img,
+  html body #view-explore .explore-history-card > img {
+    object-position: 50% 0% !important;
+  }
+</style>
