@@ -1,5 +1,5 @@
 name: Build AZUL APK
-# Stable main release: rebuild AZUL APK with the approved 18 percent Marriage composition threshold.
+# Stable main release: regenerate APK artifact for the approved Explore top-anchored photo crop.
 
 on:
   push:
