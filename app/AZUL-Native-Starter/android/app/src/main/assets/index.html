@@ -4051,6 +4051,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     const cloudSettings = settingsResult?.settings || settingsResult?.data?.settings || {};
                     // Server subscription state is authoritative for paid messaging.
                     appState.isGold = cloudSettings.azulVipActive === true || cloudSettings.azulVipActive === 'true';
+                    const cloudPlanKey=String(cloudSettings.azulVipPlanKey||cloudSettings.azulVipPlan||'').toLowerCase();
+                    if(['weekly','monthly','diamond'].includes(cloudPlanKey)){
+                        const planAmounts={weekly:9,monthly:18,diamond:170};
+                        appState.selectedGoldPlan={...(appState.selectedGoldPlan||{}),key:cloudPlanKey,usdAmount:planAmounts[cloudPlanKey]};
+                    }
                     if (typeof updateGoldUI === 'function') updateGoldUI();
                     const onboarding = cloudSettings.onboardingProfile || cloudSettings.profile?.onboardingProfile || {};
                     appState.userProfile.about = onboarding.bio || onboarding.about || u.bio || '';
@@ -7126,15 +7131,28 @@ html[lang^="ar"] .azul-card-meta > span > i{
             azulRefreshGoldCtaLanguage();
         }
 
-        function confirmGoldSubscription() {
+        async function confirmGoldSubscription() {
             if (window.azulPendingTravelCity) {
                 openToast(azulT('الدفع غير متاح حالياً. سيتم تفعيل السفر بعد ربط وسيلة الدفع والتحقق من الاشتراك.'));
                 return;
+            }
+            const planKey=['weekly','monthly','diamond'].includes(appState?.selectedGoldPlan?.key)?appState.selectedGoldPlan.key:'monthly';
+            if(azulToken()){
+                try{
+                    const current=await azulApi('/api/me/settings');
+                    const settings=current?.settings||{};
+                    await azulApi('/api/me/settings',{method:'PUT',body:JSON.stringify({settings:{...settings,azulVipActive:true,azulVipPlanKey:planKey}})});
+                }catch(error){
+                    console.error('AZUL membership sync failed:',error);
+                    openToast('تعذر حفظ نوع العضوية على الخادم. تحقق من الاتصال ثم حاول مجدداً.');
+                    return;
+                }
             }
             appState.isGold = true;
             saveState();
             closeModal('gold-modal');
             updateGoldUI();
+            void azulRefreshLikesQuota();
             if (typeof confetti === 'function') {
                 confetti({ particleCount: 70, spread: 60, colors: ['#7C3AED', '#7C3AED', '#7C3AED'] });
             }
