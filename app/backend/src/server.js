@@ -2098,24 +2098,86 @@ const complimentSchema = z.object({
   body: z.string().trim().min(1).max(1000)
 }).strict();
 
+async function azulGetDailyComplimentQuota(db, userId) {
+  const account = await db.query(
+    `SELECT
+       COALESCE((settings->>'azulVipActive')::boolean,false) AS vip_active,
+       LOWER(COALESCE(
+         settings->>'azulVipPlanKey',
+         settings->>'azulVipPlan',
+         settings->>'azulSubscriptionPlan',
+         settings->>'subscriptionPlan',
+         settings->>'membershipPlan',
+         ''
+       )) AS plan_key
+     FROM user_settings WHERE user_id=$1`,
+    [userId]
+  );
+  const vipActive = !!account.rows[0]?.vip_active;
+  const planKey = String(account.rows[0]?.plan_key || '').trim();
+  const diamond = vipActive && /diamond|unlimited|masi|ماسي/.test(planKey);
+  const limit = diamond ? 2 : 1;
+  const usage = await db.query(
+    vipActive
+      ? `SELECT COUNT(*)::int AS used, MIN(created_at) AS oldest_at
+           FROM compliments WHERE sender_id=$1 AND created_at >= NOW() - INTERVAL '24 hours'`
+      : `SELECT COUNT(*)::int AS used, MIN(created_at) AS oldest_at
+           FROM compliments WHERE sender_id=$1 AND created_at >= date_trunc('month', NOW())`,
+    [userId]
+  );
+  const used = Number(usage.rows[0]?.used || 0);
+  const remaining = Math.max(0, limit - used);
+  const oldestAt = usage.rows[0]?.oldest_at || null;
+  const resetAt = vipActive
+    ? (oldestAt ? new Date(new Date(oldestAt).getTime() + 24 * 60 * 60 * 1000).toISOString() : null)
+    : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).toISOString();
+  return { limit, used, remaining, unlimited: false, plan: diamond ? 'diamond' : (vipActive ? (planKey || 'vip') : 'free'), resetAt };
+}
+
+app.get('/api/me/compliments/quota', auth, asyncRoute(async (req, res) => {
+  const quota = await azulGetDailyComplimentQuota(pool, req.user.id);
+  res.set('Cache-Control', 'no-store');
+  res.json(quota);
+}));
+
 app.post('/api/compliments', auth, asyncRoute(async (req, res) => {
   const parsed = complimentSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
   const { receiverId, body } = parsed.data;
   if (receiverId === req.user.id) return res.status(400).json({ error: 'CANNOT_COMPLIMENT_SELF' });
-  const receiver = await pool.query(
-    `SELECT u.id FROM users u JOIN profiles p ON p.user_id=u.id
-     WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'`,
-    [receiverId]
-  );
-  if (!receiver.rowCount) return res.status(404).json({ error: 'PROFILE_NOT_AVAILABLE' });
-  const inserted = await pool.query(
-    `INSERT INTO compliments(sender_id,receiver_id,body,status)
-     VALUES($1,$2,$3,'pending')
-     RETURNING id,sender_id,receiver_id,body,status,created_at`,
-    [req.user.id, receiverId, body]
-  );
-  res.status(201).json({ success: true, compliment: inserted.rows[0] });
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[req.user.id,'azul_daily_compliments']);
+    const receiver = await client.query(
+      `SELECT u.id FROM users u JOIN profiles p ON p.user_id=u.id
+       WHERE u.id=$1 AND u.status='active' AND u.registration_completed=TRUE AND p.visibility='public' AND p.account_state='active'`,
+      [receiverId]
+    );
+    if (!receiver.rowCount) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'PROFILE_NOT_AVAILABLE' });
+    }
+    const quotaBefore = await azulGetDailyComplimentQuota(client, req.user.id);
+    if (quotaBefore.remaining <= 0) {
+      await client.query('ROLLBACK');
+      return res.status(429).json({ error: 'COMPLIMENT_LIMIT_REACHED', complimentQuota: quotaBefore });
+    }
+    const inserted = await client.query(
+      `INSERT INTO compliments(sender_id,receiver_id,body,status)
+       VALUES($1,$2,$3,'pending')
+       RETURNING id,sender_id,receiver_id,body,status,created_at`,
+      [req.user.id, receiverId, body]
+    );
+    const complimentQuota = await azulGetDailyComplimentQuota(client, req.user.id);
+    await client.query('COMMIT');
+    res.status(201).json({ success: true, compliment: inserted.rows[0], complimentQuota });
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }));
 
 app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
