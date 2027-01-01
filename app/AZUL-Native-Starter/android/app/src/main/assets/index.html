@@ -10396,18 +10396,12 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   }
 
   function isHeadAlreadySafe(image, face, card) {
-    const cardRect = card.getBoundingClientRect();
-    if (!cardRect.width || !cardRect.height || !image.naturalWidth || !image.naturalHeight) return false;
-
-    // Evaluate the face against the ORIGINAL full-card cover crop, before any
-    // AI positioning. A clearance of at least 18% of the card height means
-    // the uploaded photo is already safe and must remain completely untouched.
-    const scale = Math.max(cardRect.width / image.naturalWidth, cardRect.height / image.naturalHeight);
-    const renderedH = image.naturalHeight * scale;
-    const coverOffsetY = (cardRect.height - renderedH) * 0.5;
-    const faceTop = coverOffsetY +
-      (clamp(Number(face.y), 0, 1) - clamp(Number(face.height) || 0.25, 0.05, 0.9) / 2) * renderedH;
-    return faceTop >= cardRect.height * SAFE_TOP;
+    // face.y is the normalized centre of the detected face in the ORIGINAL
+    // uploaded image. Compare the TOP of the face (not its centre) directly
+    // with the 18% threshold. Do not let card aspect-ratio/crop math classify
+    // every portrait as safe.
+    const faceTop = clamp(Number(face.y) - (clamp(Number(face.height) || 0.25, 0.05, 0.9) / 2), 0, 1);
+    return faceTop >= SAFE_TOP;
   }
 
   function restoreNaturalPhoto(image, card) {
