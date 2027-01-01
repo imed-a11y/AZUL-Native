@@ -1537,6 +1537,16 @@ html[lang^="ar"] .azul-card-meta > span > i{
   transform:none!important;
 }
 </style>
+
+<style id="azul-explore-crop-from-bottom-only-v2">
+  /* Strong, head-loaded rule for the actual Explore card image elements.
+     Keep the top edge visible; any cover overflow is removed from the bottom. */
+  #view-explore .explore-shelf-card > img,
+  #view-explore .explore-shelf-card img,
+  #view-explore .azul-compliment-photo img {
+    object-position: 50% 0% !important;
+  }
+</style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] overflow-hidden">
     <style>
