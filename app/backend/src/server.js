@@ -2077,7 +2077,10 @@ app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
 async function azulGetDailyLikeQuota(db, userId) {
   const account = await db.query(
     `SELECT
-       COALESCE((settings->>'azulVipActive')::boolean,false) AS vip_active,
+       (COALESCE((settings->>'azulVipActive')::boolean,false)
+         AND (LOWER(COALESCE(settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
+           OR (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL
+               AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS vip_active,
        LOWER(COALESCE(
          settings->>'azulVipPlanKey',
          settings->>'azulVipPlan',
