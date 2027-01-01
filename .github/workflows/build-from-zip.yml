@@ -2,7 +2,7 @@ name: Build AZUL APK
 
 on:
   push:
-    branches: [main, safe-merge-back-navigation, feature/independent-face-framing-explore-chats-profile-20270101]
+    branches: [main, safe-merge-back-navigation, feature/independent-face-framing-explore-chats-profile-20270101, revert/independent-face-framing-test-20270101]
   workflow_dispatch:
 
 jobs:
