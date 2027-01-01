@@ -2,7 +2,7 @@ name: Build AZUL APK
 
 on:
   push:
-    branches: [main, safe-merge-back-navigation, admin-webview-interaction-fix]
+    branches: [main, safe-merge-back-navigation, admin-webview-interaction-fix, marriage-smart-composition-v2]
   workflow_dispatch:
 
 jobs:
