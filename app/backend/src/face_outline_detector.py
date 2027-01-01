@@ -24,8 +24,8 @@ def emit(data):
     sys.stdout.flush()
 
 
-def face_from_landmarks(landmarks, y_scale=1.0):
-    outline = [[round(float(landmarks[i].x), 6), round(float(landmarks[i].y) * y_scale, 6)] for i in FACE_OVAL]
+def face_from_landmarks(landmarks, x_offset=0.0, y_offset=0.0, x_scale=1.0, y_scale=1.0):
+    outline = [[round(x_offset + float(landmarks[i].x) * x_scale, 6), round(y_offset + float(landmarks[i].y) * y_scale, 6)] for i in FACE_OVAL]
     xs = [p[0] for p in outline]
     ys = [p[1] for p in outline]
     x0, x1 = max(0.0, min(xs)), min(1.0, max(xs))
@@ -36,13 +36,43 @@ def face_from_landmarks(landmarks, y_scale=1.0):
             "width": x1 - x0, "height": y1 - y0, "outline": outline}
 
 
-def detect_with_landmarker(landmarker, bgr, y_scale=1.0):
+def detect_with_landmarker(landmarker, bgr, x_offset=0.0, y_offset=0.0, x_scale=1.0, y_scale=1.0):
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
     result = landmarker.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
     if not result.face_landmarks:
         return None
-    return face_from_landmarks(result.face_landmarks[0], y_scale)
+    return face_from_landmarks(result.face_landmarks[0], x_offset, y_offset, x_scale, y_scale)
 
+
+def detect_with_long_range(landmarker, bgr):
+    h, w = bgr.shape[:2]
+    with mp.solutions.face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.25) as detector:
+        for ratio in (1.0, 0.65, 0.50):
+            scan_h = max(1, int(round(h * ratio)))
+            scan = bgr[:scan_h, :]
+            scale = min(1.5, 1600.0 / max(scan.shape[:2]))
+            if scale > 1.0:
+                scan = cv2.resize(scan, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+            detections = detector.process(cv2.cvtColor(scan, cv2.COLOR_BGR2RGB)).detections or []
+            if not detections:
+                continue
+            box = max(detections, key=lambda d: d.score[0]).location_data.relative_bounding_box
+            sw, sh = scan.shape[1], scan.shape[0]
+            left = max(0, int((box.xmin - box.width * 0.35) * sw))
+            right = min(sw, int((box.xmin + box.width * 1.35) * sw))
+            top = max(0, int((box.ymin - box.height * 0.35) * sh))
+            bottom = min(sh, int((box.ymin + box.height * 1.35) * sh))
+            if right <= left or bottom <= top:
+                continue
+            roi = scan[top:bottom, left:right]
+            roi_scale = min(4.0, 800.0 / max(roi.shape[:2]))
+            if roi_scale > 1.0:
+                roi = cv2.resize(roi, None, fx=roi_scale, fy=roi_scale, interpolation=cv2.INTER_CUBIC)
+            face = detect_with_landmarker(landmarker, roi, left / sw, (top / sh) * ratio,
+                                          (right - left) / sw, ((bottom - top) / sh) * ratio)
+            if face:
+                return face
+    return None
 
 def main():
     raw = sys.stdin.buffer.read(12 * 1024 * 1024 + 1)
@@ -86,6 +116,10 @@ def main():
             if face:
                 emit({"detected": True, "face": face})
                 return
+        face = detect_with_long_range(landmarker, bgr)
+        if face:
+            emit({"detected": True, "face": face})
+            return
 
     emit({"detected": False, "reason": "no_face"})
 
