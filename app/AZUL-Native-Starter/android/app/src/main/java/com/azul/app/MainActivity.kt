@@ -312,7 +312,8 @@ class MainActivity : ComponentActivity() {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
                     return true
                 }
-                // Open the admin dashboard in the device browser. The dashboard uses
+                // Open the admin dashboard in the device browser. This host-only handoff
+                // avoids changing touch handling for any other AZUL screen. The dashboard uses
                 // authenticated navigation and interactive review controls that need
                 // the full browser interaction model; keep all other AZUL pages in WebView.
                 if (scheme == "https" && request.url.host.equals("admin.veltrix-go.com", ignoreCase = true)) {
