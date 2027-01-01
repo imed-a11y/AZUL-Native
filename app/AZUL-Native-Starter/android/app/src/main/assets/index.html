@@ -10333,6 +10333,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 </script>
 
 
+<style id="azul-marriage-smart-composition-v2-style">
+  #cards-wrapper .drag-card > img#active-card-photo.azul-face-v2 { top:18% !important; bottom:auto !important; height:82% !important; inset-inline:0 !important; }
+</style>
 <script id="azul-marriage-smart-composition-v2">
 (() => {
   'use strict';
@@ -10389,6 +10392,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
     // Reserve a stable header-safe area, then compose the original image into
     // the remaining portrait viewport. No source pixels are rewritten.
+    image.classList.add('azul-face-v2');
+    image.style.transform = 'none';
     image.style.position = 'absolute';
     image.style.left = '0';
     image.style.right = '0';
@@ -10450,11 +10455,14 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     const scale = Math.max(imageRect.width / image.naturalWidth, imageRect.height / image.naturalHeight);
     const renderedW = image.naturalWidth * scale;
     const renderedH = image.naturalHeight * scale;
-    const ox = imageRect.left - cardRect.left + (imageRect.width - renderedW) * 0.5;
-    const oy = imageRect.top - cardRect.top + (imageRect.height - renderedH) * 0.5;
+    const objectPos = getComputedStyle(image).objectPosition.split(/\s+/);
+    const posX = clamp(parseFloat(objectPos[0]) / 100 || 0.5, 0, 1);
+    const posY = clamp(parseFloat(objectPos[1]) / 100 || 0.5, 0, 1);
+    const ox = imageRect.left - cardRect.left + (imageRect.width - renderedW) * posX;
+    const oy = imageRect.top - cardRect.top + (imageRect.height - renderedH) * posY;
     const points = face.outline.map(point => {
       const x = clamp(ox + Number(point[0]) * renderedW, 0, cardRect.width);
-      const y = clamp(oy + Number(point[1]) * renderedH, 0, blendRect.height);
+      const y = clamp(oy + Number(point[1]) * renderedH, 0, cardRect.height);
       return x.toFixed(2) + ',' + y.toFixed(2);
     }).join(' ');
 
