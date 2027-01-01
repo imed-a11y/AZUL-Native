@@ -316,6 +316,7 @@ class MainActivity : ComponentActivity() {
                 // authenticated navigation and interactive review controls that need
                 // the full browser interaction model; keep all other AZUL pages in WebView.
                 if (scheme == "https" && request.url.host.equals("admin.veltrix-go.com", ignoreCase = true)) {
+                    android.util.Log.i("AZUL_ADMIN", "Handing admin dashboard to device browser")
                     return try {
                         startActivity(Intent(Intent.ACTION_VIEW, request.url))
                         true
