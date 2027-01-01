@@ -1873,7 +1873,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         for(const [key,usd] of [['weekly',9],['monthly',18],['diamond',170]]){
           const node=document.getElementById('gold-price-'+key);if(!node)continue;
           const local=formatter.format(usd*info.rate);node.textContent=local;node.dataset.localPrice=local;
-          const total=node.closest('.gold-plan-option')?.querySelector('.gold-total-usd');if(total)total.textContent='Total charge: USD '+usd.toFixed(2);
+          const total=node.closest('.gold-plan-option')?.querySelector('.gold-total-usd');if(total){const totalLabels={ar:'إجمالي الخصم: USD ',en:'Total charge: USD ',ms:'Jumlah caj: USD ',id:'Total tagihan: USD '};total.textContent=(totalLabels[lang]||totalLabels.en)+usd.toFixed(2);}
         }
         const note=document.getElementById('gold-currency-note');
         if(note){
