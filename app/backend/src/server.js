@@ -1152,8 +1152,18 @@ app.post('/api/auth/abandon-registration', auth, asyncRoute(async (req, res) => 
 }));
 
 app.get('/api/me/vip-access', auth, asyncRoute(async (req, res) => {
-  const r = await pool.query("SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1", [req.user.id]);
-  res.json({ vipActive: !!r.rows[0]?.active, source: 'server_access_flag' });
+  const r = await pool.query(
+    `SELECT COALESCE((settings->>'azulVipActive')::boolean,false)
+       AND (
+         (LOWER(COALESCE(settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي'))
+         OR (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL
+             AND (settings->>'azulVipExpiresAt')::timestamptz > NOW())
+       ) AS active
+       FROM user_settings WHERE user_id=$1`,
+    [req.user.id]
+  );
+  res.set('Cache-Control','no-store');
+  res.json({ vipActive: !!r.rows[0]?.active, source: 'server_expiring_entitlement' });
 }));
 
 app.get('/api/me', auth, asyncRoute(async (req, res) => {
@@ -1206,7 +1216,9 @@ app.patch('/api/me/email', auth, asyncRoute(async (req, res) => {
 async function azulGetBoostQuota(db, userId) {
   const account = await db.query(
     `SELECT
-       COALESCE((settings->>'azulVipActive')::boolean,false) AS vip_active,
+       (COALESCE((settings->>'azulVipActive')::boolean,false)
+         AND (LOWER(COALESCE(settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
+           OR (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS vip_active,
        LOWER(COALESCE(settings->>'azulVipPlanKey',settings->>'azulVipPlan',
          settings->>'azulSubscriptionPlan',settings->>'subscriptionPlan',
          settings->>'membershipPlan','')) AS plan_key
@@ -1545,7 +1557,12 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   const me = await pool.query(
     `SELECT u.id,u.country,u.gender,p.city,p.latitude,p.longitude,p.location_source,
        COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
-       COALESCE(us.settings->>'azulVipActive','false') AS azul_vip_active
+       (COALESCE((us.settings->>'azulVipActive')::boolean,false)
+          AND (
+            LOWER(COALESCE(us.settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
+            OR (NULLIF(us.settings->>'azulVipExpiresAt','') IS NOT NULL
+                AND (us.settings->>'azulVipExpiresAt')::timestamptz > NOW())
+          )) AS azul_vip_active
      FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.id=$1`, [req.user.id]
   );
@@ -1652,7 +1669,12 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        ua.last_active_at,
        COALESCE(ua.last_active_at >= now() - interval '1 hour', false) AS is_online,
        COALESCE(ua.last_active_at >= now() - interval '6 hours', false) AS is_recently_active,
-       (COALESCE(us.settings->>'azulVipActive','false') = 'true') AS azul_vip_active,
+       (COALESCE((us.settings->>'azulVipActive')::boolean,false)
+          AND (
+            LOWER(COALESCE(us.settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
+            OR (NULLIF(us.settings->>'azulVipExpiresAt','') IS NOT NULL
+                AND (us.settings->>'azulVipExpiresAt')::timestamptz > NOW())
+          )) AS azul_vip_active,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        COALESCE(
          NULLIF(BTRIM(us.settings->'onboardingProfile'->>'profession'),''),
@@ -2437,7 +2459,10 @@ app.post('/api/community/friend-chats', auth, asyncRoute(async (req, res) => {
   if (!parsed.success || parsed.data.partnerId===req.user.id) return res.status(400).json({error:'INVALID_INPUT'});
   // Enforce paid publisher messaging on the server using the verified VIP access flag.
   const vipAccess = await pool.query(
-    "SELECT COALESCE((settings->>'azulVipActive')::boolean,false) AS active FROM user_settings WHERE user_id=$1",
+    `SELECT (COALESCE((settings->>'azulVipActive')::boolean,false)
+       AND (LOWER(COALESCE(settings->>'azulVipPlanKey','')) IN ('diamond','unlimited','masi','ماسي')
+         OR (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS active
+       FROM user_settings WHERE user_id=$1`,
     [req.user.id]
   );
   if (!vipAccess.rows[0]?.active) return res.status(403).json({error:'VIP_REQUIRED'});
@@ -2999,23 +3024,64 @@ app.get('/api/me/settings', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     'SELECT settings FROM user_settings WHERE user_id=$1', [req.user.id]
   );
-  res.json({ settings: result.rows[0]?.settings || {} });
+  const settings = { ...(result.rows[0]?.settings || {}) };
+  const plan = String(settings.azulVipPlanKey || '').toLowerCase();
+  const diamond = ['diamond','unlimited','masi','ماسي'].includes(plan);
+  const expiresAt = settings.azulVipExpiresAt ? new Date(settings.azulVipExpiresAt) : null;
+  settings.azulVipActive = settings.azulVipActive === true &&
+    (diamond || (!!expiresAt && Number.isFinite(expiresAt.getTime()) && expiresAt.getTime() > Date.now()));
+  res.set('Cache-Control','no-store');
+  res.json({ settings });
 }));
 
 app.put('/api/me/settings', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({ settings: z.record(z.string(), z.unknown()) }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_SETTINGS' });
-  const settings = { ...parsed.data.settings };
-  delete settings.passcode;
+  const incoming = { ...parsed.data.settings };
+  delete incoming.passcode;
+  // Subscription entitlements are server-owned; ordinary profile/settings updates
+  // must never extend, create, or revive a paid membership.
+  for (const key of ['azulVipActive','azulVipPlanKey','azulVipStartedAt','azulVipExpiresAt']) delete incoming[key];
   const result = await pool.query(
     `INSERT INTO user_settings(user_id, settings, updated_at)
      VALUES($1, $2::jsonb, now())
      ON CONFLICT(user_id) DO UPDATE
-       SET settings=EXCLUDED.settings, updated_at=now()
+       SET settings=(user_settings.settings - 'passcode') || $2::jsonb, updated_at=now()
      RETURNING settings, updated_at`,
-    [req.user.id, JSON.stringify(settings)]
+    [req.user.id, JSON.stringify(incoming)]
   );
   res.json({ success: true, ...result.rows[0] });
+}));
+
+app.post('/api/me/vip-subscription/activate', auth, asyncRoute(async (req, res) => {
+  const parsed = z.object({ planKey: z.enum(['weekly','monthly','diamond']) }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'INVALID_SUBSCRIPTION_PLAN' });
+  const planKey = parsed.data.planKey;
+  const result = await pool.query(
+    `INSERT INTO user_settings(user_id,settings,updated_at)
+     VALUES(
+       $1,
+       jsonb_build_object(
+         'azulVipActive',true,
+         'azulVipPlanKey',$2::text,
+         'azulVipStartedAt',NOW(),
+         'azulVipExpiresAt',CASE
+           WHEN $2='weekly' THEN (NOW()+INTERVAL '7 days')::text
+           WHEN $2='monthly' THEN (NOW()+INTERVAL '30 days')::text
+           ELSE NULL
+         END
+       ),
+       NOW()
+     )
+     ON CONFLICT(user_id) DO UPDATE SET
+       settings=(user_settings.settings - 'azulVipActive' - 'azulVipPlanKey' - 'azulVipStartedAt' - 'azulVipExpiresAt')
+         || EXCLUDED.settings,
+       updated_at=NOW()
+     RETURNING settings`,
+    [req.user.id,planKey]
+  );
+  res.set('Cache-Control','no-store');
+  res.status(201).json({ success:true, settings:result.rows[0].settings });
 }));
 
 // Return stored face coordinates for a public profile photo.
