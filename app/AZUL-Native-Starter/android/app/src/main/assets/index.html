@@ -10334,7 +10334,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
 
 <style id="azul-marriage-smart-composition-v2-style">
-  #cards-wrapper .drag-card > img#active-card-photo.azul-face-v2 { top:18% !important; bottom:auto !important; height:82% !important; inset-inline:0 !important; }
+  #cards-wrapper .drag-card > img#active-card-photo.azul-face-v2 { top:7% !important; bottom:auto !important; height:93% !important; inset-inline:0 !important; }
 </style>
 <script id="azul-marriage-smart-composition-v2">
 (() => {
@@ -10345,7 +10345,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   const CARD = '#active-profile-card';
   const IMAGE = '#active-card-photo';
   const RETRY_MS = 20000;
-  const SAFE_TOP = 0.18;       // reserve the clean header band shown in the approved reference
+  const SAFE_TOP = 0.18;       // keep the existing face-safe decision threshold unchanged
+  const PHOTO_TOP = 0.07;      // extend the hero photo into the black header blend by 7%
   const FACE_TARGET_X = 0.50;
   const FACE_TARGET_Y = 0.31;  // within the photo area, below the header band
   const cache = new Map();
@@ -10427,10 +10428,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     image.style.position = 'absolute';
     image.style.left = '0';
     image.style.right = '0';
-    image.style.top = (SAFE_TOP * 100) + '%';
+    image.style.top = (PHOTO_TOP * 100) + '%';
     image.style.bottom = 'auto';
     image.style.width = '100%';
-    image.style.height = ((1 - SAFE_TOP) * 100) + '%';
+    image.style.height = ((1 - PHOTO_TOP) * 100) + '%';
     image.style.objectFit = 'cover';
     image.style.objectPosition = '50% 50%';
     image.style.transformOrigin = '50% 50%';
