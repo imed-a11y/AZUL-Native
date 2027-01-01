@@ -4051,6 +4051,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     const cloudSettings = settingsResult?.settings || settingsResult?.data?.settings || {};
                     // Server subscription state is authoritative for paid messaging.
                     appState.isGold = cloudSettings.azulVipActive === true || cloudSettings.azulVipActive === 'true';
+                    azulScheduleVipExpiry(cloudSettings);
                     const cloudPlanKey=String(cloudSettings.azulVipPlanKey||cloudSettings.azulVipPlan||'').toLowerCase();
                     if(['weekly','monthly','diamond'].includes(cloudPlanKey)){
                         const planAmounts={weekly:9,monthly:18,diamond:170};
@@ -7132,24 +7133,59 @@ html[lang^="ar"] .azul-card-meta > span > i{
             azulRefreshGoldCtaLanguage();
         }
 
+        let azulVipExpiryTimer = null;
+        function azulScheduleVipExpiry(settings = {}) {
+            if (azulVipExpiryTimer) { clearTimeout(azulVipExpiryTimer); azulVipExpiryTimer = null; }
+            const planKey = String(settings.azulVipPlanKey || '').toLowerCase();
+            if (['diamond','unlimited','masi','ماسي'].includes(planKey)) return;
+            const expiresAt = settings.azulVipExpiresAt ? new Date(settings.azulVipExpiresAt).getTime() : 0;
+            if (!Number.isFinite(expiresAt) || expiresAt <= 0) return;
+            const checkExpiry = async () => {
+                const remaining = expiresAt - Date.now();
+                if (remaining > 0) {
+                    azulVipExpiryTimer = setTimeout(checkExpiry, Math.min(remaining + 250, 2147480000));
+                    return;
+                }
+                try {
+                    const result = await azulApi('/api/me/settings');
+                    const current = result?.settings || {};
+                    appState.isGold = current.azulVipActive === true || current.azulVipActive === 'true';
+                    azulScheduleVipExpiry(current);
+                    if (typeof updateGoldUI === 'function') updateGoldUI();
+                    if (typeof azulRefreshLikesQuota === 'function') void azulRefreshLikesQuota();
+                    if (typeof azulRefreshComplimentQuota === 'function') void azulRefreshComplimentQuota();
+                    if (typeof refreshBoostStatus === 'function') void refreshBoostStatus();
+                    if (!appState.isGold) openToast(azulT('انتهت مدة اشتراكك وعاد حسابك إلى المزايا المجانية.'));
+                } catch (error) {
+                    console.warn('VIP expiry refresh failed:', error?.message || error);
+                    azulVipExpiryTimer = setTimeout(checkExpiry, 60000);
+                }
+            };
+            const delay = expiresAt - Date.now();
+            azulVipExpiryTimer = setTimeout(checkExpiry, Math.min(Math.max(0, delay + 250), 2147480000));
+        }
+
         async function confirmGoldSubscription() {
             if (window.azulPendingTravelCity) {
                 openToast(azulT('الدفع غير متاح حالياً. سيتم تفعيل السفر بعد ربط وسيلة الدفع والتحقق من الاشتراك.'));
                 return;
             }
             const planKey=['weekly','monthly','diamond'].includes(appState?.selectedGoldPlan?.key)?appState.selectedGoldPlan.key:'monthly';
-            if(azulToken()){
-                try{
-                    const current=await azulApi('/api/me/settings');
-                    const settings=current?.settings||{};
-                    await azulApi('/api/me/settings',{method:'PUT',body:JSON.stringify({settings:{...settings,azulVipActive:true,azulVipPlanKey:planKey}})});
-                }catch(error){
-                    console.error('AZUL membership sync failed:',error);
-                    openToast('تعذر حفظ نوع العضوية على الخادم. تحقق من الاتصال ثم حاول مجدداً.');
-                    return;
-                }
+            if(!azulToken()){
+                openToast(azulT('يرجى تسجيل الدخول لتفعيل الاشتراك.'));
+                return;
             }
-            appState.isGold = true;
+            let activatedSettings=null;
+            try{
+                const activated=await azulApi('/api/me/vip-subscription/activate',{method:'POST',body:JSON.stringify({planKey})});
+                activatedSettings=activated?.settings||{};
+            }catch(error){
+                console.error('AZUL membership activation failed:',error);
+                openToast('تعذر تفعيل الاشتراك على الخادم. تحقق من الاتصال ثم حاول مجدداً.');
+                return;
+            }
+            appState.isGold = activatedSettings.azulVipActive === true || activatedSettings.azulVipActive === 'true';
+            azulScheduleVipExpiry(activatedSettings);
             saveState();
             closeModal('gold-modal');
             updateGoldUI();
