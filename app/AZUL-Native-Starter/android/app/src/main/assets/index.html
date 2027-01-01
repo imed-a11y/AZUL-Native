@@ -10964,7 +10964,6 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             };
             if(!Array.isArray(appState.complimentedProfileSnapshots))appState.complimentedProfileSnapshots=[];
             appState.complimentedProfileSnapshots=[profile,...appState.complimentedProfileSnapshots.filter(person=>String(person.id)!==String(profile.id))].slice(0,100);
-            if(appState.complimentsLeft>0)appState.complimentsLeft--;
             syncUserProfileUI();
             if(currentExploreTab==='history')renderExploreGrid();
             // Success is reflected in the profile/history UI; do not show a banner.
