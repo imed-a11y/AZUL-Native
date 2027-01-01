@@ -13448,3 +13448,14 @@ html[lang="id"] #view-chat #active-chats-list .azul-chat-conversation-avatar img
     -webkit-overflow-scrolling: touch;
   }
 </style>
+
+
+<style id="azul-explore-crop-from-bottom-only-v1">
+  /* Explore photo cards: anchor the top edge so any cover-crop is taken
+     from the bottom. Scope strictly to Explore card photos only. */
+  #view-explore .explore-shelf-card img,
+  #view-explore .azul-compliment-photo > img,
+  #view-explore .azul-compliment-profile-card img {
+    object-position: center top !important;
+  }
+</style>
