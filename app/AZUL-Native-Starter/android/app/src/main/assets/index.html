@@ -1847,7 +1847,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         const plan=appState?.selectedGoldPlan||{key:'monthly',usdAmount:18,localPrice:'USD 18.00'};
         const labels={ar:{activate:'تفعيل',weekly:'اشتراك أسبوع',monthly:'اشتراك شهر',diamond:'اشتراك ماسي غير محدود'},en:{activate:'Activate',weekly:'Weekly subscription',monthly:'Monthly subscription',diamond:'Unlimited Diamond subscription'},ms:{activate:'Aktifkan',weekly:'Langganan mingguan',monthly:'Langganan bulanan',diamond:'Langganan Diamond tanpa had'},id:{activate:'Aktifkan',weekly:'Langganan mingguan',monthly:'Langganan bulanan',diamond:'Langganan Diamond tanpa batas'}};
         const t=labels[lang]||labels.en,period=t[plan.key]||t.monthly,usd=Number(plan.usdAmount)||18,local=String(plan.localPrice||('USD '+usd.toFixed(2)));
-        button.textContent=t.activate+' '+period+' — '+local+' (USD '+usd.toFixed(2)+')';
+        button.textContent=t.activate+' '+period+' — '+local;
       }
       let azulMembershipCurrencyPromise=null;
       let azulMembershipCurrencyCountry='';
@@ -1950,12 +1950,12 @@ html[lang^="ar"] .azul-card-meta > span > i{
         for(const [key,usd] of [['weekly',9],['monthly',18],['diamond',170]]){
           const node=document.getElementById('gold-price-'+key);if(!node)continue;
           const local=formatter.format(usd*info.rate);node.textContent=local;node.dataset.localPrice=local;
-          const total=node.closest('.gold-plan-option')?.querySelector('.gold-total-usd');if(total){const totalLabels={ar:'إجمالي الخصم: USD ',en:'Total charge: USD ',ms:'Jumlah caj: USD ',id:'Total tagihan: USD '};total.textContent=(totalLabels[lang]||totalLabels.en)+usd.toFixed(2);}
+          const total=node.closest('.gold-plan-option')?.querySelector('.gold-total-local');if(total)total.textContent=local;
         }
         const note=document.getElementById('gold-currency-note');
         if(note){
           const unavailable=info.source==='unavailable'||info.source==='country-unresolved';
-          const copy={ar:unavailable?'تعذر تحديد عملة بلد التسجيل؛ يرجى إعادة فتح النافذة بعد التحقق من بيانات البلد.':(info.currency==='USD'?'السعر معروض بالدولار الأمريكي.':'الأسعار معروضة بما يعادل عملة بلد التسجيل ('+info.currency+')، وإجمالي الخصم بالدولار الأمريكي.'),en:unavailable?'Could not resolve the registration currency. Please reopen this panel after checking your country details.':(info.currency==='USD'?'Prices are shown in US dollars.':'Prices are shown in your registration currency ('+info.currency+'); total charge remains in USD.'),ms:unavailable?'Mata wang negara pendaftaran tidak dapat dikenal pasti. Sila buka semula panel selepas menyemak negara anda.':(info.currency==='USD'?'Harga dipaparkan dalam USD.':'Harga dipaparkan dalam mata wang pendaftaran ('+info.currency+'); jumlah caj kekal dalam USD.'),id:unavailable?'Mata uang negara pendaftaran tidak dapat dikenal pasti. Periksa negara Anda lalu buka panel ini kembali.':(info.currency==='USD'?'Harga ditampilkan dalam USD.':'Harga ditampilkan dalam mata uang pendaftaran ('+info.currency+'); total tagihan tetap dalam USD.')};
+          const copy={ar:unavailable?'تعذر تحديد عملة بلد التسجيل؛ يرجى إعادة فتح النافذة بعد التحقق من بيانات البلد.':'جميع الأسعار والمبالغ معروضة بعملة بلد التسجيل ('+info.currency+').',en:unavailable?'Could not resolve the registration currency. Please reopen this panel after checking your country details.':'All prices and payment amounts are shown in your registration currency ('+info.currency+').',ms:unavailable?'Mata wang negara pendaftaran tidak dapat dikenal pasti. Sila buka semula panel selepas menyemak negara anda.':'Semua harga dan jumlah bayaran dipaparkan dalam mata wang negara pendaftaran ('+info.currency+').',id:unavailable?'Mata uang negara pendaftaran tidak dapat dikenal pasti. Periksa negara Anda lalu buka panel ini kembali.':'Semua harga dan jumlah pembayaran ditampilkan dalam mata uang negara pendaftaran ('+info.currency+').'};
           note.textContent=copy[lang]||copy.en;
         }
         const selected=appState?.selectedGoldPlan||{key:'monthly',usdAmount:18},selectedNode=document.getElementById('gold-price-'+selected.key);
@@ -2666,18 +2666,18 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 <div class="space-y-2.5 mb-5">
                     <div data-plan-key="weekly" onclick="selectGoldPlan('weekly', 9, this)" class="gold-plan-option p-3.5 rounded-2xl bg-white border border-neutral-200 flex justify-between items-center cursor-pointer transition">
                         <div class="min-w-0"><span class="gold-plan-title text-sm font-black text-obsidian">اشتراك أسبوع</span><span class="gold-plan-hint text-[11px] text-neutral-400 block">7 أيام من مزايا Azul VIP</span></div>
-                        <div class="text-end shrink-0"><span id="gold-price-weekly" class="block text-sm font-black text-AzulRoyal">USD 9.00</span></div>
+                        <div class="text-end shrink-0"><span id="gold-price-weekly" class="block text-sm font-black text-AzulRoyal">USD 9.00</span><span class="gold-total-local block text-[10px] text-neutral-500">USD 9.00</span></div>
                     </div>
                     <div data-plan-key="monthly" onclick="selectGoldPlan('monthly', 18, this)" class="gold-plan-option p-3.5 rounded-2xl Azul-vip-card border-2 border-AzulViolet flex justify-between items-center cursor-pointer transition">
                         <div class="min-w-0"><span class="gold-plan-title text-sm font-black text-AzulRoyal">اشتراك شهر</span><span class="gold-plan-hint text-[11px] text-neutral-500 block">30 يوماً من مزايا Azul VIP</span></div>
-                        <div class="text-end shrink-0"><span id="gold-price-monthly" class="block text-sm font-black text-AzulRoyal">USD 18.00</span></div>
+                        <div class="text-end shrink-0"><span id="gold-price-monthly" class="block text-sm font-black text-AzulRoyal">USD 18.00</span><span class="gold-total-local block text-[10px] text-neutral-500">USD 18.00</span></div>
                     </div>
                     <div data-plan-key="diamond" onclick="selectGoldPlan('diamond', 170, this)" class="gold-plan-option p-3.5 rounded-2xl bg-white border border-neutral-200 flex justify-between items-center cursor-pointer transition">
                         <div class="min-w-0"><span class="gold-plan-title text-sm font-black text-obsidian">اشتراك ماسي غير محدود</span><span class="gold-plan-hint text-[11px] text-neutral-400 block">وصول دائم غير محدود</span></div>
-                        <div class="text-end shrink-0"><span id="gold-price-diamond" class="block text-sm font-black text-AzulRoyal">USD 170.00</span></div>
+                        <div class="text-end shrink-0"><span id="gold-price-diamond" class="block text-sm font-black text-AzulRoyal">USD 170.00</span><span class="gold-total-local block text-[10px] text-neutral-500">USD 170.00</span></div>
                     </div>
                 </div>
-                <p id="gold-currency-note" class="text-[10px] text-neutral-500 text-center mb-3">Local currency equivalent · Total charge in USD</p>
+                <p id="gold-currency-note" class="text-[10px] text-neutral-500 text-center mb-3">All prices and payment amounts are shown in your registration currency.</p>
                 <button id="gold-cta-btn" onclick="confirmGoldSubscription()" class="w-full py-3.5 rounded-full bg-gradient-to-r from-AzulRoyal via-AzulViolet to-AzulLavender text-white font-black text-sm shadow-4k-violet active:scale-95 transition">Activate Monthly — USD 18.00</button>
             </div>
         </div>
