@@ -8303,7 +8303,10 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     x >= 0 && x <= 1 && y >= 0 && y <= 1 && width > 0 && height > 0) {
                     window.azulFaceMetadataByUrl.set(url, {
                         detected: true, status: 'detected',
-                        face: { x, y, width, height }
+                        face: {
+                            x, y, width, height,
+                            outline: Array.isArray(photo?.faceOutline) ? photo.faceOutline : null
+                        }
                     });
                 }
             });
@@ -10127,7 +10130,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     const normalizedSrc = String(src || '').trim();
     if (!normalizedSrc) return { status: 'invalid_url', detected: false, face: null };
     const prefetched = window.azulFaceMetadataByUrl && window.azulFaceMetadataByUrl.get(normalizedSrc);
-    if (prefetched && prefetched.face) return prefetched;
+    if (prefetched && prefetched.face &&
+        Array.isArray(prefetched.face.outline) && prefetched.face.outline.length >= 30) return prefetched;
     if (faceCache.has(normalizedSrc)) return faceCache.get(normalizedSrc);
 
     // The active backend stores face coordinates in profile_photos and exposes
@@ -10146,6 +10150,9 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
         [face.x, face.y, face.width, face.height].every(Number.isFinite) &&
         face.x >= 0 && face.x <= 1 && face.y >= 0 && face.y <= 1 &&
         face.width > 0 && face.height > 0);
+      // Head-protection needs the full contour, not only the face bounding box.
+      // If an old cached album response lacks it, use the authoritative endpoint
+      // response (which includes face_outline) rather than treating the cache as complete.
       const normalized = {
         status: valid ? 'detected' : String(result?.status || 'not_found'),
         detected: valid,
