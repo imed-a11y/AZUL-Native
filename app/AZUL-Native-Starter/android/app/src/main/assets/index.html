@@ -7136,8 +7136,6 @@ html[lang^="ar"] .azul-card-meta > span > i{
         let azulVipExpiryTimer = null;
         function azulScheduleVipExpiry(settings = {}) {
             if (azulVipExpiryTimer) { clearTimeout(azulVipExpiryTimer); azulVipExpiryTimer = null; }
-            const planKey = String(settings.azulVipPlanKey || '').toLowerCase();
-            if (['diamond','unlimited','masi','ماسي'].includes(planKey)) return;
             const expiresAt = settings.azulVipExpiresAt ? new Date(settings.azulVipExpiresAt).getTime() : 0;
             if (!Number.isFinite(expiresAt) || expiresAt <= 0) return;
             const checkExpiry = async () => {
