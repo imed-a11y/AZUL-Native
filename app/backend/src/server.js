@@ -208,12 +208,56 @@ async function backfillLegacyProfilePhotoFaces() {
   if (legacyFaceBackfillRunning || !spaces || !process.env.SPACES_BUCKET) return;
   legacyFaceBackfillRunning = true;
   try {
+    // Older AZUL accounts may still have a cloud avatar in profiles.avatar_url
+    // but no profile_photos row. Register only URLs on our configured Spaces CDN
+    // and only objects under the owning user's namespace; never rewrite the image.
+    const base = cdnBase();
+    if (base) {
+      const legacy = await pool.query(
+        `SELECT p.user_id, p.avatar_url,
+                substring(p.avatar_url FROM char_length($1) + 2) AS object_key
+           FROM profiles p
+          WHERE p.avatar_url LIKE $1 || '/users/%'
+            AND NOT EXISTS (
+              SELECT 1 FROM profile_photos pp
+               WHERE pp.user_id=p.user_id
+                 AND (pp.public_url=p.avatar_url OR pp.object_key=substring(p.avatar_url FROM char_length($1) + 2))
+            )
+          ORDER BY p.updated_at DESC NULLS LAST
+          LIMIT 3`,
+        [base]
+      );
+      for (const photo of legacy.rows) {
+        if (!photo.object_key || !photo.object_key.startsWith(`users/${photo.user_id}/`)) continue;
+        try {
+          const head = await spaces.send(new HeadObjectCommand({
+            Bucket: process.env.SPACES_BUCKET, Key: photo.object_key
+          }));
+          if (!head.ContentLength || head.ContentLength > PHOTO_MAX_BYTES ||
+              !PHOTO_TYPES.includes(head.ContentType)) continue;
+          await pool.query(
+            `INSERT INTO profile_photos
+               (user_id, object_key, public_url, content_type, byte_size, position, is_primary, face_detection_status)
+             SELECT $1,$2,$3,$4,$5,
+                    COALESCE((SELECT max(position)+1 FROM profile_photos WHERE user_id=$1),0),
+                    NOT EXISTS (SELECT 1 FROM profile_photos WHERE user_id=$1),
+                    'pending'
+             ON CONFLICT (object_key) DO NOTHING`,
+            [photo.user_id, photo.object_key, photo.avatar_url, head.ContentType, head.ContentLength]
+          );
+        } catch (error) {
+          console.warn('AZUL legacy avatar registration skipped:', error.message);
+        }
+      }
+    }
+
     const pending = await pool.query(
       `SELECT id, object_key FROM profile_photos
         WHERE face_detection_status IN ('pending','unavailable')
-          AND object_key IS NOT NULL
+           OR (face_detection_status='detected' AND face_outline IS NULL)
         ORDER BY
-          CASE WHEN face_detection_status='pending' THEN 0 ELSE 1 END,
+          CASE WHEN face_detection_status='pending' THEN 0
+               WHEN face_detection_status='detected' THEN 1 ELSE 2 END,
           created_at ASC
         LIMIT 3`
     );
@@ -3114,7 +3158,8 @@ app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
     `SELECT id, public_url AS url, position, is_primary AS "isPrimary",
             content_type AS "contentType", byte_size AS "byteSize", created_at,
             face_x AS "faceX", face_y AS "faceY", face_width AS "faceWidth",
-            face_height AS "faceHeight", face_detection_status AS "faceDetectionStatus"
+            face_height AS "faceHeight", face_outline AS "faceOutline",
+            face_detection_status AS "faceDetectionStatus"
        FROM profile_photos WHERE user_id=$1 ORDER BY position, created_at`,
     [req.user.id]
   );
