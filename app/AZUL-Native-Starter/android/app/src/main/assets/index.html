@@ -2271,7 +2271,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     </button>
                     <button onclick="openComplimentModal()" title="مجاملة فورية" class="pointer-events-auto relative w-12 h-12 rounded-full bg-AzulLavender text-white shadow-4k-lavender border-2 border-white/40 flex items-center justify-center text-base active:scale-90 transition">
                         <i class="fa-solid fa-paper-plane"></i>
-                        <span id="compliment-count-badge" class="w-5 h-5 rounded-full bg-AzulRoyal text-white text-[10px] font-black flex items-center justify-center absolute -top-1 -right-1 border-2 border-white">2</span>
+                        <span id="compliment-count-badge" class="w-5 h-5 rounded-full bg-AzulRoyal text-white text-[10px] font-black flex items-center justify-center absolute -top-1 -right-1 border-2 border-white">1</span>
                     </button>
                     <button onclick="triggerSwipeAction('right', null, true)" title="إعجاب" class="pointer-events-auto w-[60px] h-[60px] rounded-full bg-gradient-to-tr from-AzulRoyal via-AzulViolet to-AzulLavender text-white shadow-4k-violet border-2 border-white/30 flex items-center justify-center text-2xl active:scale-90 transition">
                         <i class="fa-solid fa-heart"></i>
@@ -2465,7 +2465,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
 
                     <div class="azul-perks-grid" dir="ltr">
                         <article class="azul-perk-card">
-                            <strong id="menu-compliment-num">2</strong>
+                            <strong id="menu-compliment-num">1</strong>
                             <h4>المجاملات</h4>
                             <p>أرسل مجاملة مباشرة دون انتظار.</p>
                             <button onclick="addFreeCompliments()">احصل على المزيد</button>
@@ -3425,7 +3425,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
             complimentedProfiles: [],
             isVerified: true,
             selectedGoldPlan: { key: 'monthly', usdAmount: 18, localPrice: 'USD 18.00' },
-            complimentsLeft: 2,
+            complimentsLeft: 1,
             boostsCount: 1,
             boostSecondsRemaining: 0,
             userProfile: {
@@ -5886,10 +5886,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
         }
 
         function addFreeCompliments() {
-            appState.complimentsLeft += 3;
-            saveState();
-            syncUserProfileUI();
-            openToast('تمت إضافة +3 مجاملات فورية إلى رصيدك 💌');
+            // Opening the membership sheet never grants or changes compliment credits.
+            openGoldModal(
+                'عضوية Azul VIP',
+                'اختر الاشتراك المناسب للحصول على رصيد مجاملات إضافي بعد تأكيد الدفع.'
+            );
         }
 
 
