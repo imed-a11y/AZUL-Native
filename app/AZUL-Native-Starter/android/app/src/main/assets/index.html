@@ -1850,19 +1850,68 @@ html[lang^="ar"] .azul-card-meta > span > i{
         button.textContent=t.activate+' '+period+' — '+local+' (USD '+usd.toFixed(2)+')';
       }
       let azulMembershipCurrencyPromise=null;
+      function azulMembershipCountryCode(){
+        const profile=appState?.userProfile||{};
+        const candidates=[profile.countryCode,profile.country_code,profile.onboardingProfile?.countryCode,profile.onboardingProfile?.country_code,azulRegisteredCountryValue()];
+        for(const value of candidates){const code=String(value||'').trim().toUpperCase();if(/^[A-Z]{2}$/.test(code))return code;}
+        const countryNames=[profile.country,profile.countryName,profile.country_name,profile.onboardingProfile?.country,profile.onboardingProfile?.countryName].map(v=>String(v||'').trim().toLocaleLowerCase()).filter(Boolean);
+        const select=document.getElementById('filter-city-select');
+        if(select){
+          for(const option of Array.from(select.options)){
+            if(option.value==='all')continue;
+            const names=[option.dataset.nameEn,option.dataset.nameAr,option.textContent].map(v=>String(v||'').trim().toLocaleLowerCase());
+            if(countryNames.some(name=>names.some(candidate=>candidate===name||candidate.startsWith(name+' (')||candidate.includes('('+name+')'))))return String(option.value||'').trim().toUpperCase();
+          }
+        }
+        return '';
+      }
+      async function azulFetchUsdRate(currency){
+        if(currency==='USD')return 1;
+        const urls=[
+          'https://open.er-api.com/v6/latest/USD',
+          'https://latest.currency-api.pages.dev/v1/currencies/usd.json'
+        ];
+        for(const url of urls){
+          try{
+            const response=await fetch(url,{cache:'no-store'});
+            if(!response.ok)continue;
+            const data=await response.json();
+            const rate=Number(data?.rates?.[currency]??data?.usd?.[currency.toLowerCase()]);
+            if(Number.isFinite(rate)&&rate>0)return rate;
+          }catch(error){console.warn('AZUL exchange-rate source unavailable:',error?.message||error);}
+        }
+        // Last-resort source for currencies supported by Frankfurter.
+        try{
+          const response=await fetch('https://api.frankfurter.app/latest?from=USD&to='+encodeURIComponent(currency),{cache:'no-store'});
+          if(response.ok){const data=await response.json(),rate=Number(data?.rates?.[currency]);if(Number.isFinite(rate)&&rate>0)return rate;}
+        }catch(error){console.warn('AZUL fallback exchange-rate source unavailable:',error?.message||error);}
+        throw new Error('No current exchange rate available for '+currency);
+      }
       async function azulGetMembershipCurrency(){
         if(azulMembershipCurrencyPromise)return azulMembershipCurrencyPromise;
         azulMembershipCurrencyPromise=(async()=>{
-          const countryCode=String(azulRegisteredCountryValue()||'').trim().toUpperCase();
-          if(!/^[A-Z]{2}$/.test(countryCode))return {currency:'USD',rate:1};
+          const countryCode=azulMembershipCountryCode();
+          if(!countryCode)return {currency:'USD',rate:1,source:'country-unresolved'};
           try{
-            const responses=await Promise.all([fetch('https://restcountries.com/v3.1/alpha/'+countryCode+'?fields=currencies',{cache:'force-cache'}),fetch('https://open.er-api.com/v6/latest/USD',{cache:'no-store'})]);
-            if(!responses[0].ok||!responses[1].ok)throw new Error('Currency lookup unavailable');
-            const data=await Promise.all([responses[0].json(),responses[1].json()]);
-            const currency=Object.keys(data[0]?.currencies||{})[0]||'USD',rate=Number(data[1]?.rates?.[currency]);
-            if(!Number.isFinite(rate)||rate<=0)throw new Error('Currency rate unavailable');
-            return {currency,rate};
-          }catch(error){console.warn('AZUL membership currency display unavailable:',error?.message||error);return {currency:'USD',rate:1};}
+            const response=await fetch('https://restcountries.com/v3.1/alpha/'+countryCode+'?fields=currencies',{cache:'force-cache'});
+            if(!response.ok)throw new Error('Country currency lookup failed');
+            const data=await response.json();
+            const currency=Object.keys(data?.currencies||{})[0]||'';
+            if(!/^[A-Z]{3}$/.test(currency))throw new Error('Country currency code unavailable');
+            const rate=await azulFetchUsdRate(currency);
+            return {currency,rate,source:'live'};
+          }catch(error){
+            console.warn('AZUL membership currency lookup failed:',error?.message||error);
+            // Known registration-country currencies keep the local display working
+            // if the country metadata endpoint is temporarily unavailable.
+            const fallback={MY:'MYR',DZ:'DZD',ID:'IDR',SG:'SGD',US:'USD',GB:'GBP',AU:'AUD',CA:'CAD',IN:'INR',JP:'JPY',CN:'CNY',AE:'AED',SA:'SAR',FR:'EUR',DE:'EUR',IT:'EUR',ES:'EUR',NL:'EUR',BE:'EUR',PT:'EUR',IE:'EUR',AT:'EUR',FI:'EUR',GR:'EUR',LU:'EUR',MT:'EUR',CY:'EUR',SK:'EUR',SI:'EUR',EE:'EUR',LV:'EUR',LT:'EUR',HR:'EUR'};
+            const currency=fallback[countryCode];
+            if(currency){
+              try{return {currency,rate:await azulFetchUsdRate(currency),source:'fallback'};}
+              catch(rateError){console.warn('AZUL fallback rate unavailable:',rateError?.message||rateError);}
+            }
+            return {currency:'USD',rate:1,source:'unavailable'};
+          }
         })();
         return azulMembershipCurrencyPromise;
       }
@@ -1877,7 +1926,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
         }
         const note=document.getElementById('gold-currency-note');
         if(note){
-          const copy={ar:info.currency==='USD'?'العملة المحلية غير متاحة حالياً؛ السعر بالدولار الأمريكي.':'الأسعار معروضة بما يعادل عملة بلد التسجيل ('+info.currency+')، وإجمالي الخصم بالدولار الأمريكي.',en:info.currency==='USD'?'Local currency unavailable; prices are shown in USD.':'Prices are shown in your registration currency ('+info.currency+'); total charge remains in USD.',ms:info.currency==='USD'?'Mata wang tempatan tidak tersedia; harga dipaparkan dalam USD.':'Harga dipaparkan dalam mata wang pendaftaran ('+info.currency+'); jumlah caj kekal dalam USD.',id:info.currency==='USD'?'Mata uang lokal tidak tersedia; harga ditampilkan dalam USD.':'Harga ditampilkan dalam mata uang pendaftaran ('+info.currency+'); total tagihan tetap dalam USD.'};
+          const unavailable=info.source==='unavailable'||info.source==='country-unresolved';
+          const copy={ar:unavailable?'تعذر تحديد عملة بلد التسجيل؛ يرجى إعادة فتح النافذة بعد التحقق من بيانات البلد.':(info.currency==='USD'?'السعر معروض بالدولار الأمريكي.':'الأسعار معروضة بما يعادل عملة بلد التسجيل ('+info.currency+')، وإجمالي الخصم بالدولار الأمريكي.'),en:unavailable?'Could not resolve the registration currency. Please reopen this panel after checking your country details.':(info.currency==='USD'?'Prices are shown in US dollars.':'Prices are shown in your registration currency ('+info.currency+'); total charge remains in USD.'),ms:unavailable?'Mata wang negara pendaftaran tidak dapat dikenal pasti. Sila buka semula panel selepas menyemak negara anda.':(info.currency==='USD'?'Harga dipaparkan dalam USD.':'Harga dipaparkan dalam mata wang pendaftaran ('+info.currency+'); jumlah caj kekal dalam USD.'),id:unavailable?'Mata uang negara pendaftaran tidak dapat dikenal pasti. Periksa negara Anda lalu buka panel ini kembali.':(info.currency==='USD'?'Harga ditampilkan dalam USD.':'Harga ditampilkan dalam mata uang pendaftaran ('+info.currency+'); total tagihan tetap dalam USD.')};
           note.textContent=copy[lang]||copy.en;
         }
         const selected=appState?.selectedGoldPlan||{key:'monthly',usdAmount:18},selectedNode=document.getElementById('gold-price-'+selected.key);
