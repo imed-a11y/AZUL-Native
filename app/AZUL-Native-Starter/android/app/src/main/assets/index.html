@@ -10179,6 +10179,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     }
   }
 
+  // Shared authoritative face request for the head-protection mask. Both systems
+  // await the same in-flight request so the mask cannot cache an early empty result.
+  window.azulGetFaceMetadata = requestFace;
+
   async function centerFaceForDisplay(img) {
     if (!img || !img.isConnected) return;
     // Chat thumbnails deliberately skip face metadata and retain a centered crop.
@@ -10321,7 +10325,171 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 
 
 <script id="azul-black-blend-head-protection">
-(()=>{'use strict';if(window.__azulBlackBlendFaceOutline)return;window.__azulBlackBlendFaceOutline=true;const cache=new Map(),cs='#active-profile-card',is='#active-card-photo';function ov(c){return c&&Array.from(c.children).find(x=>x.classList.contains('bg-gradient-to-t')&&(x.classList.contains('from-black/72')||x.classList.contains('from-black/95')))||null}function clear(c){let o=ov(c);if(o){o.style.maskImage=o.style.webkitMaskImage='';delete o.dataset.azulHeadProtection}}async function get(src){if(!cache.has(src)){const d=window.azulFaceMetadataByUrl&&window.azulFaceMetadataByUrl.get(src);const face=d&&d.detected&&d.face&&Array.isArray(d.face.outline)&&d.face.outline.length>=30?d.face:null;cache.set(src,Promise.resolve(face));}return cache.get(src)}function apply(i,f){let c=i.closest(cs),o=ov(c),r=c&&c.getBoundingClientRect(),b=i.getBoundingClientRect();if(!o||!r||!r.width||!r.height||!b.width||!b.height||!i.naturalWidth)return clear(c);let s=Math.max(b.width/i.naturalWidth,b.height/i.naturalHeight),w=i.naturalWidth*s,h=i.naturalHeight*s,op=getComputedStyle(i).objectPosition.split(/\s+/),px=parseFloat(op[0])/100,py=parseFloat(op[1])/100;if(!Number.isFinite(px))px=.5;if(!Number.isFinite(py))py=.5;let ox=b.left-r.left+(b.width-w)*px,oy=b.top-r.top+(b.height-h)*py,pts=f.outline.map(p=>[ox+p[0]*w,oy+p[1]*h].map((v,k)=>Math.max(0,Math.min(k?r.height:r.width,v)).toFixed(2)).join(',')).join(' ');let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+r.width+'" height="'+r.height+'" viewBox="0 0 '+r.width+' '+r.height+'"><mask id="m"><rect width="100%" height="100%" fill="white"/><polygon points="'+pts+'" fill="black"/></mask><rect width="100%" height="100%" fill="white" mask="url(#m)"/></svg>',u='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")';o.style.maskImage=o.style.webkitMaskImage=u;o.style.maskSize=o.style.webkitMaskSize='100% 100%';o.style.maskRepeat=o.style.webkitMaskRepeat='no-repeat';o.dataset.azulHeadProtection='active'}async function run(){if(document.visibilityState!=='visible'||(window.appState&&window.appState.activeTab!=='marriage'))return;let c=document.querySelector(cs),i=c&&c.querySelector(is);if(!i||!i.complete||!i.naturalWidth||!ov(c))return;let src=i.currentSrc||i.src,path;try{path=new URL(src,location.href).pathname}catch(e){return clear(c)}if(!/\/users\/[^/]+\/[^/]+\.(jpg|jpeg|png|webp)$/i.test(path))return clear(c);let f=await get(src);if(i.isConnected&&(i.currentSrc||i.src)===src){if(f)apply(i,f);else clear(c)}}let q=false;function schedule(){if(q)return;q=true;requestAnimationFrame(()=>{q=false;run()})}document.addEventListener('load',e=>{if(e.target&&e.target.matches&&e.target.matches(is))schedule()},true);document.addEventListener('DOMContentLoaded',schedule);const root=document.getElementById('cards-wrapper');if(root)new MutationObserver(schedule).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});window.addEventListener('resize',schedule,{passive:true});schedule()})();
+(() => {
+  'use strict';
+  if (window.__azulBlackBlendFaceOutline) return;
+  window.__azulBlackBlendFaceOutline = true;
+
+  const faceCache = new Map();
+  const retryTimers = new Map();
+  const cardSelector = '#active-profile-card';
+  const imageSelector = '#active-card-photo';
+
+  function overlayFor(card) {
+    return card && Array.from(card.children).find(node =>
+      node.classList.contains('bg-gradient-to-t') &&
+      (node.classList.contains('from-black/72') || node.classList.contains('from-black/95'))
+    ) || null;
+  }
+
+  function clear(card) {
+    const overlay = overlayFor(card);
+    if (overlay) {
+      overlay.style.maskImage = '';
+      overlay.style.webkitMaskImage = '';
+      delete overlay.dataset.azulHeadProtection;
+    }
+  }
+
+  async function getFace(src) {
+    if (faceCache.has(src)) return faceCache.get(src);
+    const task = (async () => {
+      // Reuse the same server-authoritative request as face framing. The old
+      // implementation only checked the prefetched Map once and permanently
+      // cached null when this script ran before profile metadata had arrived.
+      const result = typeof window.azulGetFaceMetadata === 'function'
+        ? await window.azulGetFaceMetadata(src)
+        : null;
+      const face = result && result.detected && result.face &&
+        Array.isArray(result.face.outline) && result.face.outline.length >= 30
+        ? result.face : null;
+      return { face, status: result && result.status || 'unavailable' };
+    })();
+    faceCache.set(src, task);
+    try {
+      const result = await task;
+      if (!result.face) faceCache.delete(src);
+      return result;
+    } catch (error) {
+      faceCache.delete(src);
+      throw error;
+    }
+  }
+
+  function apply(image, face) {
+    const card = image.closest(cardSelector);
+    const overlay = overlayFor(card);
+    const cardBox = card && card.getBoundingClientRect();
+    const imageBox = image.getBoundingClientRect();
+    if (!overlay || !cardBox || !cardBox.width || !cardBox.height ||
+        !imageBox.width || !imageBox.height || !image.naturalWidth) {
+      clear(card);
+      return;
+    }
+
+    // getBoundingClientRect includes the final face-aware display transform.
+    // Calculate the contour in that same visible coordinate space.
+    const scale = Math.max(imageBox.width / image.naturalWidth, imageBox.height / image.naturalHeight);
+    const renderedWidth = image.naturalWidth * scale;
+    const renderedHeight = image.naturalHeight * scale;
+    const objectPosition = getComputedStyle(image).objectPosition.split(/\s+/);
+    let px = parseFloat(objectPosition[0]) / 100;
+    let py = parseFloat(objectPosition[1]) / 100;
+    if (!Number.isFinite(px)) px = 0.5;
+    if (!Number.isFinite(py)) py = 0.5;
+    const offsetX = imageBox.left - cardBox.left + (imageBox.width - renderedWidth) * px;
+    const offsetY = imageBox.top - cardBox.top + (imageBox.height - renderedHeight) * py;
+    const points = face.outline.map(point => [
+      offsetX + point[0] * renderedWidth,
+      offsetY + point[1] * renderedHeight
+    ].map((value, axis) =>
+      Math.max(0, Math.min(axis ? cardBox.height : cardBox.width, value)).toFixed(2)
+    ).join(',')).join(' ');
+
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + cardBox.width +
+      '" height="' + cardBox.height + '" viewBox="0 0 ' + cardBox.width + ' ' + cardBox.height +
+      '"><mask id="azul-face-mask"><rect width="100%" height="100%" fill="white"/>' +
+      '<polygon points="' + points + '" fill="black"/></mask>' +
+      '<rect width="100%" height="100%" fill="white" mask="url(#azul-face-mask)"/></svg>';
+    const maskUrl = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+    overlay.style.maskImage = maskUrl;
+    overlay.style.webkitMaskImage = maskUrl;
+    overlay.style.maskSize = overlay.style.webkitMaskSize = '100% 100%';
+    overlay.style.maskRepeat = overlay.style.webkitMaskRepeat = 'no-repeat';
+    overlay.dataset.azulHeadProtection = 'active';
+  }
+
+  async function run() {
+    if (document.visibilityState !== 'visible' ||
+        (window.appState && window.appState.activeTab !== 'marriage')) return;
+    const card = document.querySelector(cardSelector);
+    const image = card && card.querySelector(imageSelector);
+    if (!image || !image.complete || !image.naturalWidth || !overlayFor(card)) return;
+    const src = image.currentSrc || image.src;
+    let pathname;
+    try { pathname = new URL(src, location.href).pathname; }
+    catch (_) { clear(card); return; }
+    if (!/\/users\/[^/]+\/[^/]+\.(jpg|jpeg|png|webp)$/i.test(pathname)) {
+      clear(card);
+      return;
+    }
+
+    try {
+      const result = await getFace(src);
+      if (!image.isConnected || (image.currentSrc || image.src) !== src) return;
+      if (result.face) {
+        apply(image, result.face);
+        const timer = retryTimers.get(src);
+        if (timer) window.clearTimeout(timer);
+        retryTimers.delete(src);
+      } else {
+        clear(card);
+        // Pending/backfill and transient server failures are retryable. A
+        // definitive no-face result is not retried continuously.
+        if (['pending', 'unavailable', 'unauthenticated'].includes(result.status) &&
+            !retryTimers.has(src)) {
+          retryTimers.set(src, window.setTimeout(() => {
+            retryTimers.delete(src);
+            faceCache.delete(src);
+            schedule();
+          }, 20000));
+        }
+      }
+    } catch (error) {
+      clear(card);
+      if (!retryTimers.has(src)) {
+        retryTimers.set(src, window.setTimeout(() => {
+          retryTimers.delete(src);
+          faceCache.delete(src);
+          schedule();
+        }, 20000));
+      }
+      console.warn('AZUL face protection metadata retry scheduled:', error?.message || error);
+    }
+  }
+
+  let queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      run();
+    });
+  }
+
+  document.addEventListener('load', event => {
+    if (event.target && event.target.matches && event.target.matches(imageSelector)) schedule();
+  }, true);
+  document.addEventListener('DOMContentLoaded', schedule);
+  const root = document.getElementById('cards-wrapper');
+  if (root) new MutationObserver(schedule).observe(root, {
+    subtree: true, childList: true, attributes: true, attributeFilter: ['src']
+  });
+  window.addEventListener('resize', schedule, { passive: true });
+  document.addEventListener('visibilitychange', schedule);
+  schedule();
+})();
 </script>
 
 
