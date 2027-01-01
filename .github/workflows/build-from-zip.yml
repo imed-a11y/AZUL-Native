@@ -1,5 +1,5 @@
 name: Build AZUL APK
-# Rebuild isolated Smart Composition after adding the short photo-to-black fade.
+# Rebuild isolated Smart Composition after adding the 18 percent no-touch safe-zone gate.
 
 on:
   push:
