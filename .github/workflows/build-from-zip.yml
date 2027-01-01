@@ -1,4 +1,5 @@
 name: Build AZUL APK
+# Rebuild the isolated Smart Composition branch after reverting its latest photo-behavior change.
 
 on:
   push:
