@@ -1846,7 +1846,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         const button=document.getElementById('gold-cta-btn');if(!button)return;
         const plan=appState?.selectedGoldPlan||{key:'monthly',usdAmount:18,localPrice:'USD 18.00'};
         const labels={ar:{activate:'تفعيل',weekly:'اشتراك أسبوع',monthly:'اشتراك شهر',diamond:'اشتراك ماسي غير محدود'},en:{activate:'Activate',weekly:'Weekly subscription',monthly:'Monthly subscription',diamond:'Unlimited Diamond subscription'},ms:{activate:'Aktifkan',weekly:'Langganan mingguan',monthly:'Langganan bulanan',diamond:'Langganan Diamond tanpa had'},id:{activate:'Aktifkan',weekly:'Langganan mingguan',monthly:'Langganan bulanan',diamond:'Langganan Diamond tanpa batas'}};
-        const t=labels[lang]||labels.en,period=t[plan.key]||t.monthly,usd=Number(plan.usdAmount)||18,local=String(plan.localPrice||('USD '+usd.toFixed(2)));
+        const t=labels[lang]||labels.en,period=t[plan.key]||t.monthly,usd=Number(plan.usdAmount)||18,local=String(plan.localPrice||('USD '+usd.toFixed(2))).replace(/\\s*\\(USD\\s*[\\d,.]+\\)/gi,'').replace(/^USD\\s*[\\d,.]+$/i,'').trim();
         button.textContent=t.activate+' '+period+' — '+local;
       }
       let azulMembershipCurrencyPromise=null;
@@ -2678,7 +2678,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     </div>
                 </div>
                 <p id="gold-currency-note" class="text-[10px] text-neutral-500 text-center mb-3">All prices and payment amounts are shown in your registration currency.</p>
-                <button id="gold-cta-btn" onclick="confirmGoldSubscription()" class="w-full py-3.5 rounded-full bg-gradient-to-r from-AzulRoyal via-AzulViolet to-AzulLavender text-white font-black text-sm shadow-4k-violet active:scale-95 transition">Activate Monthly — USD 18.00</button>
+                <button id="gold-cta-btn" onclick="confirmGoldSubscription()" class="w-full py-3.5 rounded-full bg-gradient-to-r from-AzulRoyal via-AzulViolet to-AzulLavender text-white font-black text-sm shadow-4k-violet active:scale-95 transition">Activate Monthly</button>
             </div>
         </div>
 
