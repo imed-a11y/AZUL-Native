@@ -2006,8 +2006,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
         void azulRefreshLikesQuota();
       }
       function azulApplyLikesQuota(quota){
+        if(!quota)return null;
+        // Keep the last server-confirmed quota even when the membership view is not mounted.
+        window.azulLatestLikesQuota=quota;
+        if(typeof appState==='object'&&appState)appState.likesQuota=quota;
         const countNode=document.querySelector('#view-menu .azul-likes-count strong');
-        if(!countNode||!quota)return null;
         const lang=document.documentElement.lang||'ar';
         const unlimited=quota?.unlimited===true;
         const remaining=Math.max(0,Number(quota?.remaining)||0);
@@ -2019,7 +2022,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
           id:{count:'Tak terbatas',label:'Sisa suka harian',free:'Kuota diatur ulang menjadi 19 suka setiap 24 jam. Suka yang tidak digunakan tidak menumpuk.',vip:'Kuota diatur ulang menjadi 50 suka setiap 24 jam. Suka yang tidak digunakan tidak menumpuk.',diamond:'Nikmati suka tanpa batas.'}
         };
         const copy=words[lang]||words.en;
-        countNode.textContent=unlimited?copy.count:String(remaining);
+        if(countNode)countNode.textContent=unlimited?copy.count:String(remaining);
         const labelNode=document.querySelector('#view-menu .azul-likes-count span');
         const descriptionNode=document.querySelector('#view-menu .azul-likes-copy p');
         if(labelNode)labelNode.textContent=copy.label;
@@ -11009,17 +11012,25 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           window.azulComplimentSendInFlight=true;
           const sendButton=document.querySelector('#compliment-modal button[onclick*="sendCompliment"]');
           if(sendButton){sendButton.disabled=true;sendButton.style.opacity='.7';}
-          window.azulExploreComplimentTargetId=null;
-          if(input)input.value='';
-          // Close the compose sheet first so the flight animation is visible
-          // over the profile card immediately, without being dimmed by the modal.
-          closeModal('compliment-modal');
-          azulPlayComplimentFlight();
-          const request=azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
           try{
-            const sentResult=await request;
+            // Confirm the current balance with the server before sending or showing flight animation.
+            const quota=await azulRefreshComplimentQuota();
+            if(!quota){
+              openToast('تعذر التحقق من رصيد المجاملات. تحقق من الاتصال ثم حاول مجدداً.');
+              return;
+            }
+            if(Number(quota.remaining||0)<=0){
+              closeModal('compliment-modal');
+              openGoldModal('نفد رصيد المجاملات الفورية','اشترك في Azul VIP للحصول على مجاملات إضافية.');
+              return;
+            }
+            const sentResult=await azulApiJson('/api/compliments',{receiverId:profile.id,body:text});
             const sent=sentResult?.compliment||{};
             if(sentResult?.complimentQuota)appState.complimentsLeft=Math.max(0,Number(sentResult.complimentQuota.remaining)||0);
+            window.azulExploreComplimentTargetId=null;
+            if(input)input.value='';
+            closeModal('compliment-modal');
+            azulPlayComplimentFlight();
             const previousComplimentList=Array.isArray(appState.complimentedProfiles)?appState.complimentedProfiles:[];
             const wasAlreadyComplimented=previousComplimentList.some(item=>String(item.profileId||item.id)===String(profile.id));
             const previousHistoryCounts=appState.exploreHistoryCounts||{};
@@ -11033,21 +11044,13 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
             appState.complimentedProfileSnapshots=[profile,...appState.complimentedProfileSnapshots.filter(person=>String(person.id)!==String(profile.id))].slice(0,100);
             syncUserProfileUI();
             if(currentExploreTab==='history')renderExploreGrid();
-            // Success is reflected in the profile/history UI; do not show a banner.
-            // Persist and refresh history without blocking the send interaction.
             azulPersistExploreHistory().catch(historyError=>console.warn('Compliment history persistence failed:',historyError));
             azulLoadExploreHistory().catch(historyError=>console.warn('Compliment history refresh failed:',historyError));
           }catch(e){
             if(e?.code==='COMPLIMENT_LIMIT_REACHED'){
               await azulRefreshComplimentQuota();
-              const lang=document.documentElement.lang||'ar';
-              const messages={
-                ar:'وصلت إلى الحد المسموح للمجاملات. سيتجدد رصيدك في موعده.',
-                en:'You have reached your compliment limit. Your allowance will renew on schedule.',
-                ms:'Anda telah mencapai had pujian. Kuota anda akan diperbaharui mengikut jadual.',
-                id:'Anda telah mencapai batas pujian. Kuota akan diperbarui sesuai jadwal.'
-              };
-              openToast(messages[lang]||messages.en);
+              closeModal('compliment-modal');
+              openGoldModal('نفد رصيد المجاملات الفورية','اشترك في Azul VIP للحصول على مجاملات إضافية.');
             }else if(e?.message==='PROFILE_NOT_AVAILABLE'){
               await azulLoadCloudProfiles().catch(refreshError=>console.warn('Explore refresh after unavailable compliment target failed:',refreshError.message));
               renderDiscoveryCards();
