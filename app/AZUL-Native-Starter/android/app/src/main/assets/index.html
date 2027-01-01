@@ -7258,6 +7258,10 @@ html[lang^="ar"] .azul-card-meta > span > i{
             try {
                 const data = await azulApi('/api/me/boost');
                 boostExpiresAt = data.active && data.boostUntil ? new Date(data.boostUntil).getTime() : 0;
+                if(data.boostQuota){
+                    appState.boostsCount=Math.max(0,Number(data.boostQuota.remaining)||0);
+                    syncUserProfileUI();
+                }
                 updateBoostRemaining();
                 if (boostExpiresAt > Date.now()) startBoostCountdown();
             } catch (error) {
@@ -7281,6 +7285,10 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (button) button.disabled = true;
             try {
                 const data = await azulApi('/api/me/boost', { method: 'POST', body: '{}' });
+                if(data.boostQuota){
+                    appState.boostsCount=Math.max(0,Number(data.boostQuota.remaining)||0);
+                    syncUserProfileUI();
+                }
                 boostExpiresAt = new Date(data.boostUntil).getTime();
                 updateBoostRemaining();
                 startBoostCountdown();
@@ -7290,7 +7298,25 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 else if (typeof loadProfiles === 'function') loadProfiles();
             } catch (error) {
                 console.error('AZUL boost activation failed:', error);
-                openToast('تعذر تفعيل التعزيز. تحقق من الاتصال بالخادم ثم حاول مجدداً.');
+                if(error?.code==='BOOST_LIMIT_REACHED'){
+                    const quota=error?.details?.boostQuota;
+                    if(quota){
+                        appState.boostsCount=Math.max(0,Number(quota.remaining)||0);
+                        syncUserProfileUI();
+                    }else{
+                        void refreshBoostStatus();
+                    }
+                    const lang=document.documentElement.lang||'ar';
+                    const messages={
+                        ar:'انتهى رصيد التعزيزات المتاح حالياً. سيتجدد حسب نوع اشتراكك.',
+                        en:'You have used all available boosts. Your allowance will renew according to your plan.',
+                        ms:'Semua boost yang tersedia telah digunakan. Kuota diperbaharui mengikut pelan anda.',
+                        id:'Semua boost yang tersedia telah digunakan. Kuota diperbarui sesuai paket Anda.'
+                    };
+                    openToast(messages[lang]||messages.en);
+                }else{
+                    openToast('تعذر تفعيل التعزيز. تحقق من الاتصال بالخادم ثم حاول مجدداً.');
+                }
             } finally {
                 boostRequestPending = false;
                 if (button) button.disabled = false;
