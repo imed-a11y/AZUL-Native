@@ -10032,7 +10032,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       const fx = Math.max(0, Math.min(1, Number(face.x)));
       const fy = Math.max(0, Math.min(1, Number(face.y)));
       const posX = overflowX ? Math.max(0, Math.min(1, (fx * renderedW - box.width / 2) / overflowX)) : 0.5;
-      const posY = overflowY ? Math.max(0, Math.min(1, (fy * renderedH - box.height / 2) / overflowY)) : 0.5;
+      const posY = 0; // Active chat avatars: anchor source image at top; cover-crop only from bottom.
       img.style.top = '0';
       img.style.left = '0';
       img.style.width = '100%';
