@@ -312,6 +312,18 @@ class MainActivity : ComponentActivity() {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
                     return true
                 }
+                // Open the admin dashboard in the device browser. The dashboard uses
+                // authenticated navigation and interactive review controls that need
+                // the full browser interaction model; keep all other AZUL pages in WebView.
+                if (scheme == "https" && request.url.host.equals("admin.veltrix-go.com", ignoreCase = true)) {
+                    return try {
+                        startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                        true
+                    } catch (error: Exception) {
+                        android.util.Log.e("AZUL_ADMIN", "Unable to open admin dashboard in browser", error)
+                        false
+                    }
+                }
                 // Keep AZUL pages and their links inside the standalone app.
                 return false
             }
