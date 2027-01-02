@@ -4475,6 +4475,32 @@ html[lang^="ar"] .azul-card-meta > span > i{
             }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
         }
 
+        // Preserve landscape photos in marriage cards: show the full source image,
+        // with a blurred fill behind it instead of cropping the person to one side.
+        function azulFitMarriagePhoto(img) {
+            if (!img || !img.naturalWidth || !img.naturalHeight) return;
+            const landscape = img.naturalWidth > img.naturalHeight * 1.08;
+            let backdrop = img.parentElement?.querySelector(':scope > .azul-marriage-landscape-backdrop');
+            if (!landscape) {
+                if (backdrop) backdrop.remove();
+                img.style.objectFit = 'cover';
+                img.style.objectPosition = '50% 0%';
+                img.style.zIndex = '1';
+                return;
+            }
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.className = 'azul-marriage-landscape-backdrop';
+                backdrop.setAttribute('aria-hidden', 'true');
+                Object.assign(backdrop.style, {position:'absolute',inset:'-22px',zIndex:'0',backgroundRepeat:'no-repeat',backgroundSize:'cover',backgroundPosition:'center center',filter:'blur(22px) brightness(.72)',transform:'scale(1.06)',pointerEvents:'none'});
+                img.parentElement.insertBefore(backdrop, img);
+            }
+            backdrop.style.backgroundImage = 'url(' + JSON.stringify(img.currentSrc || img.src) + ')';
+            img.style.objectFit = 'contain';
+            img.style.objectPosition = 'center center';
+            img.style.zIndex = '1';
+        }
+
         // --- DISCOVERY CARDS ---
         const AZUL_COUNTRY_NAMES = Object.create(null);
         // Translate only the advanced filter modal; keep filter values and behavior unchanged.
@@ -5100,7 +5126,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1'" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 0%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="azulFitMarriagePhoto(this);delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1'" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 0%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/72 via-black/08 to-black/12 pointer-events-none"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
