@@ -1629,7 +1629,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         });
       }
       const AZUL_ATTRS=['placeholder','title','aria-label','value'];
-      const AZUL_SKIP='script,style,textarea,#chat-messages-box,[data-no-translate="1"],[data-azul-name-source],[translate="no"]';
+      const AZUL_SKIP='script,style,textarea,#chat-messages-box,[data-no-translate="1"],[data-azul-name-source],[data-azul-dynamic="1"],[translate="no"],#profile-display-name,.azul-profile-name-row,.azul-chat-match-name,.explore-recent-name,.azul-compliment-profile-name,.explore-history-card-info b';
       // Performance-first translation engine: cache results and avoid scanning the whole DOM.
       const AZUL_SORTED_KEYS=Object.create(null);
       const AZUL_TRANSLATION_CACHE=Object.create(null);
@@ -1649,14 +1649,10 @@ html[lang^="ar"] .azul-card-meta > span > i{
         const input=String(raw);
         const cache=AZUL_TRANSLATION_CACHE[lang]||(AZUL_TRANSLATION_CACHE[lang]=new Map());
         if(cache.has(input)) return cache.get(input);
-        let out=dict[input];
-        if(out===undefined){
-          out=input;
-          for(const source of azulKeys(lang,dict)){
-            if(out.includes(source)) out=out.split(source).join(dict[source]);
-          }
-        }
-        out=azulCleanTranslation(input,out);
+        // Translate only complete, explicitly registered dictionary keys.
+        // Never replace fragments inside user names, dynamic labels, or mixed content.
+        const exact=Object.prototype.hasOwnProperty.call(dict,input)?dict[input]:input;
+        const out=azulCleanTranslation(input,exact);
         if(cache.size>2500) cache.clear();
         cache.set(input,out);
         return out;
