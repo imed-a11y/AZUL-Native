@@ -736,7 +736,7 @@ app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{con
  app.delete('/api/admin/users/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const id=String(req.params.userId||'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:'INVALID_USER_ID'});const u=await pool.query('SELECT id,email FROM users WHERE id=$1 AND registration_completed=TRUE',[id]);if(!u.rowCount)return res.status(404).json({error:'USER_NOT_FOUND'});if(String(u.rows[0].email||'').toLowerCase()===String(req.user.email||'').toLowerCase()||azulAdminEmails.has(String(u.rows[0].email||'').toLowerCase()))return res.status(403).json({error:'CANNOT_DELETE_ADMIN_ACCOUNT'});const [p,v]=await Promise.all([pool.query('SELECT object_key FROM profile_photos WHERE user_id=$1',[id]),pool.query('SELECT selfie_object_key AS object_key FROM verification_submissions WHERE user_id=$1',[id])]);if((p.rowCount||v.rowCount)&&(!spaces||!process.env.SPACES_BUCKET))return res.status(503).json({error:'OBJECT_STORAGE_UNAVAILABLE'});await pool.query('DELETE FROM users WHERE id=$1',[id]);if(spaces&&process.env.SPACES_BUCKET)for(const x of [...p.rows,...v.rows]){await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.object_key})).catch(e=>console.error('AZUL admin object cleanup',e.name));if(String(x.object_key).startsWith('users/'))await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.object_key+'.natural2k.jpg'})).catch(e=>{if(e?.name!=='NoSuchKey'&&e?.$metadata?.httpStatusCode!==404)console.error('AZUL admin derived cleanup',e.name)})}res.json({success:true,deletedUserId:id})}));
  app.get('/api/admin/verification',auth,requireAzulAdmin,asyncRoute(async(_req,res)=>{
  if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'VERIFICATION_STORAGE_NOT_CONFIGURED'});
- const r=await pool.query(`SELECT v.user_id,v.selfie_object_key,v.status,v.submitted_at,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.email,u.age,u.gender,u.country,p.city,p.bio,
+ const r=await pool.query(`SELECT v.user_id,v.selfie_object_key,v.status,v.submitted_at,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.email,u.age,u.gender,u.country,p.city,p.bio,
  COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
  COALESCE(us.settings,'{}'::jsonb) AS all_settings
  FROM verification_submissions v JOIN users u ON u.id=v.user_id
@@ -761,7 +761,7 @@ app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(asy
   await c.query('BEGIN');
   const v=await c.query("UPDATE verification_submissions SET status=$2,reviewed_at=now(),updated_at=now() WHERE user_id=$1 AND status='pending' RETURNING user_id",[req.params.userId,d.action==='approve'?'approved':'rejected']);
   if(!v.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'PENDING_VERIFICATION_NOT_FOUND'})}
-  await c.query(`UPDATE users SET full_name=regexp_replace(BTRIM($2), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i'),age=$3,gender=COALESCE($4,gender),country=$5 WHERE id=$1`,[req.params.userId,d.fullName,d.age,d.gender??null,d.country]);
+  await c.query(`UPDATE users SET full_name=regexp_replace(BTRIM($2), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i'),age=$3,gender=COALESCE($4,gender),country=$5 WHERE id=$1`,[req.params.userId,d.fullName,d.age,d.gender??null,d.country]);
   await c.query("INSERT INTO profiles(user_id,city,bio,verified,visibility,account_state) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(user_id) DO UPDATE SET city=$2,bio=$3,verified=$4,visibility=$5,account_state=$6,updated_at=now()",
    [req.params.userId,d.city,d.bio??'',d.action==='approve',d.action==='approve'?'public':'private',d.action==='approve'?'active':'paused']);
   await c.query('COMMIT');res.json({success:true,status:d.action==='approve'?'approved':'rejected',published:d.action==='approve'});
@@ -1244,7 +1244,7 @@ app.get('/api/me', auth, asyncRoute(async (req, res) => {
   // the profile header on the same exact display image across every UI language,
   // even if an older profiles.avatar_url value was left stale.
   const result = await pool.query(
-    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.email,u.age,u.gender,u.country,p.bio,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.email,u.age,u.gender,u.country,p.bio,
             COALESCE(primary_photo.public_url,p.avatar_url,'') AS avatar_url,
             p.city,p.verified,
             COALESCE(us.settings->'onboardingProfile','{}'::jsonb) AS onboarding_profile
@@ -1402,7 +1402,7 @@ app.post('/api/me/profile-visits/:profileId', auth, asyncRoute(async (req, res) 
 
 app.get('/api/me/profile-visitors', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
             p.bio,p.city,p.avatar_url,p.verified,
             v.last_visited_at AS visited_at,v.visit_count,
             COALESCE(photo_data.photos,'[]'::jsonb) AS photos
@@ -1435,7 +1435,7 @@ app.get('/api/me/profile-visitors', auth, asyncRoute(async (req, res) => {
 
 app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
   const r = await pool.query(
-    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
        COALESCE(
          NULLIF(BTRIM(us.settings->'onboardingProfile'->>'profession'),''),
@@ -1734,7 +1734,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     await Promise.all(workers);
   }
   const result = await pool.query(
-    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        u.created_at AS profile_created_at,
        ua.last_active_at,
        COALESCE(ua.last_active_at >= now() - interval '1 hour', false) AS is_online,
@@ -2014,7 +2014,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
   const userId = req.user.id;
   const [likedResult, passedResult, complimentResult, likedCountResult, passedCountResult, complimentCountResult] = await Promise.all([
     pool.query(
-      `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
+      `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
               p.bio,p.city,p.avatar_url,p.verified,
               l.created_at AS action_at,
               COALESCE(photo_data.photos, '[]'::jsonb) AS photos
@@ -2032,7 +2032,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
       [userId]
     ),
     pool.query(
-      `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
+      `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
               p.bio,p.city,p.avatar_url,p.verified,
               a.created_at AS action_at,
               COALESCE(photo_data.photos, '[]'::jsonb) AS photos
@@ -2062,7 +2062,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
                   AND opened.receiver_id=c.receiver_id
                   AND opened.opened_at IS NOT NULL
               ) AS any_compliment_opened,
-              regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
+              regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
               p.bio,p.city,p.avatar_url,p.verified,
               COALESCE(photo_data.photos, '[]'::jsonb) AS photos
        FROM compliments c
@@ -2116,7 +2116,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
 
 app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:][:punct:]]+(what|apa)([[:space:][:punct:]]*[0-9]{1,3})?[[:space:][:punct:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        l.created_at AS liked_at,
        EXISTS(
          SELECT 1 FROM likes mine
