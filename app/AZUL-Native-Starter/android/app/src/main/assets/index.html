@@ -2441,7 +2441,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                             <div class="azul-profile-name-row" dir="ltr">
                                 <h3 id="profile-display-name" data-no-translate="1">عماد (Gio)، 27</h3>
                                 <span id="profile-verified-badge" class="hidden azul-profile-verified-badge" role="img" aria-label="حساب موثّق" title="حساب موثّق"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><g fill="none" stroke="#A9D9E2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6H11a5 5 0 0 0-5 5v5M32 6h5a5 5 0 0 1 5 5v5M6 32v5a5 5 0 0 0 5 5h5"/></g><circle cx="24" cy="17.5" r="6.2" fill="#A9D9E2"/><path d="M12.5 33.2c1.3-5.1 5.4-8.1 11.5-8.1 2.1 0 4 .4 5.6 1.2" fill="none" stroke="#A9D9E2" stroke-width="3.2" stroke-linecap="round"/><path d="m28.7 35.2 4.1 4.1 9.1-10.2" fill="none" stroke="#78BECC" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                                <span id="gold-profile-badge" class="hidden azul-profile-vip-badge" aria-label="عضوية مميزة"><svg class="profile-gold-crown-svg" width="29" height="24" viewBox="0 0 64 56" aria-hidden="true" focusable="false" style="display:block!important;flex:0 0 29px!important;width:29px!important;height:24px!important;min-width:29px!important;max-width:29px!important;min-height:24px!important;max-height:24px!important;object-fit:contain!important;transform:none!important"><path d="M7 17 L20 28 L32 12 L44 28 L57 17 L51 49 Q50 52 47 52 H17 Q14 52 13 49 Z" fill="#F4C20D"/><circle cx="7" cy="14" r="5.5" fill="#F4C20D"/><circle cx="32" cy="7" r="5.5" fill="#F4C20D"/><circle cx="57" cy="14" r="5.5" fill="#F4C20D"/></svg></span>
+                                <span id="gold-profile-badge" class="hidden azul-profile-vip-badge" aria-label="عضوية مميزة"><svg class="profile-gold-crown-svg" width="29" height="24" viewBox="0 0 64 56" aria-hidden="true" focusable="false" style="display:block!important;flex:0 0 29px!important;width:29px!important;height:24px!important;min-width:29px!important;max-width:29px!important;min-height:24px!important;max-height:24px!important;object-fit:contain!important;transform:none!important"><path d="M7 17 L20 28 L32 12 L44 28 L57 17 L51 49 Q50 52 47 52 H17 Q14 52 13 49 Z" fill="#7C3AED"/><circle cx="7" cy="14" r="5.5" fill="#7C3AED"/><circle cx="32" cy="7" r="5.5" fill="#7C3AED"/><circle cx="57" cy="14" r="5.5" fill="#7C3AED"/></svg></span>
                             </div>
                             <p id="profile-display-bio">مهندس برمجيات أول • الجزائر العاصمة 🇩🇿</p>
                             <div class="azul-profile-actions" dir="ltr">
@@ -7203,10 +7203,9 @@ html[lang^="ar"] .azul-card-meta > span > i{
         }
 
         function toggleGoldStatus() {
-            appState.isGold = !appState.isGold;
-            saveState();
-            updateGoldUI();
-            openToast(appState.isGold ? 'تم تفعيل وضع عضوية Azul VIP 💜' : 'تم العودة للباقة الأساسية');
+            // Never grant paid VIP locally; the server subscription state is authoritative.
+            openToast('يتم تحديد حالة عضوية VIP من الخادم بعد تأكيد الاشتراك.');
+            void azulRefreshAccountEntitlements?.(true);
         }
 
         function azulFixProfileCrownLayout() {
@@ -7244,7 +7243,9 @@ html[lang^="ar"] .azul-card-meta > span > i{
             const planDesc = document.getElementById('current-plan-desc');
             const upgradeBtn = document.getElementById('menu-upgrade-btn');
 
-            if (appState.isGold) {
+            // The profile crown is visible only when the server-restored paid VIP flag is true.
+            const hasPaidSubscription = appState.isGold === true;
+            if (hasPaidSubscription) {
                 badge.classList.remove('hidden');
                 exploreBtn.innerHTML = '<i class="fa-solid fa-crown text-AzulViolet"></i><span>عضو VIP 💜</span>';
                 planTitle.innerText = 'عضوية Azul VIP';
