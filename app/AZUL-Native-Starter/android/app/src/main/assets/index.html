@@ -1597,6 +1597,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         'ليلى':'Layla','آية':'Aya','اية':'Aya','ياسمين':'Yasmine','ريم':'Rim','هبة':'Hiba','هدى':'Huda','زينب':'Zainab','مالك':'Malik',
         'كريم':'Karim','أنس':'Anas','انس':'Anas','رنا':'Rana','جيو':'Gio'
       };
+      // Canonical profile-name cleanup runs before every display and after every profile fetch.
       function azulCleanProfileName(value){
         return String(value??'')
           .normalize('NFKC')
