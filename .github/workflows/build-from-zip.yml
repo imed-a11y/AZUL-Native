@@ -3,6 +3,8 @@ name: Build AZUL APK
 on:
   push:
     branches: [main, safe-merge-back-navigation, feat/face-composition-v2-18-7-20270102]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
