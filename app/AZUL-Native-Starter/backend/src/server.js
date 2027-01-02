@@ -590,6 +590,13 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     const value = String(name || '').trim();
     if (/^[A-Za-z]{2}$/.test(value)) return value.toUpperCase();
     if (!value) return '';
+    const aliases = {
+      'algeria':'DZ','الجزائر':'DZ','الجزاير':'DZ','الجمهورية الجزائرية':'DZ',
+      'malaysia':'MY','ماليزيا':'MY','tunisia':'TN','تونس':'TN',
+      'morocco':'MA','المغرب':'MA','egypt':'EG','مصر':'EG','libya':'LY','ليبيا':'LY'
+    };
+    const alias = aliases[normalizeCountry(value)];
+    if (alias) return alias;
     try {
       const names = new Intl.DisplayNames(['en'], {type:'region', fallback:'code'});
       for (let first=65; first<=90; first++) for (let second=65; second<=90; second++) {
@@ -639,6 +646,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        AND (
          upper(trim(COALESCE(u.country,'')))=$3
          OR lower(trim(COALESCE(u.country,'')))=lower(trim($4))
+         OR ($3='DZ' AND lower(trim(COALESCE(u.country,''))) IN ('الجزائر','الجزاير','الجمهورية الجزائرية','algeria'))
          OR upper(trim(COALESCE(us.settings->'onboardingProfile'->>'countryCode',
              us.settings->'onboarding_profile'->>'countryCode',
              us.settings->'registration'->>'countryCode','')))= $3
@@ -647,6 +655,12 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
              us.settings->'onboarding_profile'->>'countryName',
              us.settings->'onboarding_profile'->>'country',
              us.settings->'registration'->>'country','')))=lower(trim($4))
+         OR ($3='DZ' AND lower(trim(COALESCE(
+             us.settings->'onboardingProfile'->>'countryName',
+             us.settings->'onboardingProfile'->>'country',
+             us.settings->'onboarding_profile'->>'countryName',
+             us.settings->'onboarding_profile'->>'country',
+             us.settings->'registration'->>'country',''))) IN ('الجزائر','الجزاير','الجمهورية الجزائرية','algeria'))
        )
      ORDER BY p.updated_at DESC
      LIMIT $5`,
