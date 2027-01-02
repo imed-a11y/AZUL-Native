@@ -6227,6 +6227,34 @@ html[lang^="ar"] .azul-card-meta > span > i{
             element.innerHTML = markup;
         }
 
+        // Load Explore photos only when their cards approach the visible screen.
+        // Original image URLs and image quality remain unchanged; this only defers network requests.
+        let azulExploreImageObserver = null;
+        function azulObserveExploreImages(root) {
+            if (!root) return;
+            const images = root.querySelectorAll('img[data-explore-src]');
+            if (!images.length) return;
+            if (!('IntersectionObserver' in window)) {
+                images.forEach(img => {
+                    const src = img.getAttribute('data-explore-src');
+                    if (src) { img.src = src; img.removeAttribute('data-explore-src'); }
+                });
+                return;
+            }
+            if (!azulExploreImageObserver) {
+                azulExploreImageObserver = new IntersectionObserver(entries => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+                        const img = entry.target;
+                        const src = img.getAttribute('data-explore-src');
+                        if (src) { img.src = src; img.removeAttribute('data-explore-src'); }
+                        azulExploreImageObserver.unobserve(img);
+                    });
+                }, { root: null, rootMargin: '120px 0px', threshold: 0.01 });
+            }
+            images.forEach(img => azulExploreImageObserver.observe(img));
+        }
+
         function renderExploreGrid() {
             const host = document.getElementById('explore-sections');
             if (!host) return;
@@ -6303,10 +6331,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         : selected === 'complimented'
                             ? `azulOpenSentComplimentFromHistory('${safeId}')`
                             : `openFullProfileDetail(null, appState.profiles.find(p => String(p.id) === '${safeId}'))`;
-                    return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}${complimentStatus}${deleteComplimentButton}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
+                    return `<article class="explore-history-card ${passedCard ? 'passed-vip-card' : ''} ${passedCard && passedVipUnlocked ? 'is-vip-unlocked' : ''}" onclick="${cardClick}">${image ? `<img data-explore-src="${image}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<div class="explore-history-avatar-placeholder"><i class="fa-solid fa-user"></i></div>'}${likedBadge}${passedAction}${complimentStatus}${deleteComplimentButton}<div class="explore-history-card-info"><b>${azulName(person.name || person.full_name || 'AZUL member')}${person.age ? '، '+person.age : ''}</b><small>${person.city || person.location || ''}</small>${extra}</div></article>`;
                 }).join('')}</div>` : `<div class="explore-history-empty"><i class="fa-regular ${selected === 'liked' ? 'fa-heart' : selected === 'passed' ? 'fa-circle-xmark' : 'fa-envelope'} text-3xl mb-3"></i><p class="font-bold text-sm">${emptyCopy[selected]}</p></div>`;
                 azulSetStableMarkup(host, `<div class="explore-history-portals" role="tablist" aria-label="My History categories">${historyTabs.map(tab => `<button type="button" role="tab" aria-selected="${selected === tab.key}" class="explore-history-portal ${selected === tab.key ? 'active' : ''}" onclick="switchExploreHistoryTab('${tab.key}')"><i class="fa-solid ${tab.icon}"></i><span>${tab.label}</span><b>${tab.count}</b></button>`).join('')}</div><div class="explore-history-results">${cards}</div>`);
                 
+                azulObserveExploreImages(host);
                 return;
             }
 
@@ -6393,7 +6422,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                                 ${profession ? `<div class="azul-compliment-city"><i class="fa-solid fa-briefcase"></i><span>${profession}</span></div>` : ''}
                                 <button type="button" class="azul-compliment-send" onclick="event.stopPropagation();openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', 'compliment')">${azulT('أرسل مجاملة')} <i class="fa-solid fa-paper-plane"></i></button>
                             </div>
-                            <div class="azul-compliment-photo" data-profile-id="${String(person.id)}" role="button" tabindex="0" aria-label="عرض الملف الشخصي" style="cursor:pointer" onclick="event.stopPropagation();openExploreComplimentProfile(this.dataset.profileId)">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
+                            <div class="azul-compliment-photo" data-profile-id="${String(person.id)}" role="button" tabindex="0" aria-label="عرض الملف الشخصي" style="cursor:pointer" onclick="event.stopPropagation();openExploreComplimentProfile(this.dataset.profileId)">${image ? `<img data-explore-src="${image}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
                         </article>`;
                     }
                     const cardName = azulEscape(azulName(person.name || person.full_name || 'عضو AZUL'));
@@ -6405,7 +6434,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     const cardFlag = /^[A-Z]{2}$/.test(cardCountryCode) ? String.fromCodePoint(...[...cardCountryCode].map(c => 127397 + c.charCodeAt(0))) : '';
                     const cardVerified = person.verified === true || person.isVerified === true;
                     return `<article class="explore-shelf-card cursor-pointer" style="position:relative;overflow:hidden" onclick="${click}">
-                        ${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low" style="position:absolute;inset:0;width:100%;height:100%;min-width:100%;min-height:100%;object-fit:cover;object-position:center;border:0;border-radius:inherit;transform:none;opacity:1">` : '<div class="w-full h-full bg-AzulTint"></div>'}
+                        ${image ? `<img data-explore-src="${image}" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" loading="lazy" decoding="async" fetchpriority="low" style="position:absolute;inset:0;width:100%;height:100%;min-width:100%;min-height:100%;object-fit:cover;object-position:center;border:0;border-radius:inherit;transform:none;opacity:1">` : '<div class="w-full h-full bg-AzulTint"></div>'}
                         <div class="explore-card-profile-meta${section.key === 'recent' ? ' explore-recent-profile-meta' : ''}" style="position:absolute;top:auto;bottom:10px;left:auto;right:10px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:max-content;max-width:calc(100% - 20px);padding:0;background:transparent;border:0;box-shadow:none;color:#fff;text-align:right;direction:rtl;pointer-events:none;box-sizing:border-box;text-shadow:none">
                             <div class="${section.key === 'recent' ? 'explore-recent-name-row' : ''}" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:900;line-height:1.35">
                                 <span class="${section.key === 'recent' ? 'explore-recent-name' : ''}">${cardName}</span>${cardAge ? `<span class="${section.key === 'recent' ? 'explore-recent-age' : ''}">${cardAge}</span>` : ''}${cardVerified ? '<i class="fa-solid fa-circle-check" aria-label="حساب موثّق" style="color:#62c5ff;font-size:14px"></i>' : ''}
@@ -6431,6 +6460,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     <div class="explore-shelf">${cards}</div>
                 </section>`;
             }).join(''));
+            azulObserveExploreImages(host);
 
         }
 
