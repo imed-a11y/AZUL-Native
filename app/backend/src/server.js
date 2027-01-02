@@ -1435,7 +1435,7 @@ app.get('/api/me/profile-visitors', auth, asyncRoute(async (req, res) => {
 
 app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
   const r = await pool.query(
-    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*\\??([[:space:]]+[0-9]{1,3})?[[:space:]]*
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
        COALESCE(
          NULLIF(BTRIM(us.settings->'onboardingProfile'->>'profession'),''),
