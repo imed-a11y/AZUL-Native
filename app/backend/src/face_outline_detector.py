@@ -40,9 +40,10 @@ def main():
         emit({"detected": False, "reason": "no_face"}); return
     landmarks = result.face_landmarks[0]
     outline = [[round(float(landmarks[i].x), 6), round(float(landmarks[i].y), 6)] for i in FACE_OVAL]
+    forehead_top_ratio = max(0.0, min(1.0, float(landmarks[10].y)))
     xs = [p[0] for p in outline]; ys = [p[1] for p in outline]
     x0=max(0.0,min(xs)); x1=min(1.0,max(xs)); y0=max(0.0,min(ys)); y1=min(1.0,max(ys))
-    emit({"detected": True, "face": {"x": (x0+x1)/2, "y": (y0+y1)/2, "width": x1-x0, "height": y1-y0, "outline": outline}})
+    emit({"detected": True, "foreheadTopRatio": round(forehead_top_ratio, 6), "face": {"x": (x0+x1)/2, "y": (y0+y1)/2, "width": x1-x0, "height": y1-y0, "outline": outline}})
 
 if __name__ == "__main__":
     try:
