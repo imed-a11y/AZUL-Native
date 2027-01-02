@@ -914,7 +914,7 @@
         status.hidden = false;
       }
       closeModal();
-      showToast('تم تجهيز صورة التحقق بنجاح');
+      showToast(obTranslateValue('تم تجهيز صورة التحقق بنجاح', obLanguage()));
     });
 
     input.addEventListener('change', (e) => {
@@ -1479,8 +1479,11 @@
         document.body.appendChild(progressOverlay);
         const setProgressText = (value) => {
           const label = document.getElementById('azul-onboarding-progress-text');
-          if (label) label.textContent = value;
+          if (label) label.textContent = obTranslateValue(value, obLanguage());
         };
+        setProgressText('جارٍ رفع الصور وحفظ معلومات حسابك…');
+        const progressHint = progressOverlay.querySelector('div[style*="margin-top:10px"]');
+        if (progressHint) progressHint.textContent = obTranslateValue('يرجى عدم إغلاق التطبيق', obLanguage());
 
         // Upload gallery photos concurrently (maximum 3 at once) so the
         // app does not wait for each photo's three network requests in sequence.
@@ -1858,7 +1861,7 @@
     'اختر موعد الزواج':'Choose Your Timeline','ميثاق Azul للزواج الجاد':'AZUL Commitment','أوافق على ميثاق الجدية':'I agree to AZUL’s commitment guidelines','إتمام وتفعيل الحساب 🎉':'Complete Registration 🎉','بإتمام التسجيل، أنت توافق على شروط الاستخدام وسياسة الخصوصية':'By registering, you agree to the Terms of Use and Privacy Policy','جميع بياناتك مشفرة ومحمية وفق شروط الخصوصية':'Your data is encrypted and protected under our Privacy Policy','جميع معلوماتك مشفرة ومحفوظة وفق شروط الخصوصية':'Your information is encrypted and protected under our Privacy Policy','تفضيلاتك تساعدنا في اقتراح الشريك الأنسب':'Your preferences help us suggest compatible partners.',
     'إغلاق':'Close','التحقق بصورة سيلفي':'Selfie Verification','ضع وجهك داخل الإطار والتقط صورة واضحة للتحقق من هويتك.':'Position your face inside the frame and take a clear selfie to verify your identity.','جارٍ تجهيز الكاميرا':'Preparing camera…','معاينة صورة السيلفي':'Selfie preview','التقط صورة':'Capture Photo','التقاط الصورة':'Capture Photo','إعادة الالتقاط':'Retake Photo','تأكيد الصورة ومتابعة':'Confirm & Continue','فتح كاميرا الجهاز':'Open Device Camera','ضع وجهك داخل الإطار':'Position your face inside the frame','✓ إضاءة أمامية جيدة':'✓ Use good front lighting','✓ انظر مباشرة إلى الكاميرا':'✓ Look directly at the camera','✓ أزل النظارات الشمسية':'✓ Remove your sunglasses','إضاءة أمامية جيدة':'Use good front lighting','انظر مباشرة إلى الكاميرا':'Look directly at the camera','أزل النظارات الشمسية':'Remove sunglasses','صورتك مخصصة للتحقق من الهوية ولا تظهر للعامة.':'Your photo is used only to verify your identity and will never be visible to the public.',
     'تم اختيار الموقع بنجاح':'Location selected.','لم نعثر على مكان مطابق. جرّب كتابة الاسم بشكل مختلف.':'No matching place found. Try another search.','تعذر البحث الآن. تحقق من اتصال الإنترنت وحاول مجدداً.':'Search unavailable. Check your connection and try again.','جارٍ البحث عن الأماكن…':'Searching places…','اختر المكان الصحيح من النتائج لإضافته.':'Select the correct location from the results.','اكتب حرفاً إضافياً للبحث.':'Enter one more character to search.','اكتب اسم الدولة أو المدينة للبحث.':'Search for a country or city.','تعذر الاتصال بخدمة البحث':'Could not connect to location search.',
-    'يجب إضافة صورتين على الأقل وبحد أقصى 5 صور':'Add at least 2 photos and no more than 5.','يرجى الموافقة على ميثاق الجدية لإتمام التسجيل':'Please accept the commitment guidelines to continue.','تعذر الاتصال بخادم AZUL':'Could not connect to the AZUL server.','يرجى اختيار صورة السيلفي لإتمام التحقق':'Please take a selfie to complete verification.','يرجى حذف الصور المرفوضة وانتظار اكتمال فحص جميع الصور.':'Remove rejected photos and wait for all photo checks to finish.','جارٍ رفع الصور وحفظ معلومات حسابك…':'Uploading photos and saving your account…','يرجى عدم إغلاق التطبيق':'Please keep the app open.','جارٍ حفظ معلومات ملفك الشخصي…':'Saving your profile…','جارٍ إنهاء إعداد حسابك…':'Finalizing your account…','تم حفظ بياناتك وصورك بنجاح 🎉':'Your details and photos were saved successfully 🎉','تعذر حفظ البيانات. حاول مرة أخرى':'Could not save your details. Please try again.'
+    'يجب إضافة صورتين على الأقل وبحد أقصى 5 صور':'Add at least 2 photos and no more than 5.','يرجى الموافقة على ميثاق الجدية لإتمام التسجيل':'Please accept the commitment guidelines to continue.','تعذر الاتصال بخادم AZUL':'Could not connect to the AZUL server.','يرجى اختيار صورة السيلفي لإتمام التحقق':'Please take a selfie to complete verification.','يرجى حذف الصور المرفوضة وانتظار اكتمال فحص جميع الصور.':'Remove rejected photos and wait for all photo checks to finish.','جارٍ رفع الصور وحفظ معلومات حسابك…':'Uploading photos and saving your account…','تم تجهيز صورة التحقق بنجاح':'Verification photo prepared successfully','يرجى عدم إغلاق التطبيق':'Please keep the app open.','جارٍ حفظ معلومات ملفك الشخصي…':'Saving your profile…','جارٍ إنهاء إعداد حسابك…':'Finalizing your account…','تم حفظ بياناتك وصورك بنجاح 🎉':'Your details and photos were saved successfully 🎉','تعذر حفظ البيانات. حاول مرة أخرى':'Could not save your details. Please try again.'
   };
   function obLanguage(){return 'en';}
   function obTranslateValue(value, lang){
@@ -1867,6 +1870,8 @@
     const trimmed=raw.trim();
     if(!trimmed) return value;
     if(OB_EN[trimmed]) return raw.replace(trimmed,OB_EN[trimmed]);
+    const uploadProgress = trimmed.match(/^جارٍ رفع الصور…\s*(\d+)\s*من\s*(\d+)$/);
+    if(uploadProgress) return raw.replace(trimmed, `Uploading photos… ${uploadProgress[1]} of ${uploadProgress[2]}`);
     return value;
   }
   function obApplyLanguage(){
