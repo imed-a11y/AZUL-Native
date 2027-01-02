@@ -136,7 +136,8 @@ async function createMarriageSafePhoto(displayObjectKey, foreheadTopRatio) {
   if (!width || !height) throw new Error('MARRIAGE_PHOTO_DIMENSIONS_INVALID');
   const totalHeight = Math.ceil(height * (1 - foreheadTopRatio) / 0.82);
   const topPad = Math.max(1, totalHeight - height);
-  const fadeHeight = Math.max(1, Math.round(totalHeight * 0.07));
+  // Blend the first 7% of the original photo, not 7% of the padded canvas.
+  const fadeHeight = Math.max(1, Math.round(height * 0.07));
   const fadeSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + fadeHeight + '"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>');
   const output = await sharp({ create: { width, height: totalHeight, channels: 3, background: '#000000' } })
     .composite([{ input, top: topPad, left: 0 }, { input: fadeSvg, top: Math.max(0, topPad - Math.floor(fadeHeight * 0.35)), left: 0 }])
