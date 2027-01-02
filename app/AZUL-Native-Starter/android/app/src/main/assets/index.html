@@ -5098,14 +5098,15 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 card.dataset.profileId = profile.id;
                 card.className = `drag-card absolute inset-0 w-full h-full bg-obsidian overflow-hidden ${isTop ? 'z-10 cursor-grab active:cursor-grabbing' : 'z-0'}`;
 
-                const barsHtml = profile.photos.map((_, pIdx) => `
+                const marriagePhotos = Array.isArray(profile.marriagePhotos) && profile.marriagePhotos.length ? profile.marriagePhotos : profile.photos;
+                const barsHtml = marriagePhotos.map((_, pIdx) => `
                     <div class="flex-1 h-1 rounded-full bg-white/30 overflow-hidden">
                         <div id="${isTop ? `story-bar-${pIdx}` : ''}" class="h-full bg-white transition-all duration-200 ${pIdx === 0 ? 'w-full' : 'w-0'}"></div>
                     </div>
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1'" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 0%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${marriagePhotos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1'" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 0%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/72 via-black/08 to-black/12 pointer-events-none"></div>
 
                     <!-- Story Bars Positioned Cleanly Below Top Floating Bar -->
@@ -5185,7 +5186,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
             const activeCard = document.getElementById('active-profile-card');
             const profileId = activeCard?.dataset.profileId || '';
             const profile = (appState.profiles || []).find(item => String(item.id) === String(profileId));
-            const photos = Array.isArray(profile?.photos) ? profile.photos.filter(url => typeof url === 'string' && url.trim()) : [];
+            const sourcePhotos = Array.isArray(profile?.marriagePhotos) && profile.marriagePhotos.length ? profile.marriagePhotos : profile?.photos;
+            const photos = Array.isArray(sourcePhotos) ? sourcePhotos.filter(url => typeof url === 'string' && url.trim()) : [];
             if (!profile || photos.length <= 1) return;
 
             const nextIndex = (currentPhotoIndex + delta + photos.length) % photos.length;
@@ -10682,11 +10684,15 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           const normalizedRows=rows.map(x=>{
             const photoRows=Array.isArray(x.photos)?x.photos:[];
             const photoMetadata=photoRows.filter(row=>row&&typeof row.url==='string'&&row.url.trim());
-            const listed=photoMetadata.map(row=>row.url.trim());
+            // Keep original uploads for every non-marriage surface. The marriage
+            // deck alone receives the preprocessed head-safe derivative.
+            const listed=photoMetadata.map(row=>String(row.originalUrl||row.url||'').trim()).filter(Boolean);
+            const marriageListed=photoMetadata.map(row=>String(row.marriageUrl||row.url||'').trim()).filter(Boolean);
             const fallback=typeof x.avatar_url==='string'&&x.avatar_url.trim()?x.avatar_url.trim():'';
             const photos=listed.length?listed:(fallback?[fallback]:[]);
+            const marriagePhotos=marriageListed.length?marriageListed:photos.slice();
             window.azulFaceMetadataByUrl=window.azulFaceMetadataByUrl||new Map();
-            photoMetadata.forEach(row=>{if(row.face)window.azulFaceMetadataByUrl.set(row.url.trim(),{detected:true,status:'detected',face:row.face});});
+            photoMetadata.forEach(row=>{if(row.face){const original=String(row.originalUrl||row.url||'').trim();if(original)window.azulFaceMetadataByUrl.set(original,{detected:true,status:'detected',face:row.face});}});
             const registration = x.onboarding_profile && typeof x.onboarding_profile === 'object' ? x.onboarding_profile : {};
             const country = String(x.country_name || x.countryName || x.country || registration.countryName || registration.country_name || registration.country || registration.nationality || '').trim();
             const city = String(x.city || registration.city || registration.cityName || registration.location || '').trim();
@@ -10718,7 +10724,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               bio:x.bio || registration.bio || registration.about || '',
               verified:!!x.verified, online:onlineOnly ? (x.is_recently_active===true || x.is_recently_active==='true') : (x.is_online===true || x.is_online==='true'),
               lastActiveAt:x.last_active_at || null,
-              img:photos[0]||'', avatar_url:fallback, photos, photoMetadata, messages:[]
+              img:photos[0]||'', avatar_url:fallback, photos, marriagePhotos, photoMetadata, messages:[]
             };
           });
           if(onlineOnly) appState.onlineProfiles=normalizedRows;
