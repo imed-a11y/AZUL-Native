@@ -25,25 +25,46 @@ def main():
         emit({"detected": False, "reason": "decode_failed"}); return
     h, w = bgr.shape[:2]
     model = os.environ.get("AZUL_FACE_LANDMARKER_MODEL", "/root/azul/app/backend/models/face_landmarker.task")
-    options = vision.FaceLandmarkerOptions(
-        base_options=python.BaseOptions(model_asset_path=model),
-        running_mode=vision.RunningMode.IMAGE,
-        num_faces=1,
-        output_face_blendshapes=False,
-        output_facial_transformation_matrixes=False
-    )
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-    image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
-    with vision.FaceLandmarker.create_from_options(options) as landmarker:
-        result = landmarker.detect(image)
-    if not result.face_landmarks:
+    landmarks = None
+    detector = "face_landmarker"
+    # Prefer the Tasks model; use FaceMesh as a local fallback when it misses a
+    # clear portrait or the task model cannot initialize on the host.
+    try:
+        options = vision.FaceLandmarkerOptions(
+            base_options=python.BaseOptions(model_asset_path=model),
+            running_mode=vision.RunningMode.IMAGE,
+            num_faces=1,
+            output_face_blendshapes=False,
+            output_facial_transformation_matrixes=False
+        )
+        image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        with vision.FaceLandmarker.create_from_options(options) as landmarker:
+            result = landmarker.detect(image)
+        if result.face_landmarks:
+            landmarks = result.face_landmarks[0]
+    except Exception:
+        landmarks = None
+
+    if landmarks is None:
+        detector = "face_mesh_fallback"
+        with mp.solutions.face_mesh.FaceMesh(
+            static_image_mode=True,
+            max_num_faces=1,
+            refine_landmarks=False,
+            min_detection_confidence=0.35
+        ) as face_mesh:
+            result = face_mesh.process(rgb)
+        if result.multi_face_landmarks:
+            landmarks = result.multi_face_landmarks[0].landmark
+
+    if landmarks is None:
         emit({"detected": False, "reason": "no_face"}); return
-    landmarks = result.face_landmarks[0]
     outline = [[round(float(landmarks[i].x), 6), round(float(landmarks[i].y), 6)] for i in FACE_OVAL]
     forehead_top_ratio = max(0.0, min(1.0, float(landmarks[10].y)))
     xs = [p[0] for p in outline]; ys = [p[1] for p in outline]
     x0=max(0.0,min(xs)); x1=min(1.0,max(xs)); y0=max(0.0,min(ys)); y1=min(1.0,max(ys))
-    emit({"detected": True, "foreheadTopRatio": round(forehead_top_ratio, 6), "face": {"x": (x0+x1)/2, "y": (y0+y1)/2, "width": x1-x0, "height": y1-y0, "outline": outline}})
+    emit({"detected": True, "detector": detector, "foreheadTopRatio": round(forehead_top_ratio, 6), "face": {"x": (x0+x1)/2, "y": (y0+y1)/2, "width": x1-x0, "height": y1-y0, "outline": outline}})
 
 if __name__ == "__main__":
     try:
