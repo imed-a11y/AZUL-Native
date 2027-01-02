@@ -10342,83 +10342,127 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 })();
 </script>
 
-<script id="azul-chat-avatar-first-render-retry-v1">
+<script id="azul-chat-avatar-first-render-retry-v2">
 (() => {
   'use strict';
-  // Re-run the existing face-positioning routine only for chat avatar images.
-  // This fixes the first-render lifecycle without changing crop math or any other
-  // AZUL image system.
-  const CHAT_AVATARS = [
+  // Chat-only lifecycle repair: wait until a chat avatar has a real visible
+  // layout box before re-running the existing face framing routine.
+  const SELECTOR = [
     '#view-chat .azul-chat-conversation-avatar img',
+    '#view-chat #matches-carousel img',
+    '#view-chat #azul-incoming-compliments-strip img',
+    '#view-chat #chat-friends-content img',
     '#live-chat-screen #chat-partner-avatar'
   ].join(',');
-
+  const observed = new WeakSet();
   let queued = false;
-  function runVisibleChatAvatars() {
-    queued = false;
-    if (typeof window.azulRunFaceAI !== 'function') return;
-    document.querySelectorAll(CHAT_AVATARS).forEach(img => {
-      if (!img.isConnected) return;
-      const rect = img.getBoundingClientRect();
-      const style = getComputedStyle(img);
-      if (!rect.width || !rect.height || style.display === 'none' ||
-          style.visibility === 'hidden' || Number(style.opacity) === 0) return;
-      if (img.complete && img.naturalWidth > 0) {
-        // The existing routine uses cached server metadata and its own in-flight
-        // guard; invoking it here is safe even if the delegated load handler ran.
-        window.azulRunFaceAI(img);
-      }
-    });
+
+  function apply(img) {
+    if (!img || !img.isConnected || typeof window.azulRunFaceAI !== 'function') return;
+    const rect = img.getBoundingClientRect();
+    const style = getComputedStyle(img);
+    if (rect.width < 2 || rect.height < 2 || style.display === 'none' ||
+        style.visibility === 'hidden' || Number(style.opacity) === 0) return;
+    if (!img.complete || img.naturalWidth < 1) return;
+    // Re-enter the existing implementation after the frame has measurable
+    // dimensions. It reuses the server metadata/cache and unchanged crop math.
+    window.azulRunFaceAI(img);
   }
 
+  function observeImage(img) {
+    if (!(img instanceof HTMLImageElement) || !img.matches(SELECTOR) || observed.has(img)) return;
+    observed.add(img);
+    if (intersectionObserver) intersectionObserver.observe(img);
+    if (img.complete && img.naturalWidth) schedule();
+    img.addEventListener('load', schedule, { passive: true });
+  }
+
+  function scan(root) {
+    if (!root) return;
+    if (root instanceof HTMLImageElement) observeImage(root);
+    if (root.querySelectorAll) root.querySelectorAll(SELECTOR).forEach(observeImage);
+  }
+
+  function run() {
+    queued = false;
+    document.querySelectorAll(SELECTOR).forEach(apply);
+  }
   function schedule() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(runVisibleChatAvatars);
+    requestAnimationFrame(run);
   }
+
+  const intersectionObserver = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) apply(entry.target);
+        }
+      }, { root: null, rootMargin: '24px', threshold: 0.01 })
+    : null;
 
   function start() {
     const view = document.getElementById('view-chat');
     const live = document.getElementById('live-chat-screen');
     if (!view || !live) return;
+    scan(view);
+    scan(live);
 
-    // Observe only chat DOM insertion and image URL changes.
-    const contentObserver = new MutationObserver(schedule);
+    const contentObserver = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes' && record.target instanceof HTMLImageElement) {
+          observeImage(record.target);
+          // A changed src may retain the same node; reset only this image's
+          // existing face-check marker before its next visible pass.
+          delete record.target.dataset.azulFaceCheck;
+        }
+        record.addedNodes && record.addedNodes.forEach(node => {
+          if (node.nodeType === 1) scan(node);
+        });
+      }
+      schedule();
+    });
     contentObserver.observe(view, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['src']
+      childList: true, subtree: true, attributes: true, attributeFilter: ['src']
     });
     contentObserver.observe(live, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['src']
+      childList: true, subtree: true, attributes: true, attributeFilter: ['src']
     });
 
-    // The chat view and its marriage/friends panels can be hidden during the
-    // first render. Re-scan when those specific containers become visible.
+    // Observe visibility changes on the chat view and its ancestors. The first
+    // attempt may occur while a parent is display:none; intersection/resize
+    // then retries once the view is actually presented.
     const visibilityObserver = new MutationObserver(records => {
-      for (const record of records) {
-        const target = record.target;
-        if (target && target.nodeType === 1 &&
-            ['view-chat', 'live-chat-screen', 'chat-marriage-content', 'chat-friends-content'].includes(target.id)) {
-          schedule();
-          break;
-        }
-      }
+      if (records.some(record => record.type === 'attributes')) schedule();
     });
-    visibilityObserver.observe(document.documentElement, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'hidden', 'style']
+    let node = view;
+    while (node && node !== document.documentElement) {
+      visibilityObserver.observe(node, {
+        attributes: true, attributeFilter: ['class', 'hidden', 'style']
+      });
+      node = node.parentElement;
+    }
+    visibilityObserver.observe(live, {
+      attributes: true, attributeFilter: ['class', 'hidden', 'style']
     });
 
-    document.addEventListener('load', event => {
-      const img = event.target;
-      if (img instanceof HTMLImageElement && img.matches(CHAT_AVATARS)) schedule();
-    }, true);
+    if (typeof ResizeObserver === 'function') {
+      const resizeObserver = new ResizeObserver(entries => {
+        entries.forEach(entry => apply(entry.target));
+      });
+      document.querySelectorAll(SELECTOR).forEach(img => resizeObserver.observe(img));
+      const resizeScan = new MutationObserver(records => records.forEach(record =>
+        record.addedNodes && record.addedNodes.forEach(node => {
+          if (node.nodeType === 1) {
+            if (node.matches && node.matches(SELECTOR)) resizeObserver.observe(node);
+            node.querySelectorAll && node.querySelectorAll(SELECTOR).forEach(img => resizeObserver.observe(img));
+          }
+        })
+      ));
+      resizeScan.observe(view, { childList: true, subtree: true });
+      resizeScan.observe(live, { childList: true, subtree: true });
+    }
+
     window.addEventListener('pageshow', schedule);
     window.addEventListener('resize', schedule, { passive: true });
     document.addEventListener('visibilitychange', () => {
