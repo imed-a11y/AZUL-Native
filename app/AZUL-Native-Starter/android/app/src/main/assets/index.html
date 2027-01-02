@@ -13664,11 +13664,11 @@ html body #view-chat #active-chats-list .azul-chat-conversation-avatar > img {
     const src = String(img.currentSrc || img.src || '').trim();
     if (!src || !img.complete || !img.naturalWidth) return;
     if (lastProcessed.get(img) === src) return;
-    if (typeof window.azulRunFaceAI !== 'function') return;
+    if (typeof window.azulRunChatAvatarFaceFraming !== 'function') return;
     lastProcessed.set(img, src);
     requestAnimationFrame(() => {
       if (img.isConnected && String(img.currentSrc || img.src || '').trim() === src) {
-        window.azulRunFaceAI(img);
+        window.azulRunChatAvatarFaceFraming(img);
       }
     });
   }
@@ -13709,6 +13709,31 @@ html body #view-chat #active-chats-list .azul-chat-conversation-avatar > img {
       attributes: true,
       attributeFilter: ['src']
     });
+
+    // The Chats view can be hidden while lazy avatars finish loading. When it
+    // becomes visible, invalidate only these avatar records and re-run the
+    // existing chat-specific face framing routine (not the Marriage hero hook).
+    const chatView = document.getElementById('view-chat');
+    function rescanWhenVisible() {
+      if (!chatView) return;
+      const style = getComputedStyle(chatView);
+      if (style.display === 'none' || style.visibility === 'hidden' ||
+          chatView.hidden || !chatView.getClientRects().length) return;
+      list.querySelectorAll(SELECTOR).forEach(img => lastProcessed.delete(img));
+      scan(list);
+    }
+    if (chatView) {
+      const visibilityObserver = new MutationObserver(rescanWhenVisible);
+      visibilityObserver.observe(chatView, {
+        attributes: true,
+        attributeFilter: ['class', 'hidden', 'style']
+      });
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') rescanWhenVisible();
+    });
+    window.addEventListener('pageshow', rescanWhenVisible);
+    rescanWhenVisible();
   }
 
   if (document.readyState === 'loading') {
