@@ -3359,8 +3359,9 @@
 
         function openFullProfileDetail(event, specificProfile = null) {
             if (event) event.stopPropagation();
-            const profile = specificProfile || getFilteredProfiles()[0];
-            if (!profile) return;
+            const sourceProfile = specificProfile || getFilteredProfiles()[0];
+            if (!sourceProfile) return;
+            const profile = { ...sourceProfile, name: azulCleanProfileName(sourceProfile.name || sourceProfile.full_name || '') };
 
             const container = document.getElementById('profile-detail-content');
             container.innerHTML = `
