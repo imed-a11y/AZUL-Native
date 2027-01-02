@@ -201,6 +201,21 @@ async function detectFaceForPhotoObject(objectKey) {
 }
 
 
+// The same normalized head-clearance decision is stored for new and legacy photos.
+function getPhotoHeadSafety(face) {
+  if (!face || ![face.y, face.height].every(value => Number.isFinite(Number(value)))) {
+    return { headTop: null, safeMargin: null, requiresComposition: null };
+  }
+  const y = Number(face.y);
+  const height = Math.max(0.05, Math.min(0.9, Number(face.height) || 0.25));
+  const headTop = Math.max(0, Math.min(1, y - height * 0.75));
+  return {
+    headTop,
+    safeMargin: headTop,
+    requiresComposition: headTop < 0.18
+  };
+}
+
 // Backfill face metadata for legacy profile photos in small batches.
 // This never rewrites image objects; it only stores normalized landmark data.
 let legacyFaceBackfillRunning = false;
@@ -265,14 +280,17 @@ async function backfillLegacyProfilePhotoFaces() {
       const result = await detectFaceForPhotoObject(photo.object_key);
       if (result.status === 'unavailable') continue;
       const face = result.face;
+      const safety = getPhotoHeadSafety(face);
       await pool.query(
         `UPDATE profile_photos
             SET face_x=$2, face_y=$3, face_width=$4, face_height=$5,
-                face_outline=$6::jsonb, face_detection_status=$7,
-                face_model=$8, face_detected_at=now()
+                face_outline=$6::jsonb, face_head_top=$7, face_safe_margin=$8,
+                requires_head_safe_composition=$9, face_detection_status=$10,
+                face_model=$11, face_detected_at=now()
           WHERE id=$1 AND face_detection_status IN ('pending','unavailable')`,
         [photo.id, face?.x ?? null, face?.y ?? null, face?.width ?? null,
          face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null,
+         safety.headTop, safety.safeMargin, safety.requiresComposition,
          result.status, result.status === 'detected' ? 'mediapipe_face_landmarker' : null]
       );
     }
@@ -379,6 +397,9 @@ async function ensureOnboardingTables() {
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detection_status VARCHAR(20) NOT NULL DEFAULT 'pending';
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_model VARCHAR(50);
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detected_at TIMESTAMPTZ;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_head_top REAL;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_safe_margin REAL;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS requires_head_safe_composition BOOLEAN;
     CREATE UNIQUE INDEX IF NOT EXISTS idx_profile_photos_one_primary
       ON profile_photos(user_id) WHERE is_primary = TRUE;
 
@@ -3133,7 +3154,8 @@ app.get('/api/photos/face', auth, asyncRoute(async (req, res) => {
   if (!photoUrl || photoUrl.length > 2048)
     return res.status(400).json({ error: 'INVALID_PHOTO_URL' });
   const result = await pool.query(
-    `SELECT face_x, face_y, face_width, face_height, face_outline, face_detection_status
+    `SELECT face_x, face_y, face_width, face_height, face_outline, face_detection_status,
+            face_head_top, face_safe_margin, requires_head_safe_composition
        FROM profile_photos WHERE public_url=$1 LIMIT 1`,
     [photoUrl]
   );
@@ -3147,7 +3169,11 @@ app.get('/api/photos/face', auth, asyncRoute(async (req, res) => {
     status: row.face_detection_status,
     face: detected ? {
       x: Number(row.face_x), y: Number(row.face_y),
-      width: Number(row.face_width), height: Number(row.face_height), outline: row.face_outline || null
+      width: Number(row.face_width), height: Number(row.face_height), outline: row.face_outline || null,
+      headTop: row.face_head_top === null ? null : Number(row.face_head_top),
+      safeMargin: row.face_safe_margin === null ? null : Number(row.face_safe_margin),
+      requiresHeadSafeComposition: row.requires_head_safe_composition === null
+        ? null : Boolean(row.requires_head_safe_composition)
     } : null
   });
 }));
@@ -3159,7 +3185,9 @@ app.get('/api/me/photos', auth, asyncRoute(async (req, res) => {
             content_type AS "contentType", byte_size AS "byteSize", created_at,
             face_x AS "faceX", face_y AS "faceY", face_width AS "faceWidth",
             face_height AS "faceHeight", face_outline AS "faceOutline",
-            face_detection_status AS "faceDetectionStatus"
+            face_detection_status AS "faceDetectionStatus",
+            face_head_top AS "faceHeadTop", face_safe_margin AS "faceSafeMargin",
+            requires_head_safe_composition AS "requiresHeadSafeComposition"
        FROM profile_photos WHERE user_id=$1 ORDER BY position, created_at`,
     [req.user.id]
   );
@@ -3217,6 +3245,7 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
   // Detect on the final display image so face coordinates match what users see.
   const faceResult = await detectFaceForPhotoObject(displayPhoto.objectKey);
   const face = faceResult.face;
+  const headSafety = getPhotoHeadSafety(face);
 
   // Profile photos are public in the app. Apply the ACL with server credentials,
   // not from the customer's phone. Verification selfies remain private.
@@ -3250,17 +3279,22 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
     const inserted = await client.query(
       `INSERT INTO profile_photos
          (user_id, object_key, original_object_key, public_url, content_type, byte_size, position, is_primary,
-          face_x, face_y, face_width, face_height, face_outline, face_detection_status, face_model, face_detected_at)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-              CASE WHEN $16 THEN now() ELSE NULL END)
+          face_x, face_y, face_width, face_height, face_outline,
+          face_head_top, face_safe_margin, requires_head_safe_composition,
+          face_detection_status, face_model, face_detected_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
+              CASE WHEN $19 THEN now() ELSE NULL END)
        RETURNING id, public_url AS url, position, is_primary AS "isPrimary",
                  face_x AS "faceX", face_y AS "faceY",
                  face_width AS "faceWidth", face_height AS "faceHeight",
+                 face_head_top AS "faceHeadTop", face_safe_margin AS "faceSafeMargin",
+                 requires_head_safe_composition AS "requiresHeadSafeComposition",
                  face_detection_status AS "faceDetectionStatus"`,
       [req.user.id, displayPhoto.objectKey, displayPhoto.originalObjectKey, publicUrl, displayPhoto.contentType, displayPhoto.byteSize,
        position, isPrimary, face?.x ?? null, face?.y ?? null,
-       face?.width ?? null, face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null, faceResult.status,
-       faceResult.status === 'detected' ? 'mediapipe_face_landmarker' : null,
+       face?.width ?? null, face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null,
+       headSafety.headTop, headSafety.safeMargin, headSafety.requiresComposition,
+       faceResult.status, faceResult.status === 'detected' ? 'mediapipe_face_landmarker' : null,
        faceResult.status === 'detected']
     );
     if (isPrimary) await client.query(
