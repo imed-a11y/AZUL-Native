@@ -6456,7 +6456,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
         function renderChatSection() {
             const activeList = document.getElementById('active-chats-list');
             const carousel = document.getElementById('matches-carousel');
-            const maxSlots = appState.isGold ? 'غير محدود' : '5';
+            // Paid accounts support up to 8 simultaneous active chats; free accounts support 5.
+            const maxSlots = appState.isGold ? 8 : 5;
 
             const activeChats = appState.activeChatIds
                 .map(id => appState.matches.find(m => m.id === id))
@@ -6536,8 +6537,9 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (!partner) return;
 
             if (!appState.activeChatIds.includes(partner.id)) {
-                if (!appState.isGold && appState.activeChatIds.length >= 5) {
-                    openGoldModal('بلغت الحد الأقصى (5 محادثات نشطة)', 'قم بالترقية إلى Azul VIP للدردشة مع عدد غير محدود من التطابقات.');
+                const chatLimit = appState.isGold ? 8 : 5;
+                if (appState.activeChatIds.length >= chatLimit) {
+                    openGoldModal(appState.isGold ? 'بلغت الحد الأقصى (8 محادثات نشطة)' : 'بلغت الحد الأقصى (5 محادثات نشطة)', appState.isGold ? 'يمكنك فتح 8 محادثات نشطة كحد أقصى في الوقت نفسه.' : 'قم بالترقية إلى Azul VIP لزيادة الحد إلى 8 محادثات نشطة في الوقت نفسه.');
                     return;
                 }
                 appState.activeChatIds.unshift(partner.id);
