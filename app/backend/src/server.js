@@ -3124,6 +3124,22 @@ app.put('/api/me/settings', auth, asyncRoute(async (req, res) => {
   const parsed = z.object({ settings: z.record(z.string(), z.unknown()) }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_SETTINGS' });
   const incoming = { ...parsed.data.settings };
+  const sanitizeProfileNames = profile => {
+    if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return profile;
+    const cleaned = { ...profile };
+    for (const key of ['fullName', 'full_name', 'name']) {
+      if (typeof cleaned[key] === 'string') cleaned[key] = azulSanitizeProfileName(cleaned[key]);
+    }
+    return cleaned;
+  };
+  if (incoming.onboardingProfile) incoming.onboardingProfile = sanitizeProfileNames(incoming.onboardingProfile);
+  if (incoming.profile && typeof incoming.profile === 'object' && !Array.isArray(incoming.profile)) {
+    incoming.profile = { ...incoming.profile };
+    incoming.profile = sanitizeProfileNames(incoming.profile);
+    if (incoming.profile.onboardingProfile) {
+      incoming.profile.onboardingProfile = sanitizeProfileNames(incoming.profile.onboardingProfile);
+    }
+  }
   delete incoming.passcode;
   // Subscription entitlements are server-owned; ordinary profile/settings updates
   // must never extend, create, or revive a paid membership.
