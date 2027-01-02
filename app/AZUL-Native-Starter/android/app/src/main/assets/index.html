@@ -13500,3 +13500,73 @@ html body #view-chat #active-chats-list .azul-chat-conversation-avatar > img {
   object-position: 50% 0% !important;
 }
 </style>
+
+
+<script id="azul-active-chat-avatar-load-sync-v1">
+(() => {
+  'use strict';
+  // Lifecycle-only fix for Active chats avatars. It re-runs the existing
+  // face-framing routine when these specific lazy-loaded images are inserted
+  // or finish loading. It does not implement a new crop or touch other views.
+  const SELECTOR = '#view-chat #active-chats-list .azul-chat-conversation-avatar > img';
+  const lastProcessed = new WeakMap();
+
+  function process(img) {
+    if (!(img instanceof HTMLImageElement) || !img.matches(SELECTOR)) return;
+    const src = String(img.currentSrc || img.src || '').trim();
+    if (!src || !img.complete || !img.naturalWidth) return;
+    if (lastProcessed.get(img) === src) return;
+    if (typeof window.azulRunFaceAI !== 'function') return;
+    lastProcessed.set(img, src);
+    requestAnimationFrame(() => {
+      if (img.isConnected && String(img.currentSrc || img.src || '').trim() === src) {
+        window.azulRunFaceAI(img);
+      }
+    });
+  }
+
+  function scan(root) {
+    if (root instanceof HTMLImageElement) process(root);
+    if (root && root.querySelectorAll) root.querySelectorAll(SELECTOR).forEach(process);
+  }
+
+  function start() {
+    const list = document.getElementById('active-chats-list');
+    if (!list) return;
+    scan(list);
+    list.addEventListener('load', event => {
+      if (event.target instanceof HTMLImageElement) {
+        lastProcessed.delete(event.target);
+        process(event.target);
+      }
+    }, true);
+    list.addEventListener('error', event => {
+      if (event.target instanceof HTMLImageElement) lastProcessed.delete(event.target);
+    }, true);
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes' && record.target instanceof HTMLImageElement) {
+          lastProcessed.delete(record.target);
+          process(record.target);
+        } else {
+          record.addedNodes.forEach(node => {
+            if (node.nodeType === 1) scan(node);
+          });
+        }
+      }
+    });
+    observer.observe(list, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['src']
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
+  }
+})();
+</script>
