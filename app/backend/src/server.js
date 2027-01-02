@@ -1244,7 +1244,7 @@ app.get('/api/me', auth, asyncRoute(async (req, res) => {
   // the profile header on the same exact display image across every UI language,
   // even if an older profiles.avatar_url value was left stale.
   const result = await pool.query(
-    `SELECT u.id,u.full_name,u.email,u.age,u.gender,u.country,p.bio,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.email,u.age,u.gender,u.country,p.bio,
             COALESCE(primary_photo.public_url,p.avatar_url,'') AS avatar_url,
             p.city,p.verified,
             COALESCE(us.settings->'onboardingProfile','{}'::jsonb) AS onboarding_profile
@@ -1402,7 +1402,7 @@ app.post('/api/me/profile-visits/:profileId', auth, asyncRoute(async (req, res) 
 
 app.get('/api/me/profile-visitors', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT u.id,u.full_name,u.age,u.gender,u.country,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
             p.bio,p.city,p.avatar_url,p.verified,
             v.last_visited_at AS visited_at,v.visit_count,
             COALESCE(photo_data.photos,'[]'::jsonb) AS photos
@@ -1734,7 +1734,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     await Promise.all(workers);
   }
   const result = await pool.query(
-    `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        u.created_at AS profile_created_at,
        ua.last_active_at,
        COALESCE(ua.last_active_at >= now() - interval '1 hour', false) AS is_online,
@@ -2014,7 +2014,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
   const userId = req.user.id;
   const [likedResult, passedResult, complimentResult, likedCountResult, passedCountResult, complimentCountResult] = await Promise.all([
     pool.query(
-      `SELECT u.id,u.full_name AS name,u.full_name,u.age,u.gender,u.country,
+      `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
               p.bio,p.city,p.avatar_url,p.verified,
               l.created_at AS action_at,
               COALESCE(photo_data.photos, '[]'::jsonb) AS photos
@@ -2032,7 +2032,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
       [userId]
     ),
     pool.query(
-      `SELECT u.id,u.full_name AS name,u.full_name,u.age,u.gender,u.country,
+      `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
               p.bio,p.city,p.avatar_url,p.verified,
               a.created_at AS action_at,
               COALESCE(photo_data.photos, '[]'::jsonb) AS photos
@@ -2116,7 +2116,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
 
 app.get('/api/me/likes/received', auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    `SELECT u.id,u.full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        l.created_at AS liked_at,
        EXISTS(
          SELECT 1 FROM likes mine
