@@ -4752,7 +4752,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 if (blockedIds.has(String(p.id)) || !azulIsOppositeGenderProfile(p) || !azulIsTargetCountryProfile(p)) return false;
                 if (appState.swipedIds.includes(p.id)) return false;
                 const profileAge = Number(p.age);
-                if (!Number.isFinite(profileAge) || profileAge < 20 || profileAge > Number(f.maxAge)) return false;
+                if (!Number.isFinite(profileAge) || profileAge < 18 || profileAge > Number(f.maxAge)) return false;
                 if (f.city !== 'all') {
                     const countryOption = document.querySelector(`#filter-city-select option[value="${f.city}"]`);
                     const names = [countryOption?.dataset.nameAr, countryOption?.dataset.nameEn, f.city]
