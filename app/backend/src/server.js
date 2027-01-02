@@ -1774,7 +1774,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
      LEFT JOIN user_activity ua ON ua.user_id=u.id
      LEFT JOIN LATERAL (
        SELECT jsonb_agg(jsonb_build_object(
-         'url',COALESCE(pp.marriage_public_url,pp.public_url),'position',pp.position,
+         'url',COALESCE(pp.marriage_public_url,pp.public_url),'originalUrl',pp.public_url,'marriageUrl',COALESCE(pp.marriage_public_url,pp.public_url),'position',pp.position,
          'face',CASE WHEN pp.face_detection_status='detected' AND pp.face_x IS NOT NULL
            AND pp.face_y IS NOT NULL AND pp.face_width IS NOT NULL AND pp.face_height IS NOT NULL
            THEN jsonb_build_object('x',pp.face_x,'y',pp.face_y,'width',pp.face_width,'height',pp.face_height,'outline',pp.face_outline) ELSE NULL END,
