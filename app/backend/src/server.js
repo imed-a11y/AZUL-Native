@@ -1289,7 +1289,7 @@ async function azulGetBoostQuota(db, userId) {
   const account = await db.query(
     `SELECT
        (COALESCE((settings->>'azulVipActive')::boolean,false)
-         AND (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL AND (settings->>'azulVipExpiresAt')::timestamptz > NOW()))) AS vip_active,
+         AND (NULLIF(settings->>'azulVipExpiresAt','') IS NOT NULL AND (settings->>'azulVipExpiresAt')::timestamptz > NOW())) AS vip_active,
        LOWER(COALESCE(settings->>'azulVipPlanKey',settings->>'azulVipPlan',
          settings->>'azulSubscriptionPlan',settings->>'subscriptionPlan',
          settings->>'membershipPlan','')) AS plan_key
@@ -1631,7 +1631,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        (COALESCE((us.settings->>'azulVipActive')::boolean,false)
           AND (NULLIF(us.settings->>'azulVipExpiresAt','') IS NOT NULL
                 AND (us.settings->>'azulVipExpiresAt')::timestamptz > NOW())
-          )) AS azul_vip_active
+          ) AS azul_vip_active
      FROM users u JOIN profiles p ON p.user_id=u.id LEFT JOIN user_settings us ON us.user_id=u.id
      WHERE u.id=$1`, [req.user.id]
   );
