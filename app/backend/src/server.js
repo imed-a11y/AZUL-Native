@@ -89,6 +89,16 @@ const PHOTO_MAX_BYTES = 12 * 1024 * 1024;
 const PHOTO_MAX_COUNT = 5;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
+function azulSanitizeProfileName(value) {
+  return String(value ?? '')
+    .normalize('NFKC')
+    .replace(/[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\uFEFF]/gu, '')
+    .replace(/[\\s\\u00A0]*[-\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\uFF0D][\\s\\u00A0]*(?:what|apa)[\\s\\u00A0]*\\??(?:[\\s\\u00A0]*[0-9]{1,3})?[\\s\\u00A0]*$/iu, '')
+    .replace(/[\\s\\p{P}\\p{Pd}\\u2212\\uFE58\\uFE63\\uFF0D]+(?:what|apa)(?:[\\s\\p{P}]*[0-9]{1,3})?[\\s\\p{P}]*$/iu, '')
+    .replace(/\\s+/gu, ' ')
+    .trim();
+}
+
 
 const PHOTO_MAX_EDGE = 2048;
 const PHOTO_UPSCALER_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/enhance_profile_photo_natural.py');
@@ -755,7 +765,7 @@ app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{con
 app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
  const p=z.object({action:z.enum(['approve','reject']),fullName:z.string().trim().min(2).max(100),age:z.number().int().min(18).max(100),gender:z.enum(['male','female']).optional(),country:z.string().trim().min(2).max(80),city:z.string().trim().min(1).max(80),bio:z.string().max(2000).optional()}).strict().safeParse(req.body);
  if(!p.success)return res.status(400).json({error:'INVALID_ADMIN_REVIEW'});
- const d={...p.data,fullName:p.data.fullName.normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g,'').replace(/[\s\p{Pd}\u2212\uFE58\uFE63\uFF0D]+(?:what|apa)(?:[\s\p{P}]*\d{1,3})?[\s\p{P}]*$/iu,'').replace(/\s+/g,' ').trim()},c=await pool.connect();
+ const d={...p.data,fullName:azulSanitizeProfileName(p.data.fullName)},c=await pool.connect();
  if(d.action==='approve'){const photoCount=await pool.query('SELECT COUNT(*)::int AS count FROM profile_photos WHERE user_id=$1',[req.params.userId]);if(!photoCount.rows[0]?.count)return res.status(409).json({error:'AT_LEAST_ONE_PROFILE_PHOTO_REQUIRED'});}
  try{
   await c.query('BEGIN');
@@ -974,7 +984,9 @@ const registerSchema = z.object({
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
-  const { fullName, email, password, age, gender, country, city } = parsed.data;
+  const { email, password, age, gender, country, city } = parsed.data;
+  const fullName = azulSanitizeProfileName(parsed.data.fullName);
+  if (fullName.length < 2) return res.status(400).json({ error: 'INVALID_INPUT', details: { fieldErrors: { fullName: ['يرجى إدخال اسم صحيح'] } } });
   const hash = await bcrypt.hash(password, 12);
   const client = await pool.connect();
   try {
@@ -1128,7 +1140,7 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
     }
 
     if (!user) {
-      const googleName = String(google?.name || [google?.given_name, google?.family_name].filter(Boolean).join(' ') || email.split('@')[0]).trim().slice(0, 80);
+      const googleName = azulSanitizeProfileName(String(google?.name || [google?.given_name, google?.family_name].filter(Boolean).join(' ') || email.split('@')[0]).trim().slice(0, 80));
       const generatedPassword = await bcrypt.hash(crypto.randomBytes(48).toString('hex'), 12);
       result = await client.query(
         `INSERT INTO users(full_name,email,password_hash,age,gender,country,registration_completed,registration_started_at)
@@ -1872,7 +1884,7 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
   let fullName = null, age = null, gender = null, country = null;
 
   if (has('fullName', 'name')) {
-    fullName = asText(value('fullName', 'name'));
+    fullName = azulSanitizeProfileName(asText(value('fullName', 'name')));
     if (fullName.length < 2 || fullName.length > 80)
       errors.fullName = ['يجب أن يتكون الاسم من 2 إلى 80 حرفاً'];
   }
@@ -1898,7 +1910,13 @@ app.patch('/api/me/profile', auth, asyncRoute(async (req, res) => {
       errors.country = ['يرجى اختيار بلد صحيح'];
   }
 
-  const onboardingProfile = body.onboardingProfile;
+  const onboardingProfile = body.onboardingProfile && typeof body.onboardingProfile === 'object' && !Array.isArray(body.onboardingProfile)
+    ? { ...body.onboardingProfile } : body.onboardingProfile;
+  if (onboardingProfile && typeof onboardingProfile === 'object') {
+    for (const key of ['fullName', 'full_name', 'name']) {
+      if (typeof onboardingProfile[key] === 'string') onboardingProfile[key] = azulSanitizeProfileName(onboardingProfile[key]);
+    }
+  }
   if (onboardingProfile !== undefined &&
       (!onboardingProfile || typeof onboardingProfile !== 'object' || Array.isArray(onboardingProfile))) {
     return res.status(400).json({ error: 'INVALID_ONBOARDING_PROFILE' });
