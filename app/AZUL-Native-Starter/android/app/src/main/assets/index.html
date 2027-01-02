@@ -8315,7 +8315,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         detected: true, status: 'detected',
                         face: {
                             x, y, width, height,
-                            outline: Array.isArray(photo?.faceOutline) ? photo.faceOutline : null
+                            outline: Array.isArray(photo?.faceOutline) ? photo.faceOutline : null,
+                            headTop: Number.isFinite(Number(photo?.faceHeadTop)) ? Number(photo.faceHeadTop) : null,
+                            safeMargin: Number.isFinite(Number(photo?.faceSafeMargin)) ? Number(photo.faceSafeMargin) : null,
+                            requiresHeadSafeComposition: typeof photo?.requiresHeadSafeComposition === 'boolean'
+                                ? photo.requiresHeadSafeComposition : null
                         }
                     });
                 }
@@ -10163,10 +10167,17 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       // Head-protection needs the full contour, not only the face bounding box.
       // If an old cached album response lacks it, use the authoritative endpoint
       // response (which includes face_outline) rather than treating the cache as complete.
+      const normalizedFace = valid ? {
+        ...face,
+        headTop: Number.isFinite(Number(face.headTop)) ? Number(face.headTop) : null,
+        safeMargin: Number.isFinite(Number(face.safeMargin)) ? Number(face.safeMargin) : null,
+        requiresHeadSafeComposition: typeof face.requiresHeadSafeComposition === 'boolean'
+          ? face.requiresHeadSafeComposition : null
+      } : null;
       const normalized = {
         status: valid ? 'detected' : String(result?.status || 'not_found'),
         detected: valid,
-        face: valid ? face : null
+        face: normalizedFace
       };
       if (valid) {
         window.azulFaceMetadataByUrl = window.azulFaceMetadataByUrl || new Map();
@@ -10560,6 +10571,10 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     // head covering. Reserve 0.75 face-heights above the face centre so every
     // photo with less than 18% real head clearance enters the same composition
     // path below, regardless of portrait dimensions or upload date.
+    const storedHeadTop = Number(face.headTop);
+    if (Number.isFinite(storedHeadTop) && storedHeadTop >= 0 && storedHeadTop <= 1) {
+      return storedHeadTop >= SAFE_TOP;
+    }
     const faceY = Number(face.y);
     const faceHeight = clamp(Number(face.height) || 0.25, 0.05, 0.9);
     if (!Number.isFinite(faceY)) return false;
