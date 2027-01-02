@@ -6236,15 +6236,35 @@ html[lang^="ar"] .azul-card-meta > span > i{
         // Load Explore photos only when their cards approach the visible screen.
         // Original image URLs and image quality remain unchanged; this only defers network requests.
         let azulExploreImageObserver = null;
+        // Remember successfully loaded Explore image URLs across card re-renders.
+        // This prevents a refreshed section from flashing its transparent placeholder
+        // and waiting for IntersectionObserver to request an image that is already cached.
+        const azulExploreLoadedImageUrls = window.__azulExploreLoadedImageUrls ||
+            (window.__azulExploreLoadedImageUrls = new Set());
+        function azulLoadExploreImage(img, src) {
+            if (!img || !src) return;
+            img.onload = () => azulExploreLoadedImageUrls.add(src);
+            if (azulExploreLoadedImageUrls.has(src)) {
+                img.src = src;
+                img.removeAttribute('data-explore-src');
+                return;
+            }
+            img.src = src;
+            img.removeAttribute('data-explore-src');
+            if (img.complete && img.naturalWidth > 0) azulExploreLoadedImageUrls.add(src);
+        }
         function azulObserveExploreImages(root) {
             if (!root) return;
             const images = root.querySelectorAll('img[data-explore-src]');
             if (!images.length) return;
+            images.forEach(img => {
+                const src = img.getAttribute('data-explore-src');
+                if (src && azulExploreLoadedImageUrls.has(src)) azulLoadExploreImage(img, src);
+            });
+            const pendingImages = Array.from(images).filter(img => img.hasAttribute('data-explore-src'));
+            if (!pendingImages.length) return;
             if (!('IntersectionObserver' in window)) {
-                images.forEach(img => {
-                    const src = img.getAttribute('data-explore-src');
-                    if (src) { img.src = src; img.removeAttribute('data-explore-src'); }
-                });
+                pendingImages.forEach(img => azulLoadExploreImage(img, img.getAttribute('data-explore-src')));
                 return;
             }
             if (!azulExploreImageObserver) {
@@ -6252,13 +6272,12 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     entries.forEach(entry => {
                         if (!entry.isIntersecting) return;
                         const img = entry.target;
-                        const src = img.getAttribute('data-explore-src');
-                        if (src) { img.src = src; img.removeAttribute('data-explore-src'); }
+                        azulLoadExploreImage(img, img.getAttribute('data-explore-src'));
                         azulExploreImageObserver.unobserve(img);
                     });
                 }, { root: null, rootMargin: '120px 0px', threshold: 0.01 });
             }
-            images.forEach(img => azulExploreImageObserver.observe(img));
+            pendingImages.forEach(img => azulExploreImageObserver.observe(img));
         }
 
         function renderExploreGrid() {
