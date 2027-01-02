@@ -11299,8 +11299,55 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           finally{azulChatMessagesRefreshInFlight=false;}
         }
         function azulCurrentUserId(){return appState.userProfile?.id||window.azulCurrentUserIdValue||'';}
+        // Entitlements and consumable balances are always re-hydrated from PostgreSQL.
+        // This is shared by cold start, login, app resume, and returning from another device.
+        let azulEntitlementsRefreshPromise=null;
+        let azulEntitlementsLastRefreshAt=0;
+        async function azulRefreshAccountEntitlements(force=false){
+          if(!azulToken()||document.visibilityState==='hidden')return null;
+          if(azulEntitlementsRefreshPromise)return azulEntitlementsRefreshPromise;
+          if(!force&&Date.now()-azulEntitlementsLastRefreshAt<12000)return null;
+          azulEntitlementsRefreshPromise=(async()=>{
+            try{
+              const response=await azulApi('/api/me/settings',{timeoutMs:12000});
+              const settings=response?.settings||{};
+              const wasVip=appState.isGold===true;
+              const isVip=settings.azulVipActive===true||settings.azulVipActive==='true';
+              appState.isGold=isVip;
+              azulScheduleVipExpiry(settings);
+              const planKey=String(settings.azulVipPlanKey||settings.azulVipPlan||'').toLowerCase();
+              if(['weekly','monthly','diamond'].includes(planKey)){
+                const planAmounts={weekly:9,monthly:18,diamond:170};
+                appState.selectedGoldPlan={...(appState.selectedGoldPlan||{}),key:planKey,usdAmount:planAmounts[planKey]};
+              }
+              if(wasVip!==isVip&&typeof updateGoldUI==='function')updateGoldUI();
+              const results=await Promise.allSettled([
+                azulRefreshLikesQuota(),
+                azulRefreshComplimentQuota(),
+                refreshBoostStatus()
+              ]);
+              results.forEach((result,index)=>{
+                if(result.status==='rejected')console.warn('AZUL entitlement balance refresh failed:',index,result.reason?.message||result.reason);
+              });
+              azulEntitlementsLastRefreshAt=Date.now();
+              return {vipActive:isVip,settings};
+            }catch(error){
+              console.warn('AZUL account entitlement refresh failed:',error?.message||error);
+              return null;
+            }finally{
+              azulEntitlementsRefreshPromise=null;
+            }
+          })();
+          return azulEntitlementsRefreshPromise;
+        }
         const azulOriginalLoadCloudMe2=loadCloudMe;
-        loadCloudMe=async function(){await azulOriginalLoadCloudMe2();try{const r=await azulApi('/api/me');window.azulCurrentUserIdValue=r.user?.id||'';}catch{}try{await azulLoadCloudReceivedLikes();if(typeof refreshExploreIfVisible==='function')refreshExploreIfVisible();}catch(e){console.warn('Received likes unavailable',e.message);}await azulRefreshLikesQuota();try{await azulRefreshComplimentStrip();}catch(e){console.warn('Compliment strip unavailable',e.message);}if(!azulUnreadChatsPollTimer)azulUnreadChatsPollTimer=setInterval(()=>{if(document.visibilityState==='visible'&&azulToken()&&appState.activeTab==='chat')azulLoadCloudChats().catch(e=>console.warn('Unread chat refresh failed',e.message));},30000);};
+        loadCloudMe=async function(){await azulOriginalLoadCloudMe2();try{const r=await azulApi('/api/me');window.azulCurrentUserIdValue=r.user?.id||'';}catch{}try{await azulLoadCloudReceivedLikes();if(typeof refreshExploreIfVisible==='function')refreshExploreIfVisible();}catch(e){console.warn('Received likes unavailable',e.message);}await azulRefreshAccountEntitlements(true);try{await azulRefreshComplimentStrip();}catch(e){console.warn('Compliment strip unavailable',e.message);}if(!azulUnreadChatsPollTimer)azulUnreadChatsPollTimer=setInterval(()=>{if(document.visibilityState==='visible'&&azulToken()&&appState.activeTab==='chat')azulLoadCloudChats().catch(e=>console.warn('Unread chat refresh failed',e.message));},30000);};
+        // Resume events cover Android WebView foregrounding, browser tab restore,
+        // and returning to the app after account activity on another device.
+        document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void azulRefreshAccountEntitlements(true);});
+        window.addEventListener('pageshow',()=>void azulRefreshAccountEntitlements(true));
+        window.addEventListener('focus',()=>void azulRefreshAccountEntitlements(false));
+        setInterval(()=>{if(document.visibilityState==='visible'&&azulToken())void azulRefreshAccountEntitlements(false);},60000);
 
         sendChatMessage=async function(){
           const input=document.getElementById('chat-input-field');const body=input.value.trim();if(!body)return;
