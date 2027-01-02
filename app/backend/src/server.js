@@ -124,6 +124,28 @@ async function prepareProfilePhotoForDisplay(objectKey, contentType) {
   return { objectKey: displayKey, originalObjectKey: objectKey, contentType: 'image/jpeg', byteSize: output.data.length, width: output.info.width, height: output.info.height, format: output.info.format, enhanced: true };
 }
 
+
+async function createMarriageSafePhoto(displayObjectKey, foreheadTopRatio) {
+  if (!Number.isFinite(foreheadTopRatio) || foreheadTopRatio < 0 || foreheadTopRatio >= 0.18)
+    return { objectKey: displayObjectKey, adjusted: false };
+  const source = await spaces.send(new GetObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: displayObjectKey }));
+  if (!source.Body || typeof source.Body.transformToByteArray !== 'function') throw new Error('MARRIAGE_PHOTO_SOURCE_UNREADABLE');
+  const input = Buffer.from(await source.Body.transformToByteArray());
+  const meta = await sharp(input, { limitInputPixels: 40000000, failOn: 'error' }).metadata();
+  const width = meta.width, height = meta.height;
+  if (!width || !height) throw new Error('MARRIAGE_PHOTO_DIMENSIONS_INVALID');
+  const totalHeight = Math.ceil(height * (1 - foreheadTopRatio) / 0.82);
+  const topPad = Math.max(1, totalHeight - height);
+  const fadeHeight = Math.max(1, Math.round(totalHeight * 0.07));
+  const fadeSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + fadeHeight + '"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>');
+  const output = await sharp({ create: { width, height: totalHeight, channels: 3, background: '#000000' } })
+    .composite([{ input, top: topPad, left: 0 }, { input: fadeSvg, top: Math.max(0, topPad - Math.floor(fadeHeight * 0.35)), left: 0 }])
+    .jpeg({ quality: 96, chromaSubsampling: '4:4:4' }).toBuffer();
+  const objectKey = displayObjectKey + '.marriage-headsafe.jpg';
+  await spaces.send(new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey, Body: output, ContentLength: output.length, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
+  return { objectKey, adjusted: true };
+}
+
 // Server-side face framing (OpenCV YuNet). The original image is never modified.
 // Detection is performed once at upload-completion and only normalized coordinates
 // are stored in PostgreSQL; clients merely apply a display crop.
@@ -178,7 +200,7 @@ async function detectFaceForPhotoObject(objectKey) {
           if (parsed.detected && parsed.face &&
               [parsed.face.x, parsed.face.y, parsed.face.width, parsed.face.height].every(Number.isFinite) &&
               Array.isArray(parsed.face.outline) && parsed.face.outline.length >= 30) {
-            return finish({ status: 'detected', face: parsed.face });
+            return finish({ status: 'detected', face: parsed.face, foreheadTopRatio: Number.isFinite(parsed.foreheadTopRatio) ? parsed.foreheadTopRatio : null });
           }
           finish({ status: 'not_found', face: null });
         } catch {
@@ -379,6 +401,10 @@ async function ensureOnboardingTables() {
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detection_status VARCHAR(20) NOT NULL DEFAULT 'pending';
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_model VARCHAR(50);
     ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS face_detected_at TIMESTAMPTZ;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS forehead_top_ratio REAL;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS marriage_object_key TEXT;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS marriage_public_url TEXT;
+    ALTER TABLE profile_photos ADD COLUMN IF NOT EXISTS marriage_processing_status VARCHAR(20) NOT NULL DEFAULT 'pending';
     CREATE UNIQUE INDEX IF NOT EXISTS idx_profile_photos_one_primary
       ON profile_photos(user_id) WHERE is_primary = TRUE;
 
@@ -1746,7 +1772,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
      LEFT JOIN user_activity ua ON ua.user_id=u.id
      LEFT JOIN LATERAL (
        SELECT jsonb_agg(jsonb_build_object(
-         'url',pp.public_url,'position',pp.position,
+         'url',COALESCE(pp.marriage_public_url,pp.public_url),'position',pp.position,
          'face',CASE WHEN pp.face_detection_status='detected' AND pp.face_x IS NOT NULL
            AND pp.face_y IS NOT NULL AND pp.face_width IS NOT NULL AND pp.face_height IS NOT NULL
            THEN jsonb_build_object('x',pp.face_x,'y',pp.face_y,'width',pp.face_width,'height',pp.face_height,'outline',pp.face_outline) ELSE NULL END,
@@ -3217,6 +3243,9 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
   // Detect on the final display image so face coordinates match what users see.
   const faceResult = await detectFaceForPhotoObject(displayPhoto.objectKey);
   const face = faceResult.face;
+  const marriagePhoto = faceResult.status === 'detected' && Number.isFinite(faceResult.foreheadTopRatio)
+    ? await createMarriageSafePhoto(displayPhoto.objectKey, faceResult.foreheadTopRatio)
+    : { objectKey: displayPhoto.objectKey, adjusted: false };
 
   // Profile photos are public in the app. Apply the ACL with server credentials,
   // not from the customer's phone. Verification selfies remain private.
@@ -3225,6 +3254,7 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
     Key: displayPhoto.objectKey,
     ACL: 'public-read'
   }));
+  if (marriagePhoto.adjusted) await spaces.send(new PutObjectAclCommand({ Bucket: process.env.SPACES_BUCKET, Key: marriagePhoto.objectKey, ACL: 'public-read' }));
 
   const client = await pool.connect();
   try {
@@ -3250,18 +3280,21 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
     const inserted = await client.query(
       `INSERT INTO profile_photos
          (user_id, object_key, original_object_key, public_url, content_type, byte_size, position, is_primary,
-          face_x, face_y, face_width, face_height, face_outline, face_detection_status, face_model, face_detected_at)
+          face_x, face_y, face_width, face_height, face_outline, face_detection_status, face_model, face_detected_at,
+          forehead_top_ratio, marriage_object_key, marriage_public_url, marriage_processing_status)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-              CASE WHEN $16 THEN now() ELSE NULL END)
+              CASE WHEN $16 THEN now() ELSE NULL END,$17,$18,$19,$20)
        RETURNING id, public_url AS url, position, is_primary AS "isPrimary",
                  face_x AS "faceX", face_y AS "faceY",
                  face_width AS "faceWidth", face_height AS "faceHeight",
-                 face_detection_status AS "faceDetectionStatus"`,
+                 face_detection_status AS "faceDetectionStatus", forehead_top_ratio AS "foreheadTopRatio",
+                 marriage_public_url AS "marriageUrl", marriage_processing_status AS "marriageProcessingStatus"`,
       [req.user.id, displayPhoto.objectKey, displayPhoto.originalObjectKey, publicUrl, displayPhoto.contentType, displayPhoto.byteSize,
        position, isPrimary, face?.x ?? null, face?.y ?? null,
        face?.width ?? null, face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null, faceResult.status,
        faceResult.status === 'detected' ? 'mediapipe_face_landmarker' : null,
-       faceResult.status === 'detected']
+       faceResult.status === 'detected', faceResult.foreheadTopRatio ?? null, marriagePhoto.objectKey,
+       `${cdnBase()}/${marriagePhoto.objectKey}`, faceResult.status === 'detected' ? 'ready' : 'unchanged']
     );
     if (isPrimary) await client.query(
       'UPDATE profiles SET avatar_url=$2, updated_at=now() WHERE user_id=$1',
