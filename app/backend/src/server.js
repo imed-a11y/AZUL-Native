@@ -101,6 +101,22 @@ function azulSanitizeProfileName(value) {
     .trim();
 }
 
+// Clean every persisted profile-name alias, including legacy onboarding payloads
+// that the mobile client may use as a fallback when rendering a public profile.
+function azulSanitizeOnboardingProfile(value) {
+  if (Array.isArray(value)) return value.map(azulSanitizeOnboardingProfile);
+  if (!value || typeof value !== 'object') return value;
+  const cleaned = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (/^(?:name|fullname|full_name|profileName)$/i.test(key) && typeof item === 'string') {
+      cleaned[key] = azulSanitizeProfileName(item);
+    } else {
+      cleaned[key] = azulSanitizeOnboardingProfile(item);
+    }
+  }
+  return cleaned;
+}
+
 const PHOTO_MAX_EDGE = 2048;
 const PHOTO_UPSCALER_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/enhance_profile_photo_natural.py');
 const PHOTO_UPSCALER_PYTHON = process.env.AZUL_PHOTO_AI_PYTHON || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.venv-face-ai/bin/python');
@@ -778,6 +794,13 @@ app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(asy
   const registeredName=String(registeredUser.rows[0].full_name??'').trim();
   const cleanedRegisteredName=d.action==='approve'?azulSanitizeProfileName(registeredName):registeredName;
   await c.query('UPDATE users SET full_name=$2,age=$3,gender=COALESCE($4,gender),country=$5 WHERE id=$1',[req.params.userId,cleanedRegisteredName.length>=2?cleanedRegisteredName:registeredName,d.age,d.gender??null,d.country]);
+  if(d.action==='approve'){
+   const savedSettings=await c.query('SELECT settings FROM user_settings WHERE user_id=$1 FOR UPDATE',[req.params.userId]);
+   if(savedSettings.rowCount){
+    const cleanSettings=azulSanitizeOnboardingProfile(savedSettings.rows[0].settings||{});
+    await c.query('UPDATE user_settings SET settings=$2::jsonb,updated_at=now() WHERE user_id=$1',[req.params.userId,JSON.stringify(cleanSettings)]);
+   }
+  }
   await c.query("INSERT INTO profiles(user_id,city,bio,verified,visibility,account_state) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(user_id) DO UPDATE SET city=$2,bio=$3,verified=$4,visibility=$5,account_state=$6,updated_at=now()",
    [req.params.userId,d.city,d.bio??'',d.action==='approve',d.action==='approve'?'public':'private',d.action==='approve'?'active':'paused']);
   await c.query('COMMIT');res.json({success:true,status:d.action==='approve'?'approved':'rejected',published:d.action==='approve'});
@@ -1485,6 +1508,7 @@ app.get('/api/profiles/:profileId', auth, asyncRoute(async (req, res) => {
     [req.params.profileId, Array.from(azulAdminEmails)]
   );
   if (!r.rowCount) return res.status(404).json({error:'PROFILE_NOT_FOUND'});
+  r.rows[0].onboarding_profile = azulSanitizeOnboardingProfile(r.rows[0].onboarding_profile || {});
   res.json({profile:r.rows[0]});
 }));
 
@@ -1834,6 +1858,8 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   // otherwise valid SQL-matched profiles and made the Marriage feed appear empty.
   const countryFilteredRows = result.rows.map(row => ({
     ...row,
+    full_name: azulSanitizeProfileName(row.full_name),
+    onboarding_profile: azulSanitizeOnboardingProfile(row.onboarding_profile || {}),
     country_code: targetCountryCode || null
   }));
   res.json({ profiles: countryFilteredRows, locationEnabled: hasLocation, radiusKm, countryCode: targetCountryCode || null });
