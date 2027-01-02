@@ -140,7 +140,8 @@ async function createMarriageSafePhoto(displayObjectKey, foreheadTopRatio) {
   const fadeHeight = Math.max(1, Math.round(height * 0.07));
   const fadeSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + fadeHeight + '"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>');
   const output = await sharp({ create: { width, height: totalHeight, channels: 3, background: '#000000' } })
-    .composite([{ input, top: topPad, left: 0 }, { input: fadeSvg, top: Math.max(0, topPad - Math.floor(fadeHeight * 0.35)), left: 0 }])
+    // Start the 7% gradient exactly at the black/image boundary so the fade covers 7% of the original photo.
+    .composite([{ input, top: topPad, left: 0 }, { input: fadeSvg, top: topPad, left: 0 }])
     .jpeg({ quality: 96, chromaSubsampling: '4:4:4' }).toBuffer();
   const objectKey = displayObjectKey + '.marriage-headsafe.jpg';
   await spaces.send(new PutObjectCommand({ Bucket: process.env.SPACES_BUCKET, Key: objectKey, Body: output, ContentLength: output.length, ContentType: 'image/jpeg', CacheControl: 'public, max-age=31536000, immutable' }));
@@ -3244,9 +3245,15 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
   // Detect on the final display image so face coordinates match what users see.
   const faceResult = await detectFaceForPhotoObject(displayPhoto.objectKey);
   const face = faceResult.face;
-  const marriagePhoto = faceResult.status === 'detected' && Number.isFinite(faceResult.foreheadTopRatio)
-    ? await createMarriageSafePhoto(displayPhoto.objectKey, faceResult.foreheadTopRatio)
-    : { objectKey: displayPhoto.objectKey, adjusted: false };
+  let marriagePhoto = { objectKey: displayPhoto.objectKey, adjusted: false };
+  if (faceResult.status === 'detected' && Number.isFinite(faceResult.foreheadTopRatio)) {
+    try {
+      marriagePhoto = await createMarriageSafePhoto(displayPhoto.objectKey, faceResult.foreheadTopRatio);
+    } catch (marriageError) {
+      // Marriage-only preprocessing must never block the user's photo upload or registration.
+      console.warn('AZUL marriage photo preprocessing failed; keeping original display photo:', marriageError?.message || marriageError);
+    }
+  }
 
   // Profile photos are public in the app. Apply the ACL with server credentials,
   // not from the customer's phone. Verification selfies remain private.
@@ -3295,7 +3302,7 @@ app.post('/api/me/photos/complete', auth, asyncRoute(async (req, res) => {
        face?.width ?? null, face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null, faceResult.status,
        faceResult.status === 'detected' ? 'mediapipe_face_landmarker' : null,
        faceResult.status === 'detected', faceResult.foreheadTopRatio ?? null, marriagePhoto.objectKey,
-       `${cdnBase()}/${marriagePhoto.objectKey}`, faceResult.status === 'detected' ? 'ready' : 'unchanged']
+       `${cdnBase()}/${marriagePhoto.objectKey}`, marriagePhoto.adjusted ? 'ready' : 'unchanged']
     );
     if (isPrimary) await client.query(
       'UPDATE profiles SET avatar_url=$2, updated_at=now() WHERE user_id=$1',
