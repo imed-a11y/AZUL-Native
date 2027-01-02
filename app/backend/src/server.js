@@ -269,7 +269,7 @@ async function backfillLegacyProfilePhotoFaces() {
     const pending = await pool.query(
       `SELECT id, object_key FROM profile_photos
         WHERE face_detection_status IN ('pending','unavailable')
-           OR (face_detection_status='detected' AND face_outline IS NULL)
+           OR (face_detection_status='detected' AND (face_outline IS NULL OR face_head_top IS NULL))
         ORDER BY
           CASE WHEN face_detection_status='pending' THEN 0
                WHEN face_detection_status='detected' THEN 1 ELSE 2 END,
@@ -287,7 +287,10 @@ async function backfillLegacyProfilePhotoFaces() {
                 face_outline=$6::jsonb, face_head_top=$7, face_safe_margin=$8,
                 requires_head_safe_composition=$9, face_detection_status=$10,
                 face_model=$11, face_detected_at=now()
-          WHERE id=$1 AND face_detection_status IN ('pending','unavailable')`,
+          WHERE id=$1 AND (
+            face_detection_status IN ('pending','unavailable') OR
+            (face_detection_status='detected' AND face_head_top IS NULL)
+          )`,
         [photo.id, face?.x ?? null, face?.y ?? null, face?.width ?? null,
          face?.height ?? null, face?.outline ? JSON.stringify(face.outline) : null,
          safety.headTop, safety.safeMargin, safety.requiresComposition,
