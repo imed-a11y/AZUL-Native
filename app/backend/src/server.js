@@ -763,7 +763,7 @@ app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{con
  app.delete('/api/admin/users/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{const id=String(req.params.userId||'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return res.status(400).json({error:'INVALID_USER_ID'});const u=await pool.query('SELECT id,email FROM users WHERE id=$1 AND registration_completed=TRUE',[id]);if(!u.rowCount)return res.status(404).json({error:'USER_NOT_FOUND'});if(String(u.rows[0].email||'').toLowerCase()===String(req.user.email||'').toLowerCase()||azulAdminEmails.has(String(u.rows[0].email||'').toLowerCase()))return res.status(403).json({error:'CANNOT_DELETE_ADMIN_ACCOUNT'});const [p,v]=await Promise.all([pool.query('SELECT object_key FROM profile_photos WHERE user_id=$1',[id]),pool.query('SELECT selfie_object_key AS object_key FROM verification_submissions WHERE user_id=$1',[id])]);if((p.rowCount||v.rowCount)&&(!spaces||!process.env.SPACES_BUCKET))return res.status(503).json({error:'OBJECT_STORAGE_UNAVAILABLE'});await pool.query('DELETE FROM users WHERE id=$1',[id]);if(spaces&&process.env.SPACES_BUCKET)for(const x of [...p.rows,...v.rows]){await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.object_key})).catch(e=>console.error('AZUL admin object cleanup',e.name));if(String(x.object_key).startsWith('users/'))await spaces.send(new DeleteObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.object_key+'.natural2k.jpg'})).catch(e=>{if(e?.name!=='NoSuchKey'&&e?.$metadata?.httpStatusCode!==404)console.error('AZUL admin derived cleanup',e.name)})}res.json({success:true,deletedUserId:id})}));
  app.get('/api/admin/verification',auth,requireAzulAdmin,asyncRoute(async(_req,res)=>{
  if(!spaces||!process.env.SPACES_BUCKET)return res.status(503).json({error:'VERIFICATION_STORAGE_NOT_CONFIGURED'});
- const r=await pool.query(`SELECT v.user_id,v.selfie_object_key,v.status,v.submitted_at,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]*[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.email,u.age,u.gender,u.country,p.city,p.bio,
+ const r=await pool.query(`SELECT v.user_id,v.selfie_object_key,v.status,v.submitted_at,u.full_name,u.email,u.age,u.gender,u.country,p.city,p.bio,
  COALESCE(us.settings->'onboardingProfile',us.settings->'profile'->'onboardingProfile','{}'::jsonb) AS onboarding_profile,
  COALESCE(us.settings,'{}'::jsonb) AS all_settings
  FROM verification_submissions v JOIN users u ON u.id=v.user_id
@@ -773,7 +773,7 @@ app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{con
  const items=await Promise.all(r.rows.map(async x=>{
   const photos=await pool.query('SELECT id,object_key,position,is_primary,content_type,byte_size,created_at FROM profile_photos WHERE user_id=$1 ORDER BY is_primary DESC,position,created_at',[x.user_id]);
   const profilePhotos=await Promise.all(photos.rows.map(async p=>({id:p.id,url:await getSignedUrl(spaces,new GetObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:p.object_key}),{expiresIn:900}),position:p.position,isPrimary:p.is_primary,contentType:p.content_type,byteSize:p.byte_size,createdAt:p.created_at})));
-  return {userId:x.user_id,name:x.full_name,email:x.email,age:x.age,gender:x.gender,country:x.country,city:x.city,bio:x.bio||'',status:x.status,submittedAt:x.submitted_at,
+  return {userId:x.user_id,name:azulSanitizeProfileName(x.full_name),email:x.email,age:x.age,gender:x.gender,country:x.country,city:x.city,bio:x.bio||'',status:x.status,submittedAt:x.submitted_at,
    imageUrl:await getSignedUrl(spaces,new GetObjectCommand({Bucket:process.env.SPACES_BUCKET,Key:x.selfie_object_key}),{expiresIn:900}),
    photos:profilePhotos,onboardingProfile:x.onboarding_profile||{},settings:x.all_settings||{}};
  }));
@@ -782,18 +782,18 @@ app.get('/api/admin/users',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{con
 app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(async(req,res)=>{
  const p=z.object({action:z.enum(['approve','reject']),fullName:z.string().trim().min(2).max(100),age:z.number().int().min(18).max(100),gender:z.enum(['male','female']).optional(),country:z.string().trim().min(2).max(80),city:z.string().trim().min(1).max(80),bio:z.string().max(2000).optional()}).strict().safeParse(req.body);
  if(!p.success)return res.status(400).json({error:'INVALID_ADMIN_REVIEW'});
- const d={...p.data,fullName:azulSanitizeProfileName(p.data.fullName)},c=await pool.connect();
+ const d={...p.data,fullName:azulSanitizeProfileName(p.data.fullName)};if(d.action==='approve'&&(d.fullName.length<2||d.fullName.length>80))return res.status(400).json({error:'INVALID_PROFILE_NAME'});const c=await pool.connect();
  if(d.action==='approve'){const photoCount=await pool.query('SELECT COUNT(*)::int AS count FROM profile_photos WHERE user_id=$1',[req.params.userId]);if(!photoCount.rows[0]?.count)return res.status(409).json({error:'AT_LEAST_ONE_PROFILE_PHOTO_REQUIRED'});}
  try{
   await c.query('BEGIN');
   const v=await c.query("UPDATE verification_submissions SET status=$2,reviewed_at=now(),updated_at=now() WHERE user_id=$1 AND status='pending' RETURNING user_id",[req.params.userId,d.action==='approve'?'approved':'rejected']);
   if(!v.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'PENDING_VERIFICATION_NOT_FOUND'})}
-  // Keep the registered name as the source of truth, but clean legacy What?/Apa? suffixes before the profile becomes public.
+  // The admin review form is authoritative for the approved name. Sanitize it again on the server before publication.
   const registeredUser=await c.query('SELECT full_name FROM users WHERE id=$1 FOR UPDATE',[req.params.userId]);
   if(!registeredUser.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'USER_NOT_FOUND'})}
   const registeredName=String(registeredUser.rows[0].full_name??'').trim();
-  const cleanedRegisteredName=d.action==='approve'?azulSanitizeProfileName(registeredName):registeredName;
-  await c.query('UPDATE users SET full_name=$2,age=$3,gender=COALESCE($4,gender),country=$5 WHERE id=$1',[req.params.userId,cleanedRegisteredName.length>=2?cleanedRegisteredName:registeredName,d.age,d.gender??null,d.country]);
+  const approvedName=d.action==='approve'?d.fullName:azulSanitizeProfileName(registeredName);
+  await c.query('UPDATE users SET full_name=$2,age=$3,gender=COALESCE($4,gender),country=$5 WHERE id=$1',[req.params.userId,approvedName.length>=2?approvedName:registeredName,d.age,d.gender??null,d.country]);
   if(d.action==='approve'){
    const savedSettings=await c.query('SELECT settings FROM user_settings WHERE user_id=$1 FOR UPDATE',[req.params.userId]);
    if(savedSettings.rowCount){
