@@ -11644,7 +11644,7 @@ function azulSetCallConnectedUI(connected){const heading=document.getElementById
         function azulComplimentName(c){
           const profile=azulComplimentProfile(c);
           const values=[c.sender_name,profile.name,profile.full_name,profile.fullName];
-          return values.map(x=>String(x||'').trim()).find(x=>x&&!/^AZUL member$/i.test(x)&&x!=='عضو AZUL')||'عضو AZUL';
+          return azulCleanProfileName(values.map(x=>String(x||'').trim()).find(x=>x&&!/^AZUL member$/i.test(x)&&x!=='عضو AZUL')||'عضو AZUL')||'عضو AZUL';
         }
         function azulComplimentAvatar(c,size='w-14 h-14'){
           const displayName=azulComplimentName(c);
