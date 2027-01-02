@@ -578,39 +578,63 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
   );
   const own = ownResult.rows[0] || null;
   const ownLocation = azulProfileCityCountry(own || {});
-  const normalizeCountry = value => String(value || '').normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '').replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim().toLocaleLowerCase();
-  const countryNameForCode = code => {
+  const normalizeCountry = value => String(value || '').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff]+/gi, ' ').trim().toLocaleLowerCase();
+  const countryLocales = ['en', 'ar', 'ms', 'id'];
+  const countryNameForCode = (code, locale = 'en') => {
     const value = String(code || '').trim().toUpperCase();
     if (!/^[A-Z]{2}$/.test(value)) return '';
-    try { return new Intl.DisplayNames(['en'], {type:'region', fallback:'code'}).of(value); }
+    try { return new Intl.DisplayNames([locale], {type:'region', fallback:'code'}).of(value) || ''; }
     catch (_) { return ''; }
   };
   const countryCodeForName = name => {
     const value = String(name || '').trim();
     if (/^[A-Za-z]{2}$/.test(value)) return value.toUpperCase();
     if (!value) return '';
-    const aliases = {
-      'algeria':'DZ','الجزائر':'DZ','الجزاير':'DZ','الجمهورية الجزائرية':'DZ',
-      'malaysia':'MY','ماليزيا':'MY','tunisia':'TN','تونس':'TN',
-      'morocco':'MA','المغرب':'MA','egypt':'EG','مصر':'EG','libya':'LY','ليبيا':'LY'
+    const wanted = normalizeCountry(value);
+    for (const locale of countryLocales) {
+      try {
+        const names = new Intl.DisplayNames([locale], {type:'region', fallback:'code'});
+        for (let first=65; first<=90; first++) for (let second=65; second<=90; second++) {
+          const code = String.fromCharCode(first,second);
+          const label = names.of(code);
+          if (label && label.toUpperCase() !== code && normalizeCountry(label) === wanted) return code;
+        }
+      } catch (_) {}
+    }
+    const legacyAliases = {
+      algeria:'DZ', 'الجزائر':'DZ', 'الجزاير':'DZ', 'الجمهورية الجزائرية':'DZ',
+      'czech republic':'CZ', 'ivory coast':'CI', 'cote d ivoire':'CI',
+      swaziland:'SZ', eswatini:'SZ', turkiye:'TR', turkey:'TR',
+      'republic of korea':'KR', 'south korea':'KR', 'north korea':'KP',
+      russia:'RU', 'russian federation':'RU', iran:'IR', 'viet nam':'VN'
     };
-    const alias = aliases[normalizeCountry(value)];
-    if (alias) return alias;
-    try {
-      const names = new Intl.DisplayNames(['en'], {type:'region', fallback:'code'});
-      for (let first=65; first<=90; first++) for (let second=65; second<=90; second++) {
-        const code = String.fromCharCode(first,second);
-        if (normalizeCountry(names.of(code)) === normalizeCountry(value)) return code;
-      }
-    } catch (_) {}
-    return '';
+    return legacyAliases[wanted] || '';
+  };
+  const countryAliasesForCode = code => {
+    const value = String(code || '').trim().toUpperCase();
+    const aliases = new Set();
+    if (!/^[A-Z]{2}$/.test(value)) return [];
+    aliases.add(value.toLowerCase());
+    for (const locale of countryLocales) {
+      const label = countryNameForCode(value, locale);
+      if (label) aliases.add(String(label).trim().toLocaleLowerCase());
+    }
+    const legacy = {
+      DZ:['algeria','الجزائر','الجزاير','الجمهورية الجزائرية'],
+      CZ:['czech republic'], CI:['ivory coast',"côte d'ivoire",'cote d ivoire'],
+      SZ:['swaziland'], TR:['turkey','türkiye'], KR:['south korea','republic of korea'],
+      KP:['north korea'], RU:['russia','russian federation'], IR:['iran'], VN:['viet nam']
+    };
+    for (const label of legacy[value] || []) aliases.add(label.toLocaleLowerCase());
+    return Array.from(aliases);
   };
   const requestedCountryCode = String(req.query.countryCode || req.query.travelCountryCode || '').trim().toUpperCase();
   const targetCountryCode = /^[A-Z]{2}$/.test(requestedCountryCode)
     ? requestedCountryCode
     : (ownLocation.countryCode || countryCodeForName(ownLocation.country));
-  const targetCountryName = countryNameForCode(targetCountryCode) || ownLocation.country;
+  const targetCountryName = countryNameForCode(targetCountryCode, 'en') || ownLocation.country;
+  const targetCountryAliases = countryAliasesForCode(targetCountryCode);
   let ownCityCoords = null;
   if (own) {
     try { ownCityCoords = await azulEnsureCityCoordinates(own); }
@@ -645,27 +669,26 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        AND lower(trim(u.gender)) = lower($2)
        AND (
          upper(trim(COALESCE(u.country,'')))=$3
-         OR lower(trim(COALESCE(u.country,'')))=lower(trim($4))
-         OR ($3='DZ' AND lower(trim(COALESCE(u.country,''))) IN ('الجزائر','الجزاير','الجمهورية الجزائرية','algeria'))
-         OR upper(trim(COALESCE(us.settings->'onboardingProfile'->>'countryCode',
+         OR lower(trim(COALESCE(u.country,''))) = ANY($5::text[])
+         OR upper(trim(COALESCE(
+             us.settings->'onboardingProfile'->>'countryCode',
              us.settings->'onboarding_profile'->>'countryCode',
-             us.settings->'registration'->>'countryCode','')))= $3
-         OR lower(trim(COALESCE(us.settings->'onboardingProfile'->>'countryName',
-             us.settings->'onboardingProfile'->>'country',
-             us.settings->'onboarding_profile'->>'countryName',
-             us.settings->'onboarding_profile'->>'country',
-             us.settings->'registration'->>'country','')))=lower(trim($4))
-         OR ($3='DZ' AND lower(trim(COALESCE(
+             us.settings->'registration'->>'countryCode',
+             us.settings->'onboarding'->>'countryCode',
+             us.settings->'profile'->>'countryCode','')))= $3
+         OR lower(trim(COALESCE(
              us.settings->'onboardingProfile'->>'countryName',
              us.settings->'onboardingProfile'->>'country',
              us.settings->'onboarding_profile'->>'countryName',
              us.settings->'onboarding_profile'->>'country',
-             us.settings->'registration'->>'country',''))) IN ('الجزائر','الجزاير','الجمهورية الجزائرية','algeria'))
+             us.settings->'registration'->>'country',
+             us.settings->'onboarding'->>'country',
+             us.settings->'profile'->>'country',''))) = ANY($5::text[])
        )
      ORDER BY p.updated_at DESC
-     LIMIT $5`,
+     LIMIT $6`,
     [req.user.id, String(own?.gender || '').toLowerCase() === 'female' ? 'male' : (String(own?.gender || '').toLowerCase() === 'male' ? 'female' : '__NO_GENDER__'),
-      targetCountryCode || '__NO_COUNTRY__', targetCountryName || '__NO_COUNTRY__', limit]
+      targetCountryCode || '__NO_COUNTRY__', targetCountryName || '__NO_COUNTRY__', targetCountryAliases, limit]
   );
 
   const withDistances = await Promise.all(result.rows.map(async profile => {
