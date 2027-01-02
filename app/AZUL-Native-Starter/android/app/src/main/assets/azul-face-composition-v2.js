@@ -24,16 +24,16 @@
       Object.assign(node.style, {
         position: 'absolute',
         inset: '0',
-        zIndex: '3',
+        zIndex: '1',
         pointerEvents: 'none',
         background: 'rgba(0,0,0,0.07)'
       });
-      card.appendChild(node);
+      card.insertBefore(node, imageAnchor(card));
     }
     return node;
   }
 
-  function reset(image) {
+  function imageAnchor(card) {\n    return card.querySelector(IMAGE)?.nextSibling || null;\n  }\n\n  function reset(image) {
     image.style.removeProperty('object-position');
     image.style.removeProperty('transform');
     image.style.removeProperty('transform-origin');
