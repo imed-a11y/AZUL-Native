@@ -4867,8 +4867,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
         let azulAlbumPrefetchTimer = 0;
         function scheduleMarriagePhotoPrefetch(profiles) {
             const visibleProfile = profiles[0];
-            // Use the same photo source as the visible Marriage card. Some profiles
-            // provide a dedicated marriagePhotos album that differs from photos.
+            // Keep prefetch aligned with the exact album rendered by the Marriage card.
+            // Prefer marriagePhotos when present; otherwise retain the photos fallback.
             const sourcePhotos = Array.isArray(visibleProfile?.marriagePhotos) && visibleProfile.marriagePhotos.length
                 ? visibleProfile.marriagePhotos
                 : visibleProfile?.photos;
