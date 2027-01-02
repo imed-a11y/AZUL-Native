@@ -92,15 +92,14 @@ const cdnBase = () => (process.env.SPACES_CDN_BASE || '').replace(/\/$/, '');
 function azulSanitizeProfileName(value) {
   return String(value ?? '')
     .normalize('NFKC')
-    .replace(/[\\u00AD\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\uFEFF]/gu, '')
-    // Remove polluted trailing What?/Apa? tokens, including variants with
-    // Unicode dashes, punctuation, optional age digits, or invisible marks.
-    .replace(/[\\s\\u00A0]*[-\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\uFF0D][\\s\\u00A0]*(?:what|apa)[\\s\\u00A0]*[?]?(?:[\\s\\u00A0]*[0-9]{1,3})?[\\s\\u00A0]*$/iu, '')
-    .replace(/[\\s\\p{P}\\p{Pd}\\u2212\\uFE58\\uFE63\\uFF0D]+(?:what|apa)(?:[\\s\\p{P}]*[0-9]{1,3})?[\\s\\p{P}]*$/iu, '')
-    .replace(/\\s+/gu, ' ')
+    .replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu, '')
+    // Remove polluted trailing What?/Apa? tokens, including Unicode dashes,
+    // punctuation, optional age digits, and invisible formatting characters.
+    .replace(/[\s\u00A0]*[-\u2010-\u2015\u2212\uFE58\uFE63\uFF0D][\s\u00A0]*(?:what|apa)[\s\u00A0]*[?]?(?:[\s\u00A0]*[0-9]{1,3})?[\s\u00A0]*$/iu, '')
+    .replace(/[\s\p{P}\p{Pd}\u2212\uFE58\uFE63\uFF0D]+(?:what|apa)(?:[\s\p{P}]*[0-9]{1,3})?[\s\p{P}]*$/iu, '')
+    .replace(/\s+/gu, ' ')
     .trim();
-}
-const PHOTO_MAX_EDGE = 2048;
+}const PHOTO_MAX_EDGE = 2048;
 const PHOTO_UPSCALER_SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../scripts/enhance_profile_photo_natural.py');
 const PHOTO_UPSCALER_PYTHON = process.env.AZUL_PHOTO_AI_PYTHON || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.venv-face-ai/bin/python');
 
