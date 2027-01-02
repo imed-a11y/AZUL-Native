@@ -5111,7 +5111,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunChatAvatarFaceFraming)window.azulRunChatAvatarFaceFraming(this)" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunFaceAI)window.azulRunFaceAI(this)" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/72 via-black/08 to-black/12 pointer-events-none"></div>
                     <div class="azul-face-top-blend" hidden></div>
 
@@ -5220,7 +5220,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 if (!activeCard.isConnected || imgEl.dataset.requestedPhoto !== requestId ||
                     activeCard.dataset.profileId !== String(profile.id) ||
                     imgEl.getAttribute('src') !== nextSrc) return;
-                if (window.azulRunChatAvatarFaceFraming) window.azulRunChatAvatarFaceFraming(imgEl);
+                if (window.azulRunFaceAI) window.azulRunFaceAI(imgEl);
             };
 
             // If the browser already has this image, use it immediately; otherwise
@@ -10761,6 +10761,16 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     });
     schedule();
   }).observe(root, {subtree:true,childList:true,attributes:true,attributeFilter:['src']});
+
+  // Re-run composition when the Marriage tab becomes visible. A newly loaded
+  // image can otherwise finish while the tab is hidden and miss the first pass.
+  const marriageView = document.getElementById('view-marriage');
+  if (marriageView) {
+    new MutationObserver(schedule).observe(marriageView, {
+      attributes: true,
+      attributeFilter: ['class', 'hidden', 'style']
+    });
+  }
   schedule();
 })();
 </script>
@@ -13718,3 +13728,7 @@ html body #view-chat #active-chats-list .azul-chat-conversation-avatar > img {
   }
 })();
 </script>
+
+
+<!-- AZUL Independent Face Framing v1: existing and newly uploaded photos. -->
+<script src="./azul-independent-face-framing-v1.js"></script>
