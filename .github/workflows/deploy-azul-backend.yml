@@ -50,4 +50,4 @@ jobs:
             --exclude='.env' \
             --exclude='node_modules' \
             app/backend/ "$DO_USER@$DO_HOST:/root/azul/app/backend/"
-          ssh "$DO_USER@$DO_HOST" 'set -e; cd /root/azul/app/backend; npm ci --omit=dev; if pm2 describe azul-api >/dev/null 2>&1; then pm2 restart azul-api --update-env; else pm2 start src/server.js --name azul-api; fi; pm2 save; sleep 2; curl --fail --silent --show-error http://127.0.0.1:8080/health >/dev/null || curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null'
+          ssh "$DO_USER@$DO_HOST" 'set -e; cd /root/azul/app/backend; npm ci --omit=dev; if pm2 describe azul-api >/dev/null 2>&1; then pm2 restart azul-api --update-env; else pm2 start src/server.js --name azul-api; fi; pm2 save; for attempt in $(seq 1 30); do if curl --fail --silent --show-error http://127.0.0.1:8080/health >/dev/null || curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null; then exit 0; fi; sleep 2; done; echo 'AZUL API did not become healthy on port 8080'; exit 1'
