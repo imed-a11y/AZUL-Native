@@ -7248,12 +7248,15 @@ html[lang^="ar"] .azul-card-meta > span > i{
             const hasPaidSubscription = appState.isGold === true;
             if (hasPaidSubscription) {
                 badge.classList.remove('hidden');
+                badge.style.setProperty('display', 'inline-flex', 'important');
                 exploreBtn.innerHTML = '<i class="fa-solid fa-crown text-AzulViolet"></i><span>عضو VIP 💜</span>';
                 planTitle.innerText = 'عضوية Azul VIP';
                 planDesc.innerText = 'جميع مزايا VIP الحصرية مفعّلة في حسابك.';
                 upgradeBtn.innerText = 'مفعّلة ✓';
             } else {
                 badge.classList.add('hidden');
+                // Explicitly hide the crown with !important so layout helpers or stale inline styles cannot reveal it.
+                badge.style.setProperty('display', 'none', 'important');
                 exploreBtn.innerHTML = '<i class="fa-solid fa-crown text-AzulViolet"></i><span>تفعيل Azul VIP</span>';
                 planTitle.innerText = 'العضوية المميزة';
                 planDesc.innerText = 'مزايا حصرية وتواصل بلا حدود.';
