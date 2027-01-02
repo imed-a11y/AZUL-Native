@@ -761,7 +761,7 @@ app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(asy
   await c.query('BEGIN');
   const v=await c.query("UPDATE verification_submissions SET status=$2,reviewed_at=now(),updated_at=now() WHERE user_id=$1 AND status='pending' RETURNING user_id",[req.params.userId,d.action==='approve'?'approved':'rejected']);
   if(!v.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'PENDING_VERIFICATION_NOT_FOUND'})}
-  await c.query("UPDATE users SET full_name=regexp_replace(BTRIM($2), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*
+  await c.query(`UPDATE users SET full_name=regexp_replace(BTRIM($2), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i'),age=$3,gender=COALESCE($4,gender),country=$5 WHERE id=$1`,[req.params.userId,d.fullName,d.age,d.gender??null,d.country]);
   await c.query("INSERT INTO profiles(user_id,city,bio,verified,visibility,account_state) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(user_id) DO UPDATE SET city=$2,bio=$3,verified=$4,visibility=$5,account_state=$6,updated_at=now()",
    [req.params.userId,d.city,d.bio??'',d.action==='approve',d.action==='approve'?'public':'private',d.action==='approve'?'active':'paused']);
   await c.query('COMMIT');res.json({success:true,status:d.action==='approve'?'approved':'rejected',published:d.action==='approve'});
