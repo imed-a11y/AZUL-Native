@@ -266,10 +266,32 @@
       updateMainPreview();
     }
 
+    // Signup photo previews use the same display-only composition as the Marriage hero.
+    // The original File remains untouched; the 7% blend is a separate overlay layer.
+    function applySignupPhotoComposition(container, image) {
+      if (!container || !image) return;
+      container.style.position = 'relative';
+      container.style.overflow = 'hidden';
+      image.style.objectFit = 'cover';
+      // Until server face metadata is available, reserve a lower composition
+      // position in the preview. The saved original image is never rewritten.
+      image.style.objectPosition = '50% 32%';
+      image.style.transformOrigin = '50% 50%';
+      let shade = container.querySelector(':scope > .azul-signup-photo-shade');
+      if (!shade) {
+        shade = document.createElement('span');
+        shade.className = 'azul-signup-photo-shade';
+        shade.setAttribute('aria-hidden', 'true');
+        shade.style.cssText = 'position:absolute;inset:0;z-index:2;pointer-events:none;background:rgba(0,0,0,0.07);';
+        container.appendChild(shade);
+      }
+    }
+
     function updateMainPreview() {
       const first = state.photoFiles[0];
       if (first) {
         mainImage.src = first.previewUrl;
+        applySignupPhotoComposition(mainPreview, mainImage);
         mainImage.hidden = false;
         mainPlaceholder.hidden = true;
         mainPreview.classList.add('has-photo');
@@ -303,6 +325,7 @@
           image.src = photo.previewUrl;
           image.alt = index === 0 ? 'Main photo' : `Photo ${index + 1}`;
           tile.appendChild(image);
+          applySignupPhotoComposition(tile, image);
 
           if (index === 0) {
             const mainTag = document.createElement('span');
