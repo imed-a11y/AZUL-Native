@@ -10554,12 +10554,17 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   }
 
   function isHeadAlreadySafe(image, face, card) {
-    // face.y is the normalized centre of the detected face in the ORIGINAL
-    // uploaded image. Compare the TOP of the face (not its centre) directly
-    // with the 18% threshold. Do not let card aspect-ratio/crop math classify
-    // every portrait as safe.
-    const faceTop = clamp(Number(face.y) - (clamp(Number(face.height) || 0.25, 0.05, 0.9) / 2), 0, 1);
-    return faceTop >= SAFE_TOP;
+    // Compare the estimated TOP OF THE HEAD (including hair/head covering),
+    // not only the face oval, against the fixed 18% header-safe boundary.
+    // Face landmarks describe the face oval and do not include all hair or
+    // head covering. Reserve 0.75 face-heights above the face centre so every
+    // photo with less than 18% real head clearance enters the same composition
+    // path below, regardless of portrait dimensions or upload date.
+    const faceY = Number(face.y);
+    const faceHeight = clamp(Number(face.height) || 0.25, 0.05, 0.9);
+    if (!Number.isFinite(faceY)) return false;
+    const estimatedHeadTop = clamp(faceY - faceHeight * 0.75, 0, 1);
+    return estimatedHeadTop >= SAFE_TOP;
   }
 
   function restoreNaturalPhoto(image, card) {
