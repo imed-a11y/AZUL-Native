@@ -1961,7 +1961,12 @@ html[lang^="ar"] .azul-card-meta > span > i{
         appState.selectedGoldPlan={...selected,localPrice:selectedNode?.dataset.localPrice||('USD '+Number(selected.usdAmount||18).toFixed(2))};
         azulRefreshGoldCtaLanguage(lang);
       }
-      function azulRefreshMembershipCardLanguage(lang=document.documentElement.lang||'ar'){
+      function azulRefreshMembershipCardLanguage(lang){
+        // Resolve the persisted app language as well as the live document language.
+        // updateGoldUI may run during profile/menu refresh before the document lang is restored.
+        const savedLanguage=(()=>{try{return localStorage.getItem('azul_app_language');}catch(e){return null;}})();
+        const supported=['ar','en','ms','id'];
+        lang=supported.includes(lang)?lang:(supported.includes(azulCurrentLanguage)?azulCurrentLanguage:(supported.includes(savedLanguage)?savedLanguage:(document.documentElement.lang||'ar')));
         const title=document.getElementById('current-plan-title');
         const desc=document.getElementById('current-plan-desc');
         const button=document.getElementById('menu-upgrade-btn');
