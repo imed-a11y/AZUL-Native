@@ -132,7 +132,7 @@ const FACE_AI_SCRIPT = process.env.AZUL_FACE_AI_SCRIPT ||
 const FACE_AI_MODEL = process.env.AZUL_FACE_LANDMARKER_MODEL ||
   path.resolve(path.dirname(FACE_AI_SCRIPT), '../models/face_landmarker.task');
 const FACE_AI_PYTHON = process.env.AZUL_FACE_AI_PYTHON ||
-  path.resolve(path.dirname(FACE_AI_SCRIPT), '../.venv-face-seg/bin/python');
+  '/opt/azul-python-envs/face-safe-v1/bin/python';
 
 async function detectFaceForPhotoObject(objectKey) {
   if (!spaces || !process.env.SPACES_BUCKET) return { status: 'unavailable', face: null };
