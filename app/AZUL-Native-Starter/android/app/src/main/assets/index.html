@@ -7213,7 +7213,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (!badge) return;
             const svg = badge.querySelector('.profile-gold-crown-svg');
             const badgeStyles = {
-                display: 'inline-flex', position: 'relative',
+                // Respect updateGoldUI's hidden state; never force the crown visible for free accounts.
+                display: badge.classList.contains('hidden') ? 'none' : 'inline-flex', position: 'relative',
                 flex: '0 0 29px', width: '29px', minWidth: '29px', maxWidth: '29px',
                 height: '24px', minHeight: '24px', maxHeight: '24px',
                 padding: '0', margin: '0', overflow: 'visible',
