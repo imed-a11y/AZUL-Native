@@ -1742,7 +1742,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
        (COALESCE((us.settings->>'azulVipActive')::boolean,false)
           AND (NULLIF(us.settings->>'azulVipExpiresAt','') IS NOT NULL
                 AND (us.settings->>'azulVipExpiresAt')::timestamptz > NOW())
-          )) AS azul_vip_active,
+          ) AS azul_vip_active,
        COALESCE(us.settings->'onboardingProfile', us.settings->'profile'->'onboardingProfile', '{}'::jsonb) AS onboarding_profile,
        COALESCE(
          NULLIF(BTRIM(us.settings->'onboardingProfile'->>'profession'),''),
