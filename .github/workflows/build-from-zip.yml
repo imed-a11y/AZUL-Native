@@ -4,6 +4,8 @@ name: Build AZUL APK
 on:
   push:
     branches: [main, safe-merge-back-navigation, marriage-smart-composition-v2, fix/marriage-black-space-7pct-20270101, fix/marriage-black-space-18pct-restore-20270101]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
