@@ -5415,8 +5415,9 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (event) event.stopPropagation();
             const isComplimentProfileView = String(window.__azulComplimentProfileViewId || '') !== '' && String(window.__azulComplimentProfileViewId) === String(specificProfile?.id || '');
             if (isComplimentProfileView) delete window.__azulComplimentProfileViewId;
-            const profile = specificProfile || getFilteredProfiles()[0];
-            if (!profile) return;
+            const sourceProfile = specificProfile || getFilteredProfiles()[0];
+            if (!sourceProfile) return;
+            const profile = { ...sourceProfile, name: azulCleanProfileName(sourceProfile.name || sourceProfile.full_name || '') };
             // Record genuine full-profile opens from the Marriage discovery page only.
             // Demo IDs, the signed-in user's own profile and non-marriage surfaces are excluded.
             if (appState.activeTab === 'marriage' && azulToken() && azulRealUUID(profile.id) &&
@@ -6323,7 +6324,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         ? `openGoldModal('عضوية Azul VIP', '${(section.lockText || 'اشترك لفتح هذه الميزة.').replace(/'/g,"\\\\'")}')`
                         : `openExplorePerson('${String(person.id).replace(/'/g,"\\\\'")}', '${section.key}')`;
                     if (section.key === 'compliment') {
-                        const displayName = azulEscape(person.name || person.full_name || 'عضو AZUL');
+                        const displayName = azulEscape(azulName(person.name || person.full_name || 'عضو AZUL'));
                         const countryRaw = azulDisplayCountryName(person);
                         const countryValue = String(person.country || person.nationality || person.countryName || person.country_name || '').trim();
                         const cityRaw = String(person.city || person.city_name || person.onboardingProfile?.city || person.onboarding_profile?.city || person.location || '').trim();
@@ -6382,7 +6383,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                             <div class="azul-compliment-photo" data-profile-id="${String(person.id)}" role="button" tabindex="0" aria-label="عرض الملف الشخصي" style="cursor:pointer" onclick="event.stopPropagation();openExploreComplimentProfile(this.dataset.profileId)">${image ? `<img src="${image}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<i class="fa-solid fa-user"></i>'}</div>
                         </article>`;
                     }
-                    const cardName = azulEscape(person.name || person.full_name || 'عضو AZUL');
+                    const cardName = azulEscape(azulName(person.name || person.full_name || 'عضو AZUL'));
                     const cardAge = person.age !== undefined && person.age !== null && String(person.age).trim() !== '' ? azulEscape(person.age) : '';
                     const cardCountry = azulEscape(person.country || person.nationality || person.countryName || 'البلد غير محدد');
                     const cardCountryValue = String(person.country || person.nationality || person.countryName || '').trim();
