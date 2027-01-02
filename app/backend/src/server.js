@@ -2421,7 +2421,7 @@ app.get('/api/compliments/inbox', auth, asyncRoute(async (req, res) => {
      WHERE c.receiver_id=$1 AND u.status='active' AND u.registration_completed=TRUE ORDER BY c.created_at DESC LIMIT 100`,
     [req.user.id]
   );
-  res.json({ compliments: result.rows });
+  res.json({ compliments: result.rows.map(row => ({ ...row, sender_name: azulSanitizeProfileName(row.sender_name) })) });
 }));
 
 app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
@@ -2439,7 +2439,7 @@ app.get('/api/compliments/sent', auth, asyncRoute(async (req, res) => {
      WHERE c.sender_id=$1 AND u.status='active' AND u.registration_completed=TRUE ORDER BY c.created_at DESC LIMIT 100`,
     [req.user.id]
   );
-  res.json({ compliments: result.rows });
+  res.json({ compliments: result.rows.map(row => ({ ...row, receiver_name: azulSanitizeProfileName(row.receiver_name) })) });
 }));
 
 app.delete('/api/compliments/:complimentId', auth, asyncRoute(async (req, res) => {
@@ -2874,7 +2874,8 @@ app.get('/api/chats', auth, asyncRoute(async (req, res) => {
      ) photo_data ON TRUE
      WHERE partner.status='active' AND partner.registration_completed=TRUE AND c.chat_kind='friends' AND (c.user_a=$1 OR c.user_b=$1)
      ORDER BY c.created_at DESC`,[req.user.id]);
-  res.json({ chats: result.rows, friendChats: friends.rows });
+  const cleanChatNames = rows => rows.map(row => ({ ...row, partner_name: azulSanitizeProfileName(row.partner_name) }));
+  res.json({ chats: cleanChatNames(result.rows), friendChats: cleanChatNames(friends.rows) });
 }));
 
 // AZUL realtime transport: private call events and voice files in DigitalOcean Spaces.
