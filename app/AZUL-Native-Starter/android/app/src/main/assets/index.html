@@ -10945,11 +10945,63 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
           }
         };
 
+        function azulShowDeleteComplimentConfirm(){
+          const lang=String(document.documentElement.lang||'en').toLowerCase().split('-')[0];
+          const copy={
+            en:{title:'Delete this compliment?',message:'This compliment will be permanently deleted. This action cannot be undone.',cancel:'Cancel',confirm:'Delete'},
+            ar:{title:'حذف هذه المجاملة؟',message:'سيتم حذف هذه المجاملة نهائياً. لا يمكن التراجع عن هذا الإجراء.',cancel:'إلغاء',confirm:'حذف'},
+            ms:{title:'Padam pujian ini?',message:'Pujian ini akan dipadam secara kekal. Tindakan ini tidak boleh dibuat asal.',cancel:'Batal',confirm:'Padam'},
+            id:{title:'Hapus pujian ini?',message:'Pujian ini akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.',cancel:'Batal',confirm:'Hapus'}
+          };
+          const text=copy[lang]||copy.en;
+          return new Promise(resolve=>{
+            const overlay=document.createElement('div');
+            overlay.setAttribute('role','presentation');
+            overlay.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(20,10,34,.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-sizing:border-box;';
+            const dialog=document.createElement('section');
+            dialog.setAttribute('role','alertdialog');
+            dialog.setAttribute('aria-modal','true');
+            dialog.setAttribute('aria-labelledby','azul-delete-compliment-title');
+            dialog.setAttribute('aria-describedby','azul-delete-compliment-message');
+            dialog.dir=lang==='ar'?'rtl':'ltr';
+            dialog.style.cssText='width:min(100%,390px);box-sizing:border-box;padding:26px 22px 20px;border-radius:24px;background:#fff;color:#21152d;box-shadow:0 22px 70px rgba(0,0,0,.28);font-family:inherit;';
+            const icon=document.createElement('div');
+            icon.setAttribute('aria-hidden','true');
+            icon.style.cssText='width:50px;height:50px;margin:0 0 17px;border-radius:16px;background:#fff1f0;color:#c43d52;display:grid;place-items:center;font-size:21px;';
+            icon.innerHTML='<i class="fa-solid fa-trash-can"></i>';
+            const title=document.createElement('h2');
+            title.id='azul-delete-compliment-title';
+            title.textContent=text.title;
+            title.style.cssText='margin:0 0 9px;font-size:20px;line-height:1.35;font-weight:800;color:#21152d;';
+            const message=document.createElement('p');
+            message.id='azul-delete-compliment-message';
+            message.textContent=text.message;
+            message.style.cssText='margin:0 0 24px;font-size:14px;line-height:1.7;color:#716779;';
+            const actions=document.createElement('div');
+            actions.style.cssText='display:flex;gap:10px;';
+            const cancel=document.createElement('button');
+            cancel.type='button';cancel.textContent=text.cancel;
+            cancel.style.cssText='flex:1;min-height:48px;border:1px solid #e8e2ed;border-radius:14px;background:#fff;color:#554b60;font-size:14px;font-weight:750;';
+            const confirm=document.createElement('button');
+            confirm.type='button';confirm.textContent=text.confirm;
+            confirm.style.cssText='flex:1;min-height:48px;border:0;border-radius:14px;background:#c43d52;color:#fff;font-size:14px;font-weight:800;';
+            actions.append(cancel,confirm);
+            dialog.append(icon,title,message,actions);
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+            const finish=value=>{document.removeEventListener('keydown',onKeyDown);overlay.remove();resolve(value);};
+            const onKeyDown=event=>{if(event.key==='Escape')finish(false);};
+            cancel.addEventListener('click',()=>finish(false));
+            confirm.addEventListener('click',()=>finish(true));
+            overlay.addEventListener('click',event=>{if(event.target===overlay)finish(false);});
+            document.addEventListener('keydown',onKeyDown);
+            cancel.focus();
+          });
+        }
         window.azulDeleteCompliment=async function(id,source='sent'){
           if(!id)return;
           const isArabic=String(document.documentElement.lang||'ar').toLowerCase().startsWith('ar');
-          const question=isArabic?'هل تريد حذف هذه المجاملة نهائياً؟':'Delete this compliment permanently?';
-          if(!window.confirm(question))return;
+          if(!(await azulShowDeleteComplimentConfirm()))return;
           try{
             await azulApi('/api/compliments/'+encodeURIComponent(id),{method:'DELETE'});
             appState.complimentedProfiles=(appState.complimentedProfiles||[]).filter(item=>String(item.complimentId||'')!==String(id));
