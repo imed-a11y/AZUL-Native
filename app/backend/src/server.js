@@ -774,7 +774,7 @@ app.patch('/api/admin/verification/:userId',auth,requireAzulAdmin,asyncRoute(asy
   const registeredUser=await c.query('SELECT full_name FROM users WHERE id=$1 FOR UPDATE',[req.params.userId]);
   if(!registeredUser.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'USER_NOT_FOUND'})}
   const registeredName=String(registeredUser.rows[0].full_name??'').trim();
-  const cleanedRegisteredName=azulSanitizeProfileName(registeredName);
+  const cleanedRegisteredName=d.action==='approve'?azulSanitizeProfileName(registeredName):registeredName;
   await c.query('UPDATE users SET full_name=$2,age=$3,gender=COALESCE($4,gender),country=$5 WHERE id=$1',[req.params.userId,cleanedRegisteredName.length>=2?cleanedRegisteredName:registeredName,d.age,d.gender??null,d.country]);
   await c.query("INSERT INTO profiles(user_id,city,bio,verified,visibility,account_state) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(user_id) DO UPDATE SET city=$2,bio=$3,verified=$4,visibility=$5,account_state=$6,updated_at=now()",
    [req.params.userId,d.city,d.bio??'',d.action==='approve',d.action==='approve'?'public':'private',d.action==='approve'?'active':'paused']);
