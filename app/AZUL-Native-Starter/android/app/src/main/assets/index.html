@@ -10342,6 +10342,100 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
 })();
 </script>
 
+<script id="azul-chat-avatar-first-render-retry-v1">
+(() => {
+  'use strict';
+  // Re-run the existing face-positioning routine only for chat avatar images.
+  // This fixes the first-render lifecycle without changing crop math or any other
+  // AZUL image system.
+  const CHAT_AVATARS = [
+    '#view-chat .azul-chat-conversation-avatar img',
+    '#live-chat-screen #chat-partner-avatar'
+  ].join(',');
+
+  let queued = false;
+  function runVisibleChatAvatars() {
+    queued = false;
+    if (typeof window.azulRunFaceAI !== 'function') return;
+    document.querySelectorAll(CHAT_AVATARS).forEach(img => {
+      if (!img.isConnected) return;
+      const rect = img.getBoundingClientRect();
+      const style = getComputedStyle(img);
+      if (!rect.width || !rect.height || style.display === 'none' ||
+          style.visibility === 'hidden' || Number(style.opacity) === 0) return;
+      if (img.complete && img.naturalWidth > 0) {
+        // The existing routine uses cached server metadata and its own in-flight
+        // guard; invoking it here is safe even if the delegated load handler ran.
+        window.azulRunFaceAI(img);
+      }
+    });
+  }
+
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(runVisibleChatAvatars);
+  }
+
+  function start() {
+    const view = document.getElementById('view-chat');
+    const live = document.getElementById('live-chat-screen');
+    if (!view || !live) return;
+
+    // Observe only chat DOM insertion and image URL changes.
+    const contentObserver = new MutationObserver(schedule);
+    contentObserver.observe(view, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['src']
+    });
+    contentObserver.observe(live, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['src']
+    });
+
+    // The chat view and its marriage/friends panels can be hidden during the
+    // first render. Re-scan when those specific containers become visible.
+    const visibilityObserver = new MutationObserver(records => {
+      for (const record of records) {
+        const target = record.target;
+        if (target && target.nodeType === 1 &&
+            ['view-chat', 'live-chat-screen', 'chat-marriage-content', 'chat-friends-content'].includes(target.id)) {
+          schedule();
+          break;
+        }
+      }
+    });
+    visibilityObserver.observe(document.documentElement, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'hidden', 'style']
+    });
+
+    document.addEventListener('load', event => {
+      const img = event.target;
+      if (img instanceof HTMLImageElement && img.matches(CHAT_AVATARS)) schedule();
+    }, true);
+    window.addEventListener('pageshow', schedule);
+    window.addEventListener('resize', schedule, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') schedule();
+    });
+    schedule();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
+  }
+})();
+</script>
+
+
 
 <style id="azul-marriage-smart-composition-v2-style">
   #cards-wrapper .drag-card > img#active-card-photo.azul-face-v2 { top:18% !important; bottom:auto !important; height:82% !important; inset-inline:0 !important; }
