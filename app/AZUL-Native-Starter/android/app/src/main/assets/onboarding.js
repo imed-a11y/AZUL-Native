@@ -1485,73 +1485,71 @@
         const progressHint = progressOverlay.querySelector('div[style*="margin-top:10px"]');
         if (progressHint) progressHint.textContent = obTranslateValue('يرجى عدم إغلاق التطبيق', obLanguage());
 
-        // Upload gallery photos concurrently (maximum 3 at once) so the
-        // app does not wait for each photo's three network requests in sequence.
+        // Upload one object at a time. The previous parallel gallery + selfie
+        // uploads opened up to four signed-storage requests together; mobile
+        // WebViews can fail those requests with a generic "Failed to fetch".
         const galleryPhotoUrls = new Array(state.photoFiles.length);
-        let nextPhotoIndex = 0;
         let completedPhotoCount = 0;
-        const uploadOnePhoto = async (index) => {
+        const putSignedUpload = async (uploadUrl, contentType, body, label) => {
+          let lastError = null;
+          for (let attempt = 0; attempt < 2; attempt += 1) {
+            try {
+              const response = await fetch(uploadUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': contentType },
+                body
+              });
+              if (!response.ok) throw new Error(`فشل رفع ${label} (HTTP ${response.status})`);
+              return;
+            } catch (error) {
+              lastError = error;
+              if (attempt === 0 && (error instanceof TypeError || error?.name === 'TypeError')) {
+                await new Promise(resolve => setTimeout(resolve, 700));
+                continue;
+              }
+              throw error;
+            }
+          }
+          throw lastError || new Error(`فشل رفع ${label}`);
+        };
+        for (let index = 0; index < state.photoFiles.length; index += 1) {
           const photoItem = state.photoFiles[index];
           if (photoItem.uploadedUrl) {
             galleryPhotoUrls[index] = photoItem.uploadedUrl;
-            completedPhotoCount += 1;
-            setProgressText(`جارٍ رفع الصور… ${completedPhotoCount} من ${state.photoFiles.length}`);
-            return;
+          } else {
+            const photoFile = photoItem.file;
+            const contentType = photoFile.type || 'image/jpeg';
+            const upload = await window.azulApi('/api/me/photos/upload-url', {
+              method: 'POST',
+              body: JSON.stringify({ contentType, size: photoFile.size })
+            });
+            await putSignedUpload(upload.uploadUrl, contentType, photoFile, `الصورة ${index + 1}`);
+            const completed = await window.azulApi('/api/me/photos/complete', {
+              method: 'POST',
+              body: JSON.stringify({ key: upload.key, contentType, size: photoFile.size })
+            });
+            const photoUrl = completed.photo?.url || upload.publicUrl || '';
+            if (!photoUrl) throw new Error(`لم يرجع الخادم رابط الصورة ${index + 1}`);
+            photoItem.uploadedUrl = photoUrl;
+            galleryPhotoUrls[index] = photoUrl;
           }
-          const photoFile = photoItem.file;
-          const contentType = photoFile.type || 'image/jpeg';
-          const upload = await window.azulApi('/api/me/photos/upload-url', {
-            method: 'POST',
-            body: JSON.stringify({ contentType, size: photoFile.size })
-          });
-          const putResult = await fetch(upload.uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': contentType },
-            body: photoFile
-          });
-          if (!putResult.ok) throw new Error(`فشل رفع الصورة ${index + 1}`);
-          const completed = await window.azulApi('/api/me/photos/complete', {
-            method: 'POST',
-            body: JSON.stringify({ key: upload.key, contentType, size: photoFile.size })
-          });
-          const photoUrl = completed.photo?.url || upload.publicUrl || '';
-          if (!photoUrl) throw new Error(`لم يرجع الخادم رابط الصورة ${index + 1}`);
-          photoItem.uploadedUrl = photoUrl;
-          galleryPhotoUrls[index] = photoUrl;
           completedPhotoCount += 1;
           setProgressText(`جارٍ رفع الصور… ${completedPhotoCount} من ${state.photoFiles.length}`);
-        };
-        const galleryWorker = async () => {
-          while (true) {
-            const index = nextPhotoIndex++;
-            if (index >= state.photoFiles.length) return;
-            await uploadOnePhoto(index);
-          }
-        };
+        }
 
-        // Upload the selfie while the gallery photos are being transferred.
-        const selfieUploadTask = (async () => {
-          const selfieType = selfieFile.type || 'image/jpeg';
-          const selfieUpload = await window.azulApi('/api/me/verification/selfie-upload-url', {
-            method: 'POST',
-            body: JSON.stringify({ contentType: selfieType, size: selfieFile.size })
-          });
-          const selfiePut = await fetch(selfieUpload.uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': selfieType },
-            body: selfieFile
-          });
-          if (!selfiePut.ok) throw new Error('فشل رفع صورة السيلفي');
-          await window.azulApi('/api/me/verification/selfie-complete', {
-            method: 'POST',
-            body: JSON.stringify({ key: selfieUpload.key, contentType: selfieType, size: selfieFile.size })
-          });
-        })();
-
-        await Promise.all([
-          ...Array.from({ length: Math.min(3, state.photoFiles.length) }, () => galleryWorker()),
-          selfieUploadTask
-        ]);
+        // Upload the identity selfie after gallery uploads to avoid competing
+        // signed PUT requests on mobile connections.
+        setProgressText('جارٍ رفع صورة التحقق…');
+        const selfieType = selfieFile.type || 'image/jpeg';
+        const selfieUpload = await window.azulApi('/api/me/verification/selfie-upload-url', {
+          method: 'POST',
+          body: JSON.stringify({ contentType: selfieType, size: selfieFile.size })
+        });
+        await putSignedUpload(selfieUpload.uploadUrl, selfieType, selfieFile, 'صورة السيلفي');
+        await window.azulApi('/api/me/verification/selfie-complete', {
+          method: 'POST',
+          body: JSON.stringify({ key: selfieUpload.key, contentType: selfieType, size: selfieFile.size })
+        });
 
         const avatarUrl = galleryPhotoUrls[0] || '';
         state.galleryPhotoUrls = galleryPhotoUrls;
