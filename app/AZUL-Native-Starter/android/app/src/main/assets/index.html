@@ -1601,7 +1601,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
         return String(value??'')
           .normalize('NFKC')
           .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu,'')
-          .replace(/[\s\p{Pd}\u2212\uFE58\uFE63\uFF0D]+(?:what|apa)[\s\p{P}]*(?:\s+\d{1,3})?$/iu,'')
+          .replace(/[\s\p{P}\p{S}]*(?:what|apa)(?:[\s\p{P}\p{S}]*\d{1,3})?[\s\p{P}\p{S}]*$/iu,'')
           .replace(/\s+/g,' ')
           .trim();
       }
