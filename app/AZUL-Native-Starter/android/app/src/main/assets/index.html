@@ -1960,6 +1960,19 @@ html[lang^="ar"] .azul-card-meta > span > i{
         appState.selectedGoldPlan={...selected,localPrice:selectedNode?.dataset.localPrice||('USD '+Number(selected.usdAmount||18).toFixed(2))};
         azulRefreshGoldCtaLanguage(lang);
       }
+      // VIP is active only when the server returns an enabled, recognized plan with a future expiry.
+      // This prevents a stale boolean or incomplete new-account settings row from showing "Active".
+      function azulApplyServerVipStatus(settings = {}) {
+          const planKey = String(settings.azulVipPlanKey || settings.azulVipPlan || '').toLowerCase();
+          const expiresAt = settings.azulVipExpiresAt ? new Date(settings.azulVipExpiresAt).getTime() : 0;
+          const active = settings.azulVipActive === true &&
+              ['weekly', 'monthly', 'diamond'].includes(planKey) &&
+              Number.isFinite(expiresAt) && expiresAt > Date.now();
+          appState.isGold = active;
+          appState.azulVipPlanKey = active ? planKey : '';
+          appState.azulVipExpiresAt = active ? settings.azulVipExpiresAt : null;
+          return active;
+      }
       function azulRefreshMembershipCardLanguage(lang){
         // Resolve the persisted app language as well as the live document language.
         // updateGoldUI may run during profile/menu refresh before the document lang is restored.
@@ -4064,7 +4077,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                     const settingsResult = await azulApi('/api/me/settings');
                     const cloudSettings = settingsResult?.settings || settingsResult?.data?.settings || {};
                     // Server subscription state is authoritative for paid messaging.
-                    appState.isGold = cloudSettings.azulVipActive === true || cloudSettings.azulVipActive === 'true';
+                    azulApplyServerVipStatus(cloudSettings);
                     azulScheduleVipExpiry(cloudSettings);
                     const cloudPlanKey=String(cloudSettings.azulVipPlanKey||cloudSettings.azulVipPlan||'').toLowerCase();
                     if(['weekly','monthly','diamond'].includes(cloudPlanKey)){
@@ -6811,7 +6824,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 try {
                     const settingsResult=await azulApi('/api/me/settings');
                     const cloudSettings=settingsResult?.settings||settingsResult?.data?.settings||{};
-                    appState.isGold=cloudSettings.azulVipActive===true||cloudSettings.azulVipActive==='true';
+                    azulApplyServerVipStatus(cloudSettings);
                     if(typeof updateGoldUI==='function')updateGoldUI();
                 } catch(subscriptionError) { console.warn('VIP status refresh unavailable:',subscriptionError.message); }
                 const response=await azulApi('/api/profiles/'+encodeURIComponent(userId));
@@ -7155,7 +7168,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 try {
                     const result = await azulApi('/api/me/settings');
                     const current = result?.settings || {};
-                    appState.isGold = current.azulVipActive === true || current.azulVipActive === 'true';
+                    azulApplyServerVipStatus(current);
                     azulScheduleVipExpiry(current);
                     if (typeof updateGoldUI === 'function') updateGoldUI();
                     if (typeof azulRefreshLikesQuota === 'function') void azulRefreshLikesQuota();
@@ -7190,7 +7203,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 openToast('تعذر تفعيل الاشتراك على الخادم. تحقق من الاتصال ثم حاول مجدداً.');
                 return;
             }
-            appState.isGold = activatedSettings.azulVipActive === true || activatedSettings.azulVipActive === 'true';
+            azulApplyServerVipStatus(activatedSettings);
             azulScheduleVipExpiry(activatedSettings);
             saveState();
             closeModal('gold-modal');
@@ -8085,7 +8098,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
 
             // Country and state are fixed from registration for free accounts.
             // Only the server-confirmed active VIP entitlement unlocks these fields.
-            appState.isGold = settings.azulVipActive === true || settings.azulVipActive === 'true';
+            azulApplyServerVipStatus(settings);
             ['edit-country-select', 'edit-state-select'].forEach(id => {
                 const trigger = document.querySelector('[data-edit-picker-for="' + id + '"]');
                 if (!trigger) return;
@@ -11317,8 +11330,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
               const response=await azulApi('/api/me/settings',{timeoutMs:12000});
               const settings=response?.settings||{};
               const wasVip=appState.isGold===true;
-              const isVip=settings.azulVipActive===true||settings.azulVipActive==='true';
-              appState.isGold=isVip;
+              const isVip=azulApplyServerVipStatus(settings);
               azulScheduleVipExpiry(settings);
               const planKey=String(settings.azulVipPlanKey||settings.azulVipPlan||'').toLowerCase();
               if(['weekly','monthly','diamond'].includes(planKey)){
