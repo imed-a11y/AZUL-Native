@@ -1776,7 +1776,7 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     await Promise.all(workers);
   }
   const result = await pool.query(
-    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]*[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
+    `SELECT u.id,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]*[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.full_name AS raw_full_name,u.age,u.gender,u.country,p.bio,p.avatar_url,p.city,p.verified,
        u.created_at AS profile_created_at,
        ua.last_active_at,
        COALESCE(ua.last_active_at >= now() - interval '1 hour', false) AS is_online,
@@ -1852,6 +1852,25 @@ app.get('/api/profiles', auth, asyncRoute(async (req, res) => {
     [req.user.id, hasLocation, hasLocation ? own.latitude : 0, hasLocation ? own.longitude : 0,
       radiusKm, limit, Array.from(azulAdminEmails), preferredGender, targetCountryCode || null,
       targetCountryNames, onlineOnly]);
+  // Persist cleanup for already-approved legacy accounts too. Approval-time cleanup
+  // alone cannot repair profiles that were approved before the sanitizer existed.
+  for (const row of result.rows) {
+    const cleanName = azulSanitizeProfileName(row.raw_full_name ?? row.full_name);
+    if (cleanName && cleanName !== String(row.raw_full_name ?? '').trim()) {
+      await pool.query('UPDATE users SET full_name=$2 WHERE id=$1 AND full_name IS DISTINCT FROM $2', [row.id, cleanName]);
+    }
+    const cleanOnboarding = azulSanitizeOnboardingProfile(row.onboarding_profile || {});
+    if (JSON.stringify(cleanOnboarding) !== JSON.stringify(row.onboarding_profile || {})) {
+      const settingsResult = await pool.query('SELECT settings FROM user_settings WHERE user_id=$1', [row.id]);
+      if (settingsResult.rowCount) {
+        const cleanSettings = azulSanitizeOnboardingProfile(settingsResult.rows[0].settings || {});
+        await pool.query('UPDATE user_settings SET settings=$2::jsonb,updated_at=now() WHERE user_id=$1', [row.id, JSON.stringify(cleanSettings)]);
+      }
+    }
+    row.full_name = cleanName;
+    delete row.raw_full_name;
+    row.onboarding_profile = cleanOnboarding;
+  }
   // The SQL query above already enforces the selected country and opposite gender
   // before LIMIT. Do not re-check every legacy country field here: older accounts
   // may contain stale/conflicting onboarding values, which previously discarded
