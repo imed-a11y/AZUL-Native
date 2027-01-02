@@ -10464,6 +10464,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       if (activeTab() !== 'marriage') {
         // Keep Community stable: Android edge-back gestures must not
         // unexpectedly switch the user away from the Community feed.
+        // Consume the gesture here; preserve the feed and its current scroll position.
         if (activeTab() === 'jamaa') return true;
         if (typeof window.switchMainTab === 'function') window.switchMainTab('marriage');
         return true;
