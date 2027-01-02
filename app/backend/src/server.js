@@ -2062,7 +2062,7 @@ app.get('/api/me/explore-history', auth, asyncRoute(async (req, res) => {
                   AND opened.receiver_id=c.receiver_id
                   AND opened.opened_at IS NOT NULL
               ) AS any_compliment_opened,
-              u.full_name AS name,u.full_name,u.age,u.gender,u.country,
+              regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS name,regexp_replace(BTRIM(u.full_name), '[[:space:]]*[-‐‑‒–—―﹘﹣－][[:space:]]*(what|apa)[[:space:]]*[?]?([[:space:]]+[0-9]{1,3})?[[:space:]]*$', '', 'i') AS full_name,u.age,u.gender,u.country,
               p.bio,p.city,p.avatar_url,p.verified,
               COALESCE(photo_data.photos, '[]'::jsonb) AS photos
        FROM compliments c
