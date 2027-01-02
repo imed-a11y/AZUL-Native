@@ -4867,8 +4867,13 @@ html[lang^="ar"] .azul-card-meta > span > i{
         let azulAlbumPrefetchTimer = 0;
         function scheduleMarriagePhotoPrefetch(profiles) {
             const visibleProfile = profiles[0];
-            const currentPhotos = Array.isArray(visibleProfile?.photos)
-                ? visibleProfile.photos.filter(url => typeof url === 'string' && url.trim())
+            // Use the same photo source as the visible Marriage card. Some profiles
+            // provide a dedicated marriagePhotos album that differs from photos.
+            const sourcePhotos = Array.isArray(visibleProfile?.marriagePhotos) && visibleProfile.marriagePhotos.length
+                ? visibleProfile.marriagePhotos
+                : visibleProfile?.photos;
+            const currentPhotos = Array.isArray(sourcePhotos)
+                ? sourcePhotos.filter(url => typeof url === 'string' && url.trim())
                 : [];
             const profileId = String(visibleProfile?.id || '');
 
@@ -5230,7 +5235,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
             // Keep only the next likely photo warm in the background.
             const followingPhoto = photos[(nextIndex + delta + photos.length) % photos.length];
             if (followingPhoto && followingPhoto !== nextSrc) {
-                // Keep only one next-photo hint; discard older speculative images.
+                // Keep the next likely album photo warm at low priority. Reuse the
+                // shared preload entry instead of creating duplicate requests.
                 azulMarriagePhotoPreload.forEach((entry, url) => {
                     if (url !== followingPhoto) {
                         entry?.cancel?.();
