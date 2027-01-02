@@ -33,7 +33,11 @@
     return node;
   }
 
-  function imageAnchor(card) {\n    return card.querySelector(IMAGE)?.nextSibling || null;\n  }\n\n  function reset(image) {
+  function imageAnchor(card) {
+    return card.querySelector(IMAGE)?.nextSibling || null;
+  }
+
+  function reset(image) {
     image.style.removeProperty('object-position');
     image.style.removeProperty('transform');
     image.style.removeProperty('transform-origin');
