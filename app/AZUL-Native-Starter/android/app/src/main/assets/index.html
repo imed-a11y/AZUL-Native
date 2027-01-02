@@ -5111,7 +5111,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 `).join('');
 
                 card.innerHTML = `
-                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunFaceAI)window.azulRunFaceAI(this)" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
+                    <img id="${isTop ? 'active-card-photo' : ''}" src="${profile.photos[0]}" alt="${profile.name}" loading="eager" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" onload="delete this.dataset.azulLoadRetries;delete this.dataset.azulOriginalSrc;this.style.opacity='1';if(this.id==='active-card-photo'&&window.azulRunChatAvatarFaceFraming)window.azulRunChatAvatarFaceFraming(this)" onerror="retryMarriageCardPhoto(this)" style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 50%;transform:none;transition:none;animation:none;display:block;opacity:0" class="pointer-events-none">
                     <div class="absolute inset-0 bg-gradient-to-t from-black/72 via-black/08 to-black/12 pointer-events-none"></div>
                     <div class="azul-face-top-blend" hidden></div>
 
@@ -5220,7 +5220,7 @@ html[lang^="ar"] .azul-card-meta > span > i{
                 if (!activeCard.isConnected || imgEl.dataset.requestedPhoto !== requestId ||
                     activeCard.dataset.profileId !== String(profile.id) ||
                     imgEl.getAttribute('src') !== nextSrc) return;
-                if (window.azulRunFaceAI) window.azulRunFaceAI(imgEl);
+                if (window.azulRunChatAvatarFaceFraming) window.azulRunChatAvatarFaceFraming(imgEl);
             };
 
             // If the browser already has this image, use it immediately; otherwise
@@ -8324,8 +8324,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
             if (menuAvatar) {
                 const runMenuFaceFraming = () => {
                     if (menuAvatar.isConnected && menuAvatar.complete && menuAvatar.naturalWidth &&
-                        typeof window.azulRunFaceAI === 'function') {
-                        window.azulRunFaceAI(menuAvatar);
+                        typeof window.azulRunChatAvatarFaceFraming === 'function') {
+                        window.azulRunChatAvatarFaceFraming(menuAvatar);
                     }
                 };
                 if (menuAvatar.complete && menuAvatar.naturalWidth) runMenuFaceFraming();
@@ -10196,6 +10196,16 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     }
   }
 
+  // Dedicated chat entry point: the marriage Smart Composition module later
+  // replaces azulRunFaceAI with a hero-only handler. Keep chat thumbnails bound
+  // directly to this module's existing server-metadata framing routine.
+  window.azulRunChatAvatarFaceFraming = function (img) {
+    if (img && img.isConnected) {
+      delete img.dataset.azulFaceCheck;
+      centerFaceForDisplay(img);
+    }
+  };
+
   // Shared authoritative face request for the head-protection mask. Both systems
   // await the same in-flight request so the mask cannot cache an early empty result.
   window.azulGetFaceMetadata = requestFace;
@@ -10291,7 +10301,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     if (root && root.matches && root.matches(SELECTOR) && isDisplayable(root)) centerFaceForDisplay(root);
     if (root && root.querySelectorAll) root.querySelectorAll(SELECTOR).forEach(img => { if (isDisplayable(img)) centerFaceForDisplay(img); });
   }
-  window.azulRunFaceAI = function (img) {
+  window.azulRunChatAvatarFaceFraming = function (img) {
     const target = img || document.querySelector('#active-card-photo');
     // Explicit image-load entry point must accept opacity:0. The hero stays
     // hidden while metadata is fetched, then is revealed once at final position.
@@ -10358,7 +10368,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   let queued = false;
 
   function apply(img) {
-    if (!img || !img.isConnected || typeof window.azulRunFaceAI !== 'function') return;
+    if (!img || !img.isConnected || typeof window.azulRunChatAvatarFaceFraming !== 'function') return;
     const rect = img.getBoundingClientRect();
     const style = getComputedStyle(img);
     if (rect.width < 2 || rect.height < 2 || style.display === 'none' ||
@@ -10366,7 +10376,7 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
     if (!img.complete || img.naturalWidth < 1) return;
     // Re-enter the existing implementation after the frame has measurable
     // dimensions. It reuses the server metadata/cache and unchanged crop math.
-    window.azulRunFaceAI(img);
+    window.azulRunChatAvatarFaceFraming(img);
   }
 
   function observeImage(img) {
