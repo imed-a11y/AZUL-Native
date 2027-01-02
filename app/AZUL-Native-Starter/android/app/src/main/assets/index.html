@@ -8315,7 +8315,11 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         detected: true, status: 'detected',
                         face: {
                             x, y, width, height,
-                            outline: Array.isArray(photo?.faceOutline) ? photo.faceOutline : null
+                            outline: Array.isArray(photo?.faceOutline) ? photo.faceOutline : null,
+                            headTop: photo?.faceHeadTop !== null && photo?.faceHeadTop !== undefined && Number.isFinite(Number(photo.faceHeadTop)) ? Number(photo.faceHeadTop) : null,
+                            safeMargin: photo?.faceSafeMargin !== null && photo?.faceSafeMargin !== undefined && Number.isFinite(Number(photo.faceSafeMargin)) ? Number(photo.faceSafeMargin) : null,
+                            requiresHeadSafeComposition: typeof photo?.requiresHeadSafeComposition === 'boolean'
+                                ? photo.requiresHeadSafeComposition : null
                         }
                     });
                 }
@@ -10163,10 +10167,17 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       // Head-protection needs the full contour, not only the face bounding box.
       // If an old cached album response lacks it, use the authoritative endpoint
       // response (which includes face_outline) rather than treating the cache as complete.
+      const normalizedFace = valid ? {
+        ...face,
+        headTop: face.headTop !== null && face.headTop !== undefined && Number.isFinite(Number(face.headTop)) ? Number(face.headTop) : null,
+        safeMargin: face.safeMargin !== null && face.safeMargin !== undefined && Number.isFinite(Number(face.safeMargin)) ? Number(face.safeMargin) : null,
+        requiresHeadSafeComposition: typeof face.requiresHeadSafeComposition === 'boolean'
+          ? face.requiresHeadSafeComposition : null
+      } : null;
       const normalized = {
         status: valid ? 'detected' : String(result?.status || 'not_found'),
         detected: valid,
-        face: valid ? face : null
+        face: normalizedFace
       };
       if (valid) {
         window.azulFaceMetadataByUrl = window.azulFaceMetadataByUrl || new Map();
@@ -10554,12 +10565,21 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
   }
 
   function isHeadAlreadySafe(image, face, card) {
-    // face.y is the normalized centre of the detected face in the ORIGINAL
-    // uploaded image. Compare the TOP of the face (not its centre) directly
-    // with the 18% threshold. Do not let card aspect-ratio/crop math classify
-    // every portrait as safe.
-    const faceTop = clamp(Number(face.y) - (clamp(Number(face.height) || 0.25, 0.05, 0.9) / 2), 0, 1);
-    return faceTop >= SAFE_TOP;
+    // Compare the estimated TOP OF THE HEAD (including hair/head covering),
+    // not only the face oval, against the fixed 18% header-safe boundary.
+    // Face landmarks describe the face oval and do not include all hair or
+    // head covering. Reserve 0.75 face-heights above the face centre so every
+    // photo with less than 18% real head clearance enters the same composition
+    // path below, regardless of portrait dimensions or upload date.
+    const storedHeadTop = Number(face.headTop);
+    if (Number.isFinite(storedHeadTop) && storedHeadTop >= 0 && storedHeadTop <= 1) {
+      return storedHeadTop >= SAFE_TOP;
+    }
+    const faceY = Number(face.y);
+    const faceHeight = clamp(Number(face.height) || 0.25, 0.05, 0.9);
+    if (!Number.isFinite(faceY)) return false;
+    const estimatedHeadTop = clamp(faceY - faceHeight * 0.75, 0, 1);
+    return estimatedHeadTop >= SAFE_TOP;
   }
 
   function restoreNaturalPhoto(image, card) {
