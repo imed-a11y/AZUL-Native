@@ -8316,8 +8316,8 @@ html[lang^="ar"] .azul-card-meta > span > i{
                         face: {
                             x, y, width, height,
                             outline: Array.isArray(photo?.faceOutline) ? photo.faceOutline : null,
-                            headTop: Number.isFinite(Number(photo?.faceHeadTop)) ? Number(photo.faceHeadTop) : null,
-                            safeMargin: Number.isFinite(Number(photo?.faceSafeMargin)) ? Number(photo.faceSafeMargin) : null,
+                            headTop: photo?.faceHeadTop !== null && photo?.faceHeadTop !== undefined && Number.isFinite(Number(photo.faceHeadTop)) ? Number(photo.faceHeadTop) : null,
+                            safeMargin: photo?.faceSafeMargin !== null && photo?.faceSafeMargin !== undefined && Number.isFinite(Number(photo.faceSafeMargin)) ? Number(photo.faceSafeMargin) : null,
                             requiresHeadSafeComposition: typeof photo?.requiresHeadSafeComposition === 'boolean'
                                 ? photo.requiresHeadSafeComposition : null
                         }
@@ -10169,8 +10169,8 @@ window.addEventListener('pagehide', window.azulAbandonPendingRegistration);
       // response (which includes face_outline) rather than treating the cache as complete.
       const normalizedFace = valid ? {
         ...face,
-        headTop: Number.isFinite(Number(face.headTop)) ? Number(face.headTop) : null,
-        safeMargin: Number.isFinite(Number(face.safeMargin)) ? Number(face.safeMargin) : null,
+        headTop: face.headTop !== null && face.headTop !== undefined && Number.isFinite(Number(face.headTop)) ? Number(face.headTop) : null,
+        safeMargin: face.safeMargin !== null && face.safeMargin !== undefined && Number.isFinite(Number(face.safeMargin)) ? Number(face.safeMargin) : null,
         requiresHeadSafeComposition: typeof face.requiresHeadSafeComposition === 'boolean'
           ? face.requiresHeadSafeComposition : null
       } : null;
